@@ -18,6 +18,10 @@ export default function Home() {
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
+    queryFn: async () => {
+      const res = await fetch("/api/books?includePublic=true");
+      return res.json();
+    },
   });
 
   const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({

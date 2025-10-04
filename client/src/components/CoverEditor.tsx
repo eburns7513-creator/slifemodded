@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -20,6 +21,7 @@ interface CoverEditorProps {
     section: string;
     coverImages: Image[];
     coverFiles: File[];
+    isPublic: boolean;
   }) => void;
   onCancel: () => void;
 }
@@ -29,18 +31,20 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [section, setSection] = useState(book?.section || "Family Story");
   const [coverImages, setCoverImages] = useState<Image[]>(book?.coverImages || []);
   const [coverFiles, setCoverFiles] = useState<File[]>([]);
+  const [isPublic, setIsPublic] = useState(book?.isPublic || false);
 
   useEffect(() => {
     if (book) {
       setTitle(book.title);
       setSection(book.section);
       setCoverImages(book.coverImages || []);
+      setIsPublic(book.isPublic || false);
     }
   }, [book]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({ title, section, coverImages, coverFiles });
+    onSave({ title, section, coverImages, coverFiles, isPublic });
   };
 
   return (
@@ -84,6 +88,21 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           maxImages={10}
           label="Cover Images"
         />
+
+        <div className="flex items-center justify-between">
+          <div className="space-y-0.5">
+            <Label htmlFor="public-toggle">Make Public</Label>
+            <p className="text-sm text-muted-foreground">
+              Public books appear on the home page for everyone to read
+            </p>
+          </div>
+          <Switch
+            id="public-toggle"
+            checked={isPublic}
+            onCheckedChange={setIsPublic}
+            data-testid="switch-public"
+          />
+        </div>
       </Card>
 
       <div className="flex gap-2 justify-end">

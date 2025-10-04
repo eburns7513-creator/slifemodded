@@ -73,10 +73,11 @@ export default function Management() {
 
   // Book mutations
   const createBookMutation = useMutation({
-    mutationFn: async (data: { title: string; section: string; coverImages: Image[]; coverFiles: File[] }) => {
+    mutationFn: async (data: { title: string; section: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean }) => {
       const formData = new FormData();
       formData.append("title", data.title);
       formData.append("section", data.section);
+      formData.append("isPublic", data.isPublic.toString());
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
       });
@@ -99,10 +100,11 @@ export default function Management() {
   });
 
   const updateBookMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { title: string; section: string; coverImages: Image[]; coverFiles: File[] } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { title: string; section: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
       formData.append("section", data.section);
+      formData.append("isPublic", data.isPublic.toString());
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
       });
