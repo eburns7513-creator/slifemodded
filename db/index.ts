@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/neon-http";
-import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import * as schema from "@shared/schema";
 
 let dbInstance: ReturnType<typeof drizzle> | null = null;
@@ -12,8 +12,8 @@ export function getDb() {
       );
     }
     
-    const sql = neon(process.env.DATABASE_URL);
-    dbInstance = drizzle(sql, { schema });
+    const client = postgres(process.env.DATABASE_URL);
+    dbInstance = drizzle(client, { schema });
   }
   
   return dbInstance;
