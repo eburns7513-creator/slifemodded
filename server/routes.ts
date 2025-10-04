@@ -76,6 +76,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/books/:id", upload.single("cover"), async (req, res) => {
+    try {
+      const updates: any = {};
+      if (req.body.title) {
+        updates.title = req.body.title;
+      }
+      if (req.body.section) {
+        updates.section = req.body.section;
+      }
+      if (req.file) {
+        updates.coverImageUrl = `/uploads/${req.file.filename}`;
+      }
+
+      const book = await storage.updateBook(req.params.id, updates);
+      res.json(book);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update book" });
+    }
+  });
+
   app.delete("/api/books/:id", async (req, res) => {
     try {
       await storage.deleteBook(req.params.id);
@@ -211,13 +231,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/pages", upload.single("image"), async (req, res) => {
+  app.post("/api/pages", upload.array("images", 10), async (req, res) => {
     try {
+      const files = req.files as Express.Multer.File[] | undefined;
+      const images = files ? files.map((file, index) => ({
+        url: `/uploads/${file.filename}`,
+        order: index
+      })) : [];
+
       const pageData = {
         bookId: req.body.bookId,
         pageNumber: parseInt(req.body.pageNumber),
         content: req.body.content,
-        imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
+        imageUrl: images.length > 0 ? images[0].url : null,
+        images,
         audioSegments: req.body.audioSegments
           ? JSON.parse(req.body.audioSegments)
           : [],
@@ -235,7 +262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/pages/:id", upload.single("image"), async (req, res) => {
+  app.patch("/api/pages/:id", upload.array("images", 10), async (req, res) => {
     try {
       const updates: any = {
         pageNumber: req.body.pageNumber
@@ -244,8 +271,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: req.body.content,
       };
 
-      if (req.file) {
-        updates.imageUrl = `/uploads/${req.file.filename}`;
+      const files = req.files as Express.Multer.File[] | undefined;
+      if (files && files.length > 0) {
+        const images = files.map((file, index) => ({
+          url: `/uploads/${file.filename}`,
+          order: index
+        }));
+        updates.images = images;
+        updates.imageUrl = images[0].url;
+      } else if (req.body.images) {
+        updates.images = JSON.parse(req.body.images);
       }
 
       if (req.body.audioSegments) {

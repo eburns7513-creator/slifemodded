@@ -37,7 +37,7 @@ export function TableOfContents({
       className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
       data-testid={`card-book-${book.id}`}
     >
-      <div className="relative aspect-[3/4] bg-gradient-to-br from-amber-800 to-amber-900">
+      <div className="relative aspect-[23/24] bg-gradient-to-br from-amber-800 to-amber-900">
         {book.coverImageUrl ? (
           <img
             src={book.coverImageUrl}

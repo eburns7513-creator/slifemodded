@@ -56,6 +56,14 @@ export const soundButtonSchema = z.object({
 
 export type SoundButton = z.infer<typeof soundButtonSchema>;
 
+// Page image for multi-image support
+export const pageImageSchema = z.object({
+  url: z.string(),
+  order: z.number(),
+});
+
+export type PageImage = z.infer<typeof pageImageSchema>;
+
 // Pages table
 export const pages = pgTable("pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -63,6 +71,7 @@ export const pages = pgTable("pages", {
   pageNumber: integer("page_number").notNull(),
   content: text("content").notNull(),
   imageUrl: text("image_url"),
+  images: jsonb("images").$type<PageImage[]>().default([]),
   audioSegments: jsonb("audio_segments").$type<AudioSegment[]>().default([]),
   soundButtons: jsonb("sound_buttons").$type<SoundButton[]>().default([]),
 });

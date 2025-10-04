@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Page, SoundButton } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Menu, Play, Pause, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
 
 interface PageTurnerProps {
   pages: Page[];
@@ -10,7 +10,6 @@ interface PageTurnerProps {
   onPageChange: (pageNumber: number) => void;
   onReadPage: () => void;
   isPlayingAudio: boolean;
-  onOpenTOC: () => void;
   onSoundButtonClick: (soundButton: SoundButton) => void;
 }
 
@@ -20,7 +19,6 @@ export function PageTurner({
   onPageChange,
   onReadPage,
   isPlayingAudio,
-  onOpenTOC,
   onSoundButtonClick,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
@@ -53,24 +51,13 @@ export function PageTurner({
         />
       </div>
 
-      {/* Table of Contents Button */}
-      <Button
-        size="icon"
-        variant="ghost"
-        onClick={onOpenTOC}
-        className="fixed top-4 left-4 z-40 rounded-full w-12 h-12"
-        data-testid="button-open-toc"
-      >
-        <Menu className="w-5 h-5" />
-      </Button>
-
       {/* Book Pages Container */}
       <div className="flex items-center justify-center min-h-screen p-4 md:p-8">
         <div className="relative w-full max-w-7xl">
           {/* Desktop: Two-page spread */}
           <div className="hidden md:flex gap-8 items-stretch">
             {/* Left Page */}
-            <div className="flex-1 aspect-[3/4]">
+            <div className="flex-1 aspect-[23/24]">
               {currentPageData && currentPage % 2 === 0 && (
                 <BookPage
                   page={currentPageData}
@@ -84,7 +71,7 @@ export function PageTurner({
             <div className="w-1 bg-gradient-to-b from-transparent via-border to-transparent" />
 
             {/* Right Page */}
-            <div className="flex-1 aspect-[3/4]">
+            <div className="flex-1 aspect-[23/24]">
               {currentPageData && currentPage % 2 === 1 ? (
                 <BookPage
                   page={currentPageData}
@@ -104,7 +91,7 @@ export function PageTurner({
           {/* Mobile: Single page */}
           <div className="md:hidden">
             {currentPageData && (
-              <div className="aspect-[3/4] max-w-md mx-auto">
+              <div className="aspect-[23/24] max-w-md mx-auto">
                 <BookPage
                   page={currentPageData}
                   onSoundButtonClick={onSoundButtonClick}

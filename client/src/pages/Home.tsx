@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Book, Page, SoundButton } from "@shared/schema";
-import { BookCover } from "@/components/BookCover";
 import { PageTurner } from "@/components/PageTurner";
-import { TableOfContents } from "@/components/TableOfContents";
+import { BookSidebar } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { Settings } from "lucide-react";
+import { Settings, BookOpen } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Home() {
@@ -13,7 +12,6 @@ export default function Home() {
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
-  const [showTOC, setShowTOC] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
@@ -56,10 +54,9 @@ export default function Home() {
     setIsReading(true);
   };
 
-  const handleSelectFromTOC = (book: Book, startPage: number) => {
-    setSelectedBook(book);
-    setCurrentPage(startPage);
-    setIsReading(true);
+  const handleCloseBook = () => {
+    setIsReading(false);
+    setSelectedBook(null);
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -149,12 +146,6 @@ export default function Home() {
     }
   };
 
-  // Default to first book if available
-  useEffect(() => {
-    if (books.length > 0 && !selectedBook) {
-      setSelectedBook(books[0]);
-    }
-  }, [books, selectedBook]);
 
   if (booksLoading) {
     return (
@@ -184,18 +175,59 @@ export default function Home() {
 
   if (!isReading) {
     return (
-      <>
-        <BookCover book={selectedBook} onOpen={() => setIsReading(true)} />
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => setLocation("/manage")}
-          className="fixed top-4 right-4 z-40 rounded-full w-12 h-12"
-          data-testid="button-to-management"
-        >
-          <Settings className="w-5 h-5" />
-        </Button>
-      </>
+      <div className="min-h-screen w-full bg-gradient-to-br from-amber-100 to-orange-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-8">
+            <h1 className="font-heading text-4xl">My Storybooks</h1>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setLocation("/manage")}
+              className="rounded-full w-12 h-12"
+              data-testid="button-to-management"
+            >
+              <Settings className="w-5 h-5" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {books.map((book) => (
+              <div
+                key={book.id}
+                onClick={() => handleOpenBook(book)}
+                className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
+                data-testid={`card-book-select-${book.id}`}
+              >
+                <div className="relative aspect-[23/24] bg-gradient-to-br from-amber-800 to-amber-900">
+                  {book.coverImageUrl ? (
+                    <img
+                      src={book.coverImageUrl}
+                      alt={book.title}
+                      className="w-full h-full object-cover"
+                      data-testid={`img-book-cover-${book.id}`}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center p-6">
+                      <BookOpen className="w-16 h-16 text-amber-100" />
+                    </div>
+                  )}
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-4">
+                    <div className="w-full">
+                      <h3 className="font-heading text-lg text-white mb-1" data-testid={`text-book-title-${book.id}`}>
+                        {book.title}
+                      </h3>
+                      <p className="text-xs text-white/80" data-testid={`text-book-section-${book.id}`}>
+                        {book.section}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -211,35 +243,35 @@ export default function Home() {
   }
 
   return (
-    <>
-      <PageTurner
+    <div className="flex h-screen overflow-hidden">
+      <BookSidebar
+        book={selectedBook}
         pages={pages}
         currentPage={currentPage}
-        onPageChange={handlePageChange}
-        onReadPage={handleReadPage}
-        isPlayingAudio={isPlayingAudio}
-        onOpenTOC={() => setShowTOC(true)}
-        onSoundButtonClick={handleSoundButtonClick}
+        onPageSelect={handlePageChange}
+        onClose={handleCloseBook}
       />
 
-      <TableOfContents
-        open={showTOC}
-        onClose={() => setShowTOC(false)}
-        books={books}
-        pages={pages}
-        onSelectBook={handleSelectFromTOC}
-        currentBookId={selectedBook.id}
-      />
+      <div className="flex-1 relative">
+        <PageTurner
+          pages={pages}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
+          onReadPage={handleReadPage}
+          isPlayingAudio={isPlayingAudio}
+          onSoundButtonClick={handleSoundButtonClick}
+        />
 
-      <Button
-        size="icon"
-        variant="ghost"
-        onClick={() => setLocation("/manage")}
-        className="fixed top-4 right-4 z-40 rounded-full w-12 h-12"
-        data-testid="button-to-management-reading"
-      >
-        <Settings className="w-5 h-5" />
-      </Button>
-    </>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => setLocation("/manage")}
+          className="fixed top-4 right-4 z-40 rounded-full w-12 h-12"
+          data-testid="button-to-management-reading"
+        >
+          <Settings className="w-5 h-5" />
+        </Button>
+      </div>
+    </div>
   );
 }

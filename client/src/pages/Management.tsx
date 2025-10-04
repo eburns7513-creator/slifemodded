@@ -8,10 +8,13 @@ import { PageEditor } from "@/components/PageEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ArrowLeft, Plus, Lock } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+
+const MANAGEMENT_PASSWORD = "Selas2019!#";
 
 export default function Management() {
   const [, setLocation] = useLocation();
@@ -19,6 +22,8 @@ export default function Management() {
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [editingPage, setEditingPage] = useState<Page | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -62,6 +67,28 @@ export default function Management() {
     },
     onError: () => {
       toast({ title: "Failed to create book", variant: "destructive" });
+    },
+  });
+
+  const updateBookMutation = useMutation({
+    mutationFn: async ({ id, title, section, coverFile }: { id: string; title: string; section: string; coverFile: File | null }) => {
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("section", section);
+      if (coverFile) {
+        formData.append("cover", coverFile);
+      }
+      return fetch(`/api/books/${id}`, {
+        method: "PATCH",
+        body: formData,
+      }).then((res) => res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({ title: "Book updated successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update book", variant: "destructive" });
     },
   });
 
@@ -195,6 +222,10 @@ export default function Management() {
     createBookMutation.mutate({ title, section, coverFile });
   };
 
+  const handleEditBook = (id: string, title: string, section: string, coverFile: File | null) => {
+    updateBookMutation.mutate({ id, title, section, coverFile });
+  };
+
   const handleRemoveBook = (id: string) => {
     deleteBookMutation.mutate(id);
   };
@@ -234,6 +265,63 @@ export default function Management() {
     setIsCreatingPage(false);
     setEditingPage(null);
   };
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordInput === MANAGEMENT_PASSWORD) {
+      setIsAuthenticated(true);
+      setPasswordInput("");
+    } else {
+      toast({
+        title: "Incorrect password",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+      setPasswordInput("");
+    }
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-amber-100 to-orange-50">
+        <Card className="w-full max-w-md p-8">
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+              <Lock className="w-8 h-8 text-primary" />
+            </div>
+            <h1 className="font-heading text-2xl mb-2">Content Management</h1>
+            <p className="text-muted-foreground">Please enter the password to continue</p>
+          </div>
+          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            <div>
+              <Input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Enter password"
+                autoFocus
+                data-testid="input-management-password"
+              />
+            </div>
+            <Button type="submit" className="w-full" data-testid="button-submit-password">
+              <Lock className="w-4 h-4 mr-2" />
+              Unlock Management
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => setLocation("/")}
+              data-testid="button-back-from-password"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Reading
+            </Button>
+          </form>
+        </Card>
+      </div>
+    );
+  }
 
   if (selectedBook) {
     return (
@@ -353,6 +441,7 @@ export default function Management() {
               <BookManager
                 books={books}
                 onAddBook={handleAddBook}
+                onEditBook={handleEditBook}
                 onRemoveBook={handleRemoveBook}
                 onSelectBook={setSelectedBook}
               />

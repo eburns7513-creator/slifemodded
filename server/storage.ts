@@ -17,6 +17,7 @@ export interface IStorage {
   getBooks(): Promise<Book[]>;
   getBook(id: string): Promise<Book | undefined>;
   createBook(book: InsertBook): Promise<Book>;
+  updateBook(id: string, book: Partial<Book>): Promise<Book>;
   deleteBook(id: string): Promise<void>;
 
   // Characters
@@ -92,6 +93,14 @@ export class MemStorage implements IStorage {
     return book;
   }
 
+  async updateBook(id: string, updates: Partial<Book>): Promise<Book> {
+    const book = this.books.get(id);
+    if (!book) throw new Error("Book not found");
+    const updated = { ...book, ...updates };
+    this.books.set(id, updated);
+    return updated;
+  }
+
   async deleteBook(id: string): Promise<void> {
     this.books.delete(id);
   }
@@ -107,7 +116,11 @@ export class MemStorage implements IStorage {
 
   async createCharacter(insertCharacter: InsertCharacter): Promise<Character> {
     const id = randomUUID();
-    const character: Character = { ...insertCharacter, id };
+    const character: Character = {
+      id,
+      name: insertCharacter.name,
+      voiceFileUrl: insertCharacter.voiceFileUrl ?? null,
+    };
     this.characters.set(id, character);
     return character;
   }
@@ -159,7 +172,16 @@ export class MemStorage implements IStorage {
 
   async createPage(insertPage: InsertPage): Promise<Page> {
     const id = randomUUID();
-    const page: Page = { ...insertPage, id };
+    const page: Page = {
+      id,
+      bookId: insertPage.bookId,
+      pageNumber: insertPage.pageNumber,
+      content: insertPage.content,
+      imageUrl: insertPage.imageUrl ?? null,
+      images: (insertPage.images ? [...insertPage.images] : null) as any,
+      audioSegments: (insertPage.audioSegments ? [...insertPage.audioSegments] : null) as any,
+      soundButtons: (insertPage.soundButtons ? [...insertPage.soundButtons] : null) as any,
+    };
     this.pages.set(id, page);
     return page;
   }
@@ -194,7 +216,11 @@ export class MemStorage implements IStorage {
       return updated;
     } else {
       const id = randomUUID();
-      const progress: ReadingProgress = { ...insertProgress, id };
+      const progress: ReadingProgress = {
+        id,
+        bookId: insertProgress.bookId,
+        currentPage: insertProgress.currentPage ?? 0,
+      };
       this.readingProgress.set(id, progress);
       return progress;
     }

@@ -10,12 +10,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Upload, Plus, BookOpen, Trash2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Upload, Plus, BookOpen, Trash2, Edit2 } from "lucide-react";
 import { useState } from "react";
 
 interface BookManagerProps {
   books: Book[];
   onAddBook: (title: string, section: string, coverFile: File | null) => void;
+  onEditBook: (id: string, title: string, section: string, coverFile: File | null) => void;
   onRemoveBook: (id: string) => void;
   onSelectBook: (book: Book) => void;
 }
@@ -23,6 +30,7 @@ interface BookManagerProps {
 export function BookManager({
   books,
   onAddBook,
+  onEditBook,
   onRemoveBook,
   onSelectBook,
 }: BookManagerProps) {
@@ -31,12 +39,33 @@ export function BookManager({
     "Family Story"
   );
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  
+  const [editingBook, setEditingBook] = useState<Book | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editSection, setEditSection] = useState<"Family Story" | "Family Episode">("Family Story");
+  const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
 
   const handleAddBook = () => {
     if (newBookTitle) {
       onAddBook(newBookTitle, newBookSection, coverFile);
       setNewBookTitle("");
       setCoverFile(null);
+    }
+  };
+
+  const handleOpenEdit = (book: Book) => {
+    setEditingBook(book);
+    setEditTitle(book.title);
+    setEditSection(book.section as "Family Story" | "Family Episode");
+    setEditCoverFile(null);
+  };
+
+  const handleSaveEdit = () => {
+    if (editingBook && editTitle) {
+      onEditBook(editingBook.id, editTitle, editSection, editCoverFile);
+      setEditingBook(null);
+      setEditTitle("");
+      setEditCoverFile(null);
     }
   };
 
@@ -139,9 +168,18 @@ export function BookManager({
                 <Button
                   size="sm"
                   onClick={() => onSelectBook(book)}
-                  data-testid={`button-edit-book-${book.id}`}
+                  data-testid={`button-manage-pages-${book.id}`}
                 >
                   Manage Pages
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleOpenEdit(book)}
+                  data-testid={`button-edit-book-${book.id}`}
+                >
+                  <Edit2 className="w-4 h-4 mr-1" />
+                  Edit
                 </Button>
                 <Button
                   size="icon"
@@ -162,6 +200,79 @@ export function BookManager({
           </p>
         )}
       </div>
+
+      <Dialog open={!!editingBook} onOpenChange={(open) => !open && setEditingBook(null)}>
+        <DialogContent data-testid="dialog-edit-book">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-2xl">Edit Book</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-book-title">Book Title</Label>
+              <Input
+                id="edit-book-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Enter book title..."
+                data-testid="input-edit-book-title"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-book-section">Section</Label>
+              <Select value={editSection} onValueChange={(value: any) => setEditSection(value)}>
+                <SelectTrigger id="edit-book-section" data-testid="select-edit-book-section">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Family Story">Family Story</SelectItem>
+                  <SelectItem value="Family Episode">Family Episode</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="edit-cover-image">Cover Image (Optional)</Label>
+              <div className="mt-2">
+                <label
+                  htmlFor="edit-cover-image"
+                  className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-6 cursor-pointer hover-elevate transition-colors"
+                >
+                  <Upload className="w-5 h-5 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">
+                    {editCoverFile ? editCoverFile.name : "Upload new cover image"}
+                  </span>
+                </label>
+                <input
+                  id="edit-cover-image"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setEditCoverFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                  data-testid="input-edit-cover-image"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setEditingBook(null)}
+                data-testid="button-cancel-edit"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveEdit}
+                disabled={!editTitle}
+                data-testid="button-save-edit"
+              >
+                Save Changes
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
