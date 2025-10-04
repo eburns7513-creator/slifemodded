@@ -6,6 +6,8 @@ import path from "path";
 import { z } from "zod";
 import {
   insertBookSchema,
+  insertSectionSchema,
+  insertSectionPageSchema,
   insertCharacterSchema,
   insertSoundEffectSchema,
   insertPageSchema,
@@ -57,12 +59,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/books", upload.single("cover"), async (req, res) => {
+  app.post("/api/books", upload.array("coverImages", 10), async (req, res) => {
     try {
+      const files = req.files as Express.Multer.File[] | undefined;
+      const coverImages = files ? files.map((file, index) => ({
+        url: `/uploads/${file.filename}`,
+        order: index
+      })) : [];
+
       const bookData = {
         title: req.body.title,
         section: req.body.section,
-        coverImageUrl: req.file ? `/uploads/${req.file.filename}` : "",
+        coverImages,
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -76,7 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/books/:id", upload.single("cover"), async (req, res) => {
+  app.patch("/api/books/:id", upload.array("coverImages", 10), async (req, res) => {
     try {
       const updates: any = {};
       if (req.body.title) {
@@ -85,8 +93,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body.section) {
         updates.section = req.body.section;
       }
-      if (req.file) {
-        updates.coverImageUrl = `/uploads/${req.file.filename}`;
+      
+      const files = req.files as Express.Multer.File[] | undefined;
+      if (files && files.length > 0) {
+        const coverImages = files.map((file, index) => ({
+          url: `/uploads/${file.filename}`,
+          order: index
+        }));
+        updates.coverImages = coverImages;
+      } else if (req.body.coverImages) {
+        updates.coverImages = JSON.parse(req.body.coverImages);
       }
 
       const book = await storage.updateBook(req.params.id, updates);
@@ -102,6 +118,190 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete book" });
+    }
+  });
+
+  // Sections
+  app.get("/api/books/:bookId/sections", async (req, res) => {
+    try {
+      const sections = await storage.getSections(req.params.bookId);
+      res.json(sections);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch sections" });
+    }
+  });
+
+  app.get("/api/sections/:id", async (req, res) => {
+    try {
+      const section = await storage.getSection(req.params.id);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      res.json(section);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch section" });
+    }
+  });
+
+  app.post("/api/sections", upload.array("images", 10), async (req, res) => {
+    try {
+      const files = req.files as Express.Multer.File[] | undefined;
+      const images = files ? files.map((file, index) => ({
+        url: `/uploads/${file.filename}`,
+        order: index
+      })) : [];
+
+      const sectionData = {
+        bookId: req.body.bookId,
+        title: req.body.title,
+        order: parseInt(req.body.order),
+        images,
+      };
+
+      const validatedData = insertSectionSchema.parse(sectionData);
+      const section = await storage.createSection(validatedData);
+      res.json(section);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create section" });
+    }
+  });
+
+  app.patch("/api/sections/:id", upload.array("images", 10), async (req, res) => {
+    try {
+      const updates: any = {};
+      if (req.body.title) {
+        updates.title = req.body.title;
+      }
+      if (req.body.order) {
+        updates.order = parseInt(req.body.order);
+      }
+
+      const files = req.files as Express.Multer.File[] | undefined;
+      if (files && files.length > 0) {
+        const images = files.map((file, index) => ({
+          url: `/uploads/${file.filename}`,
+          order: index
+        }));
+        updates.images = images;
+      } else if (req.body.images) {
+        updates.images = JSON.parse(req.body.images);
+      }
+
+      const section = await storage.updateSection(req.params.id, updates);
+      res.json(section);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update section" });
+    }
+  });
+
+  app.delete("/api/sections/:id", async (req, res) => {
+    try {
+      await storage.deleteSection(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete section" });
+    }
+  });
+
+  // Section Pages
+  app.get("/api/sections/:sectionId/pages", async (req, res) => {
+    try {
+      const pages = await storage.getSectionPages(req.params.sectionId);
+      res.json(pages);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch section pages" });
+    }
+  });
+
+  app.get("/api/section-pages/:id", async (req, res) => {
+    try {
+      const page = await storage.getSectionPage(req.params.id);
+      if (!page) {
+        return res.status(404).json({ error: "Section page not found" });
+      }
+      res.json(page);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch section page" });
+    }
+  });
+
+  app.post("/api/section-pages", upload.array("images", 10), async (req, res) => {
+    try {
+      const files = req.files as Express.Multer.File[] | undefined;
+      const images = files ? files.map((file, index) => ({
+        url: `/uploads/${file.filename}`,
+        order: index
+      })) : [];
+
+      const pageData = {
+        sectionId: req.body.sectionId,
+        pageNumber: parseInt(req.body.pageNumber),
+        content: req.body.content,
+        images,
+        audioSegments: req.body.audioSegments
+          ? JSON.parse(req.body.audioSegments)
+          : [],
+        soundButtons: req.body.soundButtons
+          ? JSON.parse(req.body.soundButtons)
+          : [],
+      };
+
+      const validatedData = insertSectionPageSchema.parse(pageData);
+      const page = await storage.createSectionPage(validatedData);
+      res.json(page);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create section page" });
+    }
+  });
+
+  app.patch("/api/section-pages/:id", upload.array("images", 10), async (req, res) => {
+    try {
+      const updates: any = {};
+      if (req.body.pageNumber) {
+        updates.pageNumber = parseInt(req.body.pageNumber);
+      }
+      if (req.body.content !== undefined) {
+        updates.content = req.body.content;
+      }
+
+      const files = req.files as Express.Multer.File[] | undefined;
+      if (files && files.length > 0) {
+        const images = files.map((file, index) => ({
+          url: `/uploads/${file.filename}`,
+          order: index
+        }));
+        updates.images = images;
+      } else if (req.body.images) {
+        updates.images = JSON.parse(req.body.images);
+      }
+
+      if (req.body.audioSegments) {
+        updates.audioSegments = JSON.parse(req.body.audioSegments);
+      }
+
+      if (req.body.soundButtons) {
+        updates.soundButtons = JSON.parse(req.body.soundButtons);
+      }
+
+      const page = await storage.updateSectionPage(req.params.id, updates);
+      res.json(page);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update section page" });
+    }
+  });
+
+  app.delete("/api/section-pages/:id", async (req, res) => {
+    try {
+      await storage.deleteSectionPage(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete section page" });
     }
   });
 
