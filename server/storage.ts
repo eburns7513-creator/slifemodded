@@ -24,7 +24,7 @@ import {
   readingProgress,
   users,
 } from "@shared/schema";
-import { db } from "../db";
+import { getDb } from "../db";
 import { eq, and, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
@@ -82,7 +82,7 @@ export interface IStorage {
 
 export class PgStorage implements IStorage {
   async initDefaults() {
-    const existingCharacters = await db.select().from(characters);
+    const existingCharacters = await getDb().select().from(characters);
     if (existingCharacters.length === 0) {
       const defaultCharacters = [
         { name: "Narrator", voiceFileUrl: null },
@@ -96,7 +96,7 @@ export class PgStorage implements IStorage {
       ];
 
       for (const char of defaultCharacters) {
-        await db.insert(characters).values(char);
+        await getDb().insert(characters).values(char);
       }
     }
 
@@ -104,7 +104,7 @@ export class PgStorage implements IStorage {
     const existingAdmin = await this.getUserByEmail(adminEmail);
     if (!existingAdmin) {
       const hashedPassword = await bcrypt.hash("Selas2019!#", 10);
-      await db.insert(users).values({
+      await getDb().insert(users).values({
         email: adminEmail,
         password: hashedPassword,
         isAdmin: true,
@@ -114,18 +114,18 @@ export class PgStorage implements IStorage {
 
   // Users
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+    const [user] = await getDb().select().from(users).where(eq(users.id, id));
     return user;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
+    const [user] = await getDb().select().from(users).where(eq(users.email, email));
     return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const hashedPassword = await bcrypt.hash(insertUser.password, 10);
-    const [user] = await db.insert(users).values({
+    const [user] = await getDb().insert(users).values({
       ...insertUser,
       password: hashedPassword,
     }).returning();
@@ -135,7 +135,7 @@ export class PgStorage implements IStorage {
   // Books
   async getBooks(userId?: string, includePublic = false): Promise<Book[]> {
     if (userId && includePublic) {
-      return db.select().from(books).where(
+      return getDb().select().from(books).where(
         and(
           or(
             eq(books.authorId, userId),
@@ -147,7 +147,7 @@ export class PgStorage implements IStorage {
     }
     
     if (userId) {
-      return db.select().from(books).where(
+      return getDb().select().from(books).where(
         and(
           eq(books.authorId, userId),
           eq(books.isDisabled, false)
@@ -156,7 +156,7 @@ export class PgStorage implements IStorage {
     }
     
     if (includePublic) {
-      return db.select().from(books).where(
+      return getDb().select().from(books).where(
         and(
           eq(books.isPublic, true),
           eq(books.isDisabled, false)
@@ -168,12 +168,12 @@ export class PgStorage implements IStorage {
   }
 
   async getBook(id: string): Promise<Book | undefined> {
-    const [book] = await db.select().from(books).where(eq(books.id, id));
+    const [book] = await getDb().select().from(books).where(eq(books.id, id));
     return book;
   }
 
   async createBook(insertBook: InsertBook): Promise<Book> {
-    const [book] = await db.insert(books).values({
+    const [book] = await getDb().insert(books).values({
       ...insertBook,
       coverImages: (insertBook.coverImages || []) as any,
     }).returning();
@@ -181,7 +181,7 @@ export class PgStorage implements IStorage {
   }
 
   async updateBook(id: string, updates: Partial<Book>): Promise<Book> {
-    const [book] = await db
+    const [book] = await getDb()
       .update(books)
       .set(updates)
       .where(eq(books.id, id))
@@ -191,24 +191,24 @@ export class PgStorage implements IStorage {
   }
 
   async deleteBook(id: string): Promise<void> {
-    await db.delete(books).where(eq(books.id, id));
+    await getDb().delete(books).where(eq(books.id, id));
   }
 
   // Sections
   async getSections(bookId?: string): Promise<Section[]> {
     if (bookId) {
-      return db.select().from(sections).where(eq(sections.bookId, bookId));
+      return getDb().select().from(sections).where(eq(sections.bookId, bookId));
     }
-    return db.select().from(sections);
+    return getDb().select().from(sections);
   }
 
   async getSection(id: string): Promise<Section | undefined> {
-    const [section] = await db.select().from(sections).where(eq(sections.id, id));
+    const [section] = await getDb().select().from(sections).where(eq(sections.id, id));
     return section;
   }
 
   async createSection(insertSection: InsertSection): Promise<Section> {
-    const [section] = await db.insert(sections).values({
+    const [section] = await getDb().insert(sections).values({
       ...insertSection,
       images: (insertSection.images || []) as any,
     }).returning();
@@ -216,7 +216,7 @@ export class PgStorage implements IStorage {
   }
 
   async updateSection(id: string, updates: Partial<Section>): Promise<Section> {
-    const [section] = await db
+    const [section] = await getDb()
       .update(sections)
       .set(updates)
       .where(eq(sections.id, id))
@@ -226,24 +226,24 @@ export class PgStorage implements IStorage {
   }
 
   async deleteSection(id: string): Promise<void> {
-    await db.delete(sections).where(eq(sections.id, id));
+    await getDb().delete(sections).where(eq(sections.id, id));
   }
 
   // Section Pages
   async getSectionPages(sectionId?: string): Promise<SectionPage[]> {
     if (sectionId) {
-      return db.select().from(sectionPages).where(eq(sectionPages.sectionId, sectionId));
+      return getDb().select().from(sectionPages).where(eq(sectionPages.sectionId, sectionId));
     }
-    return db.select().from(sectionPages);
+    return getDb().select().from(sectionPages);
   }
 
   async getSectionPage(id: string): Promise<SectionPage | undefined> {
-    const [page] = await db.select().from(sectionPages).where(eq(sectionPages.id, id));
+    const [page] = await getDb().select().from(sectionPages).where(eq(sectionPages.id, id));
     return page;
   }
 
   async createSectionPage(insertPage: InsertSectionPage): Promise<SectionPage> {
-    const [page] = await db.insert(sectionPages).values({
+    const [page] = await getDb().insert(sectionPages).values({
       ...insertPage,
       images: (insertPage.images || []) as any,
       audioSegments: (insertPage.audioSegments || []) as any,
@@ -253,7 +253,7 @@ export class PgStorage implements IStorage {
   }
 
   async updateSectionPage(id: string, updates: Partial<SectionPage>): Promise<SectionPage> {
-    const [page] = await db
+    const [page] = await getDb()
       .update(sectionPages)
       .set(updates)
       .where(eq(sectionPages.id, id))
@@ -263,26 +263,26 @@ export class PgStorage implements IStorage {
   }
 
   async deleteSectionPage(id: string): Promise<void> {
-    await db.delete(sectionPages).where(eq(sectionPages.id, id));
+    await getDb().delete(sectionPages).where(eq(sectionPages.id, id));
   }
 
   // Characters
   async getCharacters(): Promise<Character[]> {
-    return db.select().from(characters);
+    return getDb().select().from(characters);
   }
 
   async getCharacter(id: string): Promise<Character | undefined> {
-    const [character] = await db.select().from(characters).where(eq(characters.id, id));
+    const [character] = await getDb().select().from(characters).where(eq(characters.id, id));
     return character;
   }
 
   async createCharacter(insertCharacter: InsertCharacter): Promise<Character> {
-    const [character] = await db.insert(characters).values(insertCharacter).returning();
+    const [character] = await getDb().insert(characters).values(insertCharacter).returning();
     return character;
   }
 
   async updateCharacter(id: string, updates: Partial<Character>): Promise<Character> {
-    const [character] = await db
+    const [character] = await getDb()
       .update(characters)
       .set(updates)
       .where(eq(characters.id, id))
@@ -292,31 +292,31 @@ export class PgStorage implements IStorage {
   }
 
   async deleteCharacter(id: string): Promise<void> {
-    await db.delete(characters).where(eq(characters.id, id));
+    await getDb().delete(characters).where(eq(characters.id, id));
   }
 
   // Sound Effects
   async getSoundEffects(): Promise<SoundEffect[]> {
-    return db.select().from(soundEffects);
+    return getDb().select().from(soundEffects);
   }
 
   async getSoundEffect(id: string): Promise<SoundEffect | undefined> {
-    const [effect] = await db.select().from(soundEffects).where(eq(soundEffects.id, id));
+    const [effect] = await getDb().select().from(soundEffects).where(eq(soundEffects.id, id));
     return effect;
   }
 
   async createSoundEffect(insertSoundEffect: InsertSoundEffect): Promise<SoundEffect> {
-    const [effect] = await db.insert(soundEffects).values(insertSoundEffect).returning();
+    const [effect] = await getDb().insert(soundEffects).values(insertSoundEffect).returning();
     return effect;
   }
 
   async deleteSoundEffect(id: string): Promise<void> {
-    await db.delete(soundEffects).where(eq(soundEffects.id, id));
+    await getDb().delete(soundEffects).where(eq(soundEffects.id, id));
   }
 
   // Reading Progress
   async getReadingProgress(bookId: string): Promise<ReadingProgress | undefined> {
-    const [progress] = await db
+    const [progress] = await getDb()
       .select()
       .from(readingProgress)
       .where(eq(readingProgress.bookId, bookId));
@@ -329,14 +329,14 @@ export class PgStorage implements IStorage {
     const existing = await this.getReadingProgress(insertProgress.bookId);
 
     if (existing) {
-      const [updated] = await db
+      const [updated] = await getDb()
         .update(readingProgress)
         .set(insertProgress)
         .where(eq(readingProgress.id, existing.id))
         .returning();
       return updated;
     } else {
-      const [created] = await db.insert(readingProgress).values(insertProgress).returning();
+      const [created] = await getDb().insert(readingProgress).values(insertProgress).returning();
       return created;
     }
   }
@@ -344,18 +344,18 @@ export class PgStorage implements IStorage {
   // Legacy Pages (for backward compatibility)
   async getPages(bookId?: string): Promise<Page[]> {
     if (bookId) {
-      return db.select().from(pages).where(eq(pages.bookId, bookId));
+      return getDb().select().from(pages).where(eq(pages.bookId, bookId));
     }
-    return db.select().from(pages);
+    return getDb().select().from(pages);
   }
 
   async getPage(id: string): Promise<Page | undefined> {
-    const [page] = await db.select().from(pages).where(eq(pages.id, id));
+    const [page] = await getDb().select().from(pages).where(eq(pages.id, id));
     return page;
   }
 
   async createPage(insertPage: InsertPage): Promise<Page> {
-    const [page] = await db.insert(pages).values({
+    const [page] = await getDb().insert(pages).values({
       ...insertPage,
       images: (insertPage.images || []) as any,
       audioSegments: (insertPage.audioSegments || []) as any,
@@ -365,7 +365,7 @@ export class PgStorage implements IStorage {
   }
 
   async updatePage(id: string, updates: Partial<Page>): Promise<Page> {
-    const [page] = await db
+    const [page] = await getDb()
       .update(pages)
       .set(updates)
       .where(eq(pages.id, id))
@@ -375,7 +375,7 @@ export class PgStorage implements IStorage {
   }
 
   async deletePage(id: string): Promise<void> {
-    await db.delete(pages).where(eq(pages.id, id));
+    await getDb().delete(pages).where(eq(pages.id, id));
   }
 }
 
