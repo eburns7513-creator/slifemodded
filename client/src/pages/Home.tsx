@@ -177,7 +177,7 @@ export default function Home() {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-100 to-orange-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-4" />
-          <p className="font-heading text-lg text-muted-foreground">Loading storybook...</p>
+          <p className="font-heading text-lg text-muted-foreground">Loading Storylife...</p>
         </div>
       </div>
     );
@@ -188,7 +188,10 @@ export default function Home() {
       return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-100 to-orange-50">
           <div className="text-center p-8">
-            <h1 className="font-heading text-4xl mb-4">Welcome to Storybook</h1>
+            <h1 className="font-heading text-4xl mb-4">Welcome to Storylife</h1>
+            <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
+              Storylife is a easy to use interactive book builder and book library. The library contains both Author published stories and User public stories. Users books can be upvoted and rated to earn publishing rights and royalties.
+            </p>
             <p className="text-muted-foreground mb-6">No books available yet</p>
             <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
               <Settings className="w-5 h-5 mr-2" />
@@ -201,7 +204,10 @@ export default function Home() {
     return (
       <div className="min-h-screen w-full bg-gradient-to-br from-amber-100 to-orange-50 p-6">
         <div className="max-w-7xl mx-auto">
-          <h1 className="font-heading text-4xl mb-8 text-center">My Storybooks</h1>
+          <h1 className="font-heading text-4xl mb-2 text-center">Storylife</h1>
+          <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-8">
+            Storylife is a easy to use interactive book builder and book library. The library contains both Author published stories and User public stories. Users books can be upvoted and rated to earn publishing rights and royalties.
+          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
             {books.map((book) => (

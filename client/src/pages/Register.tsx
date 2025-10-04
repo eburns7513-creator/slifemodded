@@ -33,7 +33,7 @@ export default function Register() {
       await register(email, password);
       toast({
         title: "Account created!",
-        description: "Welcome to the storybook creator",
+        description: "Welcome to Storylife",
       });
       setLocation("/manage");
     } catch (error: any) {
@@ -52,7 +52,7 @@ export default function Register() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle data-testid="text-register-title">Create Account</CardTitle>
-          <CardDescription>Sign up to start creating your storybooks</CardDescription>
+          <CardDescription>Sign up to start creating your stories</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleRegister} className="space-y-4">

@@ -74,7 +74,7 @@ export function BookManager({
       <div>
         <h2 className="font-heading text-2xl mb-4">Book Management</h2>
         <p className="text-sm text-muted-foreground">
-          Create and manage your storybooks
+          Create and manage your stories
         </p>
       </div>
 

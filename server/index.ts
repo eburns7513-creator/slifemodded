@@ -11,7 +11,7 @@ app.use("/uploads", express.static("uploads"));
 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "storybook-secret-key",
+    secret: process.env.SESSION_SECRET || "storylife-secret-key",
     resave: false,
     saveUninitialized: false,
     cookie: {
