@@ -15,6 +15,7 @@ interface CoverEditorProps {
     coverImages: Image[];
     coverFiles: File[];
     isPublic: boolean;
+    backgroundColor?: string;
   }) => void;
   onCancel: () => void;
 }
@@ -29,6 +30,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [section, setSection] = useState(book?.section || "Family Story");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [isPublic, setIsPublic] = useState(book?.isPublic || false);
+  const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#d97706");
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
@@ -38,12 +40,15 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setTitle(book.title);
       setSection(book.section);
       setIsPublic(book.isPublic || false);
+      setBackgroundColor(book.backgroundColor || "#d97706");
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
           ...img,
           x: img.x ?? 50,
           y: img.y ?? 50,
+          scale: img.scale ?? 1,
+          rotate: img.rotate ?? 0,
         }));
         setPositionedImages(positioned);
       }
@@ -68,6 +73,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           order: positionedImages.length + idx,
           x: 50 + (idx * 5),
           y: 50 + (idx * 5),
+          scale: 1,
+          rotate: 0,
           isNew: true,
           file,
         };
@@ -125,13 +132,15 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       order: img.order,
       x: img.x,
       y: img.y,
+      scale: img.scale,
+      rotate: img.rotate,
     }));
 
     const coverFiles: File[] = positionedImages
       .filter(img => img.isNew && img.file)
       .map(img => img.file!);
 
-    onSave({ title, section, coverImages, coverFiles, isPublic });
+    onSave({ title, section, coverImages, coverFiles, isPublic, backgroundColor });
   };
 
   return (
@@ -181,6 +190,17 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
             </div>
           </div>
 
+          <div>
+            <Label htmlFor="background-color">Background Color</Label>
+            <Input
+              id="background-color"
+              type="color"
+              value={backgroundColor}
+              onChange={(e) => setBackgroundColor(e.target.value)}
+              data-testid="input-background-color"
+            />
+          </div>
+
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <Label htmlFor="public-toggle">Make Public</Label>
@@ -200,17 +220,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         {positionedImages.length > 0 && (
           <Card className="p-6">
             <h3 className="font-heading text-lg mb-4">Images ({positionedImages.length})</h3>
-            <div className="space-y-3 max-h-64 overflow-y-auto">
+            <div className="space-y-3 max-h-96 overflow-y-auto">
               {positionedImages.map((img, index) => (
                 <Card key={index} className="p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-sm truncate">Image {index + 1}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="text-xs text-muted-foreground">
-                        {img.x?.toFixed(0)}%, {img.y?.toFixed(0)}%
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        <span className="text-sm truncate">Image {index + 1}</span>
                       </div>
                       <Button
                         type="button"
@@ -221,6 +238,29 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
+                        <Input
+                          type="range"
+                          min="0.5"
+                          max="3"
+                          step="0.1"
+                          value={img.scale || 1}
+                          onChange={(e) => handleUpdateImage(index, 'scale', parseFloat(e.target.value))}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
+                        <Input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={img.rotate || 0}
+                          onChange={(e) => handleUpdateImage(index, 'rotate', parseInt(e.target.value))}
+                        />
+                      </div>
                     </div>
                   </div>
                 </Card>
@@ -250,7 +290,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           <h3 className="font-heading text-lg mb-4">Cover Preview</h3>
           <div 
             ref={previewRef}
-            className="relative w-full flex-1 max-w-md mx-auto aspect-[3/4] bg-gradient-to-br from-amber-800 to-amber-900 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            className="relative w-full flex-1 max-w-md mx-auto aspect-[3/4] rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            style={{ backgroundColor }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
@@ -259,12 +300,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
             {positionedImages.map((img, index) => (
               <div
                 key={index}
-                className="absolute w-32 h-32 cursor-move hover-elevate border-2 border-white/50 rounded"
+                className="absolute cursor-move hover-elevate border-2 border-white/50 rounded"
                 style={{
                   left: `${img.x}%`,
                   top: `${img.y}%`,
-                  transform: 'translate(-50%, -50%)',
+                  transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
                   zIndex: positionedImages.length - index,
+                  width: '128px',
+                  height: '128px',
                 }}
                 onMouseDown={(e) => handleMouseDown(index, e)}
                 data-testid={`positioned-cover-image-${index}`}
@@ -277,21 +320,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               </div>
             ))}
 
-            {/* Title Overlay */}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6">
-              <h1 className="font-heading text-white text-2xl text-center">
-                {title || "Book Title"}
-              </h1>
-            </div>
-
             {/* Placeholder when no images */}
             {positionedImages.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center text-amber-100">
+                <div className="text-center text-white">
                   <div className="text-4xl mb-2">📚</div>
-                  <p className="text-sm font-heading">{title || "Book Title"}</p>
-                  <p className="text-xs opacity-75 mt-2">Upload images to see preview</p>
-                  <p className="text-xs opacity-75 mt-1">Drag images to reposition them</p>
+                  <p className="text-sm font-heading">Upload cover images</p>
+                  <p className="text-xs opacity-75 mt-2">Drag images to reposition</p>
+                  <p className="text-xs opacity-75 mt-1">Use sliders to scale/rotate</p>
                 </div>
               </div>
             )}

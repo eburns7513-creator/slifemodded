@@ -38,12 +38,14 @@ export const insertSoundEffectSchema = createInsertSchema(soundEffects).omit({ i
 export type InsertSoundEffect = z.infer<typeof insertSoundEffectSchema>;
 export type SoundEffect = typeof soundEffects.$inferSelect;
 
-// Image schema for multi-image support with positioning
+// Image schema for multi-image support with positioning, scale, and rotation
 export const imageSchema = z.object({
   url: z.string(),
   order: z.number(),
   x: z.number().optional(),
   y: z.number().optional(),
+  scale: z.number().optional().default(1),
+  rotate: z.number().optional().default(0),
 });
 
 export type Image = z.infer<typeof imageSchema>;
@@ -53,6 +55,7 @@ export const books = pgTable("books", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   coverImages: jsonb("cover_images").$type<Image[]>(),
+  backgroundColor: text("background_color"),
   section: text("section").notNull(), // "Family Story" or "Family Episode"
   authorId: varchar("author_id").references(() => users.id),
   isPublic: boolean("is_public").notNull().default(false),
@@ -71,6 +74,7 @@ export const sections = pgTable("sections", {
   title: text("title").notNull(),
   order: integer("order").notNull(),
   images: jsonb("images").$type<Image[]>(),
+  backgroundColor: text("background_color"),
 });
 
 export const insertSectionSchema = createInsertSchema(sections).omit({ id: true });
@@ -103,10 +107,11 @@ export const sectionPages = pgTable("section_pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   sectionId: varchar("section_id").notNull().references(() => sections.id, { onDelete: 'cascade' }),
   pageNumber: integer("page_number").notNull(),
-  content: text("content").notNull(),
   images: jsonb("images").$type<Image[]>(),
   audioSegments: jsonb("audio_segments").$type<AudioSegment[]>(),
   soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
+  backgroundColor: text("background_color"),
+  content: text("content"),
 });
 
 export const insertSectionPageSchema = createInsertSchema(sectionPages).omit({ id: true });
@@ -139,3 +144,29 @@ export const readingProgress = pgTable("reading_progress", {
 export const insertReadingProgressSchema = createInsertSchema(readingProgress).omit({ id: true });
 export type InsertReadingProgress = z.infer<typeof insertReadingProgressSchema>;
 export type ReadingProgress = typeof readingProgress.$inferSelect;
+
+// Book ratings table
+export const bookRatings = pgTable("book_ratings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  rating: integer("rating").notNull(), // 1-5 stars
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertBookRatingSchema = createInsertSchema(bookRatings).omit({ id: true, createdAt: true });
+export type InsertBookRating = z.infer<typeof insertBookRatingSchema>;
+export type BookRating = typeof bookRatings.$inferSelect;
+
+// Book comments table
+export const bookComments = pgTable("book_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  comment: text("comment").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertBookCommentSchema = createInsertSchema(bookComments).omit({ id: true, createdAt: true });
+export type InsertBookComment = z.infer<typeof insertBookCommentSchema>;
+export type BookComment = typeof bookComments.$inferSelect;

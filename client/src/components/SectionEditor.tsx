@@ -73,6 +73,8 @@ export function SectionEditor({
           order: positionedImages.length + idx,
           x: 50 + (idx * 5),
           y: 50 + (idx * 5),
+          scale: 1,
+          rotate: 0,
           isNew: true,
           file,
         };
@@ -130,6 +132,8 @@ export function SectionEditor({
       order: img.order,
       x: img.x,
       y: img.y,
+      scale: img.scale,
+      rotate: img.rotate,
     }));
 
     const imageFiles: File[] = positionedImages

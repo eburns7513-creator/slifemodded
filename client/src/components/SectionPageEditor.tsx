@@ -99,6 +99,8 @@ export function SectionPageEditor({
           order: positionedImages.length + idx,
           x: 50 + (idx * 5),
           y: 50 + (idx * 5),
+          scale: 1,
+          rotate: 0,
           isNew: true,
           file,
         };
@@ -190,6 +192,8 @@ export function SectionPageEditor({
       order: img.order,
       x: img.x,
       y: img.y,
+      scale: img.scale,
+      rotate: img.rotate,
     }));
 
     // Collect only new image files for upload
