@@ -68,19 +68,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           />
         </div>
 
-        <div>
-          <Label htmlFor="book-section">Section</Label>
-          <Select value={section} onValueChange={setSection}>
-            <SelectTrigger id="book-section" data-testid="select-book-section">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Family Story">Family Story</SelectItem>
-              <SelectItem value="Family Episode">Family Episode</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         <ImageUploader
           images={coverImages}
           onImagesChange={setCoverImages}
