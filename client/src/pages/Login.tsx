@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft } from "lucide-react";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -38,11 +39,21 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle data-testid="text-login-title">Login</CardTitle>
-          <CardDescription>Enter your credentials to access the management area</CardDescription>
-        </CardHeader>
+      <div className="w-full max-w-md space-y-4">
+        <Button
+          variant="ghost"
+          onClick={() => setLocation("/")}
+          data-testid="button-back-to-books"
+          className="gap-2"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back To Books
+        </Button>
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle data-testid="text-login-title">Login</CardTitle>
+            <CardDescription>Enter your credentials to access the management area</CardDescription>
+          </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
@@ -83,7 +94,8 @@ export default function Login() {
             </div>
           </form>
         </CardContent>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }
