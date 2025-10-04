@@ -25,17 +25,38 @@ export const insertSoundEffectSchema = createInsertSchema(soundEffects).omit({ i
 export type InsertSoundEffect = z.infer<typeof insertSoundEffectSchema>;
 export type SoundEffect = typeof soundEffects.$inferSelect;
 
-// Books table
+// Image schema for multi-image support
+export const imageSchema = z.object({
+  url: z.string(),
+  order: z.number(),
+});
+
+export type Image = z.infer<typeof imageSchema>;
+
+// Books table - now with multiple cover images
 export const books = pgTable("books", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
-  coverImageUrl: text("cover_image_url").notNull(),
+  coverImages: jsonb("cover_images").$type<Image[]>(),
   section: text("section").notNull(), // "Family Story" or "Family Episode"
 });
 
 export const insertBookSchema = createInsertSchema(books).omit({ id: true });
 export type InsertBook = z.infer<typeof insertBookSchema>;
 export type Book = typeof books.$inferSelect;
+
+// Sections table - new hierarchy level
+export const sections = pgTable("sections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  title: text("title").notNull(),
+  order: integer("order").notNull(),
+  images: jsonb("images").$type<Image[]>(),
+});
+
+export const insertSectionSchema = createInsertSchema(sections).omit({ id: true });
+export type InsertSection = z.infer<typeof insertSectionSchema>;
+export type Section = typeof sections.$inferSelect;
 
 // Audio segment for page narration
 export const audioSegmentSchema = z.object({
@@ -56,24 +77,31 @@ export const soundButtonSchema = z.object({
 
 export type SoundButton = z.infer<typeof soundButtonSchema>;
 
-// Page image for multi-image support
-export const pageImageSchema = z.object({
-  url: z.string(),
-  order: z.number(),
+// Section Pages table - renamed from pages, now linked to sections
+export const sectionPages = pgTable("section_pages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sectionId: varchar("section_id").notNull().references(() => sections.id, { onDelete: 'cascade' }),
+  pageNumber: integer("page_number").notNull(),
+  content: text("content").notNull(),
+  images: jsonb("images").$type<Image[]>(),
+  audioSegments: jsonb("audio_segments").$type<AudioSegment[]>(),
+  soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
 });
 
-export type PageImage = z.infer<typeof pageImageSchema>;
+export const insertSectionPageSchema = createInsertSchema(sectionPages).omit({ id: true });
+export type InsertSectionPage = z.infer<typeof insertSectionPageSchema>;
+export type SectionPage = typeof sectionPages.$inferSelect;
 
-// Pages table
+// Keep old pages table for backward compatibility during migration
 export const pages = pgTable("pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   bookId: varchar("book_id").notNull().references(() => books.id),
   pageNumber: integer("page_number").notNull(),
   content: text("content").notNull(),
   imageUrl: text("image_url"),
-  images: jsonb("images").$type<PageImage[]>().default([]),
-  audioSegments: jsonb("audio_segments").$type<AudioSegment[]>().default([]),
-  soundButtons: jsonb("sound_buttons").$type<SoundButton[]>().default([]),
+  images: jsonb("images").$type<Image[]>(),
+  audioSegments: jsonb("audio_segments").$type<AudioSegment[]>(),
+  soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
 });
 
 export const insertPageSchema = createInsertSchema(pages).omit({ id: true });

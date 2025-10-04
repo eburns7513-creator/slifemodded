@@ -5,12 +5,24 @@ import {
   type InsertCharacter,
   type SoundEffect,
   type InsertSoundEffect,
+  type Section,
+  type InsertSection,
+  type SectionPage,
+  type InsertSectionPage,
   type Page,
   type InsertPage,
   type ReadingProgress,
   type InsertReadingProgress,
+  books,
+  characters,
+  soundEffects,
+  sections,
+  sectionPages,
+  pages,
+  readingProgress,
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "../db";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   // Books
@@ -19,6 +31,20 @@ export interface IStorage {
   createBook(book: InsertBook): Promise<Book>;
   updateBook(id: string, book: Partial<Book>): Promise<Book>;
   deleteBook(id: string): Promise<void>;
+
+  // Sections
+  getSections(bookId?: string): Promise<Section[]>;
+  getSection(id: string): Promise<Section | undefined>;
+  createSection(section: InsertSection): Promise<Section>;
+  updateSection(id: string, section: Partial<Section>): Promise<Section>;
+  deleteSection(id: string): Promise<void>;
+
+  // Section Pages
+  getSectionPages(sectionId?: string): Promise<SectionPage[]>;
+  getSectionPage(id: string): Promise<SectionPage | undefined>;
+  createSectionPage(page: InsertSectionPage): Promise<SectionPage>;
+  updateSectionPage(id: string, page: Partial<SectionPage>): Promise<SectionPage>;
+  deleteSectionPage(id: string): Promise<void>;
 
   // Characters
   getCharacters(): Promise<Character[]>;
@@ -33,198 +59,254 @@ export interface IStorage {
   createSoundEffect(soundEffect: InsertSoundEffect): Promise<SoundEffect>;
   deleteSoundEffect(id: string): Promise<void>;
 
-  // Pages
+  // Reading Progress
+  getReadingProgress(bookId: string): Promise<ReadingProgress | undefined>;
+  upsertReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress>;
+
+  // Legacy Pages (for backward compatibility)
   getPages(bookId?: string): Promise<Page[]>;
   getPage(id: string): Promise<Page | undefined>;
   createPage(page: InsertPage): Promise<Page>;
   updatePage(id: string, page: Partial<Page>): Promise<Page>;
   deletePage(id: string): Promise<void>;
-
-  // Reading Progress
-  getReadingProgress(bookId: string): Promise<ReadingProgress | undefined>;
-  upsertReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress>;
 }
 
-export class MemStorage implements IStorage {
-  private books: Map<string, Book>;
-  private characters: Map<string, Character>;
-  private soundEffects: Map<string, SoundEffect>;
-  private pages: Map<string, Page>;
-  private readingProgress: Map<string, ReadingProgress>;
+export class PgStorage implements IStorage {
+  async initDefaults() {
+    const existingCharacters = await db.select().from(characters);
+    if (existingCharacters.length === 0) {
+      const defaultCharacters = [
+        { name: "Narrator", voiceFileUrl: null },
+        { name: "Howl", voiceFileUrl: null },
+        { name: "Growl", voiceFileUrl: null },
+        { name: "Yowl", voiceFileUrl: null },
+        { name: "Momma", voiceFileUrl: null },
+        { name: "Pappa", voiceFileUrl: null },
+        { name: "Grandma Luna", voiceFileUrl: null },
+        { name: "Grandpa Fang", voiceFileUrl: null },
+      ];
 
-  constructor() {
-    this.books = new Map();
-    this.characters = new Map();
-    this.soundEffects = new Map();
-    this.pages = new Map();
-    this.readingProgress = new Map();
-
-    // Initialize default characters
-    const defaultCharacters = [
-      { name: "Narrator", voiceFileUrl: null },
-      { name: "Howl", voiceFileUrl: null },
-      { name: "Growl", voiceFileUrl: null },
-      { name: "Yowl", voiceFileUrl: null },
-      { name: "Momma", voiceFileUrl: null },
-      { name: "Pappa", voiceFileUrl: null },
-      { name: "Grandma Luna", voiceFileUrl: null },
-      { name: "Grandpa Fang", voiceFileUrl: null },
-    ];
-
-    defaultCharacters.forEach((char) => {
-      const id = randomUUID();
-      this.characters.set(id, { id, ...char });
-    });
+      for (const char of defaultCharacters) {
+        await db.insert(characters).values(char);
+      }
+    }
   }
 
   // Books
   async getBooks(): Promise<Book[]> {
-    return Array.from(this.books.values());
+    return db.select().from(books);
   }
 
   async getBook(id: string): Promise<Book | undefined> {
-    return this.books.get(id);
+    const [book] = await db.select().from(books).where(eq(books.id, id));
+    return book;
   }
 
   async createBook(insertBook: InsertBook): Promise<Book> {
-    const id = randomUUID();
-    const book: Book = { ...insertBook, id };
-    this.books.set(id, book);
+    const [book] = await db.insert(books).values({
+      ...insertBook,
+      coverImages: (insertBook.coverImages || []) as any,
+    }).returning();
     return book;
   }
 
   async updateBook(id: string, updates: Partial<Book>): Promise<Book> {
-    const book = this.books.get(id);
+    const [book] = await db
+      .update(books)
+      .set(updates)
+      .where(eq(books.id, id))
+      .returning();
     if (!book) throw new Error("Book not found");
-    const updated = { ...book, ...updates };
-    this.books.set(id, updated);
-    return updated;
+    return book;
   }
 
   async deleteBook(id: string): Promise<void> {
-    this.books.delete(id);
+    await db.delete(books).where(eq(books.id, id));
+  }
+
+  // Sections
+  async getSections(bookId?: string): Promise<Section[]> {
+    if (bookId) {
+      return db.select().from(sections).where(eq(sections.bookId, bookId));
+    }
+    return db.select().from(sections);
+  }
+
+  async getSection(id: string): Promise<Section | undefined> {
+    const [section] = await db.select().from(sections).where(eq(sections.id, id));
+    return section;
+  }
+
+  async createSection(insertSection: InsertSection): Promise<Section> {
+    const [section] = await db.insert(sections).values({
+      ...insertSection,
+      images: (insertSection.images || []) as any,
+    }).returning();
+    return section;
+  }
+
+  async updateSection(id: string, updates: Partial<Section>): Promise<Section> {
+    const [section] = await db
+      .update(sections)
+      .set(updates)
+      .where(eq(sections.id, id))
+      .returning();
+    if (!section) throw new Error("Section not found");
+    return section;
+  }
+
+  async deleteSection(id: string): Promise<void> {
+    await db.delete(sections).where(eq(sections.id, id));
+  }
+
+  // Section Pages
+  async getSectionPages(sectionId?: string): Promise<SectionPage[]> {
+    if (sectionId) {
+      return db.select().from(sectionPages).where(eq(sectionPages.sectionId, sectionId));
+    }
+    return db.select().from(sectionPages);
+  }
+
+  async getSectionPage(id: string): Promise<SectionPage | undefined> {
+    const [page] = await db.select().from(sectionPages).where(eq(sectionPages.id, id));
+    return page;
+  }
+
+  async createSectionPage(insertPage: InsertSectionPage): Promise<SectionPage> {
+    const [page] = await db.insert(sectionPages).values({
+      ...insertPage,
+      images: (insertPage.images || []) as any,
+      audioSegments: (insertPage.audioSegments || []) as any,
+      soundButtons: (insertPage.soundButtons || []) as any,
+    }).returning();
+    return page;
+  }
+
+  async updateSectionPage(id: string, updates: Partial<SectionPage>): Promise<SectionPage> {
+    const [page] = await db
+      .update(sectionPages)
+      .set(updates)
+      .where(eq(sectionPages.id, id))
+      .returning();
+    if (!page) throw new Error("Section page not found");
+    return page;
+  }
+
+  async deleteSectionPage(id: string): Promise<void> {
+    await db.delete(sectionPages).where(eq(sectionPages.id, id));
   }
 
   // Characters
   async getCharacters(): Promise<Character[]> {
-    return Array.from(this.characters.values());
+    return db.select().from(characters);
   }
 
   async getCharacter(id: string): Promise<Character | undefined> {
-    return this.characters.get(id);
+    const [character] = await db.select().from(characters).where(eq(characters.id, id));
+    return character;
   }
 
   async createCharacter(insertCharacter: InsertCharacter): Promise<Character> {
-    const id = randomUUID();
-    const character: Character = {
-      id,
-      name: insertCharacter.name,
-      voiceFileUrl: insertCharacter.voiceFileUrl ?? null,
-    };
-    this.characters.set(id, character);
+    const [character] = await db.insert(characters).values(insertCharacter).returning();
     return character;
   }
 
   async updateCharacter(id: string, updates: Partial<Character>): Promise<Character> {
-    const character = this.characters.get(id);
+    const [character] = await db
+      .update(characters)
+      .set(updates)
+      .where(eq(characters.id, id))
+      .returning();
     if (!character) throw new Error("Character not found");
-    const updated = { ...character, ...updates };
-    this.characters.set(id, updated);
-    return updated;
+    return character;
   }
 
   async deleteCharacter(id: string): Promise<void> {
-    this.characters.delete(id);
+    await db.delete(characters).where(eq(characters.id, id));
   }
 
   // Sound Effects
   async getSoundEffects(): Promise<SoundEffect[]> {
-    return Array.from(this.soundEffects.values());
+    return db.select().from(soundEffects);
   }
 
   async getSoundEffect(id: string): Promise<SoundEffect | undefined> {
-    return this.soundEffects.get(id);
+    const [effect] = await db.select().from(soundEffects).where(eq(soundEffects.id, id));
+    return effect;
   }
 
   async createSoundEffect(insertSoundEffect: InsertSoundEffect): Promise<SoundEffect> {
-    const id = randomUUID();
-    const soundEffect: SoundEffect = { ...insertSoundEffect, id };
-    this.soundEffects.set(id, soundEffect);
-    return soundEffect;
+    const [effect] = await db.insert(soundEffects).values(insertSoundEffect).returning();
+    return effect;
   }
 
   async deleteSoundEffect(id: string): Promise<void> {
-    this.soundEffects.delete(id);
-  }
-
-  // Pages
-  async getPages(bookId?: string): Promise<Page[]> {
-    const allPages = Array.from(this.pages.values());
-    if (bookId) {
-      return allPages.filter((p) => p.bookId === bookId);
-    }
-    return allPages;
-  }
-
-  async getPage(id: string): Promise<Page | undefined> {
-    return this.pages.get(id);
-  }
-
-  async createPage(insertPage: InsertPage): Promise<Page> {
-    const id = randomUUID();
-    const page: Page = {
-      id,
-      bookId: insertPage.bookId,
-      pageNumber: insertPage.pageNumber,
-      content: insertPage.content,
-      imageUrl: insertPage.imageUrl ?? null,
-      images: (insertPage.images ? [...insertPage.images] : null) as any,
-      audioSegments: (insertPage.audioSegments ? [...insertPage.audioSegments] : null) as any,
-      soundButtons: (insertPage.soundButtons ? [...insertPage.soundButtons] : null) as any,
-    };
-    this.pages.set(id, page);
-    return page;
-  }
-
-  async updatePage(id: string, updates: Partial<Page>): Promise<Page> {
-    const page = this.pages.get(id);
-    if (!page) throw new Error("Page not found");
-    const updated = { ...page, ...updates };
-    this.pages.set(id, updated);
-    return updated;
-  }
-
-  async deletePage(id: string): Promise<void> {
-    this.pages.delete(id);
+    await db.delete(soundEffects).where(eq(soundEffects.id, id));
   }
 
   // Reading Progress
   async getReadingProgress(bookId: string): Promise<ReadingProgress | undefined> {
-    return Array.from(this.readingProgress.values()).find((p) => p.bookId === bookId);
+    const [progress] = await db
+      .select()
+      .from(readingProgress)
+      .where(eq(readingProgress.bookId, bookId));
+    return progress;
   }
 
   async upsertReadingProgress(
     insertProgress: InsertReadingProgress
   ): Promise<ReadingProgress> {
-    const existing = Array.from(this.readingProgress.values()).find(
-      (p) => p.bookId === insertProgress.bookId
-    );
+    const existing = await this.getReadingProgress(insertProgress.bookId);
 
     if (existing) {
-      const updated = { ...existing, ...insertProgress };
-      this.readingProgress.set(existing.id, updated);
+      const [updated] = await db
+        .update(readingProgress)
+        .set(insertProgress)
+        .where(eq(readingProgress.id, existing.id))
+        .returning();
       return updated;
     } else {
-      const id = randomUUID();
-      const progress: ReadingProgress = {
-        id,
-        bookId: insertProgress.bookId,
-        currentPage: insertProgress.currentPage ?? 0,
-      };
-      this.readingProgress.set(id, progress);
-      return progress;
+      const [created] = await db.insert(readingProgress).values(insertProgress).returning();
+      return created;
     }
+  }
+
+  // Legacy Pages (for backward compatibility)
+  async getPages(bookId?: string): Promise<Page[]> {
+    if (bookId) {
+      return db.select().from(pages).where(eq(pages.bookId, bookId));
+    }
+    return db.select().from(pages);
+  }
+
+  async getPage(id: string): Promise<Page | undefined> {
+    const [page] = await db.select().from(pages).where(eq(pages.id, id));
+    return page;
+  }
+
+  async createPage(insertPage: InsertPage): Promise<Page> {
+    const [page] = await db.insert(pages).values({
+      ...insertPage,
+      images: (insertPage.images || []) as any,
+      audioSegments: (insertPage.audioSegments || []) as any,
+      soundButtons: (insertPage.soundButtons || []) as any,
+    }).returning();
+    return page;
+  }
+
+  async updatePage(id: string, updates: Partial<Page>): Promise<Page> {
+    const [page] = await db
+      .update(pages)
+      .set(updates)
+      .where(eq(pages.id, id))
+      .returning();
+    if (!page) throw new Error("Page not found");
+    return page;
+  }
+
+  async deletePage(id: string): Promise<void> {
+    await db.delete(pages).where(eq(pages.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new PgStorage();
