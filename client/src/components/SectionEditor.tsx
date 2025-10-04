@@ -16,6 +16,7 @@ interface SectionEditorProps {
     order: number;
     images: Image[];
     imageFiles: File[];
+    backgroundColor?: string;
   }) => void;
   onCancel: () => void;
 }
@@ -34,6 +35,7 @@ export function SectionEditor({
 }: SectionEditorProps) {
   const [title, setTitle] = useState(section?.title || "");
   const [order, setOrder] = useState(section?.order || defaultOrder);
+  const [backgroundColor, setBackgroundColor] = useState(section?.backgroundColor || "#3b82f6");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -43,6 +45,7 @@ export function SectionEditor({
     if (section) {
       setTitle(section.title);
       setOrder(section.order);
+      setBackgroundColor(section.backgroundColor || "#3b82f6");
       
       if (section.images) {
         const positioned: PositionedImage[] = section.images.map((img, idx) => ({
@@ -140,7 +143,7 @@ export function SectionEditor({
       .filter(img => img.isNew && img.file)
       .map(img => img.file!);
 
-    onSave({ bookId, title, order, images, imageFiles });
+    onSave({ bookId, title, order, images, imageFiles, backgroundColor });
   };
 
   return (
@@ -181,6 +184,17 @@ export function SectionEditor({
           </div>
 
           <div>
+            <Label htmlFor="section-background-color">Background Color</Label>
+            <Input
+              id="section-background-color"
+              type="color"
+              value={backgroundColor}
+              onChange={(e) => setBackgroundColor(e.target.value)}
+              data-testid="input-section-background-color"
+            />
+          </div>
+
+          <div>
             <Label htmlFor="section-image-upload">Section Images</Label>
             <div className="mt-2">
               <label
@@ -208,17 +222,14 @@ export function SectionEditor({
         {positionedImages.length > 0 && (
           <Card className="p-6">
             <h3 className="font-heading text-lg mb-4">Images ({positionedImages.length})</h3>
-            <div className="space-y-3 max-h-64 overflow-y-auto">
+            <div className="space-y-3 max-h-96 overflow-y-auto">
               {positionedImages.map((img, index) => (
                 <Card key={index} className="p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-sm truncate">Image {index + 1}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="text-xs text-muted-foreground">
-                        {img.x?.toFixed(0)}%, {img.y?.toFixed(0)}%
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        <span className="text-sm truncate">Image {index + 1}</span>
                       </div>
                       <Button
                         type="button"
@@ -229,6 +240,29 @@ export function SectionEditor({
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
+                        <Input
+                          type="range"
+                          min="0.5"
+                          max="3"
+                          step="0.1"
+                          value={img.scale || 1}
+                          onChange={(e) => handleUpdateImage(index, 'scale', parseFloat(e.target.value))}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
+                        <Input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={img.rotate || 0}
+                          onChange={(e) => handleUpdateImage(index, 'rotate', parseInt(e.target.value))}
+                        />
+                      </div>
                     </div>
                   </div>
                 </Card>
@@ -258,7 +292,8 @@ export function SectionEditor({
           <h3 className="font-heading text-lg mb-4">Section Preview</h3>
           <div 
             ref={previewRef}
-            className="relative w-full flex-1 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            className="relative w-full flex-1 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            style={{ backgroundColor }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
@@ -267,11 +302,14 @@ export function SectionEditor({
             {positionedImages.map((img, index) => (
               <div
                 key={index}
-                className="absolute w-32 h-32 cursor-move hover-elevate border-2 border-primary/30 rounded"
+                className="absolute cursor-move hover-elevate border-2 border-primary/30 rounded"
                 style={{
                   left: `${img.x}%`,
                   top: `${img.y}%`,
-                  transform: 'translate(-50%, -50%)',
+                  transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+                  zIndex: positionedImages.length - index,
+                  maxWidth: '40%',
+                  maxHeight: '40%',
                 }}
                 onMouseDown={(e) => handleMouseDown(index, e)}
                 data-testid={`positioned-section-image-${index}`}
@@ -279,26 +317,18 @@ export function SectionEditor({
                 <img
                   src={img.url}
                   alt={`Image ${index + 1}`}
-                  className="w-full h-full object-cover rounded pointer-events-none"
+                  className="w-auto h-auto max-w-full max-h-full object-contain rounded pointer-events-none"
+                  style={{ maxHeight: '300px', maxWidth: '300px' }}
                 />
               </div>
             ))}
 
-            {/* Section Title Overlay */}
-            {title && (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/60 to-transparent p-4">
-                <h2 className="font-heading text-white text-xl text-center">
-                  {title}
-                </h2>
-              </div>
-            )}
-
             {/* Placeholder when no images */}
             {positionedImages.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
+                <div className="text-center text-white/80">
                   <div className="text-4xl mb-2">🎭</div>
-                  <p className="text-sm font-heading">{title || "Section Title"}</p>
+                  <p className="text-sm font-heading">Section Preview</p>
                   <p className="text-xs opacity-75 mt-2">Upload images to see preview</p>
                   <p className="text-xs opacity-75 mt-1">Drag images to reposition them</p>
                 </div>

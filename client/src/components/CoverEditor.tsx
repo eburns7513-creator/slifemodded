@@ -306,8 +306,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   top: `${img.y}%`,
                   transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
                   zIndex: positionedImages.length - index,
-                  width: '128px',
-                  height: '128px',
+                  maxWidth: '40%',
+                  maxHeight: '40%',
                 }}
                 onMouseDown={(e) => handleMouseDown(index, e)}
                 data-testid={`positioned-cover-image-${index}`}
@@ -315,7 +315,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 <img
                   src={img.url}
                   alt={`Cover ${index + 1}`}
-                  className="w-full h-full object-cover rounded pointer-events-none"
+                  className="w-auto h-auto max-w-full max-h-full object-contain rounded pointer-events-none"
+                  style={{ maxHeight: '300px', maxWidth: '300px' }}
                 />
               </div>
             ))}

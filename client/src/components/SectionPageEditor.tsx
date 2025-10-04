@@ -27,6 +27,7 @@ interface SectionPageEditorProps {
     imageFiles: File[];
     audioSegments: AudioSegment[];
     soundButtons: SoundButton[];
+    backgroundColor?: string;
   }) => void;
   onCancel: () => void;
 }
@@ -47,7 +48,7 @@ export function SectionPageEditor({
   onCancel,
 }: SectionPageEditorProps) {
   const [pageNumber, setPageNumber] = useState(page?.pageNumber || 1);
-  const [content, setContent] = useState(page?.content || "");
+  const [backgroundColor, setBackgroundColor] = useState(page?.backgroundColor || "#fef3c7");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [audioSegments, setAudioSegments] = useState<AudioSegment[]>(page?.audioSegments || []);
   const [soundButtons, setSoundButtons] = useState<SoundButton[]>(page?.soundButtons || []);
@@ -204,11 +205,12 @@ export function SectionPageEditor({
     onSave({
       sectionId,
       pageNumber,
-      content,
+      content: "",
       images: allImages,
       imageFiles,
       audioSegments,
       soundButtons,
+      backgroundColor,
     });
   };
 
@@ -236,14 +238,13 @@ export function SectionPageEditor({
           </div>
 
           <div>
-            <Label htmlFor="page-content">Page Content</Label>
-            <Textarea
-              id="page-content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Enter the story text for this page..."
-              rows={6}
-              data-testid="input-page-content"
+            <Label htmlFor="page-background-color">Background Color</Label>
+            <Input
+              id="page-background-color"
+              type="color"
+              value={backgroundColor}
+              onChange={(e) => setBackgroundColor(e.target.value)}
+              data-testid="input-page-background-color"
             />
           </div>
 
@@ -279,14 +280,11 @@ export function SectionPageEditor({
             <div className="space-y-3 max-h-64 overflow-y-auto">
               {positionedImages.map((img, index) => (
                 <Card key={index} className="p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-sm truncate">Image {index + 1}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="text-xs text-muted-foreground">
-                        {img.x.toFixed(0)}%, {img.y.toFixed(0)}%
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        <span className="text-sm truncate">Image {index + 1}</span>
                       </div>
                       <Button
                         size="icon"
@@ -296,6 +294,29 @@ export function SectionPageEditor({
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
+                        <Input
+                          type="range"
+                          min="0.5"
+                          max="3"
+                          step="0.1"
+                          value={img.scale || 1}
+                          onChange={(e) => handleUpdateImage(index, 'scale', parseFloat(e.target.value))}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
+                        <Input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={img.rotate || 0}
+                          onChange={(e) => handleUpdateImage(index, 'rotate', parseInt(e.target.value))}
+                        />
+                      </div>
                     </div>
                   </div>
                 </Card>
@@ -428,7 +449,8 @@ export function SectionPageEditor({
           <h3 className="font-heading text-lg mb-4">Page Preview</h3>
           <div
             ref={previewRef}
-            className="relative w-full flex-1 bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            className="relative w-full flex-1 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            style={{ backgroundColor }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
@@ -437,11 +459,14 @@ export function SectionPageEditor({
             {positionedImages.map((img, index) => (
               <div
                 key={`img-${index}`}
-                className="absolute w-24 h-24 cursor-move hover-elevate border-2 border-primary/30 rounded"
+                className="absolute cursor-move hover-elevate border-2 border-primary/30 rounded"
                 style={{
                   left: `${img.x}%`,
                   top: `${img.y}%`,
-                  transform: 'translate(-50%, -50%)',
+                  transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+                  zIndex: positionedImages.length - index,
+                  maxWidth: '40%',
+                  maxHeight: '40%',
                 }}
                 onMouseDown={(e) => handleMouseDown(index, 'image', e)}
                 data-testid={`positioned-image-${index}`}
@@ -449,7 +474,8 @@ export function SectionPageEditor({
                 <img
                   src={img.url}
                   alt={`Image ${index + 1}`}
-                  className="w-full h-full object-cover rounded"
+                  className="w-auto h-auto max-w-full max-h-full object-contain rounded"
+                  style={{ maxHeight: '300px', maxWidth: '300px' }}
                 />
                 <div className="absolute -top-2 -right-2">
                   <Button
