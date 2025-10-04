@@ -49,7 +49,7 @@ export default function Home() {
   }, [readingProgress, selectedBook]);
 
   useEffect(() => {
-    if (selectedBook && currentPage) {
+    if (selectedBook && currentPage && readingProgress?.currentPage !== currentPage) {
       fetch("/api/reading-progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -57,9 +57,18 @@ export default function Home() {
           bookId: selectedBook.id,
           currentPage: currentPage,
         }),
-      }).catch(console.error);
+      })
+        .then(res => {
+          if (!res.ok) {
+            throw new Error("Failed to save reading progress");
+          }
+          return res.json();
+        })
+        .catch(err => {
+          console.error("Error saving reading progress:", err);
+        });
     }
-  }, [selectedBook, currentPage]);
+  }, [selectedBook, currentPage, readingProgress]);
 
   const handleOpenBook = (book: Book) => {
     setSelectedBook(book);
@@ -170,22 +179,21 @@ export default function Home() {
     );
   }
 
-  if (!selectedBook) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-100 to-orange-50">
-        <div className="text-center p-8">
-          <h1 className="font-heading text-4xl mb-4">Welcome to Storybook</h1>
-          <p className="text-muted-foreground mb-6">No books available yet</p>
-          <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
-            <Settings className="w-5 h-5 mr-2" />
-            Go to Management
-          </Button>
+  if (!selectedBook || !isReading) {
+    if (books.length === 0) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-100 to-orange-50">
+          <div className="text-center p-8">
+            <h1 className="font-heading text-4xl mb-4">Welcome to Storybook</h1>
+            <p className="text-muted-foreground mb-6">No books available yet</p>
+            <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
+              <Settings className="w-5 h-5 mr-2" />
+              Go to Management
+            </Button>
+          </div>
         </div>
-      </div>
-    );
-  }
-
-  if (!isReading) {
+      );
+    }
     return (
       <div className="min-h-screen w-full bg-gradient-to-br from-amber-100 to-orange-50 p-6">
         <div className="max-w-7xl mx-auto">
