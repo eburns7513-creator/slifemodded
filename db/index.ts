@@ -6,29 +6,13 @@ let dbInstance: ReturnType<typeof drizzle> | null = null;
 
 export function getDb() {
   if (!dbInstance) {
-    let connectionString: string;
-    
-    // Option 1: Use DATABASE_URL if provided
-    if (process.env.DATABASE_URL) {
-      connectionString = process.env.DATABASE_URL;
-    }
-    // Option 2: Construct from individual parameters
-    else if (process.env.PGHOST && process.env.PGUSER && process.env.PGPASSWORD && process.env.PGDATABASE) {
-      const host = process.env.PGHOST;
-      const user = process.env.PGUSER;
-      const password = encodeURIComponent(process.env.PGPASSWORD); // URL encode password
-      const database = process.env.PGDATABASE;
-      const port = process.env.PGPORT || '5432';
-      
-      connectionString = `postgresql://${user}:${password}@${host}:${port}/${database}`;
-    }
-    else {
+    if (!process.env.DATABASE_URL) {
       throw new Error(
-        "Database connection not configured. Please provide either DATABASE_URL or PGHOST, PGUSER, PGPASSWORD, PGDATABASE",
+        "DATABASE_URL must be set. Did you forget to provision a database?",
       );
     }
     
-    const client = postgres(connectionString);
+    const client = postgres(process.env.DATABASE_URL);
     dbInstance = drizzle(client, { schema });
   }
   
