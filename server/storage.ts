@@ -134,10 +134,6 @@ export class PgStorage implements IStorage {
 
   // Books
   async getBooks(userId?: string, includePublic = false): Promise<Book[]> {
-    if (!userId && !includePublic) {
-      return db.select().from(books).where(eq(books.isDisabled, false));
-    }
-    
     if (userId && includePublic) {
       return db.select().from(books).where(
         and(
@@ -159,12 +155,16 @@ export class PgStorage implements IStorage {
       );
     }
     
-    return db.select().from(books).where(
-      and(
-        eq(books.isPublic, true),
-        eq(books.isDisabled, false)
-      )
-    );
+    if (includePublic) {
+      return db.select().from(books).where(
+        and(
+          eq(books.isPublic, true),
+          eq(books.isDisabled, false)
+        )
+      );
+    }
+    
+    return [];
   }
 
   async getBook(id: string): Promise<Book | undefined> {

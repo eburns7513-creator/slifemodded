@@ -159,6 +159,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!book) {
         return res.status(404).json({ error: "Book not found" });
       }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this book" });
+      }
+      
       res.json(book);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch book" });
@@ -268,6 +277,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Sections
   app.get("/api/books/:bookId/sections", async (req, res) => {
     try {
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this book's sections" });
+      }
+      
       const sections = await storage.getSections(req.params.bookId);
       res.json(sections);
     } catch (error) {
@@ -281,14 +303,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!section) {
         return res.status(404).json({ error: "Section not found" });
       }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this section" });
+      }
+      
       res.json(section);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch section" });
     }
   });
 
-  app.post("/api/sections", upload.array("images", 10), async (req, res) => {
+  app.post("/api/sections", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
     try {
+      const book = await storage.getBook(req.body.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to add sections to this book" });
+      }
+      
       const files = req.files as Express.Multer.File[] | undefined;
       const images = files ? files.map((file, index) => ({
         url: `/uploads/${file.filename}`,
@@ -313,8 +358,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/sections/:id", upload.array("images", 10), async (req, res) => {
+  app.patch("/api/sections/:id", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
     try {
+      const section = await storage.getSection(req.params.id);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to edit this section" });
+      }
+      
       const updates: any = {};
       if (req.body.title) {
         updates.title = req.body.title;
@@ -339,15 +398,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.images = existingImages;
       }
 
-      const section = await storage.updateSection(req.params.id, updates);
-      res.json(section);
+      const updatedSection = await storage.updateSection(req.params.id, updates);
+      res.json(updatedSection);
     } catch (error) {
       res.status(500).json({ error: "Failed to update section" });
     }
   });
 
-  app.delete("/api/sections/:id", async (req, res) => {
+  app.delete("/api/sections/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      const section = await storage.getSection(req.params.id);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to delete this section" });
+      }
+      
       await storage.deleteSection(req.params.id);
       res.json({ success: true });
     } catch (error) {
@@ -358,6 +431,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Section Pages
   app.get("/api/sections/:sectionId/pages", async (req, res) => {
     try {
+      const section = await storage.getSection(req.params.sectionId);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this section's pages" });
+      }
+      
       const pages = await storage.getSectionPages(req.params.sectionId);
       res.json(pages);
     } catch (error) {
@@ -371,14 +462,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!page) {
         return res.status(404).json({ error: "Section page not found" });
       }
+      
+      const section = await storage.getSection(page.sectionId);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this page" });
+      }
+      
       res.json(page);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch section page" });
     }
   });
 
-  app.post("/api/section-pages", upload.array("images", 10), async (req, res) => {
+  app.post("/api/section-pages", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
     try {
+      const section = await storage.getSection(req.body.sectionId);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to add pages to this section" });
+      }
+      
       const files = req.files as Express.Multer.File[] | undefined;
       const images = files ? files.map((file, index) => ({
         url: `/uploads/${file.filename}`,
@@ -409,8 +533,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/section-pages/:id", upload.array("images", 10), async (req, res) => {
+  app.patch("/api/section-pages/:id", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
     try {
+      const page = await storage.getSectionPage(req.params.id);
+      if (!page) {
+        return res.status(404).json({ error: "Section page not found" });
+      }
+      
+      const section = await storage.getSection(page.sectionId);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to edit this page" });
+      }
+      
       const updates: any = {};
       if (req.body.pageNumber) {
         updates.pageNumber = parseInt(req.body.pageNumber);
@@ -443,15 +586,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.soundButtons = JSON.parse(req.body.soundButtons);
       }
 
-      const page = await storage.updateSectionPage(req.params.id, updates);
-      res.json(page);
+      const updatedPage = await storage.updateSectionPage(req.params.id, updates);
+      res.json(updatedPage);
     } catch (error) {
       res.status(500).json({ error: "Failed to update section page" });
     }
   });
 
-  app.delete("/api/section-pages/:id", async (req, res) => {
+  app.delete("/api/section-pages/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      const page = await storage.getSectionPage(req.params.id);
+      if (!page) {
+        return res.status(404).json({ error: "Section page not found" });
+      }
+      
+      const section = await storage.getSection(page.sectionId);
+      if (!section) {
+        return res.status(404).json({ error: "Section not found" });
+      }
+      
+      const book = await storage.getBook(section.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to delete this page" });
+      }
+      
       await storage.deleteSectionPage(req.params.id);
       res.json({ success: true });
     } catch (error) {
@@ -566,6 +728,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Pages
   app.get("/api/books/:bookId/pages", async (req, res) => {
     try {
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this book's pages" });
+      }
+      
       const pages = await storage.getPages(req.params.bookId);
       res.json(pages);
     } catch (error) {
@@ -579,14 +754,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!page) {
         return res.status(404).json({ error: "Page not found" });
       }
+      
+      const book = await storage.getBook(page.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const userId = req.session.userId;
+      const isOwner = userId && book.authorId === userId;
+      const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
+      
+      if (!book.isPublic && !isOwner && !isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view this page" });
+      }
+      
       res.json(page);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch page" });
     }
   });
 
-  app.post("/api/pages", upload.array("images", 10), async (req, res) => {
+  app.post("/api/pages", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
     try {
+      const book = await storage.getBook(req.body.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to add pages to this book" });
+      }
+      
       const files = req.files as Express.Multer.File[] | undefined;
       const images = files ? files.map((file, index) => ({
         url: `/uploads/${file.filename}`,
@@ -616,8 +814,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/pages/:id", upload.array("images", 10), async (req, res) => {
+  app.patch("/api/pages/:id", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
     try {
+      const page = await storage.getPage(req.params.id);
+      if (!page) {
+        return res.status(404).json({ error: "Page not found" });
+      }
+      
+      const book = await storage.getBook(page.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to edit this page" });
+      }
+      
       const updates: any = {
         pageNumber: req.body.pageNumber
           ? parseInt(req.body.pageNumber)
@@ -645,15 +857,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.soundButtons = JSON.parse(req.body.soundButtons);
       }
 
-      const page = await storage.updatePage(req.params.id, updates);
-      res.json(page);
+      const updatedPage = await storage.updatePage(req.params.id, updates);
+      res.json(updatedPage);
     } catch (error) {
       res.status(500).json({ error: "Failed to update page" });
     }
   });
 
-  app.delete("/api/pages/:id", async (req, res) => {
+  app.delete("/api/pages/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      const page = await storage.getPage(req.params.id);
+      if (!page) {
+        return res.status(404).json({ error: "Page not found" });
+      }
+      
+      const book = await storage.getBook(page.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to delete this page" });
+      }
+      
       await storage.deletePage(req.params.id);
       res.json({ success: true });
     } catch (error) {
