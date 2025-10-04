@@ -94,19 +94,6 @@ export function BookManager({
           </div>
 
           <div>
-            <Label htmlFor="book-section">Section</Label>
-            <Select value={newBookSection} onValueChange={(value: any) => setNewBookSection(value)}>
-              <SelectTrigger id="book-section" data-testid="select-book-section">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Family Story">Family Story</SelectItem>
-                <SelectItem value="Family Episode">Family Episode</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
             <Label htmlFor="cover-image">Cover Image (Optional)</Label>
             <div className="mt-2">
               <label
@@ -216,19 +203,6 @@ export function BookManager({
                 placeholder="Enter book title..."
                 data-testid="input-edit-book-title"
               />
-            </div>
-
-            <div>
-              <Label htmlFor="edit-book-section">Section</Label>
-              <Select value={editSection} onValueChange={(value: any) => setEditSection(value)}>
-                <SelectTrigger id="edit-book-section" data-testid="select-edit-book-section">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Family Story">Family Story</SelectItem>
-                  <SelectItem value="Family Episode">Family Episode</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
 
             <div>
