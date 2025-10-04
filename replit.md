@@ -11,6 +11,55 @@ The application enables storytellers to:
 - Add interactive sound effect buttons to pages
 - Track reading progress across books
 
+## Setup Instructions
+
+**IMPORTANT: If you've just forked/remixed this app, follow these steps to get it running:**
+
+### 1. Provision a PostgreSQL Database
+
+The app requires a PostgreSQL database to store books, characters, pages, and other data.
+
+**Steps:**
+1. Open the **Tools** panel in your Replit workspace
+2. Click on **Database** (or use the Database icon in the left sidebar)
+3. Click **Create Database** or **Add Database**
+4. Select **PostgreSQL** as the database type
+5. The database will be provisioned automatically, and the following environment variables will be created:
+   - `DATABASE_URL` (main connection string)
+   - `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
+
+### 2. Push Database Schema
+
+After the database is provisioned, you need to create the database tables:
+
+1. Open the **Shell** in Replit
+2. Run the following command:
+   ```bash
+   npm run db:push
+   ```
+3. Wait for the message: `[✓] Changes applied`
+
+### 3. Start the Application
+
+The app should now start automatically. If not:
+
+1. Click the **Run** button, or
+2. Use the Shell and run: `npm run dev`
+
+The application will be available at the URL shown in your Replit webview (typically on port 5000).
+
+### Troubleshooting
+
+**Error: "DATABASE_URL must be set"**
+- Make sure you've completed Step 1 (database provisioning)
+- Restart the application after adding the database
+
+**Error: "relation does not exist"**
+- Run `npm run db:push` to create the database tables (Step 2)
+
+**Need to reset the database?**
+- Run `npm run db:push -- --force` to force-push the schema
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
