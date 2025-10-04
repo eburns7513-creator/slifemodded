@@ -23,6 +23,10 @@ localPort = 33961
 externalPort = 3001
 
 [[ports]]
+localPort = 37113
+externalPort = 3003
+
+[[ports]]
 localPort = 40059
 externalPort = 3000
 
@@ -49,3 +53,6 @@ author = "agent"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[agent]
+integrations = ["javascript_database:1.0.0"]
