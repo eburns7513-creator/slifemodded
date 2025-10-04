@@ -30,22 +30,34 @@ export default function Home() {
     enabled: !!selectedBook,
   });
 
-  // Load reading progress from localStorage
-  useEffect(() => {
-    if (selectedBook) {
-      const savedProgress = localStorage.getItem(`book-progress-${selectedBook.id}`);
-      if (savedProgress) {
-        setCurrentPage(parseInt(savedProgress));
-      } else {
-        setCurrentPage(1);
-      }
-    }
-  }, [selectedBook]);
+  const { data: readingProgress } = useQuery({
+    queryKey: ["/api/reading-progress", selectedBook?.id],
+    queryFn: async () => {
+      if (!selectedBook) return null;
+      const res = await fetch(`/api/reading-progress/${selectedBook.id}`);
+      return res.json();
+    },
+    enabled: !!selectedBook,
+  });
 
-  // Save reading progress to localStorage
+  useEffect(() => {
+    if (readingProgress?.currentPage) {
+      setCurrentPage(readingProgress.currentPage);
+    } else if (selectedBook) {
+      setCurrentPage(1);
+    }
+  }, [readingProgress, selectedBook]);
+
   useEffect(() => {
     if (selectedBook && currentPage) {
-      localStorage.setItem(`book-progress-${selectedBook.id}`, currentPage.toString());
+      fetch("/api/reading-progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookId: selectedBook.id,
+          currentPage: currentPage,
+        }),
+      }).catch(console.error);
     }
   }, [selectedBook, currentPage]);
 
@@ -177,20 +189,9 @@ export default function Home() {
     return (
       <div className="min-h-screen w-full bg-gradient-to-br from-amber-100 to-orange-50 p-6">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <h1 className="font-heading text-4xl">My Storybooks</h1>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setLocation("/manage")}
-              className="rounded-full w-12 h-12"
-              data-testid="button-to-management"
-            >
-              <Settings className="w-5 h-5" />
-            </Button>
-          </div>
+          <h1 className="font-heading text-4xl mb-8 text-center">My Storybooks</h1>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
             {books.map((book) => (
               <div
                 key={book.id}
@@ -199,9 +200,9 @@ export default function Home() {
                 data-testid={`card-book-select-${book.id}`}
               >
                 <div className="relative aspect-[23/24] bg-gradient-to-br from-amber-800 to-amber-900">
-                  {book.coverImageUrl ? (
+                  {book.coverImages && book.coverImages.length > 0 ? (
                     <img
-                      src={book.coverImageUrl}
+                      src={book.coverImages[0].url}
                       alt={book.title}
                       className="w-full h-full object-cover"
                       data-testid={`img-book-cover-${book.id}`}
@@ -225,6 +226,17 @@ export default function Home() {
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="flex justify-center">
+            <Button
+              onClick={() => setLocation("/manage")}
+              size="lg"
+              data-testid="button-go-to-management"
+            >
+              <Settings className="w-5 h-5 mr-2" />
+              Go to Management
+            </Button>
           </div>
         </div>
       </div>
@@ -261,16 +273,6 @@ export default function Home() {
           isPlayingAudio={isPlayingAudio}
           onSoundButtonClick={handleSoundButtonClick}
         />
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => setLocation("/manage")}
-          className="fixed top-4 right-4 z-40 rounded-full w-12 h-12"
-          data-testid="button-to-management-reading"
-        >
-          <Settings className="w-5 h-5" />
-        </Button>
       </div>
     </div>
   );
