@@ -94,15 +94,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.section = req.body.section;
       }
       
+      // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
+      const existingImages = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
+      
       if (files && files.length > 0) {
-        const coverImages = files.map((file, index) => ({
+        // Add new uploaded images to the existing ones
+        const newImages = files.map((file, index) => ({
           url: `/uploads/${file.filename}`,
-          order: index
+          order: existingImages.length + index
         }));
-        updates.coverImages = coverImages;
+        updates.coverImages = [...existingImages, ...newImages];
       } else if (req.body.coverImages) {
-        updates.coverImages = JSON.parse(req.body.coverImages);
+        // Only update ordering/removal of existing images
+        updates.coverImages = existingImages;
       }
 
       const book = await storage.updateBook(req.params.id, updates);
@@ -179,15 +184,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.order = parseInt(req.body.order);
       }
 
+      // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
+      const existingImages = req.body.images ? JSON.parse(req.body.images) : [];
+      
       if (files && files.length > 0) {
-        const images = files.map((file, index) => ({
+        // Add new uploaded images to the existing ones
+        const newImages = files.map((file, index) => ({
           url: `/uploads/${file.filename}`,
-          order: index
+          order: existingImages.length + index
         }));
-        updates.images = images;
+        updates.images = [...existingImages, ...newImages];
       } else if (req.body.images) {
-        updates.images = JSON.parse(req.body.images);
+        // Only update ordering/removal of existing images
+        updates.images = existingImages;
       }
 
       const section = await storage.updateSection(req.params.id, updates);
@@ -270,15 +280,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.content = req.body.content;
       }
 
+      // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
+      const existingImages = req.body.images ? JSON.parse(req.body.images) : [];
+      
       if (files && files.length > 0) {
-        const images = files.map((file, index) => ({
+        // Add new uploaded images to the existing ones
+        const newImages = files.map((file, index) => ({
           url: `/uploads/${file.filename}`,
-          order: index
+          order: existingImages.length + index
         }));
-        updates.images = images;
+        updates.images = [...existingImages, ...newImages];
       } else if (req.body.images) {
-        updates.images = JSON.parse(req.body.images);
+        // Only update ordering/removal of existing images
+        updates.images = existingImages;
       }
 
       if (req.body.audioSegments) {

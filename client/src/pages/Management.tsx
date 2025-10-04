@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Character, SoundEffect, Page } from "@shared/schema";
-import { BookManager } from "@/components/BookManager";
+import { Book, Character, SoundEffect, Section, SectionPage, Image } from "@shared/schema";
+import { CoverEditor } from "@/components/CoverEditor";
+import { SectionEditor } from "@/components/SectionEditor";
+import { SectionPageEditor } from "@/components/SectionPageEditor";
 import { VoiceLibrary } from "@/components/VoiceLibrary";
 import { SoundEffectsLibrary } from "@/components/SoundEffectsLibrary";
-import { PageEditor } from "@/components/PageEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Plus, Lock } from "lucide-react";
+import { ArrowLeft, Plus, Lock, BookOpen, FileText, Edit, Trash2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,41 +21,59 @@ export default function Management() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-  const [editingPage, setEditingPage] = useState<Page | null>(null);
+  const [selectedSection, setSelectedSection] = useState<Section | null>(null);
+  const [editingBook, setEditingBook] = useState<Book | null>(null);
+  const [isCreatingBook, setIsCreatingBook] = useState(false);
+  const [editingSection, setEditingSection] = useState<Section | null>(null);
+  const [isCreatingSection, setIsCreatingSection] = useState(false);
+  const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
 
-  const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
+  const { data: books = [] } = useQuery<Book[]>({
     queryKey: ["/api/books"],
   });
 
-  const { data: characters = [], isLoading: charactersLoading } = useQuery<Character[]>({
+  const { data: characters = [] } = useQuery<Character[]>({
     queryKey: ["/api/characters"],
   });
 
-  const { data: soundEffects = [], isLoading: soundEffectsLoading } = useQuery<SoundEffect[]>({
+  const { data: soundEffects = [] } = useQuery<SoundEffect[]>({
     queryKey: ["/api/sound-effects"],
   });
 
-  const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({
-    queryKey: ["/api/books", selectedBook?.id, "pages"],
+  const { data: sections = [] } = useQuery<Section[]>({
+    queryKey: ["/api/books", selectedBook?.id, "sections"],
     queryFn: async () => {
       if (!selectedBook) return [];
-      const res = await fetch(`/api/books/${selectedBook.id}/pages`);
+      const res = await fetch(`/api/books/${selectedBook.id}/sections`);
       return res.json();
     },
     enabled: !!selectedBook,
   });
 
+  const { data: sectionPages = [] } = useQuery<SectionPage[]>({
+    queryKey: ["/api/sections", selectedSection?.id, "pages"],
+    queryFn: async () => {
+      if (!selectedSection) return [];
+      const res = await fetch(`/api/sections/${selectedSection.id}/pages`);
+      return res.json();
+    },
+    enabled: !!selectedSection,
+  });
+
   // Book mutations
   const createBookMutation = useMutation({
-    mutationFn: async ({ title, section, coverFile }: { title: string; section: string; coverFile: File | null }) => {
+    mutationFn: async (data: { title: string; section: string; coverImages: Image[]; coverFiles: File[] }) => {
       const formData = new FormData();
-      formData.append("title", title);
-      formData.append("section", section);
-      if (coverFile) {
-        formData.append("cover", coverFile);
+      formData.append("title", data.title);
+      formData.append("section", data.section);
+      data.coverFiles.forEach(file => {
+        formData.append("coverImages", file);
+      });
+      if (data.coverImages.length > 0) {
+        formData.append("coverImages", JSON.stringify(data.coverImages));
       }
       return fetch("/api/books", {
         method: "POST",
@@ -64,6 +83,7 @@ export default function Management() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       toast({ title: "Book created successfully!" });
+      setIsCreatingBook(false);
     },
     onError: () => {
       toast({ title: "Failed to create book", variant: "destructive" });
@@ -71,13 +91,14 @@ export default function Management() {
   });
 
   const updateBookMutation = useMutation({
-    mutationFn: async ({ id, title, section, coverFile }: { id: string; title: string; section: string; coverFile: File | null }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { title: string; section: string; coverImages: Image[]; coverFiles: File[] } }) => {
       const formData = new FormData();
-      formData.append("title", title);
-      formData.append("section", section);
-      if (coverFile) {
-        formData.append("cover", coverFile);
-      }
+      formData.append("title", data.title);
+      formData.append("section", data.section);
+      data.coverFiles.forEach(file => {
+        formData.append("coverImages", file);
+      });
+      formData.append("coverImages", JSON.stringify(data.coverImages));
       return fetch(`/api/books/${id}`, {
         method: "PATCH",
         body: formData,
@@ -86,6 +107,7 @@ export default function Management() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       toast({ title: "Book updated successfully!" });
+      setEditingBook(null);
     },
     onError: () => {
       toast({ title: "Failed to update book", variant: "destructive" });
@@ -97,6 +119,140 @@ export default function Management() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       toast({ title: "Book deleted successfully!" });
+      if (selectedBook?.id === editingBook?.id) {
+        setSelectedBook(null);
+      }
+    },
+  });
+
+  // Section mutations
+  const createSectionMutation = useMutation({
+    mutationFn: async (data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[] }) => {
+      const formData = new FormData();
+      formData.append("bookId", data.bookId);
+      formData.append("title", data.title);
+      formData.append("order", data.order.toString());
+      data.imageFiles.forEach(file => {
+        formData.append("images", file);
+      });
+      if (data.images.length > 0) {
+        formData.append("images", JSON.stringify(data.images));
+      }
+      return fetch("/api/sections", {
+        method: "POST",
+        body: formData,
+      }).then((res) => res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({ title: "Section created successfully!" });
+      setIsCreatingSection(false);
+    },
+    onError: () => {
+      toast({ title: "Failed to create section", variant: "destructive" });
+    },
+  });
+
+  const updateSectionMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[] } }) => {
+      const formData = new FormData();
+      formData.append("title", data.title);
+      formData.append("order", data.order.toString());
+      data.imageFiles.forEach(file => {
+        formData.append("images", file);
+      });
+      formData.append("images", JSON.stringify(data.images));
+      return fetch(`/api/sections/${id}`, {
+        method: "PATCH",
+        body: formData,
+      }).then((res) => res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({ title: "Section updated successfully!" });
+      setEditingSection(null);
+    },
+    onError: () => {
+      toast({ title: "Failed to update section", variant: "destructive" });
+    },
+  });
+
+  const deleteSectionMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/sections/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({ title: "Section deleted successfully!" });
+      if (selectedSection?.id === editingSection?.id) {
+        setSelectedSection(null);
+      }
+    },
+  });
+
+  // Section Page mutations
+  const createPageMutation = useMutation({
+    mutationFn: async (data: { sectionId: string; pageNumber: number; content: string; images: Image[]; imageFiles: File[]; audioSegments: any[]; soundButtons: any[] }) => {
+      const formData = new FormData();
+      formData.append("sectionId", data.sectionId);
+      formData.append("pageNumber", data.pageNumber.toString());
+      formData.append("content", data.content);
+      data.imageFiles.forEach(file => {
+        formData.append("images", file);
+      });
+      if (data.images.length > 0) {
+        formData.append("images", JSON.stringify(data.images));
+      }
+      if (data.audioSegments) {
+        formData.append("audioSegments", JSON.stringify(data.audioSegments));
+      }
+      if (data.soundButtons) {
+        formData.append("soundButtons", JSON.stringify(data.soundButtons));
+      }
+      return fetch("/api/section-pages", {
+        method: "POST",
+        body: formData,
+      }).then((res) => res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({ title: "Page saved successfully!" });
+      setIsCreatingPage(false);
+      setEditingPage(null);
+    },
+  });
+
+  const updatePageMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: { sectionId: string; pageNumber: number; content: string; images: Image[]; imageFiles: File[]; audioSegments: any[]; soundButtons: any[] } }) => {
+      const formData = new FormData();
+      formData.append("pageNumber", data.pageNumber.toString());
+      formData.append("content", data.content);
+      data.imageFiles.forEach(file => {
+        formData.append("images", file);
+      });
+      formData.append("images", JSON.stringify(data.images));
+      if (data.audioSegments) {
+        formData.append("audioSegments", JSON.stringify(data.audioSegments));
+      }
+      if (data.soundButtons) {
+        formData.append("soundButtons", JSON.stringify(data.soundButtons));
+      }
+      return fetch(`/api/section-pages/${id}`, {
+        method: "PATCH",
+        body: formData,
+      }).then((res) => res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({ title: "Page updated successfully!" });
+      setIsCreatingPage(false);
+      setEditingPage(null);
+    },
+  });
+
+  const deletePageMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/section-pages/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      toast({ title: "Page deleted successfully!" });
     },
   });
 
@@ -150,172 +306,33 @@ export default function Management() {
     },
   });
 
-  // Page mutations
-  const createPageMutation = useMutation({
-    mutationFn: async (pageData: any) => {
-      const formData = new FormData();
-      formData.append("bookId", pageData.bookId);
-      formData.append("pageNumber", pageData.pageNumber.toString());
-      formData.append("content", pageData.content);
-      if (pageData.audioSegments) {
-        formData.append("audioSegments", JSON.stringify(pageData.audioSegments));
-      }
-      if (pageData.soundButtons) {
-        formData.append("soundButtons", JSON.stringify(pageData.soundButtons));
-      }
-      if (pageData.imageFile) {
-        formData.append("image", pageData.imageFile);
-      }
-      return fetch("/api/pages", {
-        method: "POST",
-        body: formData,
-      }).then((res) => res.json());
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.invalidateQueries({
-        predicate: (query) => {
-          const [first, , third] = query.queryKey;
-          return first === "/api/books" && third === "pages";
-        },
-      });
-      toast({ title: "Page saved successfully!" });
-    },
-  });
-
-  const updatePageMutation = useMutation({
-    mutationFn: async ({ id, pageData }: { id: string; pageData: any }) => {
-      const formData = new FormData();
-      if (pageData.pageNumber !== undefined) {
-        formData.append("pageNumber", pageData.pageNumber.toString());
-      }
-      if (pageData.content) {
-        formData.append("content", pageData.content);
-      }
-      if (pageData.audioSegments) {
-        formData.append("audioSegments", JSON.stringify(pageData.audioSegments));
-      }
-      if (pageData.soundButtons) {
-        formData.append("soundButtons", JSON.stringify(pageData.soundButtons));
-      }
-      if (pageData.imageFile) {
-        formData.append("image", pageData.imageFile);
-      }
-      return fetch(`/api/pages/${id}`, {
-        method: "PATCH",
-        body: formData,
-      }).then((res) => res.json());
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.invalidateQueries({
-        predicate: (query) => {
-          const [first, , third] = query.queryKey;
-          return first === "/api/books" && third === "pages";
-        },
-      });
-      toast({ title: "Page updated successfully!" });
-    },
-  });
-
-  const handleAddBook = (title: string, section: string, coverFile: File | null) => {
-    createBookMutation.mutate({ title, section, coverFile });
-  };
-
-  const handleEditBook = (id: string, title: string, section: string, coverFile: File | null) => {
-    updateBookMutation.mutate({ id, title, section, coverFile });
-  };
-
-  const handleRemoveBook = (id: string) => {
-    deleteBookMutation.mutate(id);
-  };
-
-  const handleAddCharacter = (name: string, file: File) => {
-    createCharacterMutation.mutate({ name, file });
-  };
-
-  const handleRemoveCharacter = (id: string) => {
-    deleteCharacterMutation.mutate(id);
-  };
-
-  const handlePlayVoice = (voiceUrl: string) => {
-    const audio = new Audio(voiceUrl);
-    audio.play().catch(console.error);
-  };
-
-  const handleAddSoundEffect = (name: string, file: File) => {
-    createSoundEffectMutation.mutate({ name, file });
-  };
-
-  const handleRemoveSoundEffect = (id: string) => {
-    deleteSoundEffectMutation.mutate(id);
-  };
-
-  const handlePlaySound = (soundUrl: string) => {
-    const audio = new Audio(soundUrl);
-    audio.play().catch(console.error);
-  };
-
-  const handleSavePage = (pageData: Partial<Page> & { imageFile?: File | null }) => {
-    if (editingPage) {
-      updatePageMutation.mutate({ id: editingPage.id, pageData });
-    } else {
-      createPageMutation.mutate(pageData);
-    }
-    setIsCreatingPage(false);
-    setEditingPage(null);
-  };
-
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordInput === MANAGEMENT_PASSWORD) {
       setIsAuthenticated(true);
-      setPasswordInput("");
     } else {
-      toast({
-        title: "Incorrect password",
-        description: "Please try again.",
-        variant: "destructive",
-      });
-      setPasswordInput("");
+      toast({ title: "Incorrect password", variant: "destructive" });
     }
   };
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-amber-100 to-orange-50">
-        <Card className="w-full max-w-md p-8">
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-              <Lock className="w-8 h-8 text-primary" />
-            </div>
-            <h1 className="font-heading text-2xl mb-2">Content Management</h1>
-            <p className="text-muted-foreground">Please enter the password to continue</p>
-          </div>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Card className="p-8 w-full max-w-md">
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
-            <div>
-              <Input
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Enter password"
-                autoFocus
-                data-testid="input-management-password"
-              />
+            <div className="flex items-center gap-2 mb-6">
+              <Lock className="w-6 h-6" />
+              <h1 className="text-2xl font-heading">Management Access</h1>
             </div>
+            <Input
+              type="password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Enter password..."
+              data-testid="input-password"
+            />
             <Button type="submit" className="w-full" data-testid="button-submit-password">
-              <Lock className="w-4 h-4 mr-2" />
-              Unlock Management
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => setLocation("/")}
-              data-testid="button-back-from-password"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Reading
+              Access Management
             </Button>
           </form>
         </Card>
@@ -323,149 +340,334 @@ export default function Management() {
     );
   }
 
-  if (selectedBook) {
-    return (
-      <div className="min-h-screen bg-background p-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-6">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSelectedBook(null);
-                setIsCreatingPage(false);
-                setEditingPage(null);
-              }}
-              data-testid="button-back-to-books"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Books
-            </Button>
-          </div>
-
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="font-heading text-3xl">{selectedBook.title}</h1>
-              <p className="text-muted-foreground">{selectedBook.section}</p>
-            </div>
-            {!isCreatingPage && !editingPage && (
-              <Button onClick={() => setIsCreatingPage(true)} data-testid="button-create-page">
-                <Plus className="w-4 h-4 mr-2" />
-                Create Page
-              </Button>
-            )}
-          </div>
-
-          {isCreatingPage || editingPage ? (
-            <PageEditor
-              page={editingPage || undefined}
-              characters={characters}
-              soundEffects={soundEffects}
-              onSave={handleSavePage}
-              bookId={selectedBook.id}
-            />
-          ) : pagesLoading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-primary mx-auto mb-4" />
-              <p className="text-muted-foreground">Loading pages...</p>
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              <h2 className="font-heading text-xl">Pages</h2>
-              {pages.length > 0 ? (
-                pages.map((page) => (
-                  <Card key={page.id} className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <h3 className="font-heading">Page {page.pageNumber}</h3>
-                        <p className="text-sm text-muted-foreground line-clamp-1">
-                          {page.content}
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        onClick={() => setEditingPage(page)}
-                        data-testid={`button-edit-page-${page.id}`}
-                      >
-                        Edit
-                      </Button>
-                    </div>
-                  </Card>
-                ))
-              ) : (
-                <p className="text-center text-muted-foreground py-8">
-                  No pages yet. Create your first page!
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const isLoading = booksLoading || charactersLoading || soundEffectsLoading;
-
   return (
-    <div className="min-h-screen bg-background">
-      <div className="border-b">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <h1 className="font-heading text-3xl">Content Management</h1>
-            <Button
-              variant="outline"
-              onClick={() => setLocation("/")}
-              data-testid="button-back-to-reading"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Reading
-            </Button>
-          </div>
+    <div className="min-h-screen bg-background p-4">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setLocation("/")}
+            data-testid="button-back"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h1 className="font-heading text-3xl">Story Management</h1>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto p-6">
-        {isLoading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-4" />
-            <p className="font-heading text-lg text-muted-foreground">Loading...</p>
-          </div>
-        ) : (
-          <Tabs defaultValue="books" className="space-y-6">
-            <TabsList>
-              <TabsTrigger value="books" data-testid="tab-books">Books</TabsTrigger>
-              <TabsTrigger value="voices" data-testid="tab-voices">Voice Library</TabsTrigger>
-              <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="books" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="books" data-testid="tab-books">Books & Content</TabsTrigger>
+            <TabsTrigger value="voices" data-testid="tab-voices">Voice Library</TabsTrigger>
+            <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="books">
-              <BookManager
-                books={books}
-                onAddBook={handleAddBook}
-                onEditBook={handleEditBook}
-                onRemoveBook={handleRemoveBook}
-                onSelectBook={setSelectedBook}
+          <TabsContent value="books" className="space-y-6">
+            {!selectedBook && !isCreatingBook && !editingBook && (
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="font-heading text-xl">Books</h2>
+                  <Button onClick={() => setIsCreatingBook(true)} data-testid="button-create-book">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Book
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {books.map((book) => (
+                    <Card key={book.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-heading text-lg">{book.title}</h3>
+                          <p className="text-sm text-muted-foreground">{book.section}</p>
+                        </div>
+                      </div>
+                      {book.coverImages && book.coverImages.length > 0 && (
+                        <img
+                          src={book.coverImages[0].url}
+                          alt={book.title}
+                          className="w-full h-32 object-cover rounded"
+                        />
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedBook(book)}
+                          data-testid={`button-manage-book-${book.id}`}
+                        >
+                          <BookOpen className="w-4 h-4 mr-2" />
+                          Manage Sections
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingBook(book)}
+                          data-testid={`button-edit-book-${book.id}`}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteBookMutation.mutate(book.id)}
+                          data-testid={`button-delete-book-${book.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {isCreatingBook && (
+              <CoverEditor
+                onSave={(data) => createBookMutation.mutate(data)}
+                onCancel={() => setIsCreatingBook(false)}
               />
-            </TabsContent>
+            )}
 
-            <TabsContent value="voices">
-              <VoiceLibrary
-                characters={characters}
-                onAddCharacter={handleAddCharacter}
-                onRemoveCharacter={handleRemoveCharacter}
-                onPlayVoice={handlePlayVoice}
+            {editingBook && (
+              <CoverEditor
+                book={editingBook}
+                onSave={(data) => updateBookMutation.mutate({ id: editingBook.id, data })}
+                onCancel={() => setEditingBook(null)}
               />
-            </TabsContent>
+            )}
 
-            <TabsContent value="sounds">
-              <SoundEffectsLibrary
-                soundEffects={soundEffects}
-                onAddSoundEffect={handleAddSoundEffect}
-                onRemoveSoundEffect={handleRemoveSoundEffect}
-                onPlaySound={handlePlaySound}
-              />
-            </TabsContent>
-          </Tabs>
-        )}
+            {selectedBook && !selectedSection && !isCreatingSection && !editingSection && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSelectedBook(null)}
+                    data-testid="button-back-to-books"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </Button>
+                  <h2 className="font-heading text-xl">{selectedBook.title} - Sections</h2>
+                </div>
+                <div className="flex justify-end mb-4">
+                  <Button onClick={() => setIsCreatingSection(true)} data-testid="button-create-section">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Section
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {sections.sort((a, b) => a.order - b.order).map((section) => (
+                    <Card key={section.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-heading text-lg">{section.title}</h3>
+                          <p className="text-sm text-muted-foreground">Order: {section.order}</p>
+                        </div>
+                      </div>
+                      {section.images && section.images.length > 0 && (
+                        <img
+                          src={section.images[0].url}
+                          alt={section.title}
+                          className="w-full h-32 object-cover rounded"
+                        />
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedSection(section)}
+                          data-testid={`button-manage-section-${section.id}`}
+                        >
+                          <FileText className="w-4 h-4 mr-2" />
+                          Manage Pages
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingSection(section)}
+                          data-testid={`button-edit-section-${section.id}`}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteSectionMutation.mutate(section.id)}
+                          data-testid={`button-delete-section-${section.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {isCreatingSection && selectedBook && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsCreatingSection(false)}
+                    data-testid="button-back-to-sections"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </Button>
+                  <h2 className="font-heading text-xl">Create Section</h2>
+                </div>
+                <SectionEditor
+                  bookId={selectedBook.id}
+                  defaultOrder={(sections.length || 0) + 1}
+                  onSave={(data) => createSectionMutation.mutate(data)}
+                  onCancel={() => setIsCreatingSection(false)}
+                />
+              </div>
+            )}
+
+            {editingSection && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setEditingSection(null)}
+                    data-testid="button-back-to-sections"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </Button>
+                  <h2 className="font-heading text-xl">Edit Section</h2>
+                </div>
+                <SectionEditor
+                  section={editingSection}
+                  bookId={editingSection.bookId}
+                  onSave={(data) => updateSectionMutation.mutate({ id: editingSection.id, data })}
+                  onCancel={() => setEditingSection(null)}
+                />
+              </div>
+            )}
+
+            {selectedSection && !isCreatingPage && !editingPage && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSelectedSection(null)}
+                    data-testid="button-back-to-sections"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </Button>
+                  <h2 className="font-heading text-xl">{selectedSection.title} - Pages</h2>
+                </div>
+                <div className="flex justify-end mb-4">
+                  <Button onClick={() => setIsCreatingPage(true)} data-testid="button-create-page">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Page
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {sectionPages.sort((a, b) => a.pageNumber - b.pageNumber).map((page) => (
+                    <Card key={page.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-heading text-lg">Page {page.pageNumber}</h3>
+                          <p className="text-sm text-muted-foreground line-clamp-2">{page.content}</p>
+                        </div>
+                      </div>
+                      {page.images && page.images.length > 0 && (
+                        <img
+                          src={page.images[0].url}
+                          alt={`Page ${page.pageNumber}`}
+                          className="w-full h-32 object-cover rounded"
+                        />
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingPage(page)}
+                          data-testid={`button-edit-page-${page.id}`}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deletePageMutation.mutate(page.id)}
+                          data-testid={`button-delete-page-${page.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(isCreatingPage || editingPage) && selectedSection && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setIsCreatingPage(false);
+                      setEditingPage(null);
+                    }}
+                    data-testid="button-back-to-pages"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </Button>
+                  <h2 className="font-heading text-xl">{editingPage ? "Edit Page" : "Create Page"}</h2>
+                </div>
+                <SectionPageEditor
+                  page={editingPage || undefined}
+                  sectionId={selectedSection.id}
+                  characters={characters}
+                  soundEffects={soundEffects}
+                  onSave={(data) => {
+                    if (editingPage) {
+                      updatePageMutation.mutate({ id: editingPage.id, data });
+                    } else {
+                      createPageMutation.mutate(data);
+                    }
+                  }}
+                  onCancel={() => {
+                    setIsCreatingPage(false);
+                    setEditingPage(null);
+                  }}
+                />
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="voices">
+            <VoiceLibrary
+              characters={characters}
+              onAddCharacter={(name: string, file: File) => createCharacterMutation.mutate({ name, file })}
+              onRemoveCharacter={(id: string) => deleteCharacterMutation.mutate(id)}
+              onPlayVoice={(voiceUrl: string) => {
+                const audio = new Audio(voiceUrl);
+                audio.play();
+              }}
+            />
+          </TabsContent>
+
+          <TabsContent value="sounds">
+            <SoundEffectsLibrary
+              soundEffects={soundEffects}
+              onAddSoundEffect={(name: string, file: File) => createSoundEffectMutation.mutate({ name, file })}
+              onRemoveSoundEffect={(id: string) => deleteSoundEffectMutation.mutate(id)}
+              onPlaySound={(soundUrl: string) => {
+                const audio = new Audio(soundUrl);
+                audio.play();
+              }}
+            />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
