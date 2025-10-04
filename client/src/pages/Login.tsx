@@ -54,7 +54,7 @@ export default function Login() {
             <CardTitle data-testid="text-login-title">Login</CardTitle>
             <CardDescription>Enter your credentials to access the management area</CardDescription>
           </CardHeader>
-        <CardContent>
+          <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -93,7 +93,7 @@ export default function Login() {
               </Button>
             </div>
           </form>
-        </CardContent>
+          </CardContent>
         </Card>
       </div>
     </div>
