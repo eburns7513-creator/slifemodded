@@ -13,6 +13,8 @@ import {
   type InsertPage,
   type ReadingProgress,
   type InsertReadingProgress,
+  type User,
+  type InsertUser,
   books,
   characters,
   soundEffects,
@@ -20,13 +22,20 @@ import {
   sectionPages,
   pages,
   readingProgress,
+  users,
 } from "@shared/schema";
 import { db } from "../db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
+  // Users
+  getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  
   // Books
-  getBooks(): Promise<Book[]>;
+  getBooks(userId?: string, includePublic?: boolean): Promise<Book[]>;
   getBook(id: string): Promise<Book | undefined>;
   createBook(book: InsertBook): Promise<Book>;
   updateBook(id: string, book: Partial<Book>): Promise<Book>;
@@ -90,11 +99,72 @@ export class PgStorage implements IStorage {
         await db.insert(characters).values(char);
       }
     }
+
+    const adminEmail = "jburnsep@gmail.com";
+    const existingAdmin = await this.getUserByEmail(adminEmail);
+    if (!existingAdmin) {
+      const hashedPassword = await bcrypt.hash("Selas2019!#", 10);
+      await db.insert(users).values({
+        email: adminEmail,
+        password: hashedPassword,
+        isAdmin: true,
+      });
+    }
+  }
+
+  // Users
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    const [user] = await db.insert(users).values({
+      ...insertUser,
+      password: hashedPassword,
+    }).returning();
+    return user;
   }
 
   // Books
-  async getBooks(): Promise<Book[]> {
-    return db.select().from(books);
+  async getBooks(userId?: string, includePublic = false): Promise<Book[]> {
+    if (!userId && !includePublic) {
+      return db.select().from(books).where(eq(books.isDisabled, false));
+    }
+    
+    if (userId && includePublic) {
+      return db.select().from(books).where(
+        and(
+          or(
+            eq(books.authorId, userId),
+            eq(books.isPublic, true)
+          ),
+          eq(books.isDisabled, false)
+        )
+      );
+    }
+    
+    if (userId) {
+      return db.select().from(books).where(
+        and(
+          eq(books.authorId, userId),
+          eq(books.isDisabled, false)
+        )
+      );
+    }
+    
+    return db.select().from(books).where(
+      and(
+        eq(books.isPublic, true),
+        eq(books.isDisabled, false)
+      )
+    );
   }
 
   async getBook(id: string): Promise<Book | undefined> {
