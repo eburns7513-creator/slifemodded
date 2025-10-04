@@ -1,0 +1,112 @@
+# Interactive Storybook Application
+
+## Overview
+
+This is an interactive children's storybook application that allows users to create, manage, and read digital storybooks with audio narration and interactive sound elements. The application features a dual-mode interface: a child-friendly reading mode inspired by apps like Epic! Kids Books and Kindle Kids, and a utilitarian management mode for content creation and editing.
+
+The application enables storytellers to:
+- Create multiple books organized into "Family Story" and "Family Episode" sections
+- Build pages with images, text content, and interactive elements
+- Assign character voices for narration using uploaded audio files
+- Add interactive sound effect buttons to pages
+- Track reading progress across books
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- React 18 with TypeScript for type-safe component development
+- Vite as the build tool and development server
+- Wouter for lightweight client-side routing
+- TanStack Query (React Query) for server state management and caching
+
+**UI Component System**
+- shadcn/ui component library built on Radix UI primitives
+- Tailwind CSS for styling with custom design tokens
+- Custom theme system supporting dual modes (reading vs. management)
+- Google Fonts integration (Quicksand for reading, Fredoka for headings, Inter for management UI)
+
+**Design Patterns**
+- Component-based architecture with clear separation of presentation and logic
+- Custom hooks for shared functionality (mobile detection, toast notifications)
+- Form handling with React Hook Form and Zod validation
+- Optimistic UI updates with React Query mutations
+
+### Backend Architecture
+
+**Server Framework**
+- Express.js REST API server
+- TypeScript for type safety across the stack
+- File upload handling via Multer middleware
+- Static file serving for uploaded assets (images, audio)
+
+**API Design**
+- RESTful endpoints organized by resource type (books, characters, sound effects, pages)
+- Multipart form-data support for file uploads
+- Error handling middleware for consistent error responses
+- Request logging middleware for debugging
+
+**Storage Strategy**
+- In-memory storage implementation (MemStorage class) for development
+- Interface-based storage abstraction (IStorage) allows for easy database integration
+- Local file system storage for uploaded media files in `/uploads` directory
+
+### Data Architecture
+
+**Database Schema (PostgreSQL via Drizzle ORM)**
+- `books`: Core book metadata (title, cover image, section classification)
+- `characters`: Voice profile storage (name, voice file reference)
+- `sound_effects`: Reusable sound effects library (name, audio file)
+- `pages`: Page content with complex JSON fields for audio segments and sound buttons
+- `reading_progress`: Track user progress through books (currently localStorage-based)
+
+**Data Models**
+- Audio segments: Array of character-voiced text snippets with voice file URLs
+- Sound buttons: Interactive elements with position coordinates and sound effect references
+- Zod schemas for runtime validation aligned with Drizzle schema definitions
+
+**State Management**
+- Server state cached via React Query with configurable stale times
+- Local state for UI interactions (page turning, audio playback)
+- LocalStorage for reading progress persistence
+- File references stored as relative URLs pointing to upload directory
+
+### External Dependencies
+
+**UI Framework & Components**
+- @radix-ui/* packages: Headless UI primitives for accessible components (dialogs, dropdowns, tooltips, etc.)
+- class-variance-authority: Type-safe variant styling system
+- cmdk: Command palette functionality
+- Tailwind CSS: Utility-first styling framework
+
+**Database & ORM**
+- @neondatabase/serverless: PostgreSQL database driver for Neon
+- drizzle-orm: Type-safe SQL query builder and ORM
+- drizzle-kit: Schema migration and introspection tools
+- drizzle-zod: Generate Zod schemas from Drizzle tables
+
+**Forms & Validation**
+- react-hook-form: Form state management
+- @hookform/resolvers: Validation resolver integration
+- zod: Schema validation library
+
+**File Handling**
+- multer: Multipart/form-data file upload middleware
+- File size limits: 50MB per upload
+- Supported file types: Images for covers/pages, audio files for voices/sounds
+
+**Development Tools**
+- Vite plugins: Runtime error overlay, development banner, source mapping
+- tsx: TypeScript execution for development server
+- esbuild: Production build bundling
+
+**Font Dependencies**
+- Google Fonts API for custom typography (Quicksand, Fredoka, Inter)
+
+**Third-Party Services**
+- None currently integrated (future potential: cloud storage, TTS services, analytics)
