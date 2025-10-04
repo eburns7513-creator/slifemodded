@@ -1,9 +1,11 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import multer from "multer";
 import path from "path";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
+import type { AuthRequest } from "./types";
 import {
   insertBookSchema,
   insertSectionSchema,
@@ -12,6 +14,7 @@ import {
   insertSoundEffectSchema,
   insertPageSchema,
   insertReadingProgressSchema,
+  insertUserSchema,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -30,6 +33,29 @@ const upload = multer({
   },
 });
 
+// Authentication middleware
+async function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  
+  const user = await storage.getUser(req.session.userId);
+  if (!user) {
+    return res.status(401).json({ error: "User not found" });
+  }
+  
+  req.user = user;
+  next();
+}
+
+// Admin middleware
+async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction) {
+  if (!req.user?.isAdmin) {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  next();
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve uploaded files
   app.use("/uploads", (req, res, next) => {
@@ -37,10 +63,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   });
 
+  // Authentication routes
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const { email, password } = insertUserSchema.parse(req.body);
+      
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+      
+      const user = await storage.createUser({ email, password, isAdmin: false });
+      req.session.userId = user.id;
+      
+      res.json({ 
+        id: user.id, 
+        email: user.email, 
+        isAdmin: user.isAdmin 
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to register" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      const valid = await bcrypt.compare(password, user.password);
+      if (!valid) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      req.session.userId = user.id;
+      
+      res.json({ 
+        id: user.id, 
+        email: user.email, 
+        isAdmin: user.isAdmin 
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to login" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Failed to logout" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const user = await storage.getUser(req.session.userId);
+    if (!user) {
+      return res.status(401).json({ error: "User not found" });
+    }
+    
+    res.json({ 
+      id: user.id, 
+      email: user.email, 
+      isAdmin: user.isAdmin 
+    });
+  });
+
   // Books
   app.get("/api/books", async (req, res) => {
     try {
-      const books = await storage.getBooks();
+      const userId = req.session.userId;
+      const includePublic = req.query.includePublic === "true";
+      const books = await storage.getBooks(userId, includePublic);
       res.json(books);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch books" });
@@ -59,7 +165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/books", upload.array("coverImages", 10), async (req, res) => {
+  app.post("/api/books", requireAuth as any, upload.array("coverImages", 10), async (req: AuthRequest, res) => {
     try {
       const files = req.files as Express.Multer.File[] | undefined;
       const coverImages = files ? files.map((file, index) => ({
@@ -71,6 +177,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: req.body.title,
         section: req.body.section,
         coverImages,
+        authorId: req.user!.id,
+        isPublic: req.body.isPublic === "true",
+        isDisabled: false,
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -84,14 +193,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/books/:id", upload.array("coverImages", 10), async (req, res) => {
+  app.patch("/api/books/:id", requireAuth as any, upload.array("coverImages", 10), async (req: AuthRequest, res) => {
     try {
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to edit this book" });
+      }
+      
       const updates: any = {};
       if (req.body.title) {
         updates.title = req.body.title;
       }
       if (req.body.section) {
         updates.section = req.body.section;
+      }
+      if (req.body.isPublic !== undefined) {
+        updates.isPublic = req.body.isPublic === "true";
       }
       
       // Handle image updates: merge existing images with new uploads
@@ -110,19 +231,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.coverImages = existingImages;
       }
 
-      const book = await storage.updateBook(req.params.id, updates);
-      res.json(book);
+      const updatedBook = await storage.updateBook(req.params.id, updates);
+      res.json(updatedBook);
     } catch (error) {
       res.status(500).json({ error: "Failed to update book" });
     }
   });
 
-  app.delete("/api/books/:id", async (req, res) => {
+  app.delete("/api/books/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to delete this book" });
+      }
+      
       await storage.deleteBook(req.params.id);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete book" });
+    }
+  });
+
+  app.patch("/api/books/:id/disable", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const book = await storage.updateBook(req.params.id, { isDisabled: true });
+      res.json(book);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to disable book" });
     }
   });
 
