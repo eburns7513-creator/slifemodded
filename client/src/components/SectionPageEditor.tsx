@@ -172,8 +172,8 @@ export function SectionPageEditor({
       handleUpdateDialogue(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
       handleUpdateDialogue(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
     } else if (draggingType === 'image') {
-      handleUpdateImage(draggingIndex, 'x', Math.max(0, Math.min(95, x)));
-      handleUpdateImage(draggingIndex, 'y', Math.max(0, Math.min(95, y)));
+      handleUpdateImage(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
+      handleUpdateImage(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
     }
   };
 

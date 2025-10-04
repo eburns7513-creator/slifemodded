@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { ImageUploader } from "./ImageUploader";
+import { Upload, X, Image as ImageIcon, Trash2 } from "lucide-react";
 import type { Section, Image } from "@shared/schema";
 
 interface SectionEditorProps {
@@ -20,6 +20,11 @@ interface SectionEditorProps {
   onCancel: () => void;
 }
 
+type PositionedImage = Image & {
+  isNew?: boolean;
+  file?: File;
+};
+
 export function SectionEditor({
   section,
   bookId,
@@ -29,78 +34,285 @@ export function SectionEditor({
 }: SectionEditorProps) {
   const [title, setTitle] = useState(section?.title || "");
   const [order, setOrder] = useState(section?.order || defaultOrder);
-  const [images, setImages] = useState<Image[]>(section?.images || []);
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
     if (section) {
       setTitle(section.title);
       setOrder(section.order);
-      setImages(section.images || []);
+      
+      if (section.images) {
+        const positioned: PositionedImage[] = section.images.map((img, idx) => ({
+          ...img,
+          x: img.x ?? 50,
+          y: img.y ?? 50,
+        }));
+        setPositionedImages(positioned);
+      }
     }
   }, [section]);
 
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      const newImages: PositionedImage[] = files.map((file, idx) => {
+        const url = URL.createObjectURL(file);
+        setPreviewUrls(prev => new Map(prev).set(file.name, url));
+        
+        return {
+          url: url,
+          order: positionedImages.length + idx,
+          x: 50 + (idx * 5),
+          y: 50 + (idx * 5),
+          isNew: true,
+          file,
+        };
+      });
+      setPositionedImages(prev => [...prev, ...newImages]);
+    }
+  };
+
+  const handleRemoveImage = (index: number) => {
+    const img = positionedImages[index];
+    if (img.isNew && img.file) {
+      const url = previewUrls.get(img.file.name);
+      if (url) {
+        URL.revokeObjectURL(url);
+        const newMap = new Map(previewUrls);
+        newMap.delete(img.file.name);
+        setPreviewUrls(newMap);
+      }
+    }
+    setPositionedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleUpdateImage = (index: number, field: keyof PositionedImage, value: any) => {
+    const updated = [...positionedImages];
+    updated[index] = { ...updated[index], [field]: value };
+    setPositionedImages(updated);
+  };
+
+  const handleMouseDown = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDraggingIndex(index);
+  };
+
+  const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (draggingIndex === null || !previewRef.current) return;
+
+    const rect = previewRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+    handleUpdateImage(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
+    handleUpdateImage(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
+  };
+
+  const handlePreviewMouseUp = () => {
+    setDraggingIndex(null);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    const images: Image[] = positionedImages.map(img => ({
+      url: img.url,
+      order: img.order,
+      x: img.x,
+      y: img.y,
+    }));
+
+    const imageFiles: File[] = positionedImages
+      .filter(img => img.isNew && img.file)
+      .map(img => img.file!);
+
     onSave({ bookId, title, order, images, imageFiles });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div>
-        <h2 className="font-heading text-2xl mb-4">
-          {section ? "Edit Section" : "Create New Section"}
-        </h2>
-      </div>
-
-      <Card className="p-6 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="section-title">Section Title</Label>
-            <Input
-              id="section-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter section title..."
-              required
-              data-testid="input-section-title"
-            />
-          </div>
-          <div>
-            <Label htmlFor="section-order">Order</Label>
-            <Input
-              id="section-order"
-              type="number"
-              value={order}
-              onChange={(e) => setOrder(parseInt(e.target.value))}
-              min={1}
-              required
-              data-testid="input-section-order"
-            />
-          </div>
+    <form onSubmit={handleSubmit} className="h-full flex flex-col lg:flex-row gap-6">
+      {/* Left Column: Edit Options */}
+      <div className="lg:w-2/5 space-y-6">
+        <div>
+          <h2 className="font-heading text-2xl mb-4">
+            {section ? "Edit Section" : "Create New Section"}
+          </h2>
         </div>
 
-        <ImageUploader
-          images={images}
-          onImagesChange={setImages}
-          onFilesChange={setImageFiles}
-          maxImages={10}
-          label="Section Images"
-        />
-      </Card>
+        <Card className="p-6 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="section-title">Section Title</Label>
+              <Input
+                id="section-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Enter section title..."
+                required
+                data-testid="input-section-title"
+              />
+            </div>
+            <div>
+              <Label htmlFor="section-order">Order</Label>
+              <Input
+                id="section-order"
+                type="number"
+                value={order}
+                onChange={(e) => setOrder(parseInt(e.target.value))}
+                min={1}
+                required
+                data-testid="input-section-order"
+              />
+            </div>
+          </div>
 
-      <div className="flex gap-2 justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          data-testid="button-cancel"
-        >
-          Cancel
-        </Button>
-        <Button type="submit" data-testid="button-save-section">
-          {section ? "Save Changes" : "Create Section"}
-        </Button>
+          <div>
+            <Label htmlFor="section-image-upload">Section Images</Label>
+            <div className="mt-2">
+              <label
+                htmlFor="section-image-upload"
+                className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-6 cursor-pointer hover-elevate transition-colors"
+              >
+                <Upload className="w-5 h-5 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  Click to upload section images
+                </span>
+              </label>
+              <input
+                id="section-image-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                data-testid="input-section-image"
+              />
+            </div>
+          </div>
+        </Card>
+
+        {positionedImages.length > 0 && (
+          <Card className="p-6">
+            <h3 className="font-heading text-lg mb-4">Images ({positionedImages.length})</h3>
+            <div className="space-y-3 max-h-64 overflow-y-auto">
+              {positionedImages.map((img, index) => (
+                <Card key={index} className="p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                      <span className="text-sm truncate">Image {index + 1}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="text-xs text-muted-foreground">
+                        {img.x?.toFixed(0)}%, {img.y?.toFixed(0)}%
+                      </div>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleRemoveImage(index)}
+                        data-testid={`button-remove-image-${index}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        <div className="flex gap-2 justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            data-testid="button-cancel"
+          >
+            Cancel
+          </Button>
+          <Button type="submit" data-testid="button-save-section">
+            {section ? "Save Changes" : "Create Section"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Right Column: Preview */}
+      <div className="lg:w-3/5 flex-1">
+        <Card className="p-6 h-full flex flex-col">
+          <h3 className="font-heading text-lg mb-4">Section Preview</h3>
+          <div 
+            ref={previewRef}
+            className="relative w-full flex-1 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            onMouseMove={handlePreviewMouseMove}
+            onMouseUp={handlePreviewMouseUp}
+            onMouseLeave={handlePreviewMouseUp}
+          >
+            {/* Positioned Images */}
+            {positionedImages.map((img, index) => (
+              <div
+                key={index}
+                className="absolute w-32 h-32 cursor-move hover-elevate border-2 border-primary/30 rounded"
+                style={{
+                  left: `${img.x}%`,
+                  top: `${img.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                onMouseDown={(e) => handleMouseDown(index, e)}
+                data-testid={`positioned-section-image-${index}`}
+              >
+                <img
+                  src={img.url}
+                  alt={`Image ${index + 1}`}
+                  className="w-full h-full object-cover rounded pointer-events-none"
+                />
+              </div>
+            ))}
+
+            {/* Section Title Overlay */}
+            {title && (
+              <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/60 to-transparent p-4">
+                <h2 className="font-heading text-white text-xl text-center">
+                  {title}
+                </h2>
+              </div>
+            )}
+
+            {/* Placeholder when no images */}
+            {positionedImages.length === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <div className="text-4xl mb-2">🎭</div>
+                  <p className="text-sm font-heading">{title || "Section Title"}</p>
+                  <p className="text-xs opacity-75 mt-2">Upload images to see preview</p>
+                  <p className="text-xs opacity-75 mt-1">Drag images to reposition them</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 space-y-1">
+            <p className="text-sm text-muted-foreground">
+              {positionedImages.length} image{positionedImages.length !== 1 ? 's' : ''} added
+            </p>
+            {positionedImages.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                💡 Click and drag images on the preview to reposition them
+              </p>
+            )}
+          </div>
+        </Card>
       </div>
     </form>
   );
