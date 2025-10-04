@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Character, SoundEffect, Section, SectionPage, Image } from "@shared/schema";
 import { CoverEditor } from "@/components/CoverEditor";
@@ -9,17 +9,16 @@ import { SoundEffectsLibrary } from "@/components/SoundEffectsLibrary";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { ArrowLeft, Plus, Lock, BookOpen, FileText, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-
-const MANAGEMENT_PASSWORD = "Selas2019!#";
 
 export default function Management() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user, loading: authLoading, logout } = useAuth();
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [selectedSection, setSelectedSection] = useState<Section | null>(null);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
@@ -28,8 +27,17 @@ export default function Management() {
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [passwordInput, setPasswordInput] = useState("");
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      setLocation("/login");
+    }
+  }, [user, authLoading, setLocation]);
+
+  async function handleLogout() {
+    await logout();
+    setLocation("/");
+  }
 
   const { data: books = [] } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -306,53 +314,48 @@ export default function Management() {
     },
   });
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passwordInput === MANAGEMENT_PASSWORD) {
-      setIsAuthenticated(true);
-    } else {
-      toast({ title: "Incorrect password", variant: "destructive" });
-    }
-  };
-
-  if (!isAuthenticated) {
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Card className="p-8 w-full max-w-md">
-          <form onSubmit={handlePasswordSubmit} className="space-y-4">
-            <div className="flex items-center gap-2 mb-6">
-              <Lock className="w-6 h-6" />
-              <h1 className="text-2xl font-heading">Management Access</h1>
-            </div>
-            <Input
-              type="password"
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="Enter password..."
-              data-testid="input-password"
-            />
-            <Button type="submit" className="w-full" data-testid="button-submit-password">
-              Access Management
-            </Button>
-          </form>
-        </Card>
+        <p>Loading...</p>
       </div>
     );
+  }
+
+  if (!user) {
+    return null;
   }
 
   return (
     <div className="min-h-screen bg-background p-4">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setLocation("/")}
-            data-testid="button-back"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-heading text-3xl">Story Management</h1>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setLocation("/")}
+              data-testid="button-back"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <h1 className="font-heading text-3xl">Story Management</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="text-sm">
+              <span className="text-muted-foreground">Logged in as: </span>
+              <span className="font-medium" data-testid="text-user-email">{user.email}</span>
+              {user.isAdmin && (
+                <span className="ml-2 text-xs bg-primary text-primary-foreground px-2 py-1 rounded" data-testid="badge-admin">
+                  Admin
+                </span>
+              )}
+            </div>
+            <Button variant="outline" onClick={handleLogout} data-testid="button-logout">
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="books" className="space-y-6">
