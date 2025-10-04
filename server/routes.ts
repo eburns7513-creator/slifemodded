@@ -503,17 +503,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Not authorized to add pages to this section" });
       }
       
+      // Parse images metadata sent from frontend
+      const imagesMetadata = req.body.images ? JSON.parse(req.body.images) : [];
       const files = req.files as Express.Multer.File[] | undefined;
-      const images = files ? files.map((file, index) => ({
-        url: `/uploads/${file.filename}`,
-        order: index
-      })) : [];
+      
+      // Separate existing images (real URLs) from placeholders (blob URLs)
+      const existingImages = imagesMetadata.filter((img: any) => !img.url.startsWith('blob:'));
+      const blobImages = imagesMetadata.filter((img: any) => img.url.startsWith('blob:'));
+      
+      // Create new image objects with uploaded file URLs and positions from blob images
+      const newImages = files ? files.map((file, index) => {
+        const blobImg = blobImages[index] || {};
+        return {
+          url: `/uploads/${file.filename}`,
+          order: blobImg.order || (existingImages.length + index),
+          x: blobImg.x,
+          y: blobImg.y,
+        };
+      }) : [];
+      
+      // Combine existing and new images
+      const allImages = [...existingImages, ...newImages];
 
       const pageData = {
         sectionId: req.body.sectionId,
         pageNumber: parseInt(req.body.pageNumber),
         content: req.body.content,
-        images,
+        images: allImages,
         audioSegments: req.body.audioSegments
           ? JSON.parse(req.body.audioSegments)
           : [],
@@ -562,19 +578,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.content = req.body.content;
       }
 
-      // Handle image updates: merge existing images with new uploads
+      // Handle image updates: merge existing images with new uploads, preserving positions
+      const imagesMetadata = req.body.images ? JSON.parse(req.body.images) : [];
       const files = req.files as Express.Multer.File[] | undefined;
-      const existingImages = req.body.images ? JSON.parse(req.body.images) : [];
+      
+      // Separate existing images (real URLs) from placeholders (blob URLs)
+      const existingImages = imagesMetadata.filter((img: any) => !img.url.startsWith('blob:'));
+      const blobImages = imagesMetadata.filter((img: any) => img.url.startsWith('blob:'));
       
       if (files && files.length > 0) {
-        // Add new uploaded images to the existing ones
-        const newImages = files.map((file, index) => ({
-          url: `/uploads/${file.filename}`,
-          order: existingImages.length + index
-        }));
+        // Create new image objects with uploaded file URLs and positions from blob images
+        const newImages = files.map((file, index) => {
+          const blobImg = blobImages[index] || {};
+          return {
+            url: `/uploads/${file.filename}`,
+            order: blobImg.order || (existingImages.length + index),
+            x: blobImg.x,
+            y: blobImg.y,
+          };
+        });
         updates.images = [...existingImages, ...newImages];
       } else if (req.body.images) {
-        // Only update ordering/removal of existing images
+        // Only update ordering/removal/positions of existing images
         updates.images = existingImages;
       }
 

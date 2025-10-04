@@ -38,10 +38,12 @@ export const insertSoundEffectSchema = createInsertSchema(soundEffects).omit({ i
 export type InsertSoundEffect = z.infer<typeof insertSoundEffectSchema>;
 export type SoundEffect = typeof soundEffects.$inferSelect;
 
-// Image schema for multi-image support
+// Image schema for multi-image support with positioning
 export const imageSchema = z.object({
   url: z.string(),
   order: z.number(),
+  x: z.number().optional(),
+  y: z.number().optional(),
 });
 
 export type Image = z.infer<typeof imageSchema>;
@@ -75,11 +77,13 @@ export const insertSectionSchema = createInsertSchema(sections).omit({ id: true 
 export type InsertSection = z.infer<typeof insertSectionSchema>;
 export type Section = typeof sections.$inferSelect;
 
-// Audio segment for page narration
+// Audio segment for page narration with positioning for dialogue boxes
 export const audioSegmentSchema = z.object({
   characterId: z.string().nullable(),
   text: z.string(),
   voiceFileUrl: z.string().nullable(),
+  x: z.number().optional(),
+  y: z.number().optional(),
 });
 
 export type AudioSegment = z.infer<typeof audioSegmentSchema>;

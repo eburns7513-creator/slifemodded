@@ -11,9 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Save } from "lucide-react";
-import { useState } from "react";
-import { ImageUploader } from "./ImageUploader";
+import { Plus, Trash2, Save, Upload, X, MessageSquare, Image as ImageIcon } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -32,6 +31,13 @@ interface SectionPageEditorProps {
   onCancel: () => void;
 }
 
+type PositionedImage = Image & {
+  x: number;
+  y: number;
+  isNew?: boolean;
+  file?: File;
+};
+
 export function SectionPageEditor({
   page,
   sectionId,
@@ -42,27 +48,103 @@ export function SectionPageEditor({
 }: SectionPageEditorProps) {
   const [pageNumber, setPageNumber] = useState(page?.pageNumber || 1);
   const [content, setContent] = useState(page?.content || "");
-  const [images, setImages] = useState<Image[]>(page?.images || []);
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [audioSegments, setAudioSegments] = useState<AudioSegment[]>(
-    page?.audioSegments || []
-  );
-  const [soundButtons, setSoundButtons] = useState<SoundButton[]>(
-    page?.soundButtons || []
-  );
+  const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
+  const [audioSegments, setAudioSegments] = useState<AudioSegment[]>(page?.audioSegments || []);
+  const [soundButtons, setSoundButtons] = useState<SoundButton[]>(page?.soundButtons || []);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
 
-  const handleAddAudioSegment = () => {
+  // Initialize positioned images from existing page images
+  useEffect(() => {
+    if (page?.images) {
+      const positioned: PositionedImage[] = page.images.map((img, idx) => ({
+        ...img,
+        x: img.x ?? 50,
+        y: img.y ?? 50,
+      }));
+      setPositionedImages(positioned);
+    }
+  }, [page]);
+
+  // Initialize audio segments with default positions if not set
+  useEffect(() => {
+    if (page?.audioSegments) {
+      const withPositions = page.audioSegments.map((segment, idx) => ({
+        ...segment,
+        x: segment.x ?? (10 + (idx * 5)),
+        y: segment.y ?? (10 + (idx * 10)),
+      }));
+      setAudioSegments(withPositions);
+    }
+  }, [page]);
+
+  // Create preview URLs for new image files
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      const newImages: PositionedImage[] = files.map((file, idx) => {
+        const url = URL.createObjectURL(file);
+        setPreviewUrls(prev => new Map(prev).set(file.name, url));
+        
+        return {
+          url: url,
+          order: positionedImages.length + idx,
+          x: 50 + (idx * 5),
+          y: 50 + (idx * 5),
+          isNew: true,
+          file,
+        };
+      });
+      setPositionedImages(prev => [...prev, ...newImages]);
+    }
+  };
+
+  const handleRemoveImage = (index: number) => {
+    const img = positionedImages[index];
+    if (img.isNew && img.file) {
+      const url = previewUrls.get(img.file.name);
+      if (url) {
+        URL.revokeObjectURL(url);
+        const newMap = new Map(previewUrls);
+        newMap.delete(img.file.name);
+        setPreviewUrls(newMap);
+      }
+    }
+    setPositionedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleUpdateImage = (index: number, field: keyof PositionedImage, value: any) => {
+    const updated = [...positionedImages];
+    updated[index] = { ...updated[index], [field]: value };
+    setPositionedImages(updated);
+  };
+
+  const handleAddDialogue = () => {
     setAudioSegments([
       ...audioSegments,
-      { characterId: null, text: "", voiceFileUrl: null },
+      {
+        characterId: null,
+        text: "",
+        voiceFileUrl: null,
+        x: 20 + (audioSegments.length * 3),
+        y: 20 + (audioSegments.length * 8),
+      },
     ]);
   };
 
-  const handleRemoveAudioSegment = (index: number) => {
+  const handleRemoveDialogue = (index: number) => {
     setAudioSegments(audioSegments.filter((_, i) => i !== index));
   };
 
-  const handleUpdateAudioSegment = (
+  const handleUpdateDialogue = (
     index: number,
     field: keyof AudioSegment,
     value: any
@@ -72,34 +154,54 @@ export function SectionPageEditor({
     setAudioSegments(updated);
   };
 
-  const handleAddSoundButton = () => {
-    if (soundEffects.length === 0) return;
-    setSoundButtons([
-      ...soundButtons,
-      { soundEffectId: soundEffects[0].id, x: 50, y: 50, label: "Sound" },
-    ]);
+  const handleMouseDown = (index: number, type: 'dialogue' | 'image', e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDraggingIndex(index);
+    setDraggingType(type);
   };
 
-  const handleRemoveSoundButton = (index: number) => {
-    setSoundButtons(soundButtons.filter((_, i) => i !== index));
+  const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (draggingIndex === null || !previewRef.current) return;
+
+    const rect = previewRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+    if (draggingType === 'dialogue') {
+      handleUpdateDialogue(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
+      handleUpdateDialogue(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
+    } else if (draggingType === 'image') {
+      handleUpdateImage(draggingIndex, 'x', Math.max(0, Math.min(95, x)));
+      handleUpdateImage(draggingIndex, 'y', Math.max(0, Math.min(95, y)));
+    }
   };
 
-  const handleUpdateSoundButton = (
-    index: number,
-    field: keyof SoundButton,
-    value: any
-  ) => {
-    const updated = [...soundButtons];
-    updated[index] = { ...updated[index], [field]: value };
-    setSoundButtons(updated);
+  const handlePreviewMouseUp = () => {
+    setDraggingIndex(null);
+    setDraggingType(null);
   };
 
   const handleSave = () => {
+    // Include ALL images with their positions (both existing and new)
+    // New images will have blob URLs initially, backend will replace with real URLs
+    const allImages: Image[] = positionedImages.map(img => ({
+      url: img.url,
+      order: img.order,
+      x: img.x,
+      y: img.y,
+    }));
+
+    // Collect only new image files for upload
+    const imageFiles: File[] = positionedImages
+      .filter(img => img.isNew && img.file)
+      .map(img => img.file!);
+
     onSave({
       sectionId,
       pageNumber,
       content,
-      images,
+      images: allImages,
       imageFiles,
       audioSegments,
       soundButtons,
@@ -107,15 +209,16 @@ export function SectionPageEditor({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="font-heading text-2xl mb-4">
-          {page ? "Edit Page" : "Create New Page"}
-        </h2>
-      </div>
+    <div className="h-full flex flex-col lg:flex-row gap-6">
+      {/* Left Column: Edit Options */}
+      <div className="lg:w-2/5 space-y-6 overflow-y-auto max-h-screen">
+        <div>
+          <h2 className="font-heading text-2xl mb-4">
+            {page ? "Edit Page" : "Create New Page"}
+          </h2>
+        </div>
 
-      <Card className="p-6 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <Card className="p-6 space-y-4">
           <div>
             <Label htmlFor="page-number">Page Number</Label>
             <Input
@@ -127,208 +230,289 @@ export function SectionPageEditor({
               data-testid="input-page-number"
             />
           </div>
-        </div>
 
-        <div>
-          <Label htmlFor="page-content">Page Content</Label>
-          <Textarea
-            id="page-content"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Enter the story text for this page..."
-            rows={6}
-            data-testid="input-page-content"
-          />
-        </div>
+          <div>
+            <Label htmlFor="page-content">Page Content</Label>
+            <Textarea
+              id="page-content"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Enter the story text for this page..."
+              rows={6}
+              data-testid="input-page-content"
+            />
+          </div>
 
-        <ImageUploader
-          images={images}
-          onImagesChange={setImages}
-          onFilesChange={setImageFiles}
-          maxImages={10}
-          label="Page Images"
-        />
-      </Card>
+          <div>
+            <Label htmlFor="page-image-upload">Page Images</Label>
+            <div className="mt-2">
+              <label
+                htmlFor="page-image-upload"
+                className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-6 cursor-pointer hover-elevate transition-colors"
+              >
+                <Upload className="w-5 h-5 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  Click to upload page images
+                </span>
+              </label>
+              <input
+                id="page-image-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                data-testid="input-page-image"
+              />
+            </div>
+          </div>
+        </Card>
 
-      {/* Audio Segments */}
-      <Card className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading text-lg">Audio Narration</h3>
-          <Button
-            size="sm"
-            onClick={handleAddAudioSegment}
-            data-testid="button-add-audio-segment"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Segment
-          </Button>
-        </div>
-
-        <div className="space-y-4">
-          {audioSegments.map((segment, index) => (
-            <Card key={index} className="p-4">
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 space-y-3">
-                    <div>
-                      <Label>Character</Label>
-                      <Select
-                        value={segment.characterId || "narrator"}
-                        onValueChange={(value) => {
-                          const char = characters.find(c => c.id === value);
-                          handleUpdateAudioSegment(index, "characterId", value === "narrator" ? null : value);
-                          handleUpdateAudioSegment(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
-                        }}
-                      >
-                        <SelectTrigger data-testid={`select-character-${index}`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="narrator">Narrator</SelectItem>
-                          {characters.map((char) => (
-                            <SelectItem key={char.id} value={char.id}>
-                              {char.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+        {/* Images List */}
+        {positionedImages.length > 0 && (
+          <Card className="p-6">
+            <h3 className="font-heading text-lg mb-4">Images ({positionedImages.length})</h3>
+            <div className="space-y-3 max-h-64 overflow-y-auto">
+              {positionedImages.map((img, index) => (
+                <Card key={index} className="p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                      <span className="text-sm truncate">Image {index + 1}</span>
                     </div>
-
-                    <div>
-                      <Label>Dialogue/Text</Label>
-                      <Textarea
-                        value={segment.text}
-                        onChange={(e) =>
-                          handleUpdateAudioSegment(index, "text", e.target.value)
-                        }
-                        placeholder="What this character says..."
-                        rows={2}
-                        data-testid={`input-segment-text-${index}`}
-                      />
+                    <div className="flex items-center gap-2">
+                      <div className="text-xs text-muted-foreground">
+                        {img.x.toFixed(0)}%, {img.y.toFixed(0)}%
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleRemoveImage(index)}
+                        data-testid={`button-remove-image-${index}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
+                </Card>
+              ))}
+            </div>
+          </Card>
+        )}
 
+        {/* Dialogue Boxes */}
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-heading text-lg">Dialogue Boxes ({audioSegments.length})</h3>
+            <Button
+              size="sm"
+              onClick={handleAddDialogue}
+              data-testid="button-add-dialogue"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Dialogue
+            </Button>
+          </div>
+
+          <div className="space-y-4 max-h-96 overflow-y-auto">
+            {audioSegments.map((segment, index) => (
+              <Card key={index} className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 space-y-3">
+                      <div>
+                        <Label>Character</Label>
+                        <Select
+                          value={segment.characterId || "narrator"}
+                          onValueChange={(value) => {
+                            const char = characters.find(c => c.id === value);
+                            handleUpdateDialogue(index, "characterId", value === "narrator" ? null : value);
+                            handleUpdateDialogue(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
+                          }}
+                        >
+                          <SelectTrigger data-testid={`select-character-${index}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="narrator">Narrator</SelectItem>
+                            {characters.map((char) => (
+                              <SelectItem key={char.id} value={char.id}>
+                                {char.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Label>Dialogue/Text</Label>
+                        <Textarea
+                          value={segment.text}
+                          onChange={(e) =>
+                            handleUpdateDialogue(index, "text", e.target.value)
+                          }
+                          placeholder="What this character says..."
+                          rows={2}
+                          data-testid={`input-dialogue-text-${index}`}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label>X: {segment.x?.toFixed(0)}%</Label>
+                          <Input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={segment.x || 50}
+                            onChange={(e) => handleUpdateDialogue(index, "x", parseFloat(e.target.value))}
+                          />
+                        </div>
+                        <div>
+                          <Label>Y: {segment.y?.toFixed(0)}%</Label>
+                          <Input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={segment.y || 50}
+                            onChange={(e) => handleUpdateDialogue(index, "y", parseFloat(e.target.value))}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleRemoveDialogue(index)}
+                      data-testid={`button-remove-dialogue-${index}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+
+            {audioSegments.length === 0 && (
+              <p className="text-center text-muted-foreground py-4">
+                No dialogue boxes yet. Add dialogue boxes to create narration.
+              </p>
+            )}
+          </div>
+        </Card>
+
+        <div className="flex gap-2 justify-end pb-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            data-testid="button-cancel"
+          >
+            Cancel
+          </Button>
+          <Button onClick={handleSave} data-testid="button-save-page">
+            <Save className="w-4 h-4 mr-2" />
+            Save Page
+          </Button>
+        </div>
+      </div>
+
+      {/* Right Column: Preview */}
+      <div className="lg:w-3/5 flex-1">
+        <Card className="p-6 h-full flex flex-col">
+          <h3 className="font-heading text-lg mb-4">Page Preview</h3>
+          <div
+            ref={previewRef}
+            className="relative w-full flex-1 bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            onMouseMove={handlePreviewMouseMove}
+            onMouseUp={handlePreviewMouseUp}
+            onMouseLeave={handlePreviewMouseUp}
+          >
+            {/* Positioned Images */}
+            {positionedImages.map((img, index) => (
+              <div
+                key={`img-${index}`}
+                className="absolute w-24 h-24 cursor-move hover-elevate border-2 border-primary/30 rounded"
+                style={{
+                  left: `${img.x}%`,
+                  top: `${img.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                onMouseDown={(e) => handleMouseDown(index, 'image', e)}
+                data-testid={`positioned-image-${index}`}
+              >
+                <img
+                  src={img.url}
+                  alt={`Image ${index + 1}`}
+                  className="w-full h-full object-cover rounded"
+                />
+                <div className="absolute -top-2 -right-2">
                   <Button
+                    type="button"
                     size="icon"
-                    variant="ghost"
-                    onClick={() => handleRemoveAudioSegment(index)}
-                    data-testid={`button-remove-segment-${index}`}
+                    variant="destructive"
+                    className="h-6 w-6"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemoveImage(index);
+                    }}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <X className="w-3 h-3" />
                   </Button>
                 </div>
               </div>
-            </Card>
-          ))}
+            ))}
 
-          {audioSegments.length === 0 && (
-            <p className="text-center text-muted-foreground py-4">
-              No audio segments yet. Add segments to create narration.
-            </p>
-          )}
-        </div>
-      </Card>
-
-      {/* Sound Buttons */}
-      <Card className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading text-lg">Interactive Sound Buttons</h3>
-          <Button
-            size="sm"
-            onClick={handleAddSoundButton}
-            disabled={soundEffects.length === 0}
-            data-testid="button-add-sound-button"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Button
-          </Button>
-        </div>
-
-        <div className="space-y-4">
-          {soundButtons.map((button, index) => (
-            <Card key={index} className="p-4">
-              <div className="flex items-start gap-4">
-                <div className="flex-1 grid grid-cols-3 gap-3">
-                  <div>
-                    <Label>Sound Effect</Label>
-                    <Select
-                      value={button.soundEffectId}
-                      onValueChange={(value) =>
-                        handleUpdateSoundButton(index, "soundEffectId", value)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {soundEffects.map((sound) => (
-                          <SelectItem key={sound.id} value={sound.id}>
-                            {sound.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label>X Position (%)</Label>
-                    <Input
-                      type="number"
-                      value={button.x}
-                      onChange={(e) =>
-                        handleUpdateSoundButton(index, "x", parseFloat(e.target.value))
-                      }
-                      min={0}
-                      max={100}
-                    />
-                  </div>
-
-                  <div>
-                    <Label>Y Position (%)</Label>
-                    <Input
-                      type="number"
-                      value={button.y}
-                      onChange={(e) =>
-                        handleUpdateSoundButton(index, "y", parseFloat(e.target.value))
-                      }
-                      min={0}
-                      max={100}
-                    />
+            {/* Dialogue Boxes */}
+            {audioSegments.map((segment, index) => (
+              <div
+                key={`dialogue-${index}`}
+                className="absolute bg-white dark:bg-slate-800 rounded-lg shadow-lg p-3 cursor-move hover-elevate border-2 border-primary/50 max-w-xs"
+                style={{
+                  left: `${segment.x}%`,
+                  top: `${segment.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                onMouseDown={(e) => handleMouseDown(index, 'dialogue', e)}
+                data-testid={`dialogue-box-${index}`}
+              >
+                <div className="flex items-start gap-2">
+                  <MessageSquare className="w-4 h-4 mt-1 text-primary flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-primary mb-1">
+                      {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
+                    </p>
+                    <p className="text-sm break-words">
+                      {segment.text || "Empty dialogue"}
+                    </p>
                   </div>
                 </div>
-
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => handleRemoveSoundButton(index)}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
               </div>
-            </Card>
-          ))}
+            ))}
 
-          {soundButtons.length === 0 && (
-            <p className="text-center text-muted-foreground py-4">
-              No sound buttons yet. Add buttons for interactive audio.
+            {/* Placeholder when no content */}
+            {positionedImages.length === 0 && audioSegments.length === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <div className="text-4xl mb-2">📖</div>
+                  <p className="text-sm font-heading">Page {pageNumber}</p>
+                  <p className="text-xs opacity-75 mt-2">Add images and dialogue boxes to see them here</p>
+                  <p className="text-xs opacity-75 mt-1">Drag elements to reposition them</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 space-y-1">
+            <p className="text-sm text-muted-foreground">
+              {positionedImages.length} image{positionedImages.length !== 1 ? 's' : ''} • {audioSegments.length} dialogue box{audioSegments.length !== 1 ? 'es' : ''}
             </p>
-          )}
-        </div>
-      </Card>
-
-      <div className="flex gap-2 justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          data-testid="button-cancel"
-        >
-          Cancel
-        </Button>
-        <Button onClick={handleSave} data-testid="button-save-page">
-          <Save className="w-4 h-4 mr-2" />
-          Save Page
-        </Button>
+            <p className="text-xs text-muted-foreground">
+              💡 Click and drag images or dialogue boxes on the preview to position them
+            </p>
+          </div>
+        </Card>
       </div>
     </div>
   );
