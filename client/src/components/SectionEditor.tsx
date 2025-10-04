@@ -38,6 +38,9 @@ export function SectionEditor({
   const [backgroundColor, setBackgroundColor] = useState(section?.backgroundColor || "#3b82f6");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | null>(null);
+  const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
 
@@ -109,22 +112,70 @@ export function SectionEditor({
   const handleMouseDown = (index: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setSelectedIndex(index);
     setDraggingIndex(index);
+    setInteractionMode('move');
+  };
+
+  const handleScaleStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setInteractionMode('scale');
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: positionedImages[index].scale || 1
+    });
+  };
+
+  const handleRotateStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setInteractionMode('rotate');
+    const img = positionedImages[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: img.rotate || 0
+    });
   };
 
   const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (draggingIndex === null || !previewRef.current) return;
+    if (draggingIndex === null || !previewRef.current || interactionMode === null) return;
 
-    const rect = previewRef.current.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    if (interactionMode === 'move') {
+      const rect = previewRef.current.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
 
-    handleUpdateImage(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
-    handleUpdateImage(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
+      const updated = [...positionedImages];
+      updated[draggingIndex] = {
+        ...updated[draggingIndex],
+        x: Math.max(0, Math.min(100, x)),
+        y: Math.max(0, Math.min(100, y))
+      };
+      setPositionedImages(updated);
+    } else if (interactionMode === 'scale' && interactionStart) {
+      const deltaY = e.clientY - interactionStart.y;
+      const scaleDelta = deltaY * -0.01;
+      const newScale = Math.max(0.5, Math.min(3, interactionStart.value + scaleDelta));
+      handleUpdateImage(draggingIndex, 'scale', newScale);
+    } else if (interactionMode === 'rotate' && interactionStart) {
+      const deltaX = e.clientX - interactionStart.x;
+      const rotateDelta = deltaX * 2;
+      const newRotate = (interactionStart.value + rotateDelta) % 360;
+      handleUpdateImage(draggingIndex, 'rotate', newRotate);
+    }
   };
 
   const handlePreviewMouseUp = () => {
     setDraggingIndex(null);
+    setInteractionMode(null);
+    setInteractionStart(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -302,7 +353,9 @@ export function SectionEditor({
             {positionedImages.map((img, index) => (
               <div
                 key={index}
-                className="absolute cursor-move hover-elevate border-2 border-primary/30 rounded"
+                className={`absolute cursor-move border-2 rounded ${
+                  selectedIndex === index ? 'border-primary/80' : 'border-primary/30 hover-elevate'
+                }`}
                 style={{
                   left: `${img.x}%`,
                   top: `${img.y}%`,
@@ -320,6 +373,28 @@ export function SectionEditor({
                   className="w-auto h-auto max-w-full max-h-full object-contain rounded pointer-events-none"
                   style={{ maxHeight: '300px', maxWidth: '300px' }}
                 />
+                {selectedIndex === index && (
+                  <>
+                    <button
+                      type="button"
+                      className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ns-resize hover-elevate"
+                      onMouseDown={(e) => handleScaleStart(index, e)}
+                      title="Drag to scale"
+                      data-testid={`button-scale-${index}`}
+                    >
+                      ⇕
+                    </button>
+                    <button
+                      type="button"
+                      className="absolute -right-8 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ew-resize hover-elevate"
+                      onMouseDown={(e) => handleRotateStart(index, e)}
+                      title="Drag to rotate"
+                      data-testid={`button-rotate-${index}`}
+                    >
+                      ↻
+                    </button>
+                  </>
+                )}
               </div>
             ))}
 

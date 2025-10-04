@@ -54,6 +54,9 @@ export function SectionPageEditor({
   const [soundButtons, setSoundButtons] = useState<SoundButton[]>(page?.soundButtons || []);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | null>(null);
+  const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
 
@@ -160,29 +163,86 @@ export function SectionPageEditor({
   const handleMouseDown = (index: number, type: 'dialogue' | 'image', e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (type === 'image') {
+      setSelectedIndex(index);
+    }
     setDraggingIndex(index);
     setDraggingType(type);
+    setInteractionMode('move');
+  };
+
+  const handleScaleStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setDraggingType('image');
+    setInteractionMode('scale');
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: positionedImages[index].scale || 1
+    });
+  };
+
+  const handleRotateStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setDraggingType('image');
+    setInteractionMode('rotate');
+    const img = positionedImages[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: img.rotate || 0
+    });
   };
 
   const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (draggingIndex === null || !previewRef.current) return;
+    if (draggingIndex === null || !previewRef.current || interactionMode === null) return;
 
-    const rect = previewRef.current.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    if (interactionMode === 'move') {
+      const rect = previewRef.current.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
 
-    if (draggingType === 'dialogue') {
-      handleUpdateDialogue(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
-      handleUpdateDialogue(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
-    } else if (draggingType === 'image') {
-      handleUpdateImage(draggingIndex, 'x', Math.max(0, Math.min(90, x)));
-      handleUpdateImage(draggingIndex, 'y', Math.max(0, Math.min(90, y)));
+      if (draggingType === 'dialogue') {
+        const updated = [...audioSegments];
+        updated[draggingIndex] = {
+          ...updated[draggingIndex],
+          x: Math.max(0, Math.min(90, x)),
+          y: Math.max(0, Math.min(90, y))
+        };
+        setAudioSegments(updated);
+      } else if (draggingType === 'image') {
+        const updated = [...positionedImages];
+        updated[draggingIndex] = {
+          ...updated[draggingIndex],
+          x: Math.max(0, Math.min(100, x)),
+          y: Math.max(0, Math.min(100, y))
+        };
+        setPositionedImages(updated);
+      }
+    } else if (interactionMode === 'scale' && interactionStart && draggingType === 'image') {
+      const deltaY = e.clientY - interactionStart.y;
+      const scaleDelta = deltaY * -0.01;
+      const newScale = Math.max(0.5, Math.min(3, interactionStart.value + scaleDelta));
+      handleUpdateImage(draggingIndex, 'scale', newScale);
+    } else if (interactionMode === 'rotate' && interactionStart && draggingType === 'image') {
+      const deltaX = e.clientX - interactionStart.x;
+      const rotateDelta = deltaX * 2;
+      const newRotate = (interactionStart.value + rotateDelta) % 360;
+      handleUpdateImage(draggingIndex, 'rotate', newRotate);
     }
   };
 
   const handlePreviewMouseUp = () => {
     setDraggingIndex(null);
     setDraggingType(null);
+    setInteractionMode(null);
+    setInteractionStart(null);
   };
 
   const handleSave = () => {
@@ -459,7 +519,9 @@ export function SectionPageEditor({
             {positionedImages.map((img, index) => (
               <div
                 key={`img-${index}`}
-                className="absolute cursor-move hover-elevate border-2 border-primary/30 rounded"
+                className={`absolute cursor-move border-2 rounded ${
+                  selectedIndex === index ? 'border-primary/80' : 'border-primary/30 hover-elevate'
+                }`}
                 style={{
                   left: `${img.x}%`,
                   top: `${img.y}%`,
@@ -474,7 +536,7 @@ export function SectionPageEditor({
                 <img
                   src={img.url}
                   alt={`Image ${index + 1}`}
-                  className="w-auto h-auto max-w-full max-h-full object-contain rounded"
+                  className="w-auto h-auto max-w-full max-h-full object-contain rounded pointer-events-none"
                   style={{ maxHeight: '300px', maxWidth: '300px' }}
                 />
                 <div className="absolute -top-2 -right-2">
@@ -491,6 +553,28 @@ export function SectionPageEditor({
                     <X className="w-3 h-3" />
                   </Button>
                 </div>
+                {selectedIndex === index && (
+                  <>
+                    <button
+                      type="button"
+                      className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ns-resize hover-elevate"
+                      onMouseDown={(e) => handleScaleStart(index, e)}
+                      title="Drag to scale"
+                      data-testid={`button-scale-${index}`}
+                    >
+                      ⇕
+                    </button>
+                    <button
+                      type="button"
+                      className="absolute -right-8 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ew-resize hover-elevate"
+                      onMouseDown={(e) => handleRotateStart(index, e)}
+                      title="Drag to rotate"
+                      data-testid={`button-rotate-${index}`}
+                    >
+                      ↻
+                    </button>
+                  </>
+                )}
               </div>
             ))}
 
