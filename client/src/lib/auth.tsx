@@ -43,23 +43,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function login(email: string, password: string) {
-    const data = await apiRequest("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
+    const response = await apiRequest("POST", "/api/auth/login", { email, password });
+    const data = await response.json();
     setUser(data);
   }
 
   async function register(email: string, password: string) {
-    const data = await apiRequest("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
+    const response = await apiRequest("POST", "/api/auth/register", { email, password });
+    const data = await response.json();
     setUser(data);
   }
 
   async function logout() {
-    await apiRequest("/api/auth/logout", { method: "POST" });
+    await apiRequest("POST", "/api/auth/logout");
     setUser(null);
   }
 
