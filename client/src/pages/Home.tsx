@@ -132,6 +132,18 @@ export default function Home() {
       audioRef.current = null;
     }
     sortedSegmentsRef.current = [];
+    
+    if (narrationMode === "manual-page-turn" || narrationMode === "full-auto") {
+      const newPageData = pages.find((p) => p.pageNumber === pageNumber);
+      if (newPageData?.audioSegments && Array.isArray(newPageData.audioSegments) && newPageData.audioSegments.length > 0) {
+        setTimeout(() => {
+          setIsPlayingAudio(true);
+          currentAudioIndexRef.current = 0;
+          sortedSegmentsRef.current = [...newPageData.audioSegments!].sort((a, b) => (a.order || 0) - (b.order || 0));
+          playNextAudioSegment(0);
+        }, 2000);
+      }
+    }
   };
 
   const playNextAudioSegment = (index: number) => {
@@ -142,6 +154,12 @@ export default function Home() {
       currentAudioIndexRef.current = 0;
       if (audioRef.current) {
         audioRef.current = null;
+      }
+      
+      if (narrationMode === "full-auto" && currentPage < pages.length) {
+        setTimeout(() => {
+          setCurrentPage(currentPage + 1);
+        }, 2000);
       }
       return;
     }
@@ -230,6 +248,54 @@ export default function Home() {
     if (soundEffect?.fileUrl) {
       const audio = new Audio(soundEffect.fileUrl);
       audio.play().catch(console.error);
+    }
+  };
+
+  const handleDialogueBoxClick = (index: number) => {
+    if (narrationMode !== "manual-narration") return;
+    
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    
+    const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+    if (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) {
+      sortedSegmentsRef.current = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+      setCurrentPlayingIndex(index);
+      setIsPlayingAudio(true);
+      
+      const segment = sortedSegmentsRef.current[index];
+      const voiceUrl = segment?.voiceFileUrl;
+      
+      if (voiceUrl) {
+        const audio = new Audio(voiceUrl);
+        audioRef.current = audio;
+        
+        audio.onended = () => {
+          setIsPlayingAudio(false);
+          setCurrentPlayingIndex(-1);
+          if (audioRef.current) {
+            audioRef.current = null;
+          }
+        };
+        
+        audio.onerror = () => {
+          setIsPlayingAudio(false);
+          setCurrentPlayingIndex(-1);
+          if (audioRef.current) {
+            audioRef.current = null;
+          }
+        };
+        
+        audio.play().catch(() => {
+          setIsPlayingAudio(false);
+          setCurrentPlayingIndex(-1);
+          if (audioRef.current) {
+            audioRef.current = null;
+          }
+        });
+      }
     }
   };
 
@@ -403,6 +469,8 @@ export default function Home() {
           currentPlayingIndex={currentPlayingIndex}
           onSoundButtonClick={handleSoundButtonClick}
           characters={characters}
+          narrationMode={narrationMode}
+          onDialogueBoxClick={handleDialogueBoxClick}
         />
       </div>
     </div>

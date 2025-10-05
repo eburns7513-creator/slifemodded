@@ -1,6 +1,7 @@
 import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
+import { NarrationMode } from "./BookSidebar";
 
 interface BookPageProps {
   page: Page;
@@ -8,9 +9,11 @@ interface BookPageProps {
   characters?: Character[];
   className?: string;
   currentPlayingIndex?: number;
+  narrationMode: NarrationMode;
+  onDialogueBoxClick?: (index: number) => void;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1 }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
     const char = characters.find(c => c.id === characterId);
@@ -54,11 +57,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           return (
             <div
               key={idx}
+              onClick={() => narrationMode === "manual-narration" && onDialogueBoxClick?.(idx)}
               className={`absolute backdrop-blur-sm rounded-lg shadow-lg border-2 overflow-hidden transition-all duration-300 ${
                 isCurrentlyPlaying 
                   ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                   : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
-              }`}
+              } ${narrationMode === "manual-narration" ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${segment.x}%`,
                 top: `${segment.y}%`,

@@ -3,6 +3,7 @@ import { Page, SoundButton, Character } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause, Square } from "lucide-react";
+import { NarrationMode } from "./BookSidebar";
 
 interface PageTurnerProps {
   pages: Page[];
@@ -14,6 +15,8 @@ interface PageTurnerProps {
   currentPlayingIndex: number;
   onSoundButtonClick: (soundButton: SoundButton) => void;
   characters?: Character[];
+  narrationMode: NarrationMode;
+  onDialogueBoxClick?: (index: number) => void;
 }
 
 export function PageTurner({
@@ -26,6 +29,8 @@ export function PageTurner({
   currentPlayingIndex,
   onSoundButtonClick,
   characters = [],
+  narrationMode,
+  onDialogueBoxClick,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -93,7 +98,7 @@ export function PageTurner({
       )}
 
       {/* Narration Controls */}
-      {currentPageData?.audioSegments && currentPageData.audioSegments.length > 0 && (
+      {narrationMode !== "off" && narrationMode !== "manual-narration" && currentPageData?.audioSegments && currentPageData.audioSegments.length > 0 && (
         <div className="fixed bottom-8 right-8 z-40 flex gap-2">
           <Button
             size="icon"
@@ -132,6 +137,8 @@ export function PageTurner({
               characters={characters}
               className="h-full"
               currentPlayingIndex={currentPlayingIndex}
+              narrationMode={narrationMode}
+              onDialogueBoxClick={onDialogueBoxClick}
             />
           ) : (
             <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
