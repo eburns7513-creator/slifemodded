@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Settings, BookOpen, Star, MessageSquare } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
+import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -20,6 +21,7 @@ export default function Home() {
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
+  const [ratingsModalBook, setRatingsModalBook] = useState<Book | null>(null);
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -283,7 +285,14 @@ export default function Home() {
                       <h3 className="font-heading text-lg mb-1" data-testid={`text-book-title-${book.id}`}>
                         {book.title}
                       </h3>
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <div 
+                        className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRatingsModalBook(book);
+                        }}
+                        data-testid={`ratings-trigger-${book.id}`}
+                      >
                         <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
                           <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
                           <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
@@ -325,6 +334,15 @@ export default function Home() {
             )}
           </div>
         </div>
+
+        {/* Ratings & Reviews Modal */}
+        {ratingsModalBook && (
+          <RatingsReviewsModal
+            book={ratingsModalBook}
+            open={!!ratingsModalBook}
+            onOpenChange={(open) => !open && setRatingsModalBook(null)}
+          />
+        )}
       </div>
     );
   }

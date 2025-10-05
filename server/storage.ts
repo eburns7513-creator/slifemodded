@@ -92,7 +92,7 @@ export interface IStorage {
   getBookAverageRating(bookId: string): Promise<number>;
 
   // Book Comments
-  getBookComments(bookId: string): Promise<BookComment[]>;
+  getBookComments(bookId: string): Promise<(BookComment & { username?: string })[]>;
   createBookComment(comment: InsertBookComment): Promise<BookComment>;
   deleteBookComment(id: string): Promise<void>;
 }
@@ -434,12 +434,25 @@ export class PgStorage implements IStorage {
   }
 
   // Book Comments
-  async getBookComments(bookId: string): Promise<BookComment[]> {
-    return getDb()
-      .select()
+  async getBookComments(bookId: string): Promise<(BookComment & { username?: string })[]> {
+    const results = await getDb()
+      .select({
+        id: bookComments.id,
+        bookId: bookComments.bookId,
+        userId: bookComments.userId,
+        comment: bookComments.comment,
+        createdAt: bookComments.createdAt,
+        username: users.email,
+      })
       .from(bookComments)
+      .leftJoin(users, eq(bookComments.userId, users.id))
       .where(eq(bookComments.bookId, bookId))
       .orderBy(bookComments.createdAt);
+    
+    return results.map(r => ({
+      ...r,
+      username: r.username || undefined,
+    }));
   }
 
   async createBookComment(insertComment: InsertBookComment): Promise<BookComment> {
