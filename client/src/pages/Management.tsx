@@ -628,6 +628,7 @@ export default function Management() {
                 <SectionPageEditor
                   page={editingPage || undefined}
                   sectionId={selectedSection.id}
+                  nextPageNumber={isCreatingPage ? (sectionPages.length > 0 ? Math.max(...sectionPages.map(p => p.pageNumber)) + 1 : 1) : undefined}
                   characters={characters}
                   soundEffects={soundEffects}
                   onSave={(data) => {

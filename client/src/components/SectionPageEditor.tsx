@@ -18,6 +18,7 @@ import { useState, useEffect, useRef } from "react";
 interface SectionPageEditorProps {
   page?: SectionPage;
   sectionId: string;
+  nextPageNumber?: number;
   characters: Character[];
   soundEffects: SoundEffect[];
   onSave: (pageData: {
@@ -43,12 +44,13 @@ type PositionedImage = Image & {
 export function SectionPageEditor({
   page,
   sectionId,
+  nextPageNumber,
   characters,
   soundEffects,
   onSave,
   onCancel,
 }: SectionPageEditorProps) {
-  const [pageNumber, setPageNumber] = useState(page?.pageNumber || 1);
+  const [pageNumber, setPageNumber] = useState(page?.pageNumber || nextPageNumber || 1);
   const [backgroundColor, setBackgroundColor] = useState(page?.backgroundColor || "#ffffff");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [audioSegments, setAudioSegments] = useState<AudioSegment[]>(page?.audioSegments || []);
@@ -324,15 +326,20 @@ export function SectionPageEditor({
 
         <Card className="p-6 space-y-4">
           <div>
-            <Label htmlFor="page-number">Page Number</Label>
+            <Label htmlFor="page-number">Page Number (auto-assigned)</Label>
             <Input
               id="page-number"
               type="number"
               value={pageNumber}
               onChange={(e) => setPageNumber(parseInt(e.target.value))}
               min={1}
+              disabled
+              className="bg-muted"
               data-testid="input-page-number"
             />
+            <p className="text-xs text-muted-foreground mt-1">
+              Page numbers are automatically assigned based on section order
+            </p>
           </div>
 
           <div>

@@ -1,8 +1,9 @@
-import { Book, Page } from "@shared/schema";
+import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, ChevronLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 interface BookSidebarProps {
   book: Book;
@@ -20,24 +21,33 @@ export function BookSidebar({
   onClose,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([1]));
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
-  const pagesPerSection = 5;
-  const sections = pages.reduce((acc, page) => {
-    const sectionNum = Math.ceil(page.pageNumber / pagesPerSection);
-    if (!acc[sectionNum]) {
-      acc[sectionNum] = [];
-    }
-    acc[sectionNum].push(page);
-    return acc;
-  }, {} as Record<number, Page[]>);
+  const { data: sections = [] } = useQuery<Section[]>({
+    queryKey: ["/api/books", book.id, "sections"],
+    enabled: !!book.id,
+  });
 
-  const toggleSection = (sectionNum: number) => {
+  const { data: allSectionPages = [] } = useQuery<SectionPage[]>({
+    queryKey: ["/api/books", book.id, "all-section-pages"],
+    queryFn: async () => {
+      const allPages: SectionPage[] = [];
+      for (const section of sections) {
+        const res = await fetch(`/api/sections/${section.id}/pages`);
+        const sectionPages = await res.json();
+        allPages.push(...sectionPages);
+      }
+      return allPages.sort((a, b) => a.pageNumber - b.pageNumber);
+    },
+    enabled: sections.length > 0,
+  });
+
+  const toggleSection = (sectionId: string) => {
     const newExpanded = new Set(expandedSections);
-    if (newExpanded.has(sectionNum)) {
-      newExpanded.delete(sectionNum);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
     } else {
-      newExpanded.add(sectionNum);
+      newExpanded.add(sectionId);
     }
     setExpandedSections(newExpanded);
   };
@@ -77,19 +87,20 @@ export function BookSidebar({
 
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-2">
-          {Object.entries(sections)
-            .sort(([a], [b]) => Number(a) - Number(b))
-            .map(([sectionNum, sectionPages]) => {
-              const isExpanded = expandedSections.has(Number(sectionNum));
+          {sections
+            .sort((a, b) => a.order - b.order)
+            .map((section) => {
+              const isExpanded = expandedSections.has(section.id);
+              const sectionPages = allSectionPages.filter(p => p.sectionId === section.id);
               const startPage = sectionPages[0]?.pageNumber || 0;
               const endPage = sectionPages[sectionPages.length - 1]?.pageNumber || 0;
               
               return (
-                <div key={sectionNum} className="space-y-1">
+                <div key={section.id} className="space-y-1">
                   <button
-                    onClick={() => toggleSection(Number(sectionNum))}
+                    onClick={() => toggleSection(section.id)}
                     className="w-full flex items-center gap-2 px-2 py-1 rounded-md hover-elevate active-elevate-2 text-sm font-semibold text-foreground"
-                    data-testid={`button-section-${sectionNum}`}
+                    data-testid={`button-section-${section.id}`}
                   >
                     {isExpanded ? (
                       <ChevronDown className="w-4 h-4 shrink-0" />
@@ -97,7 +108,7 @@ export function BookSidebar({
                       <ChevronRight className="w-4 h-4 shrink-0" />
                     )}
                     <span className="flex-1 text-left">
-                      Section {sectionNum} (Pages {startPage}-{endPage})
+                      {section.title} {sectionPages.length > 0 && `(Pages ${startPage}-${endPage})`}
                     </span>
                   </button>
                   
@@ -119,7 +130,7 @@ export function BookSidebar({
                               {page.pageNumber}
                             </span>
                             <p className="text-sm line-clamp-2 flex-1">
-                              {page.content}
+                              {page.content || "Page " + page.pageNumber}
                             </p>
                           </div>
                         </button>
