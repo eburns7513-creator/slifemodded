@@ -479,11 +479,13 @@ export function SectionPageEditor({
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="narrator">Narrator</SelectItem>
-                              {characters.filter(char => char.name.toLowerCase() !== "narrator").map((char) => (
-                                <SelectItem key={char.id} value={char.id}>
-                                  {char.name}
-                                </SelectItem>
-                              ))}
+                              {characters
+                                .filter(char => char.name.toLowerCase().trim() !== "narrator")
+                                .map((char) => (
+                                  <SelectItem key={char.id} value={char.id}>
+                                    {char.name}
+                                  </SelectItem>
+                                ))}
                             </SelectContent>
                           </Select>
                         </div>

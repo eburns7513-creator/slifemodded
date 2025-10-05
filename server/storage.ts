@@ -99,10 +99,11 @@ export interface IStorage {
 
 export class PgStorage implements IStorage {
   async initDefaults() {
+    await getDb().delete(characters).where(eq(characters.name, "Narrator"));
+    
     const existingCharacters = await getDb().select().from(characters);
     if (existingCharacters.length === 0) {
       const defaultCharacters = [
-        { name: "Narrator", voiceFileUrl: null },
         { name: "Howl", voiceFileUrl: null },
         { name: "Growl", voiceFileUrl: null },
         { name: "Yowl", voiceFileUrl: null },
