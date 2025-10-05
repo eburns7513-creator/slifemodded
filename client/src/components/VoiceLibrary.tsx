@@ -59,37 +59,14 @@ export function VoiceLibrary({
               id="character-name"
               value={newCharacterName}
               onChange={(e) => setNewCharacterName(e.target.value)}
-              placeholder="e.g., Howl, Growl, Narrator"
+              placeholder="e.g., Howl, Growl, Mom, Dad"
               data-testid="input-character-name"
             />
           </div>
 
-          <div>
-            <Label htmlFor="voice-file">Voice File (MP3/WAV)</Label>
-            <div className="mt-2">
-              <label
-                htmlFor="voice-file"
-                className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-6 cursor-pointer hover-elevate transition-colors"
-              >
-                <Upload className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">
-                  {voiceFile ? voiceFile.name : "Click to upload voice file"}
-                </span>
-              </label>
-              <input
-                id="voice-file"
-                type="file"
-                accept="audio/*"
-                onChange={(e) => setVoiceFile(e.target.files?.[0] || null)}
-                className="hidden"
-                data-testid="input-voice-file"
-              />
-            </div>
-          </div>
-
           <Button
-            onClick={handleAddCharacter}
-            disabled={!newCharacterName || !voiceFile}
+            onClick={() => onAddCharacter(newCharacterName, new File([], ""))}
+            disabled={!newCharacterName}
             className="w-full"
             data-testid="button-add-character"
           >
