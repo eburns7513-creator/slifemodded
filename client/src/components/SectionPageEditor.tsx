@@ -77,6 +77,17 @@ export function SectionPageEditor({
     }
   }, [page]);
 
+  // Update all segments when global useNarration changes
+  useEffect(() => {
+    if (audioSegments.length > 0) {
+      const updated = audioSegments.map(segment => ({
+        ...segment,
+        useNarration: useNarration
+      }));
+      setAudioSegments(updated);
+    }
+  }, [useNarration]);
+
   // Initialize audio segments with default positions if not set
   useEffect(() => {
     if (page?.audioSegments) {
@@ -145,7 +156,7 @@ export function SectionPageEditor({
         characterId: null,
         text: "",
         voiceFileUrl: null,
-        useNarration: false,
+        useNarration: useNarration,
         x: 20 + (audioSegments.length * 3),
         y: 20 + (audioSegments.length * 8),
         order: audioSegments.length,
@@ -464,31 +475,62 @@ export function SectionPageEditor({
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 space-y-3">
                       {useNarration && (
-                        <div>
-                          <Label>Character</Label>
-                          <Select
-                            value={segment.characterId || "narrator"}
-                            onValueChange={(value) => {
-                              const char = characters.find(c => c.id === value);
-                              handleUpdateDialogue(index, "characterId", value === "narrator" ? null : value);
-                              handleUpdateDialogue(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
-                            }}
-                          >
-                            <SelectTrigger data-testid={`select-character-${index}`}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="narrator">Narrator</SelectItem>
-                              {characters
-                                .filter(char => char.name.toLowerCase().trim() !== "narrator")
-                                .map((char) => (
+                        <>
+                          <div>
+                            <Label>Character</Label>
+                            <Select
+                              value={segment.characterId || "narrator"}
+                              onValueChange={(value) => {
+                                const char = characters.find(c => c.id === value);
+                                handleUpdateDialogue(index, "characterId", value === "narrator" ? null : value);
+                                handleUpdateDialogue(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
+                              }}
+                            >
+                              <SelectTrigger data-testid={`select-character-${index}`}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="narrator">Narrator</SelectItem>
+                                {characters.map((char) => (
                                   <SelectItem key={char.id} value={char.id}>
                                     {char.name}
                                   </SelectItem>
                                 ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <div>
+                            <Label>Voice File (optional - overrides character voice)</Label>
+                            <div className="flex items-center gap-2">
+                              <Input
+                                type="file"
+                                accept="audio/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    const url = URL.createObjectURL(file);
+                                    handleUpdateDialogue(index, "voiceFileUrl", url);
+                                  }
+                                }}
+                                data-testid={`input-voice-file-${index}`}
+                              />
+                              {segment.voiceFileUrl && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleUpdateDialogue(index, "voiceFileUrl", null)}
+                                >
+                                  Clear
+                                </Button>
+                              )}
+                            </div>
+                            {segment.voiceFileUrl && (
+                              <p className="text-xs text-muted-foreground mt-1">Voice file selected</p>
+                            )}
+                          </div>
+                        </>
                       )}
 
                       <div>

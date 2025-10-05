@@ -71,6 +71,21 @@ export default function Management() {
     enabled: !!selectedSection,
   });
 
+  // Fetch all pages from all sections to calculate proper page numbering
+  const { data: allBookPages = [] } = useQuery<SectionPage[]>({
+    queryKey: ["/api/books", selectedBook?.id, "all-pages"],
+    queryFn: async () => {
+      if (!selectedBook) return [];
+      const allSections = await fetch(`/api/books/${selectedBook.id}/sections`).then(r => r.json());
+      const pagesPromises = allSections.map((section: Section) => 
+        fetch(`/api/sections/${section.id}/pages`).then(r => r.json())
+      );
+      const pagesArrays = await Promise.all(pagesPromises);
+      return pagesArrays.flat();
+    },
+    enabled: !!selectedBook,
+  });
+
   // Book mutations
   const createBookMutation = useMutation({
     mutationFn: async (data: { title: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean }) => {
@@ -222,6 +237,7 @@ export default function Management() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "all-pages"] });
       toast({ title: "Page saved successfully!" });
       setIsCreatingPage(false);
       setEditingPage(null);
@@ -250,6 +266,7 @@ export default function Management() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "all-pages"] });
       toast({ title: "Page updated successfully!" });
       setIsCreatingPage(false);
       setEditingPage(null);
@@ -260,6 +277,7 @@ export default function Management() {
     mutationFn: (id: string) => apiRequest("DELETE", `/api/section-pages/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "all-pages"] });
       toast({ title: "Page deleted successfully!" });
     },
   });
@@ -622,7 +640,7 @@ export default function Management() {
                 <SectionPageEditor
                   page={editingPage || undefined}
                   sectionId={selectedSection.id}
-                  nextPageNumber={isCreatingPage ? (sectionPages.length > 0 ? Math.max(...sectionPages.map(p => p.pageNumber)) + 1 : 1) : undefined}
+                  nextPageNumber={isCreatingPage ? (allBookPages.length > 0 ? Math.max(...allBookPages.map(p => p.pageNumber)) + 1 : 1) : undefined}
                   characters={characters}
                   soundEffects={soundEffects}
                   onSave={(data) => {
