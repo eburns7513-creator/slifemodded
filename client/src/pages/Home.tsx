@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Book, Page, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
-import { BookSidebar } from "@/components/BookSidebar";
+import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
 import { Settings, BookOpen, Star, MessageSquare } from "lucide-react";
 import { useLocation } from "wouter";
@@ -20,6 +20,7 @@ export default function Home() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
+  const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -387,6 +388,8 @@ export default function Home() {
         currentPage={currentPage}
         onPageSelect={handlePageChange}
         onClose={handleCloseBook}
+        narrationMode={narrationMode}
+        onNarrationModeChange={setNarrationMode}
       />
 
       <div className="flex-1 relative">

@@ -5,12 +5,16 @@ import { BookOpen, ChevronLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+export type NarrationMode = "off" | "full-auto" | "manual-page-turn" | "manual-narration";
+
 interface BookSidebarProps {
   book: Book;
   pages: Page[];
   currentPage: number;
   onPageSelect: (pageNumber: number) => void;
   onClose: () => void;
+  narrationMode: NarrationMode;
+  onNarrationModeChange: (mode: NarrationMode) => void;
 }
 
 export function BookSidebar({
@@ -19,6 +23,8 @@ export function BookSidebar({
   currentPage,
   onPageSelect,
   onClose,
+  narrationMode,
+  onNarrationModeChange,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
@@ -143,7 +149,56 @@ export function BookSidebar({
         </div>
       </ScrollArea>
 
-      <div className="p-4 border-t">
+      <div className="p-4 border-t space-y-3">
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-foreground">Narration Mode</div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => onNarrationModeChange("off")}
+              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+                narrationMode === "off"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover-elevate active-elevate-2 border-border"
+              }`}
+              data-testid="button-narration-mode-off"
+            >
+              Narration Off
+            </button>
+            <button
+              onClick={() => onNarrationModeChange("full-auto")}
+              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+                narrationMode === "full-auto"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover-elevate active-elevate-2 border-border"
+              }`}
+              data-testid="button-narration-mode-full-auto"
+            >
+              Full Auto Play
+            </button>
+            <button
+              onClick={() => onNarrationModeChange("manual-page-turn")}
+              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+                narrationMode === "manual-page-turn"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover-elevate active-elevate-2 border-border"
+              }`}
+              data-testid="button-narration-mode-manual-page-turn"
+            >
+              Manual Page Turn
+            </button>
+            <button
+              onClick={() => onNarrationModeChange("manual-narration")}
+              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+                narrationMode === "manual-narration"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover-elevate active-elevate-2 border-border"
+              }`}
+              data-testid="button-narration-mode-manual-narration"
+            >
+              Manual Narration
+            </button>
+          </div>
+        </div>
         <Button
           variant="outline"
           className="w-full"
