@@ -142,6 +142,7 @@ export function SectionPageEditor({
         voiceFileUrl: null,
         x: 20 + (audioSegments.length * 3),
         y: 20 + (audioSegments.length * 8),
+        order: audioSegments.length,
       },
     ]);
   };
@@ -464,6 +465,31 @@ export function SectionPageEditor({
                           />
                         </div>
                       </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label>Width: {segment.width || 200}px</Label>
+                          <Input
+                            type="range"
+                            min="100"
+                            max="400"
+                            value={segment.width || 200}
+                            onChange={(e) => handleUpdateDialogue(index, "width", parseFloat(e.target.value))}
+                            data-testid={`input-dialogue-width-${index}`}
+                          />
+                        </div>
+                        <div>
+                          <Label>Height: {segment.height || 80}px</Label>
+                          <Input
+                            type="range"
+                            min="50"
+                            max="300"
+                            value={segment.height || 80}
+                            onChange={(e) => handleUpdateDialogue(index, "height", parseFloat(e.target.value))}
+                            data-testid={`input-dialogue-height-${index}`}
+                          />
+                        </div>
+                      </div>
                     </div>
 
                     <Button
@@ -582,15 +608,20 @@ export function SectionPageEditor({
             {audioSegments.map((segment, index) => (
               <div
                 key={`dialogue-${index}`}
-                className="absolute bg-white dark:bg-slate-800 rounded-lg shadow-lg p-3 cursor-move hover-elevate border-2 border-primary/50 max-w-xs"
+                className="absolute bg-white dark:bg-slate-800 rounded-lg shadow-lg p-3 cursor-move hover-elevate border-2 border-primary/50 overflow-hidden"
                 style={{
                   left: `${segment.x}%`,
                   top: `${segment.y}%`,
                   transform: 'translate(-50%, -50%)',
+                  width: `${segment.width || 200}px`,
+                  minHeight: `${segment.height || 80}px`,
                 }}
                 onMouseDown={(e) => handleMouseDown(index, 'dialogue', e)}
                 data-testid={`dialogue-box-${index}`}
               >
+                <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold">
+                  {segment.order !== undefined ? segment.order + 1 : index + 1}
+                </div>
                 <div className="flex items-start gap-2">
                   <MessageSquare className="w-4 h-4 mt-1 text-primary flex-shrink-0" />
                   <div className="flex-1 min-w-0">

@@ -88,6 +88,9 @@ export const audioSegmentSchema = z.object({
   voiceFileUrl: z.string().nullable(),
   x: z.number().optional(),
   y: z.number().optional(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  order: z.number(),
 });
 
 export type AudioSegment = z.infer<typeof audioSegmentSchema>;

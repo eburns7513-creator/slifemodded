@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Book, Page, SoundButton } from "@shared/schema";
+import { Book, Page, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
@@ -162,6 +162,10 @@ export default function Home() {
     queryKey: ["/api/sound-effects"],
   });
 
+  const { data: characters = [] } = useQuery<Character[]>({
+    queryKey: ["/api/characters"],
+  });
+
   const handleSoundButtonClick = (soundButton: SoundButton) => {
     // Find the sound effect by ID and play its URL
     const soundEffect = soundEffects.find(se => se.id === soundButton.soundEffectId);
@@ -290,6 +294,7 @@ export default function Home() {
           onReadPage={handleReadPage}
           isPlayingAudio={isPlayingAudio}
           onSoundButtonClick={handleSoundButtonClick}
+          characters={characters}
         />
       </div>
     </div>

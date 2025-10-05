@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Page, SoundButton } from "@shared/schema";
+import { Page, SoundButton, Character } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
@@ -11,6 +11,7 @@ interface PageTurnerProps {
   onReadPage: () => void;
   isPlayingAudio: boolean;
   onSoundButtonClick: (soundButton: SoundButton) => void;
+  characters?: Character[];
 }
 
 export function PageTurner({
@@ -20,11 +21,13 @@ export function PageTurner({
   onReadPage,
   isPlayingAudio,
   onSoundButtonClick,
+  characters = [],
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
   const currentPageData = pages.find((p) => p.pageNumber === currentPage);
   const nextPageData = pages.find((p) => p.pageNumber === currentPage + 1);
+  const prevPageData = pages.find((p) => p.pageNumber === currentPage - 1);
 
   const handlePageTurn = (direction: "forward" | "back") => {
     if (isAnimating) return;
@@ -41,13 +44,16 @@ export function PageTurner({
   const canGoBack = currentPage > 1;
   const canGoForward = currentPage < pages.length;
 
+  const leftPageData = currentPage % 2 === 0 ? currentPageData : prevPageData;
+  const rightPageData = currentPage % 2 === 1 ? currentPageData : nextPageData;
+
   return (
     <div className="min-h-screen w-full bg-background relative overflow-hidden">
       {/* Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-muted z-50">
         <div
           className="h-full bg-primary transition-all duration-300"
-          style={{ width: `${(currentPage / pages.length) * 100}%` }}
+          style={{ width: `${pages.length > 0 ? (currentPage / pages.length) * 100 : 0}%` }}
         />
       </div>
 
@@ -56,47 +62,54 @@ export function PageTurner({
         <div className="relative w-full max-w-7xl">
           {/* Desktop: Two-page spread */}
           <div className="hidden md:flex gap-8 items-stretch">
-            {/* Left Page */}
+            {/* Left Page - shows even pages or blank */}
             <div className="flex-1 aspect-[23/24]">
-              {currentPageData && currentPage % 2 === 0 && (
+              {leftPageData ? (
                 <BookPage
-                  page={currentPageData}
+                  page={leftPageData}
                   onSoundButtonClick={onSoundButtonClick}
+                  characters={characters}
                   className="h-full"
                 />
+              ) : (
+                <div className="h-full bg-card/30 rounded-lg" />
               )}
             </div>
 
             {/* Spine Shadow */}
             <div className="w-1 bg-gradient-to-b from-transparent via-border to-transparent" />
 
-            {/* Right Page */}
+            {/* Right Page - shows odd pages */}
             <div className="flex-1 aspect-[23/24]">
-              {currentPageData && currentPage % 2 === 1 ? (
+              {rightPageData ? (
                 <BookPage
-                  page={currentPageData}
+                  page={rightPageData}
                   onSoundButtonClick={onSoundButtonClick}
+                  characters={characters}
                   className="h-full"
                 />
-              ) : nextPageData ? (
-                <BookPage
-                  page={nextPageData}
-                  onSoundButtonClick={onSoundButtonClick}
-                  className="h-full"
-                />
-              ) : null}
+              ) : (
+                <div className="h-full bg-card/30 rounded-lg" />
+              )}
             </div>
           </div>
 
           {/* Mobile: Single page */}
           <div className="md:hidden">
-            {currentPageData && (
+            {currentPageData ? (
               <div className="aspect-[23/24] max-w-md mx-auto">
                 <BookPage
                   page={currentPageData}
                   onSoundButtonClick={onSoundButtonClick}
+                  characters={characters}
                   className="h-full"
                 />
+              </div>
+            ) : (
+              <div className="aspect-[23/24] max-w-md mx-auto">
+                <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
+                  <p className="text-muted-foreground">No page found</p>
+                </div>
               </div>
             )}
           </div>

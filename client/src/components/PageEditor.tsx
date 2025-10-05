@@ -42,7 +42,7 @@ export function PageEditor({
   const handleAddAudioSegment = () => {
     setAudioSegments([
       ...audioSegments,
-      { characterId: null, text: "", voiceFileUrl: null },
+      { characterId: null, text: "", voiceFileUrl: null, order: audioSegments.length },
     ]);
   };
 
