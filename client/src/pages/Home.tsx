@@ -278,16 +278,16 @@ export default function Home() {
                     </div>
                   )}
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-4">
+                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur-sm">
                     <div className="w-full">
-                      <h3 className="font-heading text-lg text-white mb-1" data-testid={`text-book-title-${book.id}`}>
+                      <h3 className="font-heading text-lg mb-1" data-testid={`text-book-title-${book.id}`}>
                         {book.title}
                       </h3>
-                      <div className="flex items-center gap-3 text-xs text-white/90">
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
                           <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
                           <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
-                          <span className="text-white/70">({bookRatings[book.id]?.count || 0})</span>
+                          <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
                         </div>
                         <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
                           <MessageSquare className="w-3 h-3" />

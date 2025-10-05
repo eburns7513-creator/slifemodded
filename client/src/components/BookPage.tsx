@@ -66,9 +66,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                     {getCharacterName(segment.characterId)}
                   </div>
                 )}
-                <div className="text-sm text-foreground break-words" data-testid={`dialogue-text-${page.pageNumber}-${idx}`}>
-                  {segment.text}
-                </div>
+                <div 
+                  className="text-sm text-foreground break-words prose prose-sm max-w-none" 
+                  data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
+                  dangerouslySetInnerHTML={{ __html: segment.text || "" }}
+                />
               </div>
             </div>
           );
