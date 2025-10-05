@@ -563,17 +563,18 @@ export function SectionPageEditor({
       </div>
 
       {/* Right Column: Preview */}
-      <div className="lg:w-3/5 flex-1">
-        <Card className="p-6 h-full flex flex-col">
-          <h3 className="font-heading text-lg mb-4">Page Preview</h3>
-          <div
-            ref={previewRef}
-            className="relative w-full flex-1 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
-            style={{ backgroundColor }}
-            onMouseMove={handlePreviewMouseMove}
-            onMouseUp={handlePreviewMouseUp}
-            onMouseLeave={handlePreviewMouseUp}
-          >
+      <div className="lg:w-3/5 flex-1 flex items-center justify-center">
+        <div style={{ width: '75%', maxWidth: '800px' }} className="h-full">
+          <Card className="p-6 h-full flex flex-col">
+            <h3 className="font-heading text-lg mb-4">Page Preview</h3>
+            <div
+              ref={previewRef}
+              className="relative w-full flex-1 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+              style={{ backgroundColor }}
+              onMouseMove={handlePreviewMouseMove}
+              onMouseUp={handlePreviewMouseUp}
+              onMouseLeave={handlePreviewMouseUp}
+            >
             {/* Positioned Images */}
             {positionedImages.map((img, index) => (
               <div
@@ -704,7 +705,8 @@ export function SectionPageEditor({
               💡 Click and drag images or dialogue boxes on the preview to position them
             </p>
           </div>
-        </Card>
+          </Card>
+        </div>
       </div>
     </div>
   );
