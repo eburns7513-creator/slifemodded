@@ -209,6 +209,22 @@ export function PageEditor({
                         data-testid={`input-segment-text-${index}`}
                       />
                     </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id={`use-narration-${index}`}
+                        checked={segment.useNarration || false}
+                        onChange={(e) =>
+                          handleUpdateAudioSegment(index, "useNarration", e.target.checked)
+                        }
+                        className="w-4 h-4"
+                        data-testid={`checkbox-use-narration-${index}`}
+                      />
+                      <Label htmlFor={`use-narration-${index}`} className="cursor-pointer">
+                        Use Narration (show character name in dialogue)
+                      </Label>
+                    </div>
                   </div>
 
                   <Button
