@@ -145,6 +145,7 @@ export function SectionPageEditor({
         characterId: null,
         text: "",
         voiceFileUrl: null,
+        useNarration: false,
         x: 20 + (audioSegments.length * 3),
         y: 20 + (audioSegments.length * 8),
         order: audioSegments.length,
