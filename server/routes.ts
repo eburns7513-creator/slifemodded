@@ -669,11 +669,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/characters", upload.single("voice"), async (req, res) => {
+  app.post("/api/characters", async (req, res) => {
     try {
       const characterData = {
         name: req.body.name,
-        voiceFileUrl: req.file ? `/uploads/${req.file.filename}` : null,
+        voiceFileUrl: null,
       };
 
       const validatedData = insertCharacterSchema.parse(characterData);

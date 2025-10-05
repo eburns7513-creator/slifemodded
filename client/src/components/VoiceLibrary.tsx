@@ -9,7 +9,7 @@ import { useState } from "react";
 
 interface VoiceLibraryProps {
   characters: Character[];
-  onAddCharacter: (name: string, file: File) => void;
+  onAddCharacter: (name: string) => void;
   onRemoveCharacter: (id: string) => void;
   onPlayVoice: (voiceUrl: string) => void;
 }
@@ -21,13 +21,11 @@ export function VoiceLibrary({
   onPlayVoice,
 }: VoiceLibraryProps) {
   const [newCharacterName, setNewCharacterName] = useState("");
-  const [voiceFile, setVoiceFile] = useState<File | null>(null);
 
   const handleAddCharacter = () => {
-    if (newCharacterName && voiceFile) {
-      onAddCharacter(newCharacterName, voiceFile);
+    if (newCharacterName) {
+      onAddCharacter(newCharacterName);
       setNewCharacterName("");
-      setVoiceFile(null);
     }
   };
 
@@ -65,7 +63,7 @@ export function VoiceLibrary({
           </div>
 
           <Button
-            onClick={() => onAddCharacter(newCharacterName, new File([], ""))}
+            onClick={handleAddCharacter}
             disabled={!newCharacterName}
             className="w-full"
             data-testid="button-add-character"

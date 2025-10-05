@@ -266,14 +266,8 @@ export default function Management() {
 
   // Character mutations
   const createCharacterMutation = useMutation({
-    mutationFn: async ({ name, file }: { name: string; file: File }) => {
-      const formData = new FormData();
-      formData.append("name", name);
-      formData.append("voice", file);
-      return fetch("/api/characters", {
-        method: "POST",
-        body: formData,
-      }).then((res) => res.json());
+    mutationFn: async (name: string) => {
+      return apiRequest("POST", "/api/characters", { name });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/characters"] });
@@ -650,7 +644,7 @@ export default function Management() {
           <TabsContent value="voices">
             <VoiceLibrary
               characters={characters}
-              onAddCharacter={(name: string, file: File) => createCharacterMutation.mutate({ name, file })}
+              onAddCharacter={(name: string) => createCharacterMutation.mutate(name)}
               onRemoveCharacter={(id: string) => deleteCharacterMutation.mutate(id)}
               onPlayVoice={(voiceUrl: string) => {
                 const audio = new Audio(voiceUrl);
