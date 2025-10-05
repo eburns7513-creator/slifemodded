@@ -67,7 +67,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
-              <div className="p-3">
+              <div className="relative p-3">
+                <div className={`absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                  isCurrentlyPlaying 
+                    ? 'bg-green-500 text-white' 
+                    : 'bg-primary text-primary-foreground'
+                }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
+                  {idx + 1}
+                </div>
                 {segment.useNarration && (
                   <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
                     {getCharacterName(segment.characterId)}
