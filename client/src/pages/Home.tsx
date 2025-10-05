@@ -21,6 +21,9 @@ export default function Home() {
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
+  const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastAutoStartPageRef = useRef<number | null>(null);
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -124,6 +127,16 @@ export default function Home() {
   };
 
   const handlePageChange = (pageNumber: number) => {
+    if (pageChangeTimeoutRef.current) {
+      clearTimeout(pageChangeTimeoutRef.current);
+      pageChangeTimeoutRef.current = null;
+    }
+    
+    if (autoPageTurnTimeoutRef.current) {
+      clearTimeout(autoPageTurnTimeoutRef.current);
+      autoPageTurnTimeoutRef.current = null;
+    }
+    
     setCurrentPage(pageNumber);
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
@@ -132,19 +145,37 @@ export default function Home() {
       audioRef.current = null;
     }
     sortedSegmentsRef.current = [];
+  };
+
+  useEffect(() => {
+    if (pageChangeTimeoutRef.current) {
+      clearTimeout(pageChangeTimeoutRef.current);
+      pageChangeTimeoutRef.current = null;
+    }
     
-    if (narrationMode === "manual-page-turn" || narrationMode === "full-auto") {
-      const newPageData = pages.find((p) => p.pageNumber === pageNumber);
-      if (newPageData?.audioSegments && Array.isArray(newPageData.audioSegments) && newPageData.audioSegments.length > 0) {
-        setTimeout(() => {
-          setIsPlayingAudio(true);
-          currentAudioIndexRef.current = 0;
-          sortedSegmentsRef.current = [...newPageData.audioSegments!].sort((a, b) => (a.order || 0) - (b.order || 0));
-          playNextAudioSegment(0);
+    if (!isPlayingAudio && (narrationMode === "manual-page-turn" || narrationMode === "full-auto") && lastAutoStartPageRef.current !== currentPage) {
+      const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+      if (currentPageData?.audioSegments && Array.isArray(currentPageData.audioSegments) && currentPageData.audioSegments.length > 0) {
+        const pageToStart = currentPage;
+        pageChangeTimeoutRef.current = setTimeout(() => {
+          if (narrationMode === "manual-page-turn" || narrationMode === "full-auto") {
+            lastAutoStartPageRef.current = pageToStart;
+            setIsPlayingAudio(true);
+            currentAudioIndexRef.current = 0;
+            sortedSegmentsRef.current = [...currentPageData.audioSegments!].sort((a, b) => (a.order || 0) - (b.order || 0));
+            playNextAudioSegment(0);
+          }
         }, 2000);
       }
     }
-  };
+    
+    return () => {
+      if (pageChangeTimeoutRef.current) {
+        clearTimeout(pageChangeTimeoutRef.current);
+        pageChangeTimeoutRef.current = null;
+      }
+    };
+  }, [currentPage, narrationMode, pages, isPlayingAudio]);
 
   const playNextAudioSegment = (index: number) => {
     const segments = sortedSegmentsRef.current;
@@ -157,8 +188,10 @@ export default function Home() {
       }
       
       if (narrationMode === "full-auto" && currentPage < pages.length) {
-        setTimeout(() => {
-          setCurrentPage(currentPage + 1);
+        autoPageTurnTimeoutRef.current = setTimeout(() => {
+          if (narrationMode === "full-auto") {
+            setCurrentPage(currentPage + 1);
+          }
         }, 2000);
       }
       return;
@@ -203,6 +236,11 @@ export default function Home() {
   };
 
   const handleReadPage = () => {
+    if (pageChangeTimeoutRef.current) {
+      clearTimeout(pageChangeTimeoutRef.current);
+      pageChangeTimeoutRef.current = null;
+    }
+    
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
     if (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) {
       if (isPlayingAudio) {
@@ -224,6 +262,18 @@ export default function Home() {
   };
 
   const handleStopNarration = () => {
+    if (pageChangeTimeoutRef.current) {
+      clearTimeout(pageChangeTimeoutRef.current);
+      pageChangeTimeoutRef.current = null;
+    }
+    
+    if (autoPageTurnTimeoutRef.current) {
+      clearTimeout(autoPageTurnTimeoutRef.current);
+      autoPageTurnTimeoutRef.current = null;
+    }
+    
+    lastAutoStartPageRef.current = null;
+    
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
     if (audioRef.current) {
@@ -233,6 +283,31 @@ export default function Home() {
     currentAudioIndexRef.current = 0;
     sortedSegmentsRef.current = [];
   };
+
+  useEffect(() => {
+    lastAutoStartPageRef.current = null;
+    
+    if (autoPageTurnTimeoutRef.current && narrationMode !== "full-auto") {
+      clearTimeout(autoPageTurnTimeoutRef.current);
+      autoPageTurnTimeoutRef.current = null;
+    }
+    
+    if (narrationMode === "off" || narrationMode === "manual-narration") {
+      if (pageChangeTimeoutRef.current) {
+        clearTimeout(pageChangeTimeoutRef.current);
+        pageChangeTimeoutRef.current = null;
+      }
+      
+      setIsPlayingAudio(false);
+      setCurrentPlayingIndex(-1);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      currentAudioIndexRef.current = 0;
+      sortedSegmentsRef.current = [];
+    }
+  }, [narrationMode]);
 
   const { data: soundEffects = [] } = useQuery<any[]>({
     queryKey: ["/api/sound-effects"],
