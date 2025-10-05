@@ -232,7 +232,7 @@ export default function Home() {
             </p>
             <p className="text-muted-foreground mb-6 font-bold">No books available yet</p>
             {user ? (
-              user.userType === "Content Creator" && (
+              user.userType !== "Reader" && (
                 <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
                   <Settings className="w-5 h-5 mr-2" />
                   Open Book Creator/Editor
@@ -303,7 +303,7 @@ export default function Home() {
 
           <div className="flex justify-center">
             {user ? (
-              user.userType === "Content Creator" && (
+              user.userType !== "Reader" && (
                 <Button
                   onClick={() => setLocation("/manage")}
                   size="lg"
