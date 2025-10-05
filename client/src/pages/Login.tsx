@@ -25,7 +25,7 @@ export default function Login() {
         title: "Welcome back!",
         description: "You have successfully logged in.",
       });
-      setLocation("/manage");
+      setLocation("/");
     } catch (error: any) {
       toast({
         title: "Login failed",
@@ -51,8 +51,8 @@ export default function Login() {
         </Button>
         <Card className="w-full">
           <CardHeader>
-            <CardTitle data-testid="text-login-title">Login</CardTitle>
-            <CardDescription>Enter your credentials to access the management area</CardDescription>
+            <CardTitle data-testid="text-login-title">Login to Storylife</CardTitle>
+            <CardDescription>Enter your credentials to access Storylife</CardDescription>
           </CardHeader>
           <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">

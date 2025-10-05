@@ -4,17 +4,22 @@ import { Book, Page, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { Settings, BookOpen } from "lucide-react";
+import { Settings, BookOpen, Star, MessageSquare } from "lucide-react";
 import { useLocation } from "wouter";
+import { useAuth } from "@/lib/auth";
 
 export default function Home() {
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
+  
+  const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
+  const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -75,9 +80,38 @@ export default function Home() {
   }, [selectedBook, currentPage, readingProgress]);
 
   const handleOpenBook = (book: Book) => {
+    if (!user) {
+      setLocation("/login");
+      return;
+    }
     setSelectedBook(book);
     setIsReading(true);
   };
+
+  useEffect(() => {
+    if (books.length > 0) {
+      books.forEach(async (book) => {
+        try {
+          const ratingsRes = await fetch(`/api/books/${book.id}/ratings`);
+          if (ratingsRes.ok) {
+            const ratingsData = await ratingsRes.json();
+            setBookRatings(prev => ({
+              ...prev,
+              [book.id]: { averageRating: ratingsData.averageRating, count: ratingsData.count }
+            }));
+          }
+
+          const commentsRes = await fetch(`/api/books/${book.id}/comments`);
+          if (commentsRes.ok) {
+            const commentsData = await commentsRes.json();
+            setBookCommentCounts(prev => ({ ...prev, [book.id]: commentsData.length }));
+          }
+        } catch (error) {
+          console.error("Error fetching book stats:", error);
+        }
+      });
+    }
+  }, [books]);
 
   const handleCloseBook = () => {
     setIsReading(false);
@@ -197,10 +231,19 @@ export default function Home() {
               Storylife is a easy to use interactive book builder and book library. The library contains both Author published stories and User public stories. Users books can be upvoted and rated to earn publishing rights and royalties.
             </p>
             <p className="text-muted-foreground mb-6 font-bold">No books available yet</p>
-            <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
-              <Settings className="w-5 h-5 mr-2" />
-              Login to Book Creator
-            </Button>
+            {user ? (
+              user.userType === "Content Creator" && (
+                <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
+                  <Settings className="w-5 h-5 mr-2" />
+                  Open Book Creator/Editor
+                </Button>
+              )
+            ) : (
+              <Button onClick={() => setLocation("/login")} data-testid="button-go-to-management">
+                <Settings className="w-5 h-5 mr-2" />
+                Login to Storylife
+              </Button>
+            )}
           </div>
         </div>
       );
@@ -221,7 +264,7 @@ export default function Home() {
                 className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
                 data-testid={`card-book-select-${book.id}`}
               >
-                <div className="relative aspect-[23/24] bg-gradient-to-br from-amber-800 to-amber-900">
+                <div className="relative aspect-[23/24] bg-card">
                   {book.coverImages && book.coverImages.length > 0 ? (
                     <img
                       src={book.coverImages[0].url}
@@ -230,8 +273,8 @@ export default function Home() {
                       data-testid={`img-book-cover-${book.id}`}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center p-6">
-                      <BookOpen className="w-16 h-16 text-amber-100" />
+                    <div className="w-full h-full flex items-center justify-center p-6 bg-muted">
+                      <BookOpen className="w-16 h-16 text-muted-foreground" />
                     </div>
                   )}
 
@@ -240,9 +283,17 @@ export default function Home() {
                       <h3 className="font-heading text-lg text-white mb-1" data-testid={`text-book-title-${book.id}`}>
                         {book.title}
                       </h3>
-                      <p className="text-xs text-white/80" data-testid={`text-book-section-${book.id}`}>
-                        {book.section}
-                      </p>
+                      <div className="flex items-center gap-3 text-xs text-white/90">
+                        <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
+                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                          <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
+                          <span className="text-white/70">({bookRatings[book.id]?.count || 0})</span>
+                        </div>
+                        <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
+                          <MessageSquare className="w-3 h-3" />
+                          <span>{bookCommentCounts[book.id] || 0}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -251,14 +302,27 @@ export default function Home() {
           </div>
 
           <div className="flex justify-center">
-            <Button
-              onClick={() => setLocation("/manage")}
-              size="lg"
-              data-testid="button-go-to-management"
-            >
-              <Settings className="w-5 h-5 mr-2" />
-              Login to Book Creator
-            </Button>
+            {user ? (
+              user.userType === "Content Creator" && (
+                <Button
+                  onClick={() => setLocation("/manage")}
+                  size="lg"
+                  data-testid="button-go-to-management"
+                >
+                  <Settings className="w-5 h-5 mr-2" />
+                  Open Book Creator/Editor
+                </Button>
+              )
+            ) : (
+              <Button
+                onClick={() => setLocation("/login")}
+                size="lg"
+                data-testid="button-go-to-management"
+              >
+                <Settings className="w-5 h-5 mr-2" />
+                Login to Storylife
+              </Button>
+            )}
           </div>
         </div>
       </div>

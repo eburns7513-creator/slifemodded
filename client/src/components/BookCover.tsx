@@ -14,7 +14,7 @@ export function BookCover({ book, onOpen }: BookCoverProps) {
         {/* Book Cover Container */}
         <div className="relative group">
           {/* Hard Cover with Texture */}
-          <div className="relative aspect-[23/24] bg-gradient-to-br from-amber-800 to-amber-900 rounded-lg shadow-2xl overflow-hidden border-4 border-amber-950/20">
+          <div className="relative aspect-[23/24] bg-card rounded-lg shadow-2xl overflow-hidden border-4 border-border">
             {/* Cover Image */}
             {book.coverImageUrl ? (
               <img

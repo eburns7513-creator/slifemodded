@@ -15,6 +15,10 @@ import {
   type InsertReadingProgress,
   type User,
   type InsertUser,
+  type BookRating,
+  type InsertBookRating,
+  type BookComment,
+  type InsertBookComment,
   books,
   characters,
   soundEffects,
@@ -23,9 +27,11 @@ import {
   pages,
   readingProgress,
   users,
+  bookRatings,
+  bookComments,
 } from "@shared/schema";
 import { getDb } from "../db";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, avg, count } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -78,6 +84,17 @@ export interface IStorage {
   createPage(page: InsertPage): Promise<Page>;
   updatePage(id: string, page: Partial<Page>): Promise<Page>;
   deletePage(id: string): Promise<void>;
+
+  // Book Ratings
+  getBookRatings(bookId: string): Promise<BookRating[]>;
+  getUserBookRating(bookId: string, userId: string): Promise<BookRating | undefined>;
+  upsertBookRating(rating: InsertBookRating): Promise<BookRating>;
+  getBookAverageRating(bookId: string): Promise<number>;
+
+  // Book Comments
+  getBookComments(bookId: string): Promise<BookComment[]>;
+  createBookComment(comment: InsertBookComment): Promise<BookComment>;
+  deleteBookComment(id: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -376,6 +393,61 @@ export class PgStorage implements IStorage {
 
   async deletePage(id: string): Promise<void> {
     await getDb().delete(pages).where(eq(pages.id, id));
+  }
+
+  // Book Ratings
+  async getBookRatings(bookId: string): Promise<BookRating[]> {
+    return getDb().select().from(bookRatings).where(eq(bookRatings.bookId, bookId));
+  }
+
+  async getUserBookRating(bookId: string, userId: string): Promise<BookRating | undefined> {
+    const [rating] = await getDb()
+      .select()
+      .from(bookRatings)
+      .where(and(eq(bookRatings.bookId, bookId), eq(bookRatings.userId, userId)));
+    return rating;
+  }
+
+  async upsertBookRating(insertRating: InsertBookRating): Promise<BookRating> {
+    const existing = await this.getUserBookRating(insertRating.bookId, insertRating.userId);
+
+    if (existing) {
+      const [updated] = await getDb()
+        .update(bookRatings)
+        .set({ rating: insertRating.rating })
+        .where(eq(bookRatings.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await getDb().insert(bookRatings).values(insertRating).returning();
+      return created;
+    }
+  }
+
+  async getBookAverageRating(bookId: string): Promise<number> {
+    const result = await getDb()
+      .select({ average: avg(bookRatings.rating) })
+      .from(bookRatings)
+      .where(eq(bookRatings.bookId, bookId));
+    return result[0]?.average ? Number(result[0].average) : 0;
+  }
+
+  // Book Comments
+  async getBookComments(bookId: string): Promise<BookComment[]> {
+    return getDb()
+      .select()
+      .from(bookComments)
+      .where(eq(bookComments.bookId, bookId))
+      .orderBy(bookComments.createdAt);
+  }
+
+  async createBookComment(insertComment: InsertBookComment): Promise<BookComment> {
+    const [comment] = await getDb().insert(bookComments).values(insertComment).returning();
+    return comment;
+  }
+
+  async deleteBookComment(id: string): Promise<void> {
+    await getDb().delete(bookComments).where(eq(bookComments.id, id));
   }
 }
 

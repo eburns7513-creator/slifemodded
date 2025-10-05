@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Register() {
@@ -14,6 +15,7 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [userType, setUserType] = useState("Reader");
   const [loading, setLoading] = useState(false);
 
   async function handleRegister(e: React.FormEvent) {
@@ -30,12 +32,12 @@ export default function Register() {
 
     setLoading(true);
     try {
-      await register(email, password);
+      await register(email, password, userType);
       toast({
         title: "Account created!",
         description: "Welcome to Storylife",
       });
-      setLocation("/manage");
+      setLocation("/");
     } catch (error: any) {
       toast({
         title: "Registration failed",
@@ -88,6 +90,18 @@ export default function Register() {
                 required
                 data-testid="input-confirm-password"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="userType">Account Type</Label>
+              <Select value={userType} onValueChange={setUserType}>
+                <SelectTrigger id="userType" data-testid="select-user-type">
+                  <SelectValue placeholder="Select account type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Reader" data-testid="option-reader">Reader</SelectItem>
+                  <SelectItem value="Content Creator" data-testid="option-content-creator">Content Creator</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <Button type="submit" className="w-full" disabled={loading} data-testid="button-register">
               {loading ? "Creating account..." : "Create Account"}

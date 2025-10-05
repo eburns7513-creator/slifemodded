@@ -9,6 +9,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
   isAdmin: boolean("is_admin").notNull().default(false),
+  userType: text("user_type").notNull().default("Reader"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -90,6 +91,7 @@ export const audioSegmentSchema = z.object({
   width: z.number().optional(),
   height: z.number().optional(),
   order: z.number(),
+  useNarration: z.boolean().optional().default(false),
 });
 
 export type AudioSegment = z.infer<typeof audioSegmentSchema>;

@@ -5,13 +5,14 @@ interface User {
   id: string;
   email: string;
   isAdmin: boolean;
+  userType: string;
 }
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, userType: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -48,8 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data);
   }
 
-  async function register(email: string, password: string) {
-    const response = await apiRequest("POST", "/api/auth/register", { email, password });
+  async function register(email: string, password: string, userType: string) {
+    const response = await apiRequest("POST", "/api/auth/register", { email, password, userType });
     const data = await response.json();
     setUser(data);
   }

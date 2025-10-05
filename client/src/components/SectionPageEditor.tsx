@@ -48,7 +48,7 @@ export function SectionPageEditor({
   onCancel,
 }: SectionPageEditorProps) {
   const [pageNumber, setPageNumber] = useState(page?.pageNumber || 1);
-  const [backgroundColor, setBackgroundColor] = useState(page?.backgroundColor || "#fef3c7");
+  const [backgroundColor, setBackgroundColor] = useState(page?.backgroundColor || "#ffffff");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [audioSegments, setAudioSegments] = useState<AudioSegment[]>(page?.audioSegments || []);
   const [soundButtons, setSoundButtons] = useState<SoundButton[]>(page?.soundButtons || []);

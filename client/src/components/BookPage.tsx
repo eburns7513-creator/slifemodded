@@ -13,7 +13,7 @@ interface BookPageProps {
 }
 
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "" }: BookPageProps) {
-  const [showNarration, setShowNarration] = useState(true);
+  const [dialogueNarrationStates, setDialogueNarrationStates] = useState<Record<number, boolean>>({});
 
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
@@ -22,26 +22,18 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   };
 
   const sortedAudioSegments = [...(page.audioSegments || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
+  
+  const toggleDialogueNarration = (index: number) => {
+    setDialogueNarrationStates(prev => ({
+      ...prev,
+      [index]: !prev[index]
+    }));
+  };
 
   return (
     <div className={`relative h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}>
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50" />
-      
-      {/* Narration Toggle */}
-      {sortedAudioSegments.length > 0 && (
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-sm px-3 py-2 rounded-lg shadow-md">
-          {showNarration ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          <Switch
-            checked={showNarration}
-            onCheckedChange={setShowNarration}
-            data-testid={`switch-narration-${page.pageNumber}`}
-          />
-          <Label className="text-xs cursor-pointer" onClick={() => setShowNarration(!showNarration)}>
-            Narration
-          </Label>
-        </div>
-      )}
       
       {/* Page Content */}
       <div className="relative z-10 h-full p-8 md:p-12 flex flex-col" data-testid={`page-${page.pageNumber}`}>
@@ -68,10 +60,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         {sortedAudioSegments.map((segment, idx) => {
           if (segment.x == null || segment.y == null) return null;
           
+          const showNarrationForDialogue = dialogueNarrationStates[idx] ?? false;
+          
           return (
             <div
               key={idx}
-              className="absolute bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-lg shadow-lg p-3 border-2 border-primary/50 overflow-hidden"
+              className="absolute bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-lg shadow-lg border-2 border-primary/50 overflow-hidden"
               style={{
                 left: `${segment.x}%`,
                 top: `${segment.y}%`,
@@ -80,13 +74,27 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
-              {showNarration && (
-                <div className="text-xs font-semibold text-primary mb-1" data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
-                  {getCharacterName(segment.characterId)}
+              <div className="p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={showNarrationForDialogue}
+                    onChange={() => toggleDialogueNarration(idx)}
+                    className="w-3 h-3"
+                    data-testid={`checkbox-use-narration-${page.pageNumber}-${idx}`}
+                  />
+                  <Label className="text-xs cursor-pointer" onClick={() => toggleDialogueNarration(idx)}>
+                    Use Narration
+                  </Label>
                 </div>
-              )}
-              <div className="text-sm text-foreground break-words" data-testid={`dialogue-text-${page.pageNumber}-${idx}`}>
-                {segment.text}
+                {showNarrationForDialogue && (
+                  <div className="text-xs font-semibold text-primary mb-1" data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
+                    {getCharacterName(segment.characterId)}
+                  </div>
+                )}
+                <div className="text-sm text-foreground break-words" data-testid={`dialogue-text-${page.pageNumber}-${idx}`}>
+                  {segment.text}
+                </div>
               </div>
             </div>
           );

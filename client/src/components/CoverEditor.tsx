@@ -28,7 +28,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [title, setTitle] = useState(book?.title || "");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [isPublic, setIsPublic] = useState(book?.isPublic || false);
-  const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#d97706");
+  const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#ffffff");
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | null>(null);
@@ -40,7 +40,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     if (book) {
       setTitle(book.title);
       setIsPublic(book.isPublic || false);
-      setBackgroundColor(book.backgroundColor || "#d97706");
+      setBackgroundColor(book.backgroundColor || "#ffffff");
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({

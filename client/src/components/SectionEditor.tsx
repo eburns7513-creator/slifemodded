@@ -35,7 +35,7 @@ export function SectionEditor({
 }: SectionEditorProps) {
   const [title, setTitle] = useState(section?.title || "");
   const [order, setOrder] = useState(section?.order || defaultOrder);
-  const [backgroundColor, setBackgroundColor] = useState(section?.backgroundColor || "#3b82f6");
+  const [backgroundColor, setBackgroundColor] = useState(section?.backgroundColor || "#ffffff");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -48,7 +48,7 @@ export function SectionEditor({
     if (section) {
       setTitle(section.title);
       setOrder(section.order);
-      setBackgroundColor(section.backgroundColor || "#3b82f6");
+      setBackgroundColor(section.backgroundColor || "#ffffff");
       
       if (section.images) {
         const positioned: PositionedImage[] = section.images.map((img, idx) => ({

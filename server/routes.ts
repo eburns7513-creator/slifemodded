@@ -15,6 +15,8 @@ import {
   insertPageSchema,
   insertReadingProgressSchema,
   insertUserSchema,
+  insertBookRatingSchema,
+  insertBookCommentSchema,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -66,20 +68,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const { email, password } = insertUserSchema.parse(req.body);
+      const { email, password, userType } = insertUserSchema.parse(req.body);
       
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
         return res.status(400).json({ error: "Email already registered" });
       }
       
-      const user = await storage.createUser({ email, password, isAdmin: false });
+      const user = await storage.createUser({ email, password, isAdmin: false, userType: userType || "Reader" });
       req.session.userId = user.id;
       
       res.json({ 
         id: user.id, 
         email: user.email, 
-        isAdmin: user.isAdmin 
+        isAdmin: user.isAdmin,
+        userType: user.userType
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -108,7 +111,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         id: user.id, 
         email: user.email, 
-        isAdmin: user.isAdmin 
+        isAdmin: user.isAdmin,
+        userType: user.userType
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to login" });
@@ -137,7 +141,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ 
       id: user.id, 
       email: user.email, 
-      isAdmin: user.isAdmin 
+      isAdmin: user.isAdmin,
+      userType: user.userType
     });
   });
 
@@ -936,6 +941,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: error.errors });
       }
       res.status(500).json({ error: "Failed to save reading progress" });
+    }
+  });
+
+  // Book Ratings
+  app.get("/api/books/:bookId/ratings", async (req, res) => {
+    try {
+      const ratings = await storage.getBookRatings(req.params.bookId);
+      const averageRating = await storage.getBookAverageRating(req.params.bookId);
+      res.json({ ratings, averageRating, count: ratings.length });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ratings" });
+    }
+  });
+
+  app.get("/api/books/:bookId/my-rating", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const rating = await storage.getUserBookRating(req.params.bookId, req.user!.id);
+      res.json(rating || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user rating" });
+    }
+  });
+
+  app.post("/api/books/:bookId/ratings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const ratingData = {
+        bookId: req.params.bookId,
+        userId: req.user!.id,
+        rating: req.body.rating,
+      };
+      const validatedData = insertBookRatingSchema.parse(ratingData);
+      const rating = await storage.upsertBookRating(validatedData);
+      res.json(rating);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to submit rating" });
+    }
+  });
+
+  // Book Comments
+  app.get("/api/books/:bookId/comments", async (req, res) => {
+    try {
+      const comments = await storage.getBookComments(req.params.bookId);
+      res.json(comments);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch comments" });
+    }
+  });
+
+  app.post("/api/books/:bookId/comments", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const commentData = {
+        bookId: req.params.bookId,
+        userId: req.user!.id,
+        comment: req.body.comment,
+      };
+      const validatedData = insertBookCommentSchema.parse(commentData);
+      const comment = await storage.createBookComment(validatedData);
+      res.json(comment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create comment" });
+    }
+  });
+
+  app.delete("/api/comments/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteBookComment(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete comment" });
     }
   });
 
