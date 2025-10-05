@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-import { Volume2, VolumeX } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Volume2 } from "lucide-react";
 
 interface BookPageProps {
   page: Page;
@@ -13,8 +10,6 @@ interface BookPageProps {
 }
 
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "" }: BookPageProps) {
-  const [dialogueNarrationStates, setDialogueNarrationStates] = useState<Record<number, boolean>>({});
-
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
     const char = characters.find(c => c.id === characterId);
@@ -22,13 +17,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   };
 
   const sortedAudioSegments = [...(page.audioSegments || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
-  
-  const toggleDialogueNarration = (index: number) => {
-    setDialogueNarrationStates(prev => ({
-      ...prev,
-      [index]: !prev[index]
-    }));
-  };
 
   return (
     <div className={`relative h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}>
@@ -60,8 +48,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         {sortedAudioSegments.map((segment, idx) => {
           if (segment.x == null || segment.y == null) return null;
           
-          const showNarrationForDialogue = dialogueNarrationStates[idx] ?? false;
-          
           return (
             <div
               key={idx}
@@ -75,19 +61,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
               <div className="p-3">
-                <div className="flex items-center gap-2 mb-2">
-                  <input
-                    type="checkbox"
-                    checked={showNarrationForDialogue}
-                    onChange={() => toggleDialogueNarration(idx)}
-                    className="w-3 h-3"
-                    data-testid={`checkbox-use-narration-${page.pageNumber}-${idx}`}
-                  />
-                  <Label className="text-xs cursor-pointer" onClick={() => toggleDialogueNarration(idx)}>
-                    Use Narration
-                  </Label>
-                </div>
-                {showNarrationForDialogue && (
+                {segment.useNarration && (
                   <div className="text-xs font-semibold text-primary mb-1" data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
                     {getCharacterName(segment.characterId)}
                   </div>
