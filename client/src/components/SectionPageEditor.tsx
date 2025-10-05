@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   Select,
@@ -60,6 +61,7 @@ export function SectionPageEditor({
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
+  const [useNarration, setUseNarration] = useState(false);
 
   // Initialize positioned images from existing page images
   useEffect(() => {
@@ -435,35 +437,49 @@ export function SectionPageEditor({
             </Button>
           </div>
 
+          <div className="flex items-center space-x-2 mb-4 p-3 bg-muted rounded-md">
+            <Checkbox 
+              id="use-narration" 
+              checked={useNarration}
+              onCheckedChange={(checked) => setUseNarration(checked as boolean)}
+              data-testid="checkbox-use-narration"
+            />
+            <Label htmlFor="use-narration" className="text-sm font-medium cursor-pointer">
+              Use Narration (enable voice options for dialogue)
+            </Label>
+          </div>
+
           <div className="space-y-4 max-h-96 overflow-y-auto">
             {audioSegments.map((segment, index) => (
               <Card key={index} className="p-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 space-y-3">
-                      <div>
-                        <Label>Character</Label>
-                        <Select
-                          value={segment.characterId || "narrator"}
-                          onValueChange={(value) => {
-                            const char = characters.find(c => c.id === value);
-                            handleUpdateDialogue(index, "characterId", value === "narrator" ? null : value);
-                            handleUpdateDialogue(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
-                          }}
-                        >
-                          <SelectTrigger data-testid={`select-character-${index}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="narrator">Narrator</SelectItem>
-                            {characters.map((char) => (
-                              <SelectItem key={char.id} value={char.id}>
-                                {char.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      {useNarration && (
+                        <div>
+                          <Label>Character</Label>
+                          <Select
+                            value={segment.characterId || "narrator"}
+                            onValueChange={(value) => {
+                              const char = characters.find(c => c.id === value);
+                              handleUpdateDialogue(index, "characterId", value === "narrator" ? null : value);
+                              handleUpdateDialogue(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
+                            }}
+                          >
+                            <SelectTrigger data-testid={`select-character-${index}`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="narrator">Narrator</SelectItem>
+                              {characters.map((char) => (
+                                <SelectItem key={char.id} value={char.id}>
+                                  {char.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
 
                       <div>
                         <Label>Dialogue/Text</Label>
