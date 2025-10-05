@@ -766,8 +766,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Not authorized to view this book's pages" });
       }
       
-      const pages = await storage.getPages(req.params.bookId);
-      res.json(pages);
+      const sections = await storage.getSections(req.params.bookId);
+      const allPages = [];
+      
+      for (const section of sections) {
+        const sectionPages = await storage.getSectionPages(section.id);
+        allPages.push(...sectionPages);
+      }
+      
+      allPages.sort((a, b) => a.pageNumber - b.pageNumber);
+      res.json(allPages);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch pages" });
     }
