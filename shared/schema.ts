@@ -56,7 +56,6 @@ export const books = pgTable("books", {
   title: text("title").notNull(),
   coverImages: jsonb("cover_images").$type<Image[]>(),
   backgroundColor: text("background_color"),
-  section: text("section").notNull(), // "Family Story" or "Family Episode"
   authorId: varchar("author_id").references(() => users.id),
   isPublic: boolean("is_public").notNull().default(false),
   isDisabled: boolean("is_disabled").notNull().default(false),

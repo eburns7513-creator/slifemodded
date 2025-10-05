@@ -73,10 +73,9 @@ export default function Management() {
 
   // Book mutations
   const createBookMutation = useMutation({
-    mutationFn: async (data: { title: string; section: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean }) => {
+    mutationFn: async (data: { title: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean }) => {
       const formData = new FormData();
       formData.append("title", data.title);
-      formData.append("section", data.section);
       formData.append("isPublic", data.isPublic.toString());
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
@@ -100,10 +99,9 @@ export default function Management() {
   });
 
   const updateBookMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { title: string; section: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { title: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
-      formData.append("section", data.section);
       formData.append("isPublic", data.isPublic.toString());
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
@@ -383,7 +381,6 @@ export default function Management() {
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h3 className="font-heading text-lg">{book.title}</h3>
-                          <p className="text-sm text-muted-foreground">{book.section}</p>
                         </div>
                       </div>
                       {book.coverImages && book.coverImages.length > 0 && (

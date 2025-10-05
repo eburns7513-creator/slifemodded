@@ -11,7 +11,6 @@ interface CoverEditorProps {
   book?: Book;
   onSave: (data: {
     title: string;
-    section: string;
     coverImages: Image[];
     coverFiles: File[];
     isPublic: boolean;
@@ -27,7 +26,6 @@ type PositionedImage = Image & {
 
 export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [title, setTitle] = useState(book?.title || "");
-  const [section, setSection] = useState(book?.section || "Family Story");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [isPublic, setIsPublic] = useState(book?.isPublic || false);
   const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#d97706");
@@ -41,7 +39,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   useEffect(() => {
     if (book) {
       setTitle(book.title);
-      setSection(book.section);
       setIsPublic(book.isPublic || false);
       setBackgroundColor(book.backgroundColor || "#d97706");
       
@@ -191,7 +188,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       .filter(img => img.isNew && img.file)
       .map(img => img.file!);
 
-    onSave({ title, section, coverImages, coverFiles, isPublic, backgroundColor });
+    onSave({ title, coverImages, coverFiles, isPublic, backgroundColor });
   };
 
   return (

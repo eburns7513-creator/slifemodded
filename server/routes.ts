@@ -184,7 +184,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const bookData = {
         title: req.body.title,
-        section: req.body.section,
         coverImages,
         authorId: req.user!.id,
         isPublic: req.body.isPublic === "true",
@@ -216,9 +215,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updates: any = {};
       if (req.body.title) {
         updates.title = req.body.title;
-      }
-      if (req.body.section) {
-        updates.section = req.body.section;
       }
       if (req.body.isPublic !== undefined) {
         updates.isPublic = req.body.isPublic === "true";

@@ -21,8 +21,8 @@ import { useState } from "react";
 
 interface BookManagerProps {
   books: Book[];
-  onAddBook: (title: string, section: string, coverFile: File | null) => void;
-  onEditBook: (id: string, title: string, section: string, coverFile: File | null) => void;
+  onAddBook: (title: string, coverFile: File | null) => void;
+  onEditBook: (id: string, title: string, coverFile: File | null) => void;
   onRemoveBook: (id: string) => void;
   onSelectBook: (book: Book) => void;
 }
@@ -35,19 +35,15 @@ export function BookManager({
   onSelectBook,
 }: BookManagerProps) {
   const [newBookTitle, setNewBookTitle] = useState("");
-  const [newBookSection, setNewBookSection] = useState<"Family Story" | "Family Episode">(
-    "Family Story"
-  );
   const [coverFile, setCoverFile] = useState<File | null>(null);
   
   const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [editTitle, setEditTitle] = useState("");
-  const [editSection, setEditSection] = useState<"Family Story" | "Family Episode">("Family Story");
   const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
 
   const handleAddBook = () => {
     if (newBookTitle) {
-      onAddBook(newBookTitle, newBookSection, coverFile);
+      onAddBook(newBookTitle, coverFile);
       setNewBookTitle("");
       setCoverFile(null);
     }
@@ -56,13 +52,12 @@ export function BookManager({
   const handleOpenEdit = (book: Book) => {
     setEditingBook(book);
     setEditTitle(book.title);
-    setEditSection(book.section as "Family Story" | "Family Episode");
     setEditCoverFile(null);
   };
 
   const handleSaveEdit = () => {
     if (editingBook && editTitle) {
-      onEditBook(editingBook.id, editTitle, editSection, editCoverFile);
+      onEditBook(editingBook.id, editTitle, editCoverFile);
       setEditingBook(null);
       setEditTitle("");
       setEditCoverFile(null);
@@ -148,7 +143,6 @@ export function BookManager({
 
               <div className="flex-1">
                 <h4 className="font-heading text-sm">{book.title}</h4>
-                <p className="text-xs text-muted-foreground">{book.section}</p>
               </div>
 
               <div className="flex gap-2">
