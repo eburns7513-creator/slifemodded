@@ -482,12 +482,21 @@ export function SectionPageEditor({
                               value={segment.characterId || "narrator"}
                               onValueChange={(value) => {
                                 const char = characters.find(c => c.id === value);
-                                handleUpdateDialogue(index, "characterId", value === "narrator" ? null : value);
-                                handleUpdateDialogue(index, "voiceFileUrl", value === "narrator" ? null : char?.voiceFileUrl || null);
+                                const updated = [...audioSegments];
+                                updated[index] = {
+                                  ...updated[index],
+                                  characterId: value === "narrator" ? null : value,
+                                  voiceFileUrl: value === "narrator" ? null : char?.voiceFileUrl || null
+                                };
+                                setAudioSegments(updated);
                               }}
                             >
                               <SelectTrigger data-testid={`select-character-${index}`}>
-                                <SelectValue />
+                                <SelectValue placeholder="Select character">
+                                  {segment.characterId 
+                                    ? characters.find(c => c.id === segment.characterId)?.name || "Narrator"
+                                    : "Narrator"}
+                                </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="narrator">Narrator</SelectItem>
@@ -728,9 +737,11 @@ export function SectionPageEditor({
                 <div className="flex items-start gap-2">
                   <MessageSquare className="w-4 h-4 mt-1 text-primary flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-primary mb-1">
-                      {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
-                    </p>
+                    {segment.useNarration && (
+                      <p className="text-xs font-semibold text-primary mb-1">
+                        {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
+                      </p>
+                    )}
                     <div 
                       className="text-sm break-words prose prose-sm max-w-none"
                       dangerouslySetInnerHTML={{ __html: segment.text || "<p>Empty dialogue</p>" }}

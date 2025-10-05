@@ -194,6 +194,15 @@ export default function Home() {
     }
   };
 
+  const handleStopNarration = () => {
+    setIsPlayingAudio(false);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    currentAudioIndexRef.current = 0;
+  };
+
   const { data: soundEffects = [] } = useQuery<any[]>({
     queryKey: ["/api/sound-effects"],
   });
@@ -374,6 +383,7 @@ export default function Home() {
           currentPage={currentPage}
           onPageChange={handlePageChange}
           onReadPage={handleReadPage}
+          onStopNarration={handleStopNarration}
           isPlayingAudio={isPlayingAudio}
           onSoundButtonClick={handleSoundButtonClick}
           characters={characters}
