@@ -28,7 +28,33 @@ The app requires a PostgreSQL database to store books, characters, pages, and ot
    - `DATABASE_URL` (main connection string)
    - `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
 
-### 2. Push Database Schema
+### 2. Configure Required Secrets
+
+The application requires the following environment variables to be set:
+
+**DATABASE_URL** (Auto-created)
+- Automatically created when you provision the PostgreSQL database in Step 1
+- This is the main database connection string
+- Format: `postgresql://user:password@host:port/database`
+
+**SESSION_SECRET** (Required)
+- Used to sign and secure session cookies
+- Must be set as a Replit Secret for production security
+- To add this secret:
+  1. Open the **Tools** panel in your Replit workspace
+  2. Click on **Secrets** (lock icon)
+  3. Click **New Secret**
+  4. Key: `SESSION_SECRET`
+  5. Value: Generate a strong random string (at least 32 characters)
+  6. Click **Add Secret**
+
+**Generating a Secure SESSION_SECRET:**
+You can generate a secure random string using one of these methods:
+- In the Shell, run: `openssl rand -base64 32`
+- Or use an online generator like: `https://randomkeygen.com/`
+- Or create your own long random string with letters, numbers, and symbols
+
+### 3. Push Database Schema
 
 After the database is provisioned, you need to create the database tables:
 
@@ -39,7 +65,7 @@ After the database is provisioned, you need to create the database tables:
    ```
 3. Wait for the message: `[✓] Changes applied`
 
-### 3. Start the Application
+### 4. Start the Application
 
 The app should now start automatically. If not:
 

@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Save, Upload, X, MessageSquare, Image as ImageIcon } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, MessageSquare, Image as ImageIcon, Maximize2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 
 interface SectionPageEditorProps {
@@ -55,10 +55,11 @@ export function SectionPageEditor({
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | null>(null);
+  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | 'resize' | null>(null);
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
+  const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
 
   // Initialize positioned images from existing page images
   useEffect(() => {
@@ -166,10 +167,32 @@ export function SectionPageEditor({
     e.stopPropagation();
     if (type === 'image') {
       setSelectedIndex(index);
+      setDraggingIndex(index);
+      setDraggingType(type);
+      setInteractionMode('move');
     }
+  };
+
+  const handleDialogueDragStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     setDraggingIndex(index);
-    setDraggingType(type);
+    setDraggingType('dialogue');
     setInteractionMode('move');
+  };
+
+  const handleDialogueResizeStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDraggingIndex(index);
+    setDraggingType('dialogue');
+    setInteractionMode('resize');
+    const segment = audioSegments[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: segment.width || 200
+    });
   };
 
   const handleScaleStart = (index: number, e: React.MouseEvent) => {
@@ -236,6 +259,10 @@ export function SectionPageEditor({
       const rotateDelta = deltaX * 2;
       const newRotate = (interactionStart.value + rotateDelta) % 360;
       handleUpdateImage(draggingIndex, 'rotate', newRotate);
+    } else if (interactionMode === 'resize' && interactionStart && draggingType === 'dialogue') {
+      const deltaX = e.clientX - interactionStart.x;
+      const newWidth = Math.max(100, Math.min(500, interactionStart.value + deltaX));
+      handleUpdateDialogue(draggingIndex, 'width', newWidth);
     }
   };
 
@@ -244,6 +271,14 @@ export function SectionPageEditor({
     setDraggingType(null);
     setInteractionMode(null);
     setInteractionStart(null);
+  };
+
+  const handleDialogueClick = (index: number, e: React.MouseEvent) => {
+    if (interactionMode === 'move' || interactionMode === 'resize') {
+      return;
+    }
+    e.stopPropagation();
+    setResizingDialogueIndex(resizingDialogueIndex === index ? null : index);
   };
 
   const handleSave = () => {
@@ -432,14 +467,12 @@ export function SectionPageEditor({
 
                       <div>
                         <Label>Dialogue/Text</Label>
-                        <Textarea
-                          value={segment.text}
-                          onChange={(e) =>
-                            handleUpdateDialogue(index, "text", e.target.value)
+                        <RichTextEditor
+                          content={segment.text}
+                          onChange={(html) =>
+                            handleUpdateDialogue(index, "text", html)
                           }
                           placeholder="What this character says..."
-                          rows={2}
-                          data-testid={`input-dialogue-text-${index}`}
                         />
                       </div>
 
@@ -608,7 +641,7 @@ export function SectionPageEditor({
             {audioSegments.map((segment, index) => (
               <div
                 key={`dialogue-${index}`}
-                className="absolute bg-white dark:bg-slate-800 rounded-lg shadow-lg p-3 cursor-move hover-elevate border-2 border-primary/50 overflow-hidden"
+                className="absolute bg-white dark:bg-slate-800 rounded-lg shadow-lg p-3 cursor-move hover-elevate overflow-visible"
                 style={{
                   left: `${segment.x}%`,
                   top: `${segment.y}%`,
@@ -616,7 +649,8 @@ export function SectionPageEditor({
                   width: `${segment.width || 200}px`,
                   minHeight: `${segment.height || 80}px`,
                 }}
-                onMouseDown={(e) => handleMouseDown(index, 'dialogue', e)}
+                onClick={(e) => handleDialogueClick(index, e)}
+                onMouseDown={(e) => handleDialogueDragStart(index, e)}
                 data-testid={`dialogue-box-${index}`}
               >
                 <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold">
@@ -628,11 +662,24 @@ export function SectionPageEditor({
                     <p className="text-xs font-semibold text-primary mb-1">
                       {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
                     </p>
-                    <p className="text-sm break-words">
-                      {segment.text || "Empty dialogue"}
-                    </p>
+                    <div 
+                      className="text-sm break-words prose prose-sm max-w-none"
+                      dangerouslySetInnerHTML={{ __html: segment.text || "<p>Empty dialogue</p>" }}
+                    />
                   </div>
                 </div>
+                {resizingDialogueIndex === index && (
+                  <button
+                    type="button"
+                    className="absolute -right-3 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center cursor-ew-resize hover-elevate z-10"
+                    onMouseDown={(e) => handleDialogueResizeStart(index, e)}
+                    onClick={(e) => e.stopPropagation()}
+                    title="Drag to resize"
+                    data-testid={`button-resize-dialogue-${index}`}
+                  >
+                    <Maximize2 className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             ))}
 
