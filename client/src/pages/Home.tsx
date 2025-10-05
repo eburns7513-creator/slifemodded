@@ -16,8 +16,10 @@ export default function Home() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [currentPlayingIndex, setCurrentPlayingIndex] = useState(-1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
+  const sortedSegmentsRef = useRef<any[]>([]);
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -123,15 +125,19 @@ export default function Home() {
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber);
     setIsPlayingAudio(false);
+    setCurrentPlayingIndex(-1);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    sortedSegmentsRef.current = [];
   };
 
-  const playNextAudioSegment = (segments: any[], index: number) => {
-    if (index >= segments.length) {
+  const playNextAudioSegment = (index: number) => {
+    const segments = sortedSegmentsRef.current;
+    if (index >= segments.length || segments.length === 0) {
       setIsPlayingAudio(false);
+      setCurrentPlayingIndex(-1);
       currentAudioIndexRef.current = 0;
       if (audioRef.current) {
         audioRef.current = null;
@@ -140,6 +146,7 @@ export default function Home() {
     }
 
     const segment = segments[index];
+    setCurrentPlayingIndex(index);
     
     // Find the character's voice file URL
     let voiceUrl = segment.voiceFileUrl;
@@ -155,24 +162,24 @@ export default function Home() {
 
       audio.onended = () => {
         currentAudioIndexRef.current = index + 1;
-        playNextAudioSegment(segments, index + 1);
+        playNextAudioSegment(index + 1);
       };
 
       audio.onerror = (e) => {
         console.error("Audio playback error:", e);
         currentAudioIndexRef.current = index + 1;
-        playNextAudioSegment(segments, index + 1);
+        playNextAudioSegment(index + 1);
       };
 
       audio.play().catch((err) => {
         console.error("Audio play failed:", err);
         currentAudioIndexRef.current = index + 1;
-        playNextAudioSegment(segments, index + 1);
+        playNextAudioSegment(index + 1);
       });
     } else {
       // No audio for this segment, skip to next
       currentAudioIndexRef.current = index + 1;
-      playNextAudioSegment(segments, index + 1);
+      playNextAudioSegment(index + 1);
     }
   };
 
@@ -181,6 +188,7 @@ export default function Home() {
     if (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) {
       if (isPlayingAudio) {
         setIsPlayingAudio(false);
+        setCurrentPlayingIndex(-1);
         if (audioRef.current) {
           audioRef.current.pause();
           audioRef.current = null;
@@ -189,18 +197,22 @@ export default function Home() {
       } else {
         setIsPlayingAudio(true);
         currentAudioIndexRef.current = 0;
-        playNextAudioSegment(currentPageData.audioSegments, 0);
+        // Sort segments by order to match BookPage rendering and store in ref
+        sortedSegmentsRef.current = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+        playNextAudioSegment(0);
       }
     }
   };
 
   const handleStopNarration = () => {
     setIsPlayingAudio(false);
+    setCurrentPlayingIndex(-1);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     currentAudioIndexRef.current = 0;
+    sortedSegmentsRef.current = [];
   };
 
   const { data: soundEffects = [] } = useQuery<any[]>({
@@ -385,6 +397,7 @@ export default function Home() {
           onReadPage={handleReadPage}
           onStopNarration={handleStopNarration}
           isPlayingAudio={isPlayingAudio}
+          currentPlayingIndex={currentPlayingIndex}
           onSoundButtonClick={handleSoundButtonClick}
           characters={characters}
         />

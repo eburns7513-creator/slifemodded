@@ -7,9 +7,10 @@ interface BookPageProps {
   onSoundButtonClick: (soundButton: SoundButton) => void;
   characters?: Character[];
   className?: string;
+  currentPlayingIndex?: number;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "" }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1 }: BookPageProps) {
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
     const char = characters.find(c => c.id === characterId);
@@ -48,10 +49,16 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         {sortedAudioSegments.map((segment, idx) => {
           if (segment.x == null || segment.y == null) return null;
           
+          const isCurrentlyPlaying = idx === currentPlayingIndex;
+          
           return (
             <div
               key={idx}
-              className="absolute bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-lg shadow-lg border-2 border-primary/50 overflow-hidden"
+              className={`absolute backdrop-blur-sm rounded-lg shadow-lg border-2 overflow-hidden transition-all duration-300 ${
+                isCurrentlyPlaying 
+                  ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
+                  : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
+              }`}
               style={{
                 left: `${segment.x}%`,
                 top: `${segment.y}%`,
@@ -62,12 +69,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             >
               <div className="p-3">
                 {segment.useNarration && (
-                  <div className="text-xs font-semibold text-primary mb-1" data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
+                  <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
                     {getCharacterName(segment.characterId)}
                   </div>
                 )}
                 <div 
-                  className="text-sm text-foreground break-words prose prose-sm max-w-none" 
+                  className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
                   data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
                   dangerouslySetInnerHTML={{ __html: segment.text || "" }}
                 />

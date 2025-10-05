@@ -11,6 +11,7 @@ interface PageTurnerProps {
   onReadPage: () => void;
   onStopNarration: () => void;
   isPlayingAudio: boolean;
+  currentPlayingIndex: number;
   onSoundButtonClick: (soundButton: SoundButton) => void;
   characters?: Character[];
 }
@@ -22,6 +23,7 @@ export function PageTurner({
   onReadPage,
   onStopNarration,
   isPlayingAudio,
+  currentPlayingIndex,
   onSoundButtonClick,
   characters = [],
 }: PageTurnerProps) {
@@ -129,6 +131,7 @@ export function PageTurner({
               onSoundButtonClick={onSoundButtonClick}
               characters={characters}
               className="h-full"
+              currentPlayingIndex={currentPlayingIndex}
             />
           ) : (
             <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
