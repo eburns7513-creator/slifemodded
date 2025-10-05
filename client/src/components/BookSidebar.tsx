@@ -1,7 +1,7 @@
 import { Book, Page } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BookOpen, ChevronLeft } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 interface BookSidebarProps {
@@ -20,6 +20,27 @@ export function BookSidebar({
   onClose,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([1]));
+
+  const pagesPerSection = 5;
+  const sections = pages.reduce((acc, page) => {
+    const sectionNum = Math.ceil(page.pageNumber / pagesPerSection);
+    if (!acc[sectionNum]) {
+      acc[sectionNum] = [];
+    }
+    acc[sectionNum].push(page);
+    return acc;
+  }, {} as Record<number, Page[]>);
+
+  const toggleSection = (sectionNum: number) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionNum)) {
+      newExpanded.delete(sectionNum);
+    } else {
+      newExpanded.add(sectionNum);
+    }
+    setExpandedSections(newExpanded);
+  };
 
   if (isCollapsed) {
     return (
@@ -43,7 +64,6 @@ export function BookSidebar({
           <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
             {book.title}
           </h2>
-          <p className="text-xs text-muted-foreground">{book.section}</p>
         </div>
         <Button
           size="icon"
@@ -56,31 +76,59 @@ export function BookSidebar({
       </div>
 
       <ScrollArea className="flex-1">
-        <div className="p-2 space-y-1">
-          <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
-            Pages ({pages.length})
-          </div>
-          {pages.map((page) => (
-            <button
-              key={page.id}
-              onClick={() => onPageSelect(page.pageNumber)}
-              className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
-                currentPage === page.pageNumber
-                  ? "bg-primary text-primary-foreground"
-                  : "hover-elevate active-elevate-2"
-              }`}
-              data-testid={`button-page-${page.pageNumber}`}
-            >
-              <div className="flex items-start gap-2">
-                <span className="font-semibold text-sm shrink-0">
-                  {page.pageNumber}
-                </span>
-                <p className="text-sm line-clamp-2 flex-1">
-                  {page.content}
-                </p>
-              </div>
-            </button>
-          ))}
+        <div className="p-2 space-y-2">
+          {Object.entries(sections)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([sectionNum, sectionPages]) => {
+              const isExpanded = expandedSections.has(Number(sectionNum));
+              const startPage = sectionPages[0]?.pageNumber || 0;
+              const endPage = sectionPages[sectionPages.length - 1]?.pageNumber || 0;
+              
+              return (
+                <div key={sectionNum} className="space-y-1">
+                  <button
+                    onClick={() => toggleSection(Number(sectionNum))}
+                    className="w-full flex items-center gap-2 px-2 py-1 rounded-md hover-elevate active-elevate-2 text-sm font-semibold text-foreground"
+                    data-testid={`button-section-${sectionNum}`}
+                  >
+                    {isExpanded ? (
+                      <ChevronDown className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 shrink-0" />
+                    )}
+                    <span className="flex-1 text-left">
+                      Section {sectionNum} (Pages {startPage}-{endPage})
+                    </span>
+                  </button>
+                  
+                  {isExpanded && (
+                    <div className="ml-4 space-y-1">
+                      {sectionPages.map((page) => (
+                        <button
+                          key={page.id}
+                          onClick={() => onPageSelect(page.pageNumber)}
+                          className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+                            currentPage === page.pageNumber
+                              ? "bg-primary text-primary-foreground"
+                              : "hover-elevate active-elevate-2"
+                          }`}
+                          data-testid={`button-page-${page.pageNumber}`}
+                        >
+                          <div className="flex items-start gap-2">
+                            <span className="font-semibold text-sm shrink-0">
+                              {page.pageNumber}
+                            </span>
+                            <p className="text-sm line-clamp-2 flex-1">
+                              {page.content}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
       </ScrollArea>
 
