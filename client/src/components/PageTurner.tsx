@@ -52,7 +52,7 @@ export function PageTurner({
   const canGoForward = currentPage < pages.length;
 
   return (
-    <div className="h-screen w-full bg-background relative flex items-center justify-center">
+    <div className="w-full h-full bg-background relative flex items-center justify-center">
       {/* Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-muted z-50">
         <div
@@ -127,9 +127,9 @@ export function PageTurner({
         </div>
       )}
 
-      {/* Single Page Container - 75% width of right panel, full height */}
-      <div className="h-full w-full flex items-center justify-center">
-        <div className="relative h-full" style={{ width: '75%', maxWidth: '800px' }}>
+      {/* Single Page Container - 75% width of right panel, full height - matches editor structure */}
+      <div style={{ width: '75%', maxWidth: '800px' }} className="h-full">
+        <div className="relative w-full h-full">
           {currentPageData ? (
             <BookPage
               page={currentPageData}

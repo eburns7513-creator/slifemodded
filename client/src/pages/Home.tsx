@@ -535,7 +535,7 @@ export default function Home() {
         />
       </div>
 
-      <div className="w-full lg:w-3/5 relative">
+      <div className="w-full lg:w-3/5 flex-1 flex items-center justify-center">
         <PageTurner
           pages={pages}
           currentPage={currentPage}
