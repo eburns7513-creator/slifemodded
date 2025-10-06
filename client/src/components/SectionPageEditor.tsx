@@ -65,6 +65,14 @@ export function SectionPageEditor({
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
   const [useNarration, setUseNarration] = useState(false);
 
+  // Initialize useNarration from page data
+  useEffect(() => {
+    if (page?.audioSegments && page.audioSegments.length > 0) {
+      const hasNarration = page.audioSegments.some(segment => segment.useNarration);
+      setUseNarration(hasNarration);
+    }
+  }, [page]);
+
   // Initialize positioned images from existing page images
   useEffect(() => {
     if (page?.images) {
@@ -207,7 +215,7 @@ export function SectionPageEditor({
     setInteractionStart({
       x: e.clientX,
       y: e.clientY,
-      value: segment.width || 200
+      value: segment.width || 150
     });
   };
 
@@ -578,23 +586,23 @@ export function SectionPageEditor({
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <Label>Width: {segment.width || 200}px</Label>
+                          <Label>Width: {segment.width || 150}px</Label>
                           <Input
                             type="range"
                             min="100"
                             max="400"
-                            value={segment.width || 200}
+                            value={segment.width || 150}
                             onChange={(e) => handleUpdateDialogue(index, "width", parseFloat(e.target.value))}
                             data-testid={`input-dialogue-width-${index}`}
                           />
                         </div>
                         <div>
-                          <Label>Height: {segment.height || 80}px</Label>
+                          <Label>Height: {segment.height || 150}px</Label>
                           <Input
                             type="range"
                             min="50"
                             max="300"
-                            value={segment.height || 80}
+                            value={segment.height || 150}
                             onChange={(e) => handleUpdateDialogue(index, "height", parseFloat(e.target.value))}
                             data-testid={`input-dialogue-height-${index}`}
                           />
@@ -719,19 +727,19 @@ export function SectionPageEditor({
             {audioSegments.map((segment, index) => (
               <div
                 key={`dialogue-${index}`}
-                className="absolute bg-white dark:bg-slate-800 rounded-lg shadow-lg p-3 cursor-move hover-elevate overflow-visible"
+                className="absolute bg-white dark:bg-slate-800 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
                 style={{
                   left: `${segment.x}%`,
                   top: `${segment.y}%`,
                   transform: 'translate(-50%, -50%)',
-                  width: `${segment.width || 200}px`,
-                  minHeight: `${segment.height || 80}px`,
+                  width: `${segment.width || 150}px`,
+                  minHeight: `${segment.height || 150}px`,
                 }}
                 onClick={(e) => handleDialogueClick(index, e)}
                 onMouseDown={(e) => handleDialogueDragStart(index, e)}
                 data-testid={`dialogue-box-${index}`}
               >
-                <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold">
+                <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
                   {segment.order !== undefined ? segment.order + 1 : index + 1}
                 </div>
                 <div className="flex items-start gap-2">

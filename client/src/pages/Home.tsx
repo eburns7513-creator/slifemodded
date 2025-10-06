@@ -153,12 +153,12 @@ export default function Home() {
       pageChangeTimeoutRef.current = null;
     }
     
-    if (!isPlayingAudio && (narrationMode === "manual-page-turn" || narrationMode === "full-auto") && lastAutoStartPageRef.current !== currentPage) {
+    if (!isPlayingAudio && narrationMode === "full-auto" && lastAutoStartPageRef.current !== currentPage) {
       const currentPageData = pages.find((p) => p.pageNumber === currentPage);
       if (currentPageData?.audioSegments && Array.isArray(currentPageData.audioSegments) && currentPageData.audioSegments.length > 0) {
         const pageToStart = currentPage;
         pageChangeTimeoutRef.current = setTimeout(() => {
-          if (narrationMode === "manual-page-turn" || narrationMode === "full-auto") {
+          if (narrationMode === "full-auto") {
             lastAutoStartPageRef.current = pageToStart;
             setIsPlayingAudio(true);
             currentAudioIndexRef.current = 0;

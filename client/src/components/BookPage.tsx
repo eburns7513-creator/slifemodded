@@ -58,7 +58,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             <div
               key={idx}
               onClick={() => narrationMode === "manual-narration" && onDialogueBoxClick?.(idx)}
-              className={`absolute backdrop-blur-sm rounded-lg shadow-lg border-2 overflow-hidden transition-all duration-300 ${
+              className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 transition-all duration-300 ${
                 isCurrentlyPlaying 
                   ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                   : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
@@ -66,30 +66,29 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               style={{
                 left: `${segment.x}%`,
                 top: `${segment.y}%`,
-                width: segment.width ? `${segment.width}px` : '200px',
-                minHeight: segment.height ? `${segment.height}px` : '80px',
+                transform: 'translate(-50%, -50%)',
+                width: segment.width ? `${segment.width}px` : '150px',
+                minHeight: segment.height ? `${segment.height}px` : '150px',
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
-              <div className="relative p-3">
-                <div className={`absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              <div className={`absolute top-0.5 right-0.5 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
                   isCurrentlyPlaying 
                     ? 'bg-green-500 text-white' 
                     : 'bg-primary text-primary-foreground'
                 }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
-                  {idx + 1}
-                </div>
-                {segment.useNarration && (
-                  <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
-                    {getCharacterName(segment.characterId)}
-                  </div>
-                )}
-                <div 
-                  className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
-                  data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
-                  dangerouslySetInnerHTML={{ __html: segment.text || "" }}
-                />
+                {idx + 1}
               </div>
+              {segment.useNarration && (
+                <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
+                  {getCharacterName(segment.characterId)}
+                </div>
+              )}
+              <div 
+                className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
+                data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
+                dangerouslySetInnerHTML={{ __html: segment.text || '' }}
+              />
             </div>
           );
         })}
