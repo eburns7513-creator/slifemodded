@@ -128,7 +128,7 @@ export function PageTurner({
       )}
 
       {/* Single Page Container - 75% width of right panel, full height */}
-      <div className="h-full w-full flex items-center justify-center p-8">
+      <div className="h-full w-full flex items-center justify-center">
         <div className="relative h-full" style={{ width: '75%', maxWidth: '800px' }}>
           {currentPageData ? (
             <BookPage

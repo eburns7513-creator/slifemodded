@@ -28,7 +28,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
       {/* Page Content - for display only, doesn't affect positioning */}
-      <div className="absolute inset-0 p-8 md:p-12 flex flex-col pointer-events-none z-0">
+      <div className="absolute inset-0 flex flex-col pointer-events-none z-0">
         {/* Page Image */}
         {page.imageUrl && (
           <div className="flex-shrink-0 mb-6">
