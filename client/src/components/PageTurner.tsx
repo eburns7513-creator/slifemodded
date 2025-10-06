@@ -52,7 +52,7 @@ export function PageTurner({
   const canGoForward = currentPage < pages.length;
 
   return (
-    <div className="w-full h-full bg-background relative flex items-center justify-center">
+    <div className="relative w-full h-full">
       {/* Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-muted z-50">
         <div
@@ -127,26 +127,22 @@ export function PageTurner({
         </div>
       )}
 
-      {/* Single Page Container - 75% width of right panel, full height - matches editor structure */}
-      <div style={{ width: '75%', maxWidth: '800px' }} className="h-full">
-        <div className="relative w-full h-full">
-          {currentPageData ? (
-            <BookPage
-              page={currentPageData}
-              onSoundButtonClick={onSoundButtonClick}
-              characters={characters}
-              className="h-full"
-              currentPlayingIndex={currentPlayingIndex}
-              narrationMode={narrationMode}
-              onDialogueBoxClick={onDialogueBoxClick}
-            />
-          ) : (
-            <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
-              <p className="text-muted-foreground">No page found</p>
-            </div>
-          )}
+      {/* Page Content */}
+      {currentPageData ? (
+        <BookPage
+          page={currentPageData}
+          onSoundButtonClick={onSoundButtonClick}
+          characters={characters}
+          className="h-full"
+          currentPlayingIndex={currentPlayingIndex}
+          narrationMode={narrationMode}
+          onDialogueBoxClick={onDialogueBoxClick}
+        />
+      ) : (
+        <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
+          <p className="text-muted-foreground">No page found</p>
         </div>
-      </div>
+      )}
     </div>
   );
 }

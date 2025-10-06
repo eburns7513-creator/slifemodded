@@ -2,6 +2,7 @@ import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
+import { useRef, useEffect } from "react";
 
 interface BookPageProps {
   page: Page;
@@ -14,6 +15,8 @@ interface BookPageProps {
 }
 
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
     const char = characters.find(c => c.id === characterId);
@@ -22,8 +25,24 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
 
   const sortedAudioSegments = [...(page.audioSegments || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
 
+  // Debug: Log container dimensions when narration mode changes
+  useEffect(() => {
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      console.log(`[${narrationMode}] BookPage container:`, {
+        width: rect.width,
+        height: rect.height,
+        className,
+        pageNumber: page.pageNumber
+      });
+    }
+  }, [narrationMode, page.pageNumber, className]);
+
   return (
-    <div className={`relative w-full h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}>
+    <div 
+      ref={containerRef}
+      className={`relative w-full h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}
+    >
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
