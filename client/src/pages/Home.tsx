@@ -523,17 +523,19 @@ export default function Home() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <BookSidebar
-        book={selectedBook}
-        pages={pages}
-        currentPage={currentPage}
-        onPageSelect={handlePageChange}
-        onClose={handleCloseBook}
-        narrationMode={narrationMode}
-        onNarrationModeChange={setNarrationMode}
-      />
+      <div className="w-full lg:w-2/5">
+        <BookSidebar
+          book={selectedBook}
+          pages={pages}
+          currentPage={currentPage}
+          onPageSelect={handlePageChange}
+          onClose={handleCloseBook}
+          narrationMode={narrationMode}
+          onNarrationModeChange={setNarrationMode}
+        />
+      </div>
 
-      <div className="flex-1 relative">
+      <div className="w-full lg:w-3/5 relative">
         <PageTurner
           pages={pages}
           currentPage={currentPage}
