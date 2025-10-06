@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Save, Upload, X, MessageSquare, Image as ImageIcon, Maximize2 } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 
 interface SectionPageEditorProps {
@@ -727,7 +727,7 @@ export function SectionPageEditor({
             {audioSegments.map((segment, index) => (
               <div
                 key={`dialogue-${index}`}
-                className="absolute bg-white dark:bg-slate-800 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
+                className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 border-primary/50 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
                 style={{
                   left: `${segment.x}%`,
                   top: `${segment.y}%`,
@@ -742,20 +742,15 @@ export function SectionPageEditor({
                 <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
                   {segment.order !== undefined ? segment.order + 1 : index + 1}
                 </div>
-                <div className="flex items-start gap-2">
-                  <MessageSquare className="w-4 h-4 mt-1 text-primary flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    {segment.useNarration && (
-                      <p className="text-xs font-semibold text-primary mb-1">
-                        {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
-                      </p>
-                    )}
-                    <div 
-                      className="text-sm break-words prose prose-sm max-w-none"
-                      dangerouslySetInnerHTML={{ __html: segment.text || "<p>Empty dialogue</p>" }}
-                    />
+                {segment.useNarration && (
+                  <div className="text-xs font-semibold text-primary mb-1">
+                    {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
                   </div>
-                </div>
+                )}
+                <div 
+                  className="text-sm break-words prose prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: segment.text || '' }}
+                />
                 {resizingDialogueIndex === index && (
                   <button
                     type="button"
