@@ -74,7 +74,7 @@ export function BookSidebar({
   }
 
   return (
-    <div className="w-80 bg-card border-r flex flex-col">
+    <div className="w-full h-full bg-card border-r flex flex-col">
       <div className="p-4 border-b flex items-center justify-between">
         <div className="flex-1 min-w-0">
           <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
