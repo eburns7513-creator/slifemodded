@@ -23,15 +23,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const sortedAudioSegments = [...(page.audioSegments || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
 
   return (
-    <div className={`relative h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}>
+    <div className={`relative w-full h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}>
       {/* Subtle Paper Texture Overlay */}
-      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50" />
+      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
-      {/* Page Content */}
-      <div className="relative z-10 h-full p-8 md:p-12 flex flex-col pointer-events-none" data-testid={`page-${page.pageNumber}`}>
+      {/* Page Content - for display only, doesn't affect positioning */}
+      <div className="absolute inset-0 p-8 md:p-12 flex flex-col pointer-events-none z-0">
         {/* Page Image */}
         {page.imageUrl && (
-          <div className="flex-shrink-0 mb-6 pointer-events-auto">
+          <div className="flex-shrink-0 mb-6">
             <img
               src={page.imageUrl}
               alt={`Page ${page.pageNumber}`}
@@ -54,7 +54,30 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </div>
       </div>
 
-      {/* Dialogue Boxes - positioned relative to outer container */}
+      {/* Positioned Images - using same coordinate system as editor */}
+      {page.images && page.images.map((img, index) => (
+        <div
+          key={`img-${index}`}
+          className="absolute z-10"
+          style={{
+            left: `${img.x}%`,
+            top: `${img.y}%`,
+            transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+            maxWidth: '40%',
+            maxHeight: '40%',
+          }}
+          data-testid={`positioned-image-${page.pageNumber}-${index}`}
+        >
+          <img
+            src={img.url}
+            alt={`Image ${index + 1}`}
+            className="w-auto h-auto max-w-full max-h-full object-contain rounded"
+            style={{ maxHeight: '300px', maxWidth: '300px' }}
+          />
+        </div>
+      ))}
+
+      {/* Dialogue Boxes - using same coordinate system as editor */}
       {sortedAudioSegments.map((segment, idx) => {
         if (segment.x == null || segment.y == null) return null;
         
@@ -99,7 +122,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         );
       })}
 
-      {/* Sound Buttons - positioned relative to outer container */}
+      {/* Sound Buttons - using same coordinate system as editor */}
       {page.soundButtons && page.soundButtons.length > 0 && page.soundButtons.map((soundButton, idx) => (
         <Button
           key={idx}
