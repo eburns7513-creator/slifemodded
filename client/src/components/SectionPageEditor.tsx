@@ -723,48 +723,32 @@ export function SectionPageEditor({
               </div>
             ))}
 
-            {/* Dialogue Boxes */}
-            {audioSegments.map((segment, index) => (
-              <div
-                key={`dialogue-${index}`}
-                className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 border-primary/50 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
-                style={{
-                  left: `${segment.x}%`,
-                  top: `${segment.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  width: `${segment.width || 150}px`,
-                  minHeight: `${segment.height || 150}px`,
-                }}
-                onClick={(e) => handleDialogueClick(index, e)}
-                onMouseDown={(e) => handleDialogueDragStart(index, e)}
-                data-testid={`dialogue-box-${index}`}
-              >
-                <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
-                  {segment.order !== undefined ? segment.order + 1 : index + 1}
-                </div>
-                {segment.useNarration && (
-                  <div className="text-xs font-semibold text-primary mb-1">
-                    {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
-                  </div>
-                )}
-                <div 
-                  className="text-sm break-words prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: segment.text || '' }}
-                />
-                {resizingDialogueIndex === index && (
-                  <button
-                    type="button"
-                    className="absolute -right-3 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center cursor-ew-resize hover-elevate z-10"
-                    onMouseDown={(e) => handleDialogueResizeStart(index, e)}
-                    onClick={(e) => e.stopPropagation()}
-                    title="Drag to resize"
-                    data-testid={`button-resize-dialogue-${index}`}
+            {/* Dialogue Boxes - Fixed vertical layout */}
+            {audioSegments.length > 0 && (
+              <div className="absolute top-4 left-4 right-4 flex flex-col gap-4 pointer-events-none z-20">
+                {audioSegments.map((segment, index) => (
+                  <div
+                    key={`dialogue-${index}`}
+                    className="backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 border-primary/50 rounded-md shadow-lg p-3 pointer-events-auto overflow-visible w-fit max-w-md"
+                    onClick={(e) => handleDialogueClick(index, e)}
+                    data-testid={`dialogue-box-${index}`}
                   >
-                    <Maximize2 className="w-3 h-3" />
-                  </button>
-                )}
+                    <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
+                      {segment.order !== undefined ? segment.order + 1 : index + 1}
+                    </div>
+                    {segment.useNarration && (
+                      <div className="text-xs font-semibold text-primary mb-1">
+                        {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
+                      </div>
+                    )}
+                    <div 
+                      className="text-sm break-words prose prose-sm max-w-none"
+                      dangerouslySetInnerHTML={{ __html: segment.text || '' }}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
 
             {/* Placeholder when no content */}
             {positionedImages.length === 0 && audioSegments.length === 0 && (
