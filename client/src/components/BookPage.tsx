@@ -77,21 +77,22 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </div>
       ))}
 
-      {/* Dialogue Boxes - using same coordinate system as editor */}
+      {/* Dialogue Boxes - IDENTICAL rendering for ALL narration modes */}
       {sortedAudioSegments.map((segment, idx) => {
         if (segment.x == null || segment.y == null) return null;
         
         const isCurrentlyPlaying = idx === currentPlayingIndex;
+        const isManualNarration = narrationMode === "manual-narration";
         
         return (
           <div
             key={idx}
-            onClick={() => narrationMode === "manual-narration" && onDialogueBoxClick?.(idx)}
-            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 transition-all duration-300 z-20 ${
+            onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
+            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 z-20 ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                 : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
-            } ${narrationMode === "manual-narration" ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+            } ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
             style={{
               left: `${segment.x}%`,
               top: `${segment.y}%`,
