@@ -535,8 +535,8 @@ export default function Home() {
         />
       </div>
 
-      <div className="w-full lg:w-3/5 flex-1 p-4 flex justify-center">
-        <div className="w-full max-w-3xl h-full">
+      <div className="w-full lg:w-3/5 flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-3xl" style={{ height: 'calc(100vh - 2rem)' }}>
           <PageTurner
             pages={pages}
             currentPage={currentPage}
