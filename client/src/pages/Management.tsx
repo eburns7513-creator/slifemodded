@@ -826,19 +826,27 @@ export default function Management() {
 
             {(isCreatingPage || editingPage) && selectedSection && (
               <div>
-                <div className="flex items-center gap-2 mb-4">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      setIsCreatingPage(false);
-                      setEditingPage(null);
-                    }}
-                    data-testid="button-back-to-pages"
-                  >
-                    <ArrowLeft className="w-5 h-5" />
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setIsCreatingPage(false);
+                        setEditingPage(null);
+                      }}
+                      data-testid="button-back-to-pages"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                    </Button>
+                    <h2 className="font-heading text-xl">{editingPage ? "Edit Page" : "Create Page"}</h2>
+                  </div>
+                  <Button onClick={() => {
+                    setIsPreviewMode(true);
+                  }} variant="outline" data-testid={editingPage ? "button-preview-from-page-edit" : "button-preview-from-page-create"}>
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Book
                   </Button>
-                  <h2 className="font-heading text-xl">{editingPage ? "Edit Page" : "Create Page"}</h2>
                 </div>
                 <SectionPageEditor
                   page={editingPage || undefined}
