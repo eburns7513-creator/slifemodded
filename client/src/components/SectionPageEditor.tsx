@@ -752,6 +752,7 @@ export function SectionPageEditor({
                   style={{
                     left: `${segment.x}%`,
                     top: `${segment.y}%`,
+                    transform: 'translate(-50%, -50%)',
                     zIndex: 100
                   }}
                 >
