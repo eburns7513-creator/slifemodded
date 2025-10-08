@@ -60,6 +60,7 @@ export function SectionPageEditor({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | 'resize' | null>(null);
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
+  const [dragOffset, setDragOffset] = useState<{x: number, y: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
@@ -200,6 +201,21 @@ export function SectionPageEditor({
   const handleDialogueDragStart = (index: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    if (!previewRef.current) return;
+    
+    const rect = previewRef.current.getBoundingClientRect();
+    const segment = audioSegments[index];
+    
+    // Calculate mouse position as percentage
+    const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
+    const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
+    
+    // Calculate offset from mouse to dialogue box center
+    const offsetX = (segment.x ?? 50) - mouseXPercent;
+    const offsetY = (segment.y ?? 50) - mouseYPercent;
+    
+    setDragOffset({ x: offsetX, y: offsetY });
     setDraggingIndex(index);
     setDraggingType('dialogue');
     setInteractionMode('move');
@@ -253,23 +269,27 @@ export function SectionPageEditor({
 
     if (interactionMode === 'move') {
       const rect = previewRef.current.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
+      const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
 
-      if (draggingType === 'dialogue') {
+      if (draggingType === 'dialogue' && dragOffset) {
+        // Apply the offset to get the dialogue box center position
+        const x = mouseXPercent + dragOffset.x;
+        const y = mouseYPercent + dragOffset.y;
+        
         const updated = [...audioSegments];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
-          x: Math.max(0, Math.min(90, x)),
-          y: Math.max(0, Math.min(90, y))
+          x: Math.max(0, Math.min(100, x)),
+          y: Math.max(0, Math.min(100, y))
         };
         setAudioSegments(updated);
       } else if (draggingType === 'image') {
         const updated = [...positionedImages];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
-          x: Math.max(0, Math.min(100, x)),
-          y: Math.max(0, Math.min(100, y))
+          x: Math.max(0, Math.min(100, mouseXPercent)),
+          y: Math.max(0, Math.min(100, mouseYPercent))
         };
         setPositionedImages(updated);
       }
@@ -295,6 +315,7 @@ export function SectionPageEditor({
     setDraggingType(null);
     setInteractionMode(null);
     setInteractionStart(null);
+    setDragOffset(null);
   };
 
   const handleDialogueClick = (index: number, e: React.MouseEvent) => {
@@ -568,7 +589,7 @@ export function SectionPageEditor({
                             type="range"
                             min="0"
                             max="100"
-                            value={segment.x || 50}
+                            value={segment.x ?? 50}
                             onChange={(e) => handleUpdateDialogue(index, "x", parseFloat(e.target.value))}
                           />
                         </div>
@@ -578,7 +599,7 @@ export function SectionPageEditor({
                             type="range"
                             min="0"
                             max="100"
-                            value={segment.y || 50}
+                            value={segment.y ?? 50}
                             onChange={(e) => handleUpdateDialogue(index, "y", parseFloat(e.target.value))}
                           />
                         </div>
