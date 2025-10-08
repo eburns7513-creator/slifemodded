@@ -707,16 +707,24 @@ export default function Management() {
 
             {isCreatingSection && selectedBook && (
               <div>
-                <div className="flex items-center gap-2 mb-4">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsCreatingSection(false)}
-                    data-testid="button-back-to-sections"
-                  >
-                    <ArrowLeft className="w-5 h-5" />
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setIsCreatingSection(false)}
+                      data-testid="button-back-to-sections"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                    </Button>
+                    <h2 className="font-heading text-xl">Create Section</h2>
+                  </div>
+                  <Button onClick={() => {
+                    setIsPreviewMode(true);
+                  }} variant="outline" data-testid="button-preview-from-section-create">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Book
                   </Button>
-                  <h2 className="font-heading text-xl">Create Section</h2>
                 </div>
                 <SectionEditor
                   bookId={selectedBook.id}
@@ -729,16 +737,24 @@ export default function Management() {
 
             {editingSection && (
               <div>
-                <div className="flex items-center gap-2 mb-4">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setEditingSection(null)}
-                    data-testid="button-back-to-sections"
-                  >
-                    <ArrowLeft className="w-5 h-5" />
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setEditingSection(null)}
+                      data-testid="button-back-to-sections"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                    </Button>
+                    <h2 className="font-heading text-xl">Edit Section</h2>
+                  </div>
+                  <Button onClick={() => {
+                    setIsPreviewMode(true);
+                  }} variant="outline" data-testid="button-preview-from-section-edit">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Book
                   </Button>
-                  <h2 className="font-heading text-xl">Edit Section</h2>
                 </div>
                 <SectionEditor
                   section={editingSection}
