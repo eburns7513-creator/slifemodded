@@ -338,15 +338,16 @@ export default function Management() {
     },
   });
 
-  // Preview mode: Fetch all pages for the selected book
+  // Preview mode: Fetch all pages for the selected or editing book
+  const previewBookId = selectedBook?.id || editingBook?.id;
   const { data: previewPages = [] } = useQuery<Page[]>({
-    queryKey: ["/api/books", selectedBook?.id, "pages"],
+    queryKey: ["/api/books", previewBookId, "pages"],
     queryFn: async () => {
-      if (!selectedBook) return [];
-      const res = await fetch(`/api/books/${selectedBook.id}/pages`);
+      if (!previewBookId) return [];
+      const res = await fetch(`/api/books/${previewBookId}/pages`);
       return res.json();
     },
-    enabled: !!selectedBook && isPreviewMode,
+    enabled: !!previewBookId && isPreviewMode,
   });
 
   // Audio playback functions for preview mode
@@ -550,12 +551,24 @@ export default function Management() {
               />
             )}
 
-            {editingBook && (
-              <CoverEditor
-                book={editingBook}
-                onSave={(data) => updateBookMutation.mutate({ id: editingBook.id, data })}
-                onCancel={() => setEditingBook(null)}
-              />
+            {editingBook && !isPreviewMode && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-heading text-xl">Edit Book Cover</h2>
+                  <Button onClick={() => {
+                    setSelectedBook(editingBook);
+                    setIsPreviewMode(true);
+                  }} variant="outline" data-testid="button-preview-from-cover">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Book
+                  </Button>
+                </div>
+                <CoverEditor
+                  book={editingBook}
+                  onSave={(data) => updateBookMutation.mutate({ id: editingBook.id, data })}
+                  onCancel={() => setEditingBook(null)}
+                />
+              </div>
             )}
 
             {selectedBook && !selectedSection && !isCreatingSection && !editingSection && !isPreviewMode && (
@@ -771,11 +784,11 @@ export default function Management() {
             )}
 
             {/* Preview Mode - Book Reading View */}
-            {isPreviewMode && selectedBook && (
+            {isPreviewMode && (selectedBook || editingBook) && (
               <div className="fixed inset-0 z-50 bg-background flex">
                 <div className="w-80 flex-shrink-0">
                   <BookSidebar
-                    book={selectedBook}
+                    book={selectedBook || editingBook!}
                     pages={previewPages}
                     currentPage={previewCurrentPage}
                     onPageSelect={setPreviewCurrentPage}
@@ -783,6 +796,13 @@ export default function Management() {
                       setIsPreviewMode(false);
                       setPreviewCurrentPage(1);
                       handleStopNarration();
+                      // If we came from cover editor, don't clear selectedBook
+                      if (!editingBook) {
+                        // We're in sections view, keep selectedBook
+                      } else {
+                        // We're in cover editor, clear selectedBook to go back to editor
+                        setSelectedBook(null);
+                      }
                     }}
                     narrationMode={narrationMode}
                     onNarrationModeChange={setNarrationMode}
