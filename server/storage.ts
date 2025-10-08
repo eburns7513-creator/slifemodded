@@ -19,6 +19,8 @@ import {
   type InsertBookRating,
   type BookComment,
   type InsertBookComment,
+  type UserBookAccess,
+  type InsertUserBookAccess,
   books,
   characters,
   soundEffects,
@@ -29,6 +31,7 @@ import {
   users,
   bookRatings,
   bookComments,
+  userBookAccess,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count } from "drizzle-orm";
@@ -95,6 +98,12 @@ export interface IStorage {
   getBookComments(bookId: string): Promise<(BookComment & { username?: string })[]>;
   createBookComment(comment: InsertBookComment): Promise<BookComment>;
   deleteBookComment(id: string): Promise<void>;
+
+  // User Book Access
+  getUserBookAccess(userId: string, bookId: string): Promise<UserBookAccess | undefined>;
+  trackBookRead(userId: string, bookId: string): Promise<UserBookAccess>;
+  trackPageProgress(userId: string, bookId: string, pageNumber: number): Promise<UserBookAccess>;
+  checkBookAccess(userId: string, bookId: string, userType: string, isAdmin: boolean, authorId?: string, requestedPage?: number): Promise<{ hasAccess: boolean; reason?: string }>;
 }
 
 export class PgStorage implements IStorage {
@@ -462,6 +471,170 @@ export class PgStorage implements IStorage {
 
   async deleteBookComment(id: string): Promise<void> {
     await getDb().delete(bookComments).where(eq(bookComments.id, id));
+  }
+
+  async getUserBookAccess(userId: string, bookId: string): Promise<UserBookAccess | undefined> {
+    const result = await getDb()
+      .select()
+      .from(userBookAccess)
+      .where(and(eq(userBookAccess.userId, userId), eq(userBookAccess.bookId, bookId)))
+      .limit(1);
+    return result[0];
+  }
+
+  async trackBookRead(userId: string, bookId: string): Promise<UserBookAccess> {
+    // Get book and user info to check access
+    const book = await this.getBook(bookId);
+    if (!book) {
+      throw new Error("Book not found");
+    }
+
+    const user = await this.getUser(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Check access before incrementing
+    const accessCheck = await this.checkBookAccess(
+      userId,
+      bookId,
+      user.userType,
+      user.isAdmin,
+      book.authorId || undefined
+    );
+
+    if (!accessCheck.hasAccess) {
+      throw new Error(accessCheck.reason || "Access denied");
+    }
+
+    const existing = await this.getUserBookAccess(userId, bookId);
+    
+    if (existing) {
+      const updated = await getDb()
+        .update(userBookAccess)
+        .set({
+          readsCount: existing.readsCount + 1,
+          lastAccessedAt: new Date(),
+        })
+        .where(eq(userBookAccess.id, existing.id))
+        .returning();
+      return updated[0];
+    } else {
+      const created = await getDb()
+        .insert(userBookAccess)
+        .values({
+          userId,
+          bookId,
+          readsCount: 1,
+          maxPageReached: 0,
+        })
+        .returning();
+      return created[0];
+    }
+  }
+
+  async trackPageProgress(userId: string, bookId: string, pageNumber: number): Promise<UserBookAccess> {
+    // Get book and user info to check access
+    const book = await this.getBook(bookId);
+    if (!book) {
+      throw new Error("Book not found");
+    }
+
+    const user = await this.getUser(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Check access before tracking progress - pass the requested page number
+    const accessCheck = await this.checkBookAccess(
+      userId,
+      bookId,
+      user.userType,
+      user.isAdmin,
+      book.authorId || undefined,
+      pageNumber
+    );
+
+    if (!accessCheck.hasAccess) {
+      throw new Error(accessCheck.reason || "Access denied");
+    }
+
+    const existing = await this.getUserBookAccess(userId, bookId);
+    
+    if (existing) {
+      const newMaxPage = Math.max(existing.maxPageReached, pageNumber);
+      const updated = await getDb()
+        .update(userBookAccess)
+        .set({
+          maxPageReached: newMaxPage,
+          lastAccessedAt: new Date(),
+        })
+        .where(eq(userBookAccess.id, existing.id))
+        .returning();
+      return updated[0];
+    } else {
+      const created = await getDb()
+        .insert(userBookAccess)
+        .values({
+          userId,
+          bookId,
+          readsCount: 0,
+          maxPageReached: pageNumber,
+        })
+        .returning();
+      return created[0];
+    }
+  }
+
+  async checkBookAccess(
+    userId: string, 
+    bookId: string, 
+    userType: string, 
+    isAdmin: boolean, 
+    authorId?: string,
+    requestedPage?: number
+  ): Promise<{ hasAccess: boolean; reason?: string }> {
+    // Admins have unlimited access
+    if (isAdmin) {
+      return { hasAccess: true };
+    }
+
+    // Authors have unlimited access to their own books
+    if (authorId && authorId === userId) {
+      return { hasAccess: true };
+    }
+
+    // Get book settings
+    const book = await this.getBook(bookId);
+    if (!book) {
+      return { hasAccess: false, reason: "Book not found" };
+    }
+
+    // If no limit is set, allow access
+    if (!book.readLimitType) {
+      return { hasAccess: true };
+    }
+
+    // Get user's access record
+    const access = await this.getUserBookAccess(userId, bookId);
+
+    // Check based on limit type
+    if (book.readLimitType === "reads" && book.maxReads !== null) {
+      const readsCount = access?.readsCount || 0;
+      if (readsCount >= book.maxReads) {
+        return { hasAccess: false, reason: `Read limit reached (${book.maxReads} reads)` };
+      }
+    }
+
+    if (book.readLimitType === "pages" && book.maxPages !== null) {
+      // If a specific page is requested, check against that page number
+      const pageToCheck = requestedPage !== undefined ? requestedPage : (access?.maxPageReached || 0);
+      if (pageToCheck > book.maxPages) {
+        return { hasAccess: false, reason: `Page limit reached (${book.maxPages} pages)` };
+      }
+    }
+
+    return { hasAccess: true };
   }
 }
 

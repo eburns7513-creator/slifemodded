@@ -1019,6 +1019,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Book Access Control
+  app.get("/api/books/:bookId/access", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+
+      const accessCheck = await storage.checkBookAccess(
+        req.user!.id,
+        req.params.bookId,
+        req.user!.userType,
+        req.user!.isAdmin,
+        book.authorId || undefined
+      );
+
+      const userAccess = await storage.getUserBookAccess(req.user!.id, req.params.bookId);
+
+      res.json({
+        ...accessCheck,
+        readsCount: userAccess?.readsCount || 0,
+        maxPageReached: userAccess?.maxPageReached || 0,
+        bookLimits: {
+          readLimitType: book.readLimitType,
+          maxReads: book.maxReads,
+          maxPages: book.maxPages,
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check book access" });
+    }
+  });
+
+  app.post("/api/books/:bookId/track-read", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const access = await storage.trackBookRead(req.user.id, req.params.bookId);
+      res.json(access);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Access denied")) {
+        return res.status(403).json({ error: error.message });
+      }
+      if (error instanceof Error && error.message.includes("not found")) {
+        return res.status(404).json({ error: error.message });
+      }
+      res.status(500).json({ error: "Failed to track book read" });
+    }
+  });
+
+  app.post("/api/books/:bookId/track-page", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const pageNumber = parseInt(req.body.pageNumber);
+      if (isNaN(pageNumber)) {
+        return res.status(400).json({ error: "Invalid page number" });
+      }
+
+      const access = await storage.trackPageProgress(req.user.id, req.params.bookId, pageNumber);
+      res.json(access);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Access denied")) {
+        return res.status(403).json({ error: error.message });
+      }
+      if (error instanceof Error && error.message.includes("not found")) {
+        return res.status(404).json({ error: error.message });
+      }
+      res.status(500).json({ error: "Failed to track page progress" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

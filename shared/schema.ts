@@ -60,6 +60,9 @@ export const books = pgTable("books", {
   authorId: varchar("author_id").references(() => users.id),
   isPublic: boolean("is_public").notNull().default(false),
   isDisabled: boolean("is_disabled").notNull().default(false),
+  readLimitType: text("read_limit_type"), // "reads" | "pages" | null
+  maxReads: integer("max_reads"), // For "reads" type limit
+  maxPages: integer("max_pages"), // For "pages" type limit
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -174,3 +177,17 @@ export const bookComments = pgTable("book_comments", {
 export const insertBookCommentSchema = createInsertSchema(bookComments).omit({ id: true, createdAt: true });
 export type InsertBookComment = z.infer<typeof insertBookCommentSchema>;
 export type BookComment = typeof bookComments.$inferSelect;
+
+// User book access tracking table
+export const userBookAccess = pgTable("user_book_access", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  readsCount: integer("reads_count").notNull().default(0),
+  maxPageReached: integer("max_page_reached").notNull().default(0),
+  lastAccessedAt: timestamp("last_accessed_at").notNull().defaultNow(),
+});
+
+export const insertUserBookAccessSchema = createInsertSchema(userBookAccess).omit({ id: true, lastAccessedAt: true });
+export type InsertUserBookAccess = z.infer<typeof insertUserBookAccessSchema>;
+export type UserBookAccess = typeof userBookAccess.$inferSelect;
