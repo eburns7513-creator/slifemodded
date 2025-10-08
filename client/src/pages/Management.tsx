@@ -302,6 +302,9 @@ export default function Management() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      if (selectedSection?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/sections", selectedSection.id, "pages"] });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "all-pages"] });
       toast({ title: "Page saved successfully!" });
       setIsCreatingPage(false);
@@ -331,6 +334,9 @@ export default function Management() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      if (selectedSection?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/sections", selectedSection.id, "pages"] });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "all-pages"] });
       toast({ title: "Page updated successfully!" });
       setIsCreatingPage(false);
@@ -342,6 +348,9 @@ export default function Management() {
     mutationFn: (id: string) => apiRequest("DELETE", `/api/section-pages/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
+      if (selectedSection?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/sections", selectedSection.id, "pages"] });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "all-pages"] });
       toast({ title: "Page deleted successfully!" });
     },
