@@ -128,21 +128,22 @@ export function PageTurner({
       )}
 
       {/* Page Content */}
-      {currentPageData ? (
-        <BookPage
-          page={currentPageData}
-          onSoundButtonClick={onSoundButtonClick}
-          characters={characters}
-          className="h-full"
-          currentPlayingIndex={currentPlayingIndex}
-          narrationMode={narrationMode}
-          onDialogueBoxClick={onDialogueBoxClick}
-        />
-      ) : (
-        <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
-          <p className="text-muted-foreground">No page found</p>
-        </div>
-      )}
+      <div className="w-full h-full flex items-center justify-center p-4">
+        {currentPageData ? (
+          <BookPage
+            page={currentPageData}
+            onSoundButtonClick={onSoundButtonClick}
+            characters={characters}
+            currentPlayingIndex={currentPlayingIndex}
+            narrationMode={narrationMode}
+            onDialogueBoxClick={onDialogueBoxClick}
+          />
+        ) : (
+          <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
+            <p className="text-muted-foreground">No page found</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

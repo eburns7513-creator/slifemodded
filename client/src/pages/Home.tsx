@@ -535,22 +535,20 @@ export default function Home() {
         />
       </div>
 
-      <div className="w-full lg:w-3/5 flex-1 flex items-center justify-center">
-        <div style={{ width: '75%', maxWidth: '800px' }} className="h-full">
-          <PageTurner
-            pages={pages}
-            currentPage={currentPage}
-            onPageChange={handlePageChange}
-            onReadPage={handleReadPage}
-            onStopNarration={handleStopNarration}
-            isPlayingAudio={isPlayingAudio}
-            currentPlayingIndex={currentPlayingIndex}
-            onSoundButtonClick={handleSoundButtonClick}
-            characters={characters}
-            narrationMode={narrationMode}
-            onDialogueBoxClick={handleDialogueBoxClick}
-          />
-        </div>
+      <div className="w-full lg:w-3/5 flex-1">
+        <PageTurner
+          pages={pages}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
+          onReadPage={handleReadPage}
+          onStopNarration={handleStopNarration}
+          isPlayingAudio={isPlayingAudio}
+          currentPlayingIndex={currentPlayingIndex}
+          onSoundButtonClick={handleSoundButtonClick}
+          characters={characters}
+          narrationMode={narrationMode}
+          onDialogueBoxClick={handleDialogueBoxClick}
+        />
       </div>
     </div>
   );

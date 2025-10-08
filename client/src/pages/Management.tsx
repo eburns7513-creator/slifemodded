@@ -894,22 +894,20 @@ export default function Management() {
                     onNarrationModeChange={setNarrationMode}
                   />
                 </div>
-                <div className="flex-1 flex items-center justify-center">
-                  <div style={{ width: '75%', maxWidth: '800px' }} className="h-full">
-                    <PageTurner
-                      pages={previewPages}
-                      currentPage={previewCurrentPage}
-                      onPageChange={setPreviewCurrentPage}
-                      onReadPage={handleReadPage}
-                      onStopNarration={handleStopNarration}
-                      isPlayingAudio={isPlayingAudio}
-                      currentPlayingIndex={currentPlayingIndex}
-                      onSoundButtonClick={handleSoundButtonClick}
-                      characters={characters}
-                      narrationMode={narrationMode}
-                      onDialogueBoxClick={handleDialogueBoxClick}
-                    />
-                  </div>
+                <div className="flex-1">
+                  <PageTurner
+                    pages={previewPages}
+                    currentPage={previewCurrentPage}
+                    onPageChange={setPreviewCurrentPage}
+                    onReadPage={handleReadPage}
+                    onStopNarration={handleStopNarration}
+                    isPlayingAudio={isPlayingAudio}
+                    currentPlayingIndex={currentPlayingIndex}
+                    onSoundButtonClick={handleSoundButtonClick}
+                    characters={characters}
+                    narrationMode={narrationMode}
+                    onDialogueBoxClick={handleDialogueBoxClick}
+                  />
                 </div>
               </div>
             )}

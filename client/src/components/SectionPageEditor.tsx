@@ -649,11 +649,11 @@ export function SectionPageEditor({
 
       {/* Right Column: Preview */}
       <div className="lg:w-3/5 flex-1 flex items-center justify-center">
-        <div style={{ width: '75%', maxWidth: '800px' }} className="h-full">
+        <div className="w-full h-full flex items-center justify-center p-4">
           <div
             ref={previewRef}
-            className="relative w-full h-full rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
-            style={{ backgroundColor }}
+            className="relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
+            style={{ backgroundColor, aspectRatio: '4/3' }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
