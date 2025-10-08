@@ -2,7 +2,6 @@ import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
-import { useRef, useEffect } from "react";
 
 interface BookPageProps {
   page: Page;
@@ -15,8 +14,6 @@ interface BookPageProps {
 }
 
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
     const char = characters.find(c => c.id === characterId);
@@ -25,59 +22,18 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
 
   const sortedAudioSegments = [...(page.audioSegments || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
 
-  // Debug: Log container dimensions when narration mode changes
-  useEffect(() => {
-    if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      console.log(`[${narrationMode}] BookPage container:`, {
-        width: rect.width,
-        height: rect.height,
-        className,
-        pageNumber: page.pageNumber
-      });
-    }
-  }, [narrationMode, page.pageNumber, className]);
-
   return (
     <div 
-      ref={containerRef}
       className={`relative w-full h-full bg-card rounded-lg shadow-inner overflow-hidden ${className}`}
     >
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
-      {/* Page Content - for display only, doesn't affect positioning */}
-      <div className="absolute inset-0 flex flex-col pointer-events-none z-0">
-        {/* Page Image */}
-        {page.imageUrl && (
-          <div className="flex-shrink-0 mb-6">
-            <img
-              src={page.imageUrl}
-              alt={`Page ${page.pageNumber}`}
-              className="max-w-full h-auto max-h-64 mx-auto rounded-lg shadow-md"
-              data-testid={`img-page-${page.pageNumber}`}
-            />
-          </div>
-        )}
-
-        {/* Page Text */}
-        <div className="flex-1 overflow-auto pointer-events-auto">
-          <p className="font-reading text-lg md:text-xl leading-relaxed text-foreground whitespace-pre-wrap" data-testid={`text-page-content-${page.pageNumber}`}>
-            {page.content}
-          </p>
-        </div>
-
-        {/* Page Number */}
-        <div className="absolute bottom-4 right-4 text-sm text-muted-foreground font-reading" data-testid={`text-page-number-${page.pageNumber}`}>
-          {page.pageNumber}
-        </div>
-      </div>
-
       {/* Positioned Images - using same coordinate system as editor */}
       {page.images && page.images.map((img, index) => (
         <div
           key={`img-${index}`}
-          className="absolute z-10"
+          className="absolute z-10 pointer-events-none"
           style={{
             left: `${img.x}%`,
             top: `${img.y}%`,
@@ -96,7 +52,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </div>
       ))}
 
-      {/* Dialogue Boxes - IDENTICAL rendering for ALL narration modes */}
+      {/* Dialogue Boxes - using same rendering as page editor */}
       {sortedAudioSegments.map((segment, idx) => {
         if (segment.x == null || segment.y == null) return null;
         
@@ -105,9 +61,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         
         return (
           <div
-            key={idx}
+            key={`dialogue-${idx}`}
             onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 z-20 ${
+            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                 : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
@@ -116,8 +72,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               left: `${segment.x}%`,
               top: `${segment.y}%`,
               transform: 'translate(-50%, -50%)',
-              width: segment.width ? `${segment.width}px` : '200px',
-              minHeight: segment.height ? `${segment.height}px` : '100px',
+              width: `${segment.width || 200}px`,
+              minHeight: `${segment.height || 100}px`,
+              zIndex: 20,
             }}
             data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
           >
@@ -145,14 +102,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       {/* Sound Buttons - using same coordinate system as editor */}
       {page.soundButtons && page.soundButtons.length > 0 && page.soundButtons.map((soundButton, idx) => (
         <Button
-          key={idx}
+          key={`sound-${idx}`}
           size="icon"
           variant="secondary"
           onClick={() => onSoundButtonClick(soundButton)}
-          className="absolute rounded-full w-12 h-12 shadow-lg z-20"
+          className="absolute rounded-full w-12 h-12 shadow-lg"
           style={{
             left: `${soundButton.x}%`,
             top: `${soundButton.y}%`,
+            zIndex: 20,
           }}
           data-testid={`button-sound-${page.pageNumber}-${idx}`}
         >
