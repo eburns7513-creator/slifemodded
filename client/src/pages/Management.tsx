@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Character, SoundEffect, Section, SectionPage, Image } from "@shared/schema";
+import { Book, Character, SoundEffect, Section, SectionPage, Image, Page, SoundButton } from "@shared/schema";
 import { CoverEditor } from "@/components/CoverEditor";
 import { SectionEditor } from "@/components/SectionEditor";
 import { SectionPageEditor } from "@/components/SectionPageEditor";
 import { VoiceLibrary } from "@/components/VoiceLibrary";
 import { SoundEffectsLibrary } from "@/components/SoundEffectsLibrary";
+import { PageTurner } from "@/components/PageTurner";
+import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +29,16 @@ export default function Management() {
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
+  
+  // Preview mode state
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [previewCurrentPage, setPreviewCurrentPage] = useState(1);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [currentPlayingIndex, setCurrentPlayingIndex] = useState(-1);
+  const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentAudioIndexRef = useRef(0);
+  const sortedSegmentsRef = useRef<any[]>([]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -326,6 +338,102 @@ export default function Management() {
     },
   });
 
+  // Preview mode: Fetch all pages for the selected book
+  const { data: previewPages = [] } = useQuery<Page[]>({
+    queryKey: ["/api/books", selectedBook?.id, "pages"],
+    queryFn: async () => {
+      if (!selectedBook) return [];
+      const res = await fetch(`/api/books/${selectedBook.id}/pages`);
+      return res.json();
+    },
+    enabled: !!selectedBook && isPreviewMode,
+  });
+
+  // Audio playback functions for preview mode
+  const handleReadPage = () => {
+    const currentPageData = previewPages.find((p) => p.pageNumber === previewCurrentPage);
+    if (!currentPageData?.audioSegments || currentPageData.audioSegments.length === 0) return;
+
+    const sorted = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+    sortedSegmentsRef.current = sorted;
+    currentAudioIndexRef.current = 0;
+    playNextSegment();
+  };
+
+  const playNextSegment = () => {
+    if (currentAudioIndexRef.current >= sortedSegmentsRef.current.length) {
+      setIsPlayingAudio(false);
+      setCurrentPlayingIndex(-1);
+      return;
+    }
+
+    const segment = sortedSegmentsRef.current[currentAudioIndexRef.current];
+    setCurrentPlayingIndex(currentAudioIndexRef.current);
+    setIsPlayingAudio(true);
+
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+
+    const audio = new Audio(segment.voiceFileUrl);
+    audioRef.current = audio;
+
+    audio.onended = () => {
+      currentAudioIndexRef.current++;
+      playNextSegment();
+    };
+
+    audio.play();
+  };
+
+  const handleStopNarration = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setIsPlayingAudio(false);
+    setCurrentPlayingIndex(-1);
+  };
+
+  const handleSoundButtonClick = (soundButton: SoundButton) => {
+    const sound = soundEffects.find(s => s.id === soundButton.soundEffectId);
+    if (sound?.fileUrl) {
+      const audio = new Audio(sound.fileUrl);
+      audio.play();
+    }
+  };
+
+  const handleDialogueBoxClick = (index: number) => {
+    if (narrationMode === "manual-narration") {
+      const currentPageData = previewPages.find((p) => p.pageNumber === previewCurrentPage);
+      if (!currentPageData?.audioSegments) return;
+
+      const sorted = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+      const segment = sorted[index];
+
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+
+      if (!segment.voiceFileUrl) return;
+
+      setCurrentPlayingIndex(index);
+      setIsPlayingAudio(true);
+
+      const audio = new Audio(segment.voiceFileUrl);
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        setIsPlayingAudio(false);
+        setCurrentPlayingIndex(-1);
+      };
+
+      audio.play();
+    }
+  };
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -450,7 +558,7 @@ export default function Management() {
               />
             )}
 
-            {selectedBook && !selectedSection && !isCreatingSection && !editingSection && (
+            {selectedBook && !selectedSection && !isCreatingSection && !editingSection && !isPreviewMode && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Button
@@ -463,7 +571,11 @@ export default function Management() {
                   </Button>
                   <h2 className="font-heading text-xl">{selectedBook.title} - Sections</h2>
                 </div>
-                <div className="flex justify-end mb-4">
+                <div className="flex justify-end gap-2 mb-4">
+                  <Button onClick={() => setIsPreviewMode(true)} variant="outline" data-testid="button-preview-book">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Book
+                  </Button>
                   <Button onClick={() => setIsCreatingSection(true)} data-testid="button-create-section">
                     <Plus className="w-4 h-4 mr-2" />
                     Create Section
@@ -655,6 +767,42 @@ export default function Management() {
                     setEditingPage(null);
                   }}
                 />
+              </div>
+            )}
+
+            {/* Preview Mode - Book Reading View */}
+            {isPreviewMode && selectedBook && (
+              <div className="fixed inset-0 z-50 bg-background flex">
+                <div className="w-80 flex-shrink-0">
+                  <BookSidebar
+                    book={selectedBook}
+                    pages={previewPages}
+                    currentPage={previewCurrentPage}
+                    onPageSelect={setPreviewCurrentPage}
+                    onClose={() => {
+                      setIsPreviewMode(false);
+                      setPreviewCurrentPage(1);
+                      handleStopNarration();
+                    }}
+                    narrationMode={narrationMode}
+                    onNarrationModeChange={setNarrationMode}
+                  />
+                </div>
+                <div className="flex-1 relative">
+                  <PageTurner
+                    pages={previewPages}
+                    currentPage={previewCurrentPage}
+                    onPageChange={setPreviewCurrentPage}
+                    onReadPage={handleReadPage}
+                    onStopNarration={handleStopNarration}
+                    isPlayingAudio={isPlayingAudio}
+                    currentPlayingIndex={currentPlayingIndex}
+                    onSoundButtonClick={handleSoundButtonClick}
+                    characters={characters}
+                    narrationMode={narrationMode}
+                    onDialogueBoxClick={handleDialogueBoxClick}
+                  />
+                </div>
               </div>
             )}
           </TabsContent>
