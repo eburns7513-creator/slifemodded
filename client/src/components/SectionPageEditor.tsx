@@ -721,47 +721,69 @@ export function SectionPageEditor({
               </div>
             ))}
 
-            {/* Dialogue Boxes */}
+            {/* DEBUG: Coordinate Markers + Dialogue Boxes */}
             {audioSegments.map((segment, index) => (
-              <div
-                key={`dialogue-${index}`}
-                className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 border-primary/50 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
-                style={{
-                  left: `${segment.x}%`,
-                  top: `${segment.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  width: `${segment.width || 200}px`,
-                  minHeight: `${segment.height || 100}px`,
-                }}
-                onClick={(e) => handleDialogueClick(index, e)}
-                onMouseDown={(e) => handleDialogueDragStart(index, e)}
-                data-testid={`dialogue-box-${index}`}
-              >
-                <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
-                  {segment.order !== undefined ? segment.order + 1 : index + 1}
-                </div>
-                {segment.useNarration && (
-                  <div className="text-xs font-semibold text-primary mb-1">
-                    {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
+              <>
+                {/* Debug marker */}
+                <div
+                  key={`debug-marker-${index}`}
+                  className="absolute pointer-events-none"
+                  style={{
+                    left: `${segment.x}%`,
+                    top: `${segment.y}%`,
+                    zIndex: 100
+                  }}
+                >
+                  <div className="relative">
+                    <div className="absolute w-4 h-0.5 bg-red-500 -translate-x-1/2" />
+                    <div className="absolute w-0.5 h-4 bg-red-500 -translate-y-1/2" />
+                    <div className="absolute -top-6 left-2 bg-red-500 text-white text-xs px-1 rounded whitespace-nowrap">
+                      {segment.x?.toFixed(0)},{segment.y?.toFixed(0)}
+                    </div>
                   </div>
-                )}
-                <div 
-                  className="text-sm break-words prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: segment.text || '' }}
-                />
-                {resizingDialogueIndex === index && (
-                  <button
-                    type="button"
-                    className="absolute -right-3 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center cursor-ew-resize hover-elevate z-10"
-                    onMouseDown={(e) => handleDialogueResizeStart(index, e)}
-                    onClick={(e) => e.stopPropagation()}
-                    title="Drag to resize"
-                    data-testid={`button-resize-dialogue-${index}`}
-                  >
-                    <Maximize2 className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
+                </div>
+
+                {/* Dialogue Box */}
+                <div
+                  key={`dialogue-${index}`}
+                  className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 border-primary/50 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
+                  style={{
+                    left: `${segment.x}%`,
+                    top: `${segment.y}%`,
+                    transform: 'translate(-50%, -50%)',
+                    width: `${segment.width || 200}px`,
+                    minHeight: `${segment.height || 100}px`,
+                  }}
+                  onClick={(e) => handleDialogueClick(index, e)}
+                  onMouseDown={(e) => handleDialogueDragStart(index, e)}
+                  data-testid={`dialogue-box-${index}`}
+                >
+                  <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
+                    {segment.order !== undefined ? segment.order + 1 : index + 1}
+                  </div>
+                  {segment.useNarration && (
+                    <div className="text-xs font-semibold text-primary mb-1">
+                      {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
+                    </div>
+                  )}
+                  <div 
+                    className="text-sm break-words prose prose-sm max-w-none"
+                    dangerouslySetInnerHTML={{ __html: segment.text || '' }}
+                  />
+                  {resizingDialogueIndex === index && (
+                    <button
+                      type="button"
+                      className="absolute -right-3 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center cursor-ew-resize hover-elevate z-10"
+                      onMouseDown={(e) => handleDialogueResizeStart(index, e)}
+                      onClick={(e) => e.stopPropagation()}
+                      title="Drag to resize"
+                      data-testid={`button-resize-dialogue-${index}`}
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </>
             ))}
 
             {/* Placeholder when no content */}
