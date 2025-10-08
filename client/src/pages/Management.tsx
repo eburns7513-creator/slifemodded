@@ -100,10 +100,31 @@ export default function Management() {
 
   // Book mutations
   const createBookMutation = useMutation({
-    mutationFn: async (data: { title: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean }) => {
+    mutationFn: async (data: { 
+      title: string; 
+      coverImages: Image[]; 
+      coverFiles: File[]; 
+      isPublic: boolean;
+      backgroundColor?: string;
+      readLimitType?: string | null;
+      maxReads?: number | null;
+      maxPages?: number | null;
+    }) => {
       const formData = new FormData();
       formData.append("title", data.title);
       formData.append("isPublic", data.isPublic.toString());
+      if (data.backgroundColor) {
+        formData.append("backgroundColor", data.backgroundColor);
+      }
+      if (data.readLimitType) {
+        formData.append("readLimitType", data.readLimitType);
+      }
+      if (data.maxReads !== null && data.maxReads !== undefined) {
+        formData.append("maxReads", data.maxReads.toString());
+      }
+      if (data.maxPages !== null && data.maxPages !== undefined) {
+        formData.append("maxPages", data.maxPages.toString());
+      }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
       });
@@ -126,10 +147,33 @@ export default function Management() {
   });
 
   const updateBookMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { title: string; coverImages: Image[]; coverFiles: File[]; isPublic: boolean } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { 
+      title: string; 
+      coverImages: Image[]; 
+      coverFiles: File[]; 
+      isPublic: boolean;
+      backgroundColor?: string;
+      readLimitType?: string | null;
+      maxReads?: number | null;
+      maxPages?: number | null;
+    } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
       formData.append("isPublic", data.isPublic.toString());
+      if (data.backgroundColor) {
+        formData.append("backgroundColor", data.backgroundColor);
+      }
+      if (data.readLimitType) {
+        formData.append("readLimitType", data.readLimitType);
+      } else {
+        formData.append("readLimitType", "");
+      }
+      if (data.maxReads !== null && data.maxReads !== undefined) {
+        formData.append("maxReads", data.maxReads.toString());
+      }
+      if (data.maxPages !== null && data.maxPages !== undefined) {
+        formData.append("maxPages", data.maxPages.toString());
+      }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
       });

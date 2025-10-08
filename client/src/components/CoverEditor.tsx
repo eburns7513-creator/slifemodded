@@ -15,6 +15,9 @@ interface CoverEditorProps {
     coverFiles: File[];
     isPublic: boolean;
     backgroundColor?: string;
+    readLimitType?: string | null;
+    maxReads?: number | null;
+    maxPages?: number | null;
   }) => void;
   onCancel: () => void;
 }
@@ -35,12 +38,20 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
+  
+  // Reading limit controls
+  const [readLimitType, setReadLimitType] = useState<string | null>(book?.readLimitType || null);
+  const [maxReads, setMaxReads] = useState<number>(book?.maxReads || 3);
+  const [maxPages, setMaxPages] = useState<number>(book?.maxPages || 10);
 
   useEffect(() => {
     if (book) {
       setTitle(book.title);
       setIsPublic(book.isPublic || false);
       setBackgroundColor(book.backgroundColor || "#ffffff");
+      setReadLimitType(book.readLimitType || null);
+      setMaxReads(book.maxReads || 3);
+      setMaxPages(book.maxPages || 10);
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
@@ -188,7 +199,16 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       .filter(img => img.isNew && img.file)
       .map(img => img.file!);
 
-    onSave({ title, coverImages, coverFiles, isPublic, backgroundColor });
+    onSave({ 
+      title, 
+      coverImages, 
+      coverFiles, 
+      isPublic, 
+      backgroundColor,
+      readLimitType,
+      maxReads: readLimitType === 'reads' ? maxReads : null,
+      maxPages: readLimitType === 'pages' ? maxPages : null,
+    });
   };
 
   return (
@@ -263,6 +283,76 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               data-testid="switch-public"
             />
           </div>
+
+          {/* Reading Limits - Only show when public */}
+          {isPublic && (
+            <div className="border-t pt-4 space-y-4">
+              <div>
+                <Label className="text-base font-semibold">Reading Limits</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Control how readers can access this book
+                </p>
+              </div>
+
+              <div>
+                <Label htmlFor="limit-type">Limit Type</Label>
+                <select
+                  id="limit-type"
+                  value={readLimitType || "none"}
+                  onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
+                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  data-testid="select-limit-type"
+                >
+                  <option value="none">Unlimited Access</option>
+                  <option value="reads">Limit Number of Reads</option>
+                  <option value="pages">Limit Number of Pages</option>
+                </select>
+              </div>
+
+              {readLimitType === 'reads' && (
+                <div>
+                  <Label htmlFor="max-reads">Maximum Reads</Label>
+                  <Input
+                    id="max-reads"
+                    type="number"
+                    min="1"
+                    value={maxReads}
+                    onChange={(e) => setMaxReads(parseInt(e.target.value) || 1)}
+                    data-testid="input-max-reads"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Readers can open the book this many times
+                  </p>
+                </div>
+              )}
+
+              {readLimitType === 'pages' && (
+                <div>
+                  <Label htmlFor="max-pages">Maximum Pages</Label>
+                  <Input
+                    id="max-pages"
+                    type="number"
+                    min="1"
+                    value={maxPages}
+                    onChange={(e) => setMaxPages(parseInt(e.target.value) || 1)}
+                    data-testid="input-max-pages"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Readers can view up to this many pages
+                  </p>
+                </div>
+              )}
+
+              <div className="bg-muted/50 rounded-md p-3 text-xs text-muted-foreground">
+                <p className="font-medium mb-1">Note:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Admins have unlimited access</li>
+                  <li>You (the creator) have unlimited access</li>
+                  <li>Other users are bound by these limits</li>
+                </ul>
+              </div>
+            </div>
+          )}
         </Card>
 
         {positionedImages.length > 0 && (

@@ -190,9 +190,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookData = {
         title: req.body.title,
         coverImages,
+        backgroundColor: req.body.backgroundColor || null,
         authorId: req.user!.id,
         isPublic: req.body.isPublic === "true",
         isDisabled: false,
+        readLimitType: req.body.readLimitType || null,
+        maxReads: req.body.maxReads ? parseInt(req.body.maxReads) : null,
+        maxPages: req.body.maxPages ? parseInt(req.body.maxPages) : null,
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -223,6 +227,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.isPublic !== undefined) {
         updates.isPublic = req.body.isPublic === "true";
+      }
+      if (req.body.backgroundColor !== undefined) {
+        updates.backgroundColor = req.body.backgroundColor || null;
+      }
+      if (req.body.readLimitType !== undefined) {
+        updates.readLimitType = req.body.readLimitType || null;
+      }
+      if (req.body.maxReads !== undefined) {
+        updates.maxReads = req.body.maxReads ? parseInt(req.body.maxReads) : null;
+      }
+      if (req.body.maxPages !== undefined) {
+        updates.maxPages = req.body.maxPages ? parseInt(req.body.maxPages) : null;
       }
       
       // Handle image updates: merge existing images with new uploads
