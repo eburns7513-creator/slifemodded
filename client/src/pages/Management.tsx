@@ -224,6 +224,9 @@ export default function Management() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      if (selectedBook?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
+      }
       toast({ title: "Section created successfully!" });
       setIsCreatingSection(false);
     },
@@ -248,6 +251,9 @@ export default function Management() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      if (selectedBook?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
+      }
       toast({ title: "Section updated successfully!" });
       setEditingSection(null);
     },
@@ -260,6 +266,9 @@ export default function Management() {
     mutationFn: (id: string) => apiRequest("DELETE", `/api/sections/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      if (selectedBook?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
+      }
       toast({ title: "Section deleted successfully!" });
       if (selectedSection?.id === editingSection?.id) {
         setSelectedSection(null);
