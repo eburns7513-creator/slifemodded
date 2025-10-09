@@ -78,7 +78,6 @@ export function SectionPageEditor({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | 'resize' | null>(null);
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
-  const [dragOffset, setDragOffset] = useState<{x: number, y: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
@@ -242,20 +241,6 @@ export function SectionPageEditor({
     e.preventDefault();
     e.stopPropagation();
     
-    if (!previewRef.current) return;
-    
-    const rect = previewRef.current.getBoundingClientRect();
-    const segment = audioSegments[index];
-    
-    // Calculate mouse position as percentage
-    const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
-    const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
-    
-    // Calculate offset from mouse to dialogue box center
-    const offsetX = (segment.x ?? 50) - mouseXPercent;
-    const offsetY = (segment.y ?? 50) - mouseYPercent;
-    
-    setDragOffset({ x: offsetX, y: offsetY });
     setDraggingIndex(index);
     setDraggingType('dialogue');
     setInteractionMode('move');
@@ -312,14 +297,10 @@ export function SectionPageEditor({
       const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
       const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
 
-      if (draggingType === 'dialogue' && dragOffset) {
-        // Apply the offset to get the dialogue box center position
-        const x = mouseXPercent + dragOffset.x;
-        const y = mouseYPercent + dragOffset.y;
-        
-        // Snap to grid
-        const snapped = snapToGrid(x, y, rect.width, rect.height);
-        
+      // Snap to grid (identical for both images and dialogue boxes)
+      const snapped = snapToGrid(mouseXPercent, mouseYPercent, rect.width, rect.height);
+
+      if (draggingType === 'dialogue') {
         const updated = [...audioSegments];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
@@ -328,9 +309,6 @@ export function SectionPageEditor({
         };
         setAudioSegments(updated);
       } else if (draggingType === 'image') {
-        // Snap to grid
-        const snapped = snapToGrid(mouseXPercent, mouseYPercent, rect.width, rect.height);
-        
         const updated = [...positionedImages];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
@@ -361,7 +339,6 @@ export function SectionPageEditor({
     setDraggingType(null);
     setInteractionMode(null);
     setInteractionStart(null);
-    setDragOffset(null);
   };
 
   const handleDialogueClick = (index: number, e: React.MouseEvent) => {
