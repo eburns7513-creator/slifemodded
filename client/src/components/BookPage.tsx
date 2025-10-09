@@ -53,7 +53,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </div>
       ))}
 
-      {/* DEBUG: Coordinate Markers + Dialogue Boxes */}
+      {/* Dialogue Boxes - using exact same coordinate system as images */}
       {sortedAudioSegments.map((segment, idx) => {
         if (segment.x == null || segment.y == null) return null;
         
@@ -61,27 +61,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         const isManualNarration = narrationMode === "manual-narration";
         
         return (
-          <>
-            {/* Debug marker */}
-            <div
-              key={`debug-marker-${idx}`}
-              className="absolute pointer-events-none"
-              style={{
-                left: `${segment.x}%`,
-                top: `${segment.y}%`,
-                zIndex: 100
-              }}
-            >
-              <div className="relative">
-                <div className="absolute w-4 h-0.5 bg-red-500 -translate-x-1/2" />
-                <div className="absolute w-0.5 h-4 bg-red-500 -translate-y-1/2" />
-                <div className="absolute -top-6 left-2 bg-red-500 text-white text-xs px-1 rounded whitespace-nowrap">
-                  {segment.x?.toFixed(0)},{segment.y?.toFixed(0)}
-                </div>
-              </div>
-            </div>
-
-            {/* Dialogue Box */}
             <div
               key={`dialogue-${idx}`}
               onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
@@ -118,7 +97,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 dangerouslySetInnerHTML={{ __html: segment.text || '' }}
               />
             </div>
-          </>
         );
       })}
 
