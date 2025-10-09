@@ -20,6 +20,7 @@ interface CoverEditorProps {
     maxPages?: number | null;
     enablePdfExport?: boolean;
     enableEbookExport?: boolean;
+    enableKindleExport?: boolean;
   }) => void;
   onCancel: () => void;
 }
@@ -49,6 +50,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   // Export options
   const [enablePdfExport, setEnablePdfExport] = useState(book?.enablePdfExport || false);
   const [enableEbookExport, setEnableEbookExport] = useState(book?.enableEbookExport || false);
+  const [enableKindleExport, setEnableKindleExport] = useState(book?.enableKindleExport || false);
 
   useEffect(() => {
     if (book) {
@@ -60,6 +62,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setMaxPages(book.maxPages || 10);
       setEnablePdfExport(book.enablePdfExport || false);
       setEnableEbookExport(book.enableEbookExport || false);
+      setEnableKindleExport(book.enableKindleExport || false);
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
@@ -218,6 +221,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       maxPages: readLimitType === 'pages' ? maxPages : null,
       enablePdfExport,
       enableEbookExport,
+      enableKindleExport,
     });
   };
 
@@ -400,6 +404,21 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 checked={enableEbookExport}
                 onCheckedChange={setEnableEbookExport}
                 data-testid="switch-ebook-export"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label htmlFor="kindle-export-toggle">Enable Kindle Export</Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow readers to download this book in Kindle format
+                </p>
+              </div>
+              <Switch
+                id="kindle-export-toggle"
+                checked={enableKindleExport}
+                onCheckedChange={setEnableKindleExport}
+                data-testid="switch-kindle-export"
               />
             </div>
           </div>

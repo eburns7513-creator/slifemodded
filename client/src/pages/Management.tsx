@@ -111,6 +111,7 @@ export default function Management() {
       maxPages?: number | null;
       enablePdfExport?: boolean;
       enableEbookExport?: boolean;
+      enableKindleExport?: boolean;
     }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -132,6 +133,9 @@ export default function Management() {
       }
       if (data.enableEbookExport !== undefined) {
         formData.append("enableEbookExport", data.enableEbookExport.toString());
+      }
+      if (data.enableKindleExport !== undefined) {
+        formData.append("enableKindleExport", data.enableKindleExport.toString());
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
@@ -166,6 +170,7 @@ export default function Management() {
       maxPages?: number | null;
       enablePdfExport?: boolean;
       enableEbookExport?: boolean;
+      enableKindleExport?: boolean;
     } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -189,6 +194,9 @@ export default function Management() {
       }
       if (data.enableEbookExport !== undefined) {
         formData.append("enableEbookExport", data.enableEbookExport.toString());
+      }
+      if (data.enableKindleExport !== undefined) {
+        formData.append("enableKindleExport", data.enableKindleExport.toString());
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
