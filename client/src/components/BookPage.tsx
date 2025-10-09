@@ -91,7 +91,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
               } ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
-                position: 'absolute',
                 left: `${segment.x}%`,
                 top: `${segment.y}%`,
                 transform: 'translate(-50%, -50%)',
