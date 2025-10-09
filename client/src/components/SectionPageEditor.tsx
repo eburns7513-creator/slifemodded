@@ -47,8 +47,8 @@ const snapToGrid = (percentX: number, percentY: number, containerWidth: number, 
   const pixelX = (percentX / 100) * containerWidth;
   const pixelY = (percentY / 100) * containerHeight;
   
-  const snappedPixelX = Math.round(pixelX / GRID_SIZE_PX) * GRID_SIZE_PX;
-  const snappedPixelY = Math.round(pixelY / GRID_SIZE_PX) * GRID_SIZE_PX;
+  const snappedPixelX = Math.floor(pixelX / GRID_SIZE_PX) * GRID_SIZE_PX;
+  const snappedPixelY = Math.floor(pixelY / GRID_SIZE_PX) * GRID_SIZE_PX;
   
   const snappedPercentX = (snappedPixelX / containerWidth) * 100;
   const snappedPercentY = (snappedPixelY / containerHeight) * 100;
