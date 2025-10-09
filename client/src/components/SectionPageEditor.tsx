@@ -835,7 +835,7 @@ export function SectionPageEditor({
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
           >
-            {/* Grid Overlay - Individual 10x10px squares */}
+            {/* Grid Overlay - 30x30px squares */}
             <div 
               className="absolute inset-0 pointer-events-none"
               style={{
