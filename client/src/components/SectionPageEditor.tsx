@@ -177,6 +177,28 @@ export function SectionPageEditor({
   };
 
   const handleAddDialogue = () => {
+    // Calculate grid-aligned position for new dialogue box
+    if (!previewRef.current) {
+      setAudioSegments([
+        ...audioSegments,
+        {
+          characterId: null,
+          text: "",
+          voiceFileUrl: null,
+          useNarration: useNarration,
+          x: 20,
+          y: 20,
+          order: audioSegments.length,
+        },
+      ]);
+      return;
+    }
+    
+    const rect = previewRef.current.getBoundingClientRect();
+    const baseX = 20 + (audioSegments.length * 3);
+    const baseY = 20 + (audioSegments.length * 8);
+    const snapped = snapToGrid(baseX, baseY, rect.width, rect.height);
+    
     setAudioSegments([
       ...audioSegments,
       {
@@ -184,8 +206,8 @@ export function SectionPageEditor({
         text: "",
         voiceFileUrl: null,
         useNarration: useNarration,
-        x: 20 + (audioSegments.length * 3),
-        y: 20 + (audioSegments.length * 8),
+        x: snapped.x,
+        y: snapped.y,
         order: audioSegments.length,
       },
     ]);
