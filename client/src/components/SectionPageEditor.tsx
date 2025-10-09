@@ -858,6 +858,7 @@ export function SectionPageEditor({
                   left: `${img.x}%`,
                   top: `${img.y}%`,
                   transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+                  transformOrigin: 'top left',
                   zIndex: positionedImages.length - index,
                   maxWidth: '40%',
                   maxHeight: '40%',
