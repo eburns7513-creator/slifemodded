@@ -30,6 +30,18 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
+      {/* Grid Overlay - 20x20px squares */}
+      <div 
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: `
+            linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
+            linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
+          `,
+          backgroundSize: '20px 20px'
+        }}
+      />
+      
       {/* Positioned Images - using same coordinate system as editor */}
       {page.images && page.images.map((img, index) => (
         <div
@@ -38,7 +50,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           style={{
             left: `${img.x}%`,
             top: `${img.y}%`,
-            transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+            transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+            transformOrigin: 'top left',
             maxWidth: '40%',
             maxHeight: '40%',
           }}
@@ -72,7 +85,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               style={{
                 left: `${segment.x}%`,
                 top: `${segment.y}%`,
-                transform: 'translate(-50%, -50%)',
                 width: `${segment.width || 200}px`,
                 minHeight: `${segment.height || 100}px`,
                 zIndex: 20,
