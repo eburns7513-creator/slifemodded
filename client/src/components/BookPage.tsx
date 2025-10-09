@@ -30,7 +30,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
-      {/* Grid Overlay - 20x20px squares */}
+      {/* Grid Overlay - 30x30px squares */}
       <div 
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -38,7 +38,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
             linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
           `,
-          backgroundSize: '20px 20px'
+          backgroundSize: '30px 30px'
         }}
       />
       
