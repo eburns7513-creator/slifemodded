@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2 } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 
 interface SectionPageEditorProps {
@@ -82,6 +82,7 @@ export function SectionPageEditor({
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
   const [useNarration, setUseNarration] = useState(false);
+  const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
 
   // Initialize useNarration from page data
   useEffect(() => {
@@ -192,6 +193,7 @@ export function SectionPageEditor({
           fontFamily: "Arial",
           fontColor: "#000000",
           fontSize: 14,
+          hideOrderNumber: false,
         },
       ]);
       return;
@@ -216,6 +218,7 @@ export function SectionPageEditor({
         fontFamily: "Arial",
         fontColor: "#000000",
         fontSize: 14,
+        hideOrderNumber: false,
       },
     ]);
   };
@@ -529,10 +532,42 @@ export function SectionPageEditor({
           </div>
 
           <div className="space-y-4 max-h-96 overflow-y-auto">
-            {audioSegments.map((segment, index) => (
+            {audioSegments.map((segment, index) => {
+              const isExpanded = expandedDialogues.has(index);
+              return (
               <Card key={index} className="p-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-2 flex-1">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => {
+                          const newExpanded = new Set(expandedDialogues);
+                          if (isExpanded) {
+                            newExpanded.delete(index);
+                          } else {
+                            newExpanded.add(index);
+                          }
+                          setExpandedDialogues(newExpanded);
+                        }}
+                        data-testid={`button-toggle-dialogue-${index}`}
+                      >
+                        {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      </Button>
+                      <span className="font-medium">Dialogue {index + 1}</span>
+                    </div>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleRemoveDialogue(index)}
+                      data-testid={`button-remove-dialogue-${index}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {isExpanded && (
                     <div className="flex-1 space-y-3">
                       {useNarration && (
                         <>
@@ -717,20 +752,23 @@ export function SectionPageEditor({
                           />
                         </div>
                       </div>
-                    </div>
 
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => handleRemoveDialogue(index)}
-                      data-testid={`button-remove-dialogue-${index}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox 
+                          id={`hide-order-${index}`}
+                          checked={segment.hideOrderNumber || false}
+                          onCheckedChange={(checked) => handleUpdateDialogue(index, "hideOrderNumber", checked)}
+                          data-testid={`checkbox-hide-order-${index}`}
+                        />
+                        <Label htmlFor={`hide-order-${index}`} className="text-sm cursor-pointer">
+                          Hide Order Number
+                        </Label>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </Card>
-            ))}
+            )})}
 
             {audioSegments.length === 0 && (
               <p className="text-center text-muted-foreground py-4">
@@ -880,9 +918,11 @@ export function SectionPageEditor({
                   onMouseDown={(e) => handleDialogueDragStart(index, e)}
                   data-testid={`dialogue-box-${index}`}
                 >
-                  <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
-                    {segment.order !== undefined ? segment.order + 1 : index + 1}
-                  </div>
+                  {!segment.hideOrderNumber && (
+                    <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
+                      {segment.order !== undefined ? segment.order + 1 : index + 1}
+                    </div>
+                  )}
                   {segment.useNarration && (
                     <div className="text-xs font-semibold text-primary mb-1">
                       {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
