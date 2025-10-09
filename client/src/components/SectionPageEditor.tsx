@@ -725,6 +725,17 @@ export function SectionPageEditor({
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
           >
+            {/* Grid Overlay */}
+            <div 
+              className="absolute inset-0 pointer-events-none opacity-20"
+              style={{
+                backgroundImage: `
+                  repeating-linear-gradient(0deg, transparent, transparent ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX}px),
+                  repeating-linear-gradient(90deg, transparent, transparent ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX}px)
+                `
+              }}
+            />
+            
             {/* Positioned Images */}
             {positionedImages.map((img, index) => (
               <div
