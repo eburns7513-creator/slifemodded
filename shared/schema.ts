@@ -96,6 +96,9 @@ export const audioSegmentSchema = z.object({
   order: z.number(),
   useNarration: z.boolean().optional().default(false),
   borderColor: z.string().optional().default("#000000"),
+  fontFamily: z.string().optional().default("Arial"),
+  fontColor: z.string().optional().default("#000000"),
+  fontSize: z.number().optional().default(14),
 });
 
 export type AudioSegment = z.infer<typeof audioSegmentSchema>;

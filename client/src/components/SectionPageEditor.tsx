@@ -189,6 +189,9 @@ export function SectionPageEditor({
           y: 20,
           order: audioSegments.length,
           borderColor: "#000000",
+          fontFamily: "Arial",
+          fontColor: "#000000",
+          fontSize: 14,
         },
       ]);
       return;
@@ -210,6 +213,9 @@ export function SectionPageEditor({
         y: snapped.y,
         order: audioSegments.length,
         borderColor: "#000000",
+        fontFamily: "Arial",
+        fontColor: "#000000",
+        fontSize: 14,
       },
     ]);
   };
@@ -665,6 +671,52 @@ export function SectionPageEditor({
                           data-testid={`input-border-color-${index}`}
                         />
                       </div>
+
+                      <div>
+                        <Label htmlFor={`font-family-${index}`}>Font Family</Label>
+                        <Select
+                          value={segment.fontFamily || "Arial"}
+                          onValueChange={(value) => handleUpdateDialogue(index, "fontFamily", value)}
+                        >
+                          <SelectTrigger id={`font-family-${index}`} data-testid={`select-font-family-${index}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Arial">Arial</SelectItem>
+                            <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                            <SelectItem value="Georgia">Georgia</SelectItem>
+                            <SelectItem value="Verdana">Verdana</SelectItem>
+                            <SelectItem value="Courier New">Courier New</SelectItem>
+                            <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                            <SelectItem value="Impact">Impact</SelectItem>
+                            <SelectItem value="Trebuchet MS">Trebuchet MS</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label htmlFor={`font-color-${index}`}>Font Color</Label>
+                          <Input
+                            id={`font-color-${index}`}
+                            type="color"
+                            value={segment.fontColor || "#000000"}
+                            onChange={(e) => handleUpdateDialogue(index, "fontColor", e.target.value)}
+                            data-testid={`input-font-color-${index}`}
+                          />
+                        </div>
+                        <div>
+                          <Label>Font Size: {segment.fontSize || 14}px</Label>
+                          <Input
+                            type="range"
+                            min="10"
+                            max="32"
+                            value={segment.fontSize || 14}
+                            onChange={(e) => handleUpdateDialogue(index, "fontSize", parseFloat(e.target.value))}
+                            data-testid={`input-font-size-${index}`}
+                          />
+                        </div>
+                      </div>
                     </div>
 
                     <Button
@@ -837,7 +889,12 @@ export function SectionPageEditor({
                     </div>
                   )}
                   <div 
-                    className="text-sm break-words prose prose-sm max-w-none"
+                    className="break-words prose prose-sm max-w-none"
+                    style={{
+                      fontFamily: segment.fontFamily || 'Arial',
+                      color: segment.fontColor || '#000000',
+                      fontSize: `${segment.fontSize || 14}px`,
+                    }}
                     dangerouslySetInnerHTML={{ __html: segment.text || '' }}
                   />
                   {resizingDialogueIndex === index && (
