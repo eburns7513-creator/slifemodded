@@ -41,7 +41,7 @@ type PositionedImage = Image & {
   file?: File;
 };
 
-const GRID_SIZE_PX = 5;
+const GRID_SIZE_PX = 10;
 
 const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number) => {
   const pixelX = (percentX / 100) * containerWidth;
@@ -188,6 +188,7 @@ export function SectionPageEditor({
           x: 20,
           y: 20,
           order: audioSegments.length,
+          borderColor: "#000000",
         },
       ]);
       return;
@@ -208,6 +209,7 @@ export function SectionPageEditor({
         x: snapped.x,
         y: snapped.y,
         order: audioSegments.length,
+        borderColor: "#000000",
       },
     ]);
   };
@@ -652,6 +654,17 @@ export function SectionPageEditor({
                           />
                         </div>
                       </div>
+
+                      <div>
+                        <Label htmlFor={`border-color-${index}`}>Border Color</Label>
+                        <Input
+                          id={`border-color-${index}`}
+                          type="color"
+                          value={segment.borderColor || "#000000"}
+                          onChange={(e) => handleUpdateDialogue(index, "borderColor", e.target.value)}
+                          data-testid={`input-border-color-${index}`}
+                        />
+                      </div>
                     </div>
 
                     <Button
@@ -802,13 +815,14 @@ export function SectionPageEditor({
                 {/* Dialogue Box */}
                 <div
                   key={`dialogue-${index}`}
-                  className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 border-primary/50 rounded-md shadow-lg p-3 cursor-move hover-elevate overflow-visible"
+                  className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 shadow-lg p-3 cursor-move hover-elevate overflow-visible"
                   style={{
                     left: `${segment.x}%`,
                     top: `${segment.y}%`,
                     transform: 'translate(-50%, -50%)',
                     width: `${segment.width || 200}px`,
                     minHeight: `${segment.height || 100}px`,
+                    borderColor: segment.borderColor || '#000000',
                   }}
                   onClick={(e) => handleDialogueClick(index, e)}
                   onMouseDown={(e) => handleDialogueDragStart(index, e)}
