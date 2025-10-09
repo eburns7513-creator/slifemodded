@@ -245,6 +245,19 @@ export function SectionPageEditor({
       setDraggingIndex(index);
       setDraggingType(type);
       setInteractionMode('move');
+      
+      // Record the offset between mouse and element's top-left corner
+      if (previewRef.current) {
+        const rect = previewRef.current.getBoundingClientRect();
+        const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
+        const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
+        const img = positionedImages[index];
+        setInteractionStart({
+          x: mouseXPercent - img.x,
+          y: mouseYPercent - img.y,
+          value: 0
+        });
+      }
     }
   };
 
@@ -255,6 +268,19 @@ export function SectionPageEditor({
     setDraggingIndex(index);
     setDraggingType('dialogue');
     setInteractionMode('move');
+    
+    // Record the offset between mouse and element's top-left corner
+    if (previewRef.current) {
+      const rect = previewRef.current.getBoundingClientRect();
+      const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
+      const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
+      const segment = audioSegments[index];
+      setInteractionStart({
+        x: mouseXPercent - (segment.x || 0),
+        y: mouseYPercent - (segment.y || 0),
+        value: 0
+      });
+    }
   };
 
   const handleDialogueResizeStart = (index: number, e: React.MouseEvent) => {
@@ -303,13 +329,17 @@ export function SectionPageEditor({
   const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (draggingIndex === null || !previewRef.current || interactionMode === null) return;
 
-    if (interactionMode === 'move') {
+    if (interactionMode === 'move' && interactionStart) {
       const rect = previewRef.current.getBoundingClientRect();
       const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
       const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
 
-      // Snap to grid (identical for both images and dialogue boxes)
-      const snapped = snapToGrid(mouseXPercent, mouseYPercent, rect.width, rect.height);
+      // Calculate top-left corner position by subtracting the drag offset
+      const topLeftX = mouseXPercent - interactionStart.x;
+      const topLeftY = mouseYPercent - interactionStart.y;
+
+      // Snap the top-left corner to grid
+      const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height);
 
       if (draggingType === 'dialogue') {
         const updated = [...audioSegments];
