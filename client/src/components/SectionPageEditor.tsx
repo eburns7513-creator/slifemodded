@@ -41,6 +41,24 @@ type PositionedImage = Image & {
   file?: File;
 };
 
+const GRID_SIZE_PX = 5;
+
+const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number) => {
+  const pixelX = (percentX / 100) * containerWidth;
+  const pixelY = (percentY / 100) * containerHeight;
+  
+  const snappedPixelX = Math.round(pixelX / GRID_SIZE_PX) * GRID_SIZE_PX;
+  const snappedPixelY = Math.round(pixelY / GRID_SIZE_PX) * GRID_SIZE_PX;
+  
+  const snappedPercentX = (snappedPixelX / containerWidth) * 100;
+  const snappedPercentY = (snappedPixelY / containerHeight) * 100;
+  
+  return {
+    x: Math.max(0, Math.min(100, snappedPercentX)),
+    y: Math.max(0, Math.min(100, snappedPercentY))
+  };
+};
+
 export function SectionPageEditor({
   page,
   sectionId,
@@ -277,19 +295,25 @@ export function SectionPageEditor({
         const x = mouseXPercent + dragOffset.x;
         const y = mouseYPercent + dragOffset.y;
         
+        // Snap to grid
+        const snapped = snapToGrid(x, y, rect.width, rect.height);
+        
         const updated = [...audioSegments];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
-          x: Math.max(0, Math.min(100, x)),
-          y: Math.max(0, Math.min(100, y))
+          x: snapped.x,
+          y: snapped.y
         };
         setAudioSegments(updated);
       } else if (draggingType === 'image') {
+        // Snap to grid
+        const snapped = snapToGrid(mouseXPercent, mouseYPercent, rect.width, rect.height);
+        
         const updated = [...positionedImages];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
-          x: Math.max(0, Math.min(100, mouseXPercent)),
-          y: Math.max(0, Math.min(100, mouseYPercent))
+          x: snapped.x,
+          y: snapped.y
         };
         setPositionedImages(updated);
       }
