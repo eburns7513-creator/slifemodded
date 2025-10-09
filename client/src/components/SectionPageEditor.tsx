@@ -805,14 +805,15 @@ export function SectionPageEditor({
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
           >
-            {/* Grid Overlay */}
+            {/* Grid Overlay - Individual 10x10px squares */}
             <div 
-              className="absolute inset-0 pointer-events-none opacity-20"
+              className="absolute inset-0 pointer-events-none"
               style={{
                 backgroundImage: `
-                  repeating-linear-gradient(0deg, transparent, transparent ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX}px),
-                  repeating-linear-gradient(90deg, transparent, transparent ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX - 1}px, hsl(var(--primary)) ${GRID_SIZE_PX}px)
-                `
+                  linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
+                  linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
+                `,
+                backgroundSize: `${GRID_SIZE_PX}px ${GRID_SIZE_PX}px`
               }}
             />
             
@@ -826,7 +827,7 @@ export function SectionPageEditor({
                 style={{
                   left: `${img.x}%`,
                   top: `${img.y}%`,
-                  transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+                  transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
                   zIndex: positionedImages.length - index,
                   maxWidth: '40%',
                   maxHeight: '40%',
@@ -879,37 +880,14 @@ export function SectionPageEditor({
               </div>
             ))}
 
-            {/* DEBUG: Coordinate Markers + Dialogue Boxes */}
+            {/* Dialogue Boxes */}
             {audioSegments.map((segment, index) => (
-              <>
-                {/* Debug marker */}
-                <div
-                  key={`debug-marker-${index}`}
-                  className="absolute pointer-events-none"
-                  style={{
-                    left: `${segment.x}%`,
-                    top: `${segment.y}%`,
-                    transform: 'translate(-50%, -50%)',
-                    zIndex: 100
-                  }}
-                >
-                  <div className="relative">
-                    <div className="absolute w-4 h-0.5 bg-red-500 -translate-x-1/2" />
-                    <div className="absolute w-0.5 h-4 bg-red-500 -translate-y-1/2" />
-                    <div className="absolute -top-6 left-2 bg-red-500 text-white text-xs px-1 rounded whitespace-nowrap">
-                      {segment.x?.toFixed(0)},{segment.y?.toFixed(0)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Dialogue Box */}
                 <div
                   key={`dialogue-${index}`}
                   className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 shadow-lg p-3 cursor-move hover-elevate overflow-visible"
                   style={{
                     left: `${segment.x}%`,
                     top: `${segment.y}%`,
-                    transform: 'translate(-50%, -50%)',
                     width: `${segment.width || 200}px`,
                     minHeight: `${segment.height || 100}px`,
                     borderColor: segment.borderColor || '#000000',
@@ -950,7 +928,6 @@ export function SectionPageEditor({
                     </button>
                   )}
                 </div>
-              </>
             ))}
 
             {/* Placeholder when no content */}
