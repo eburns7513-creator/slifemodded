@@ -63,6 +63,8 @@ export const books = pgTable("books", {
   readLimitType: text("read_limit_type"), // "reads" | "pages" | null
   maxReads: integer("max_reads"), // For "reads" type limit
   maxPages: integer("max_pages"), // For "pages" type limit
+  enablePdfExport: boolean("enable_pdf_export").notNull().default(false),
+  enableEbookExport: boolean("enable_ebook_export").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
