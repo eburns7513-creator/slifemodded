@@ -18,6 +18,8 @@ interface CoverEditorProps {
     readLimitType?: string | null;
     maxReads?: number | null;
     maxPages?: number | null;
+    enablePdfExport?: boolean;
+    enableEbookExport?: boolean;
   }) => void;
   onCancel: () => void;
 }
@@ -43,6 +45,10 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [readLimitType, setReadLimitType] = useState<string | null>(book?.readLimitType || null);
   const [maxReads, setMaxReads] = useState<number>(book?.maxReads || 3);
   const [maxPages, setMaxPages] = useState<number>(book?.maxPages || 10);
+  
+  // Export options
+  const [enablePdfExport, setEnablePdfExport] = useState(book?.enablePdfExport || false);
+  const [enableEbookExport, setEnableEbookExport] = useState(book?.enableEbookExport || false);
 
   useEffect(() => {
     if (book) {
@@ -52,6 +58,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setReadLimitType(book.readLimitType || null);
       setMaxReads(book.maxReads || 3);
       setMaxPages(book.maxPages || 10);
+      setEnablePdfExport(book.enablePdfExport || false);
+      setEnableEbookExport(book.enableEbookExport || false);
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
@@ -208,6 +216,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       readLimitType,
       maxReads: readLimitType === 'reads' ? maxReads : null,
       maxPages: readLimitType === 'pages' ? maxPages : null,
+      enablePdfExport,
+      enableEbookExport,
     });
   };
 
@@ -353,6 +363,46 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               </div>
             </div>
           )}
+
+          {/* Export Options */}
+          <div className="border-t pt-4 space-y-4">
+            <div>
+              <Label className="text-base font-semibold">Export Options</Label>
+              <p className="text-sm text-muted-foreground mt-1">
+                Enable download options for readers
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label htmlFor="pdf-export-toggle">Enable PDF Export</Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow readers to download this book as a PDF
+                </p>
+              </div>
+              <Switch
+                id="pdf-export-toggle"
+                checked={enablePdfExport}
+                onCheckedChange={setEnablePdfExport}
+                data-testid="switch-pdf-export"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label htmlFor="ebook-export-toggle">Enable Ebook Export</Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow readers to download this book as an EPUB ebook
+                </p>
+              </div>
+              <Switch
+                id="ebook-export-toggle"
+                checked={enableEbookExport}
+                onCheckedChange={setEnableEbookExport}
+                data-testid="switch-ebook-export"
+              />
+            </div>
+          </div>
         </Card>
 
         {positionedImages.length > 0 && (

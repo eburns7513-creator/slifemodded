@@ -109,6 +109,8 @@ export default function Management() {
       readLimitType?: string | null;
       maxReads?: number | null;
       maxPages?: number | null;
+      enablePdfExport?: boolean;
+      enableEbookExport?: boolean;
     }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -124,6 +126,12 @@ export default function Management() {
       }
       if (data.maxPages !== null && data.maxPages !== undefined) {
         formData.append("maxPages", data.maxPages.toString());
+      }
+      if (data.enablePdfExport !== undefined) {
+        formData.append("enablePdfExport", data.enablePdfExport.toString());
+      }
+      if (data.enableEbookExport !== undefined) {
+        formData.append("enableEbookExport", data.enableEbookExport.toString());
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
@@ -156,6 +164,8 @@ export default function Management() {
       readLimitType?: string | null;
       maxReads?: number | null;
       maxPages?: number | null;
+      enablePdfExport?: boolean;
+      enableEbookExport?: boolean;
     } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -173,6 +183,12 @@ export default function Management() {
       }
       if (data.maxPages !== null && data.maxPages !== undefined) {
         formData.append("maxPages", data.maxPages.toString());
+      }
+      if (data.enablePdfExport !== undefined) {
+        formData.append("enablePdfExport", data.enablePdfExport.toString());
+      }
+      if (data.enableEbookExport !== undefined) {
+        formData.append("enableEbookExport", data.enableEbookExport.toString());
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);

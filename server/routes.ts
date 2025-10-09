@@ -197,6 +197,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         readLimitType: req.body.readLimitType || null,
         maxReads: req.body.maxReads ? parseInt(req.body.maxReads) : null,
         maxPages: req.body.maxPages ? parseInt(req.body.maxPages) : null,
+        enablePdfExport: req.body.enablePdfExport === "true",
+        enableEbookExport: req.body.enableEbookExport === "true",
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -239,6 +241,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.maxPages !== undefined) {
         updates.maxPages = req.body.maxPages ? parseInt(req.body.maxPages) : null;
+      }
+      if (req.body.enablePdfExport !== undefined) {
+        updates.enablePdfExport = req.body.enablePdfExport === "true";
+      }
+      if (req.body.enableEbookExport !== undefined) {
+        updates.enableEbookExport = req.body.enableEbookExport === "true";
       }
       
       // Handle image updates: merge existing images with new uploads
