@@ -1,9 +1,10 @@
 import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 export type NarrationMode = "off" | "full-auto" | "manual-page-turn" | "manual-narration";
 
@@ -28,6 +29,7 @@ export function BookSidebar({
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const { toast } = useToast();
 
   const { data: sections = [] } = useQuery<Section[]>({
     queryKey: ["/api/books", book.id, "sections"],
@@ -56,6 +58,50 @@ export function BookSidebar({
       newExpanded.add(sectionId);
     }
     setExpandedSections(newExpanded);
+  };
+
+  const handleExportPdf = async () => {
+    try {
+      toast({ title: "Generating PDF...", description: "Your download will start shortly" });
+      const response = await fetch(`/api/books/${book.id}/export/pdf`);
+      if (!response.ok) throw new Error("Export failed");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${book.title}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({ title: "PDF downloaded successfully!" });
+    } catch (error) {
+      toast({ title: "Export failed", description: "Could not generate PDF", variant: "destructive" });
+    }
+  };
+
+  const handleExportEbook = async () => {
+    try {
+      toast({ title: "Generating ebook...", description: "Your download will start shortly" });
+      const response = await fetch(`/api/books/${book.id}/export/epub`);
+      if (!response.ok) throw new Error("Export failed");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${book.title}.epub`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({ title: "Ebook downloaded successfully!" });
+    } catch (error) {
+      toast({ title: "Export failed", description: "Could not generate ebook", variant: "destructive" });
+    }
   };
 
   if (isCollapsed) {
@@ -150,6 +196,38 @@ export function BookSidebar({
       </ScrollArea>
 
       <div className="p-4 border-t space-y-3">
+        {(book.enablePdfExport || book.enableEbookExport) && (
+          <div className="space-y-2">
+            <div className="text-sm font-semibold text-foreground">Export Options</div>
+            <div className="grid grid-cols-2 gap-2">
+              {book.enablePdfExport && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportPdf}
+                  className="w-full"
+                  data-testid="button-export-pdf"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  PDF
+                </Button>
+              )}
+              {book.enableEbookExport && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportEbook}
+                  className="w-full"
+                  data-testid="button-export-ebook"
+                >
+                  <BookMarked className="w-4 h-4 mr-2" />
+                  EPUB
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        
         <div className="space-y-2">
           <div className="text-sm font-semibold text-foreground">Narration Mode</div>
           <div className="grid grid-cols-2 gap-2">
