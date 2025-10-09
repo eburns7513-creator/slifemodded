@@ -201,6 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maxPages: req.body.maxPages ? parseInt(req.body.maxPages) : null,
         enablePdfExport: req.body.enablePdfExport === "true",
         enableEbookExport: req.body.enableEbookExport === "true",
+        enableKindleExport: req.body.enableKindleExport === "true",
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -249,6 +250,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.enableEbookExport !== undefined) {
         updates.enableEbookExport = req.body.enableEbookExport === "true";
+      }
+      if (req.body.enableKindleExport !== undefined) {
+        updates.enableKindleExport = req.body.enableKindleExport === "true";
       }
       
       // Handle image updates: merge existing images with new uploads
@@ -1118,6 +1122,164 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: error.message });
       }
       res.status(500).json({ error: "Failed to track page progress" });
+    }
+  });
+
+  // Export routes
+  app.get("/api/books/:bookId/export/pdf", async (req, res) => {
+    try {
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+
+      // Check if book is public or user has access
+      if (!book.isPublic && req.session.userId !== book.authorId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const sections = await storage.getSections(req.params.bookId);
+      const allPages: any[] = [];
+      
+      for (const section of sections.sort((a, b) => a.order - b.order)) {
+        const pages = await storage.getSectionPages(section.id);
+        allPages.push(...pages.sort((a, b) => a.pageNumber - b.pageNumber));
+      }
+
+      const doc = new PDFDocument();
+      const chunks: Buffer[] = [];
+
+      doc.on('data', (chunk) => chunks.push(chunk));
+      doc.on('end', () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${book.title}.pdf"`);
+        res.send(pdfBuffer);
+      });
+
+      doc.fontSize(24).text(book.title, { align: 'center' });
+      doc.moveDown(2);
+
+      for (const page of allPages) {
+        doc.fontSize(12).text(`Page ${page.pageNumber}`, { align: 'center' });
+        doc.moveDown(0.5);
+        
+        if (page.content) {
+          doc.fontSize(10).text(page.content);
+        }
+
+        for (const segment of page.audioSegments || []) {
+          if (segment.text) {
+            doc.moveDown(0.5);
+            doc.fontSize(10).text(segment.text);
+          }
+        }
+
+        doc.addPage();
+      }
+
+      doc.end();
+    } catch (error) {
+      console.error('PDF export error:', error);
+      res.status(500).json({ error: "Failed to generate PDF" });
+    }
+  });
+
+  app.get("/api/books/:bookId/export/epub", async (req, res) => {
+    try {
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+
+      // Check if book is public or user has access
+      if (!book.isPublic && req.session.userId !== book.authorId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const sections = await storage.getSections(req.params.bookId);
+      const allPages: any[] = [];
+      
+      for (const section of sections.sort((a, b) => a.order - b.order)) {
+        const pages = await storage.getSectionPages(section.id);
+        allPages.push(...pages.sort((a, b) => a.pageNumber - b.pageNumber));
+      }
+
+      const content = allPages.map(page => {
+        let html = `<h2>Page ${page.pageNumber}</h2>`;
+        if (page.content) {
+          html += `<p>${page.content}</p>`;
+        }
+        for (const segment of page.audioSegments || []) {
+          if (segment.text) {
+            html += `<p>${segment.text}</p>`;
+          }
+        }
+        return { title: `Page ${page.pageNumber}`, data: html };
+      });
+
+      const epub = new Epub({
+        title: book.title,
+        author: 'StoryLife',
+        content: content
+      });
+
+      const epubBuffer = await epub.genEpub();
+      res.setHeader('Content-Type', 'application/epub+zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${book.title}.epub"`);
+      res.send(epubBuffer);
+    } catch (error) {
+      console.error('EPUB export error:', error);
+      res.status(500).json({ error: "Failed to generate EPUB" });
+    }
+  });
+
+  app.get("/api/books/:bookId/export/kindle", async (req, res) => {
+    try {
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+
+      // Check if book is public or user has access
+      if (!book.isPublic && req.session.userId !== book.authorId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const sections = await storage.getSections(req.params.bookId);
+      const allPages: any[] = [];
+      
+      for (const section of sections.sort((a, b) => a.order - b.order)) {
+        const pages = await storage.getSectionPages(section.id);
+        allPages.push(...pages.sort((a, b) => a.pageNumber - b.pageNumber));
+      }
+
+      const content = allPages.map(page => {
+        let html = `<h2>Page ${page.pageNumber}</h2>`;
+        if (page.content) {
+          html += `<p>${page.content}</p>`;
+        }
+        for (const segment of page.audioSegments || []) {
+          if (segment.text) {
+            html += `<p>${segment.text}</p>`;
+          }
+        }
+        return { title: `Page ${page.pageNumber}`, data: html };
+      });
+
+      const epub = new Epub({
+        title: book.title,
+        author: 'StoryLife',
+        content: content
+      });
+
+      const epubBuffer = await epub.genEpub();
+      res.setHeader('Content-Type', 'application/epub+zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${book.title}_kindle.epub"`);
+      res.send(epubBuffer);
+    } catch (error) {
+      console.error('Kindle export error:', error);
+      res.status(500).json({ error: "Failed to generate Kindle format" });
     }
   });
 

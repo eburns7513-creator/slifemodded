@@ -104,6 +104,28 @@ export function BookSidebar({
     }
   };
 
+  const handleExportKindle = async () => {
+    try {
+      toast({ title: "Generating Kindle format...", description: "Your download will start shortly" });
+      const response = await fetch(`/api/books/${book.id}/export/kindle`);
+      if (!response.ok) throw new Error("Export failed");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${book.title}_kindle.epub`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({ title: "Kindle format downloaded successfully!" });
+    } catch (error) {
+      toast({ title: "Export failed", description: "Could not generate Kindle format", variant: "destructive" });
+    }
+  };
+
   if (isCollapsed) {
     return (
       <div className="w-12 bg-card border-r flex flex-col items-center py-4">
@@ -196,7 +218,7 @@ export function BookSidebar({
       </ScrollArea>
 
       <div className="p-4 border-t space-y-3">
-        {(book.enablePdfExport || book.enableEbookExport) && (
+        {(book.enablePdfExport || book.enableEbookExport || book.enableKindleExport) && (
           <div className="space-y-2">
             <div className="text-sm font-semibold text-foreground">Export Options</div>
             <div className="grid grid-cols-2 gap-2">
@@ -222,6 +244,18 @@ export function BookSidebar({
                 >
                   <BookMarked className="w-4 h-4 mr-2" />
                   EPUB
+                </Button>
+              )}
+              {book.enableKindleExport && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportKindle}
+                  className="w-full"
+                  data-testid="button-export-kindle"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Kindle
                 </Button>
               )}
             </div>

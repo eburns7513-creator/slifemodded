@@ -41,7 +41,7 @@ type PositionedImage = Image & {
   file?: File;
 };
 
-const GRID_SIZE_PX = 10;
+const GRID_SIZE_PX = 20;
 
 const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number) => {
   const pixelX = (percentX / 100) * containerWidth;
