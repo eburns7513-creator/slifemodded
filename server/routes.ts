@@ -6,6 +6,8 @@ import path from "path";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import type { AuthRequest } from "./types";
+import PDFDocument from "pdfkit";
+import Epub from "epub-gen-memory";
 import {
   insertBookSchema,
   insertSectionSchema,

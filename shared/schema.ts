@@ -65,6 +65,7 @@ export const books = pgTable("books", {
   maxPages: integer("max_pages"), // For "pages" type limit
   enablePdfExport: boolean("enable_pdf_export").notNull().default(false),
   enableEbookExport: boolean("enable_ebook_export").notNull().default(false),
+  enableKindleExport: boolean("enable_kindle_export").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
