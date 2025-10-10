@@ -151,7 +151,10 @@ function VoiceSourceSelector({
               const file = e.target.files?.[0];
               if (file) {
                 const url = URL.createObjectURL(file);
-                onVoiceSourceChange({ voiceFileUrl: url });
+                onVoiceSourceChange({ 
+                  voiceSourceType: "audio_file",
+                  voiceFileUrl: url 
+                });
               }
             }}
             data-testid={`input-voice-upload-${dialogueIndex}`}
@@ -188,7 +191,10 @@ function VoiceSourceSelector({
               <RadioGroup
                 value={speechifyVoiceId || ""}
                 onValueChange={(value) => {
-                  onVoiceSourceChange({ speechifyVoiceId: value });
+                  onVoiceSourceChange({ 
+                    voiceSourceType: "speechify_voice",
+                    speechifyVoiceId: value 
+                  });
                   setIsVoiceListExpanded(false);
                 }}
               >
@@ -526,7 +532,7 @@ export function SectionPageEditor({
         fontFamily: "Arial",
         fontColor: "#000000",
         fontSize: 14,
-        hideOrderNumber: false,
+        hideOrderNumber: hideOrderNumber,
         width: 200,
         height: 100,
         isNew: true,
