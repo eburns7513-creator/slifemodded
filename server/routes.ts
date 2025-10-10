@@ -558,6 +558,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           characterId: blobImg.characterId,
           voiceFileUrl: blobImg.voiceFileUrl,
           useNarration: blobImg.useNarration,
+          voiceSourceType: blobImg.voiceSourceType,
+          speechifyVoiceId: blobImg.speechifyVoiceId,
           borderColor: blobImg.borderColor,
           fontFamily: blobImg.fontFamily,
           fontColor: blobImg.fontColor,
