@@ -53,13 +53,6 @@ const snapToGrid = (percentX: number, percentY: number, containerWidth: number, 
   const snappedPercentX = (snappedPixelX / containerWidth) * 100;
   const snappedPercentY = (snappedPixelY / containerHeight) * 100;
   
-  console.log('SnapToGrid:', {
-    input: { percentX, percentY },
-    pixels: { pixelX, pixelY },
-    snapped: { snappedPixelX, snappedPixelY },
-    result: { x: snappedPercentX, y: snappedPercentY }
-  });
-  
   return {
     x: Math.max(0, Math.min(100, snappedPercentX)),
     y: Math.max(0, Math.min(100, snappedPercentY))
@@ -207,9 +200,19 @@ export function SectionPageEditor({
     }
     
     const rect = previewRef.current.getBoundingClientRect();
-    const baseX = 20 + (audioSegments.length * 3);
-    const baseY = 20 + (audioSegments.length * 8);
-    const snapped = snapToGrid(baseX, baseY, rect.width, rect.height);
+    
+    // Start at 2 grid cells from top-left (60px, 60px)
+    // Then offset each new box by 1 grid cell right and 2 grid cells down
+    const startPixelX = 60;  // 2 grid cells from left
+    const startPixelY = 60;  // 2 grid cells from top
+    const offsetPixelX = audioSegments.length * GRID_SIZE_PX;  // 1 grid cell per box
+    const offsetPixelY = audioSegments.length * (GRID_SIZE_PX * 2);  // 2 grid cells per box
+    
+    const finalPixelX = startPixelX + offsetPixelX;
+    const finalPixelY = startPixelY + offsetPixelY;
+    
+    const percentX = (finalPixelX / rect.width) * 100;
+    const percentY = (finalPixelY / rect.height) * 100;
     
     setAudioSegments([
       ...audioSegments,
@@ -218,8 +221,8 @@ export function SectionPageEditor({
         text: "",
         voiceFileUrl: null,
         useNarration: useNarration,
-        x: snapped.x,
-        y: snapped.y,
+        x: Math.min(percentX, 80),  // Cap at 80% to keep visible
+        y: Math.min(percentY, 80),  // Cap at 80% to keep visible
         order: audioSegments.length,
         borderColor: "#000000",
         fontFamily: "Arial",
