@@ -577,7 +577,7 @@ export default function Home() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <div className="w-full lg:w-2/5">
+      <div className={isSidebarCollapsed ? "w-auto" : "w-full lg:w-2/5"}>
         <BookSidebar
           book={selectedBook}
           pages={pages}
@@ -590,7 +590,7 @@ export default function Home() {
         />
       </div>
 
-      <div className={`w-full lg:w-3/5 flex-1 flex items-center ${isSidebarCollapsed ? 'justify-center' : ''}`}>
+      <div className="flex-1 flex items-center justify-center">
         <PageTurner
           pages={pages}
           currentPage={currentPage}

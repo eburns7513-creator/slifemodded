@@ -40,9 +40,18 @@ type PositionedImage = Image & {
   y: number;
   isNew?: boolean;
   file?: File;
+  fileName?: string;
 };
 
 const GRID_SIZE_PX = 30;
+
+const getDialoguePreview = (text: string | undefined): string => {
+  if (!text) return "Empty dialogue";
+  const words = text.trim().split(/\s+/).filter(word => word.length > 0);
+  if (words.length === 0) return "Empty dialogue";
+  const preview = words.slice(0, 3).join(' ');
+  return words.length > 3 ? `${preview}...` : preview;
+};
 
 const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number) => {
   const pixelX = (percentX / 100) * containerWidth;
@@ -84,6 +93,7 @@ export function SectionPageEditor({
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
   const [useNarration, setUseNarration] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
+  const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -103,11 +113,20 @@ export function SectionPageEditor({
   // Initialize positioned images from existing page images
   useEffect(() => {
     if (page?.images) {
-      const positioned: PositionedImage[] = page.images.map((img, idx) => ({
-        ...img,
-        x: img.x ?? 50,
-        y: img.y ?? 50,
-      }));
+      const positioned: PositionedImage[] = page.images.map((img, idx) => {
+        // Extract fileName from URL if not present
+        let fileName = (img as any).fileName;
+        if (!fileName && img.url) {
+          const urlParts = img.url.split('/');
+          fileName = urlParts[urlParts.length - 1];
+        }
+        return {
+          ...img,
+          x: img.x ?? 50,
+          y: img.y ?? 50,
+          fileName,
+        };
+      });
       setPositionedImages(positioned);
     }
   }, [page]);
@@ -165,6 +184,7 @@ export function SectionPageEditor({
           hideOrderNumber: false,
           isNew: true,
           file,
+          fileName: file.name,
         };
       });
       setPositionedImages(prev => [...prev, ...newImages]);
@@ -598,54 +618,74 @@ export function SectionPageEditor({
         </Card>
 
         {/* Images List */}
-        {positionedImages.length > 0 && (
+        {positionedImages.filter(img => !img.isDialogueBox).length > 0 && (
           <Card className="p-6">
-            <h3 className="font-heading text-lg mb-4">Images ({positionedImages.length})</h3>
-            <div className="space-y-3 max-h-64 overflow-y-auto">
-              {positionedImages.map((img, index) => (
-                <Card key={index} className="p-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                        <span className="text-sm truncate">Image {index + 1}</span>
-                      </div>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => handleRemoveImage(index)}
-                        data-testid={`button-remove-image-${index}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
-                        <Input
-                          type="range"
-                          min="0.5"
-                          max="3"
-                          step="0.1"
-                          value={img.scale || 1}
-                          onChange={(e) => handleUpdateImage(index, 'scale', parseFloat(e.target.value))}
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
-                        <Input
-                          type="range"
-                          min="0"
-                          max="360"
-                          value={img.rotate || 0}
-                          onChange={(e) => handleUpdateImage(index, 'rotate', parseInt(e.target.value))}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              ))}
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-heading text-lg">Images ({positionedImages.filter(img => !img.isDialogueBox).length})</h3>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => setImagesCollapsed(!imagesCollapsed)}
+                data-testid="button-toggle-images"
+              >
+                {imagesCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </Button>
             </div>
+            {!imagesCollapsed && (
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {positionedImages.filter(img => !img.isDialogueBox).map((img, filteredIndex) => {
+                  const actualIndex = positionedImages.indexOf(img);
+                  const displayName = img.isDialogueBox 
+                    ? getDialoguePreview(img.dialogueText)
+                    : (img.fileName || `Image ${filteredIndex + 1}`);
+                  
+                  return (
+                    <Card key={actualIndex} className="p-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                            <span className="text-sm truncate" title={displayName}>{displayName}</span>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleRemoveImage(actualIndex)}
+                            data-testid={`button-remove-image-${filteredIndex}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
+                            <Input
+                              type="range"
+                              min="0.5"
+                              max="3"
+                              step="0.1"
+                              value={img.scale || 1}
+                              onChange={(e) => handleUpdateImage(actualIndex, 'scale', parseFloat(e.target.value))}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
+                            <Input
+                              type="range"
+                              min="0"
+                              max="360"
+                              value={img.rotate || 0}
+                              onChange={(e) => handleUpdateImage(actualIndex, 'rotate', parseInt(e.target.value))}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </Card>
         )}
 
