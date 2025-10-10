@@ -741,7 +741,7 @@ export function SectionPageEditor({
                       >
                         {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                       </Button>
-                      <span className="font-medium">Dialogue {dialogueIndex + 1}</span>
+                      <span className="font-medium" title={dialogueImg.dialogueText}>{getDialoguePreview(dialogueImg.dialogueText)}</span>
                     </div>
                     <Button
                       size="icon"
