@@ -1,0 +1,206 @@
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Volume2, Loader2, BookOpen } from "lucide-react";
+import { fetchWordDefinition, DictionaryEntry } from "@/lib/dictionaryApi";
+
+interface DictionaryLookupProps {
+  word: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProps) {
+  const [entry, setEntry] = useState<DictionaryEntry | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen && word) {
+      setLoading(true);
+      setError(null);
+      
+      fetchWordDefinition(word)
+        .then((result) => {
+          if (result) {
+            setEntry(result);
+            setError(null);
+          } else {
+            setEntry(null);
+            setError("No definition found for this word.");
+          }
+        })
+        .catch(() => {
+          setEntry(null);
+          setError("Failed to fetch definition. Please try again.");
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
+
+    return () => {
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    };
+  }, [isOpen, word]);
+
+  const playAudio = () => {
+    if (entry?.audioUrl) {
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      
+      const newAudio = new Audio(entry.audioUrl);
+      setAudio(newAudio);
+      newAudio.play().catch((err) => {
+        console.error("Error playing audio:", err);
+      });
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px]" data-testid="dialog-dictionary">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2" data-testid="text-dictionary-word">
+            <BookOpen className="w-5 h-5 text-primary" />
+            {word}
+          </DialogTitle>
+          <DialogDescription data-testid="text-dictionary-description">
+            Definition and pronunciation
+          </DialogDescription>
+        </DialogHeader>
+
+        {loading && (
+          <div className="flex items-center justify-center py-8" data-testid="loader-dictionary">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        )}
+
+        {error && !loading && (
+          <div className="py-4 text-center text-muted-foreground" data-testid="text-dictionary-error">
+            {error}
+          </div>
+        )}
+
+        {entry && !loading && (
+          <div className="space-y-4">
+            {/* Pronunciation */}
+            {entry.pronunciation && (
+              <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-pronunciation">
+                <div className="flex-1">
+                  <div className="text-sm font-medium text-muted-foreground">Pronunciation</div>
+                  <div className="text-lg font-semibold" data-testid="text-pronunciation">
+                    {entry.pronunciation}
+                  </div>
+                </div>
+                {entry.audioUrl && (
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={playAudio}
+                    data-testid="button-play-pronunciation"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Definitions */}
+            <div data-testid="container-definitions">
+              <div className="text-sm font-medium text-muted-foreground mb-2">
+                Definition{entry.definitions.length > 1 ? 's' : ''}
+              </div>
+              <ScrollArea className="max-h-[300px]">
+                <ol className="space-y-2 list-decimal list-inside">
+                  {entry.definitions.map((def, idx) => (
+                    <li key={idx} className="text-sm" data-testid={`text-definition-${idx}`}>
+                      {def}
+                    </li>
+                  ))}
+                </ol>
+              </ScrollArea>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface WordListPopoverProps {
+  words: string[];
+  isOpen: boolean;
+  onClose: () => void;
+  onWordSelect: (word: string) => void;
+  position: { x: number; y: number };
+}
+
+export function WordListPopover({ words, isOpen, onClose, onWordSelect, position }: WordListPopoverProps) {
+  if (!isOpen) return null;
+
+  return (
+    <>
+      {/* Backdrop to close menu when clicking outside */}
+      <div
+        className="fixed inset-0 z-40"
+        onClick={onClose}
+        data-testid="backdrop-word-list"
+      />
+      
+      {/* Context menu */}
+      <div
+        className="fixed z-50 bg-card border rounded-md shadow-lg"
+        style={{
+          left: `${position.x}px`,
+          top: `${position.y}px`,
+          maxWidth: '300px',
+        }}
+        data-testid="popover-word-list"
+      >
+        <div className="p-2 border-b">
+          <h3 className="text-sm font-semibold" data-testid="text-word-list-title">
+            Select a word to look up
+          </h3>
+        </div>
+        <ScrollArea className="max-h-[400px]">
+          <div className="p-1">
+            {words.length === 0 ? (
+              <div className="p-4 text-sm text-muted-foreground text-center" data-testid="text-no-words">
+                No words found (4+ characters)
+              </div>
+            ) : (
+              words.map((word, idx) => (
+                <Button
+                  key={idx}
+                  variant="ghost"
+                  className="w-full justify-start text-left font-normal"
+                  onClick={() => {
+                    onWordSelect(word);
+                    onClose();
+                  }}
+                  data-testid={`button-word-${idx}`}
+                >
+                  {word}
+                </Button>
+              ))
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+    </>
+  );
+}
