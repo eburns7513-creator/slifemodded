@@ -264,85 +264,85 @@ export function SectionPageEditor({
 
 
   const handleRegenerateDialogueImage = async (index: number) => {
-    // Use functional update to get current state and avoid closure issues
-    setPositionedImages(currentImages => {
-      const dialogueImage = currentImages[index];
-      if (!dialogueImage?.isDialogueBox) return currentImages;
+    // Read current dialogue config using functional update to avoid closure
+    let dialogueConfig: any = null;
+    let oldFileName: string | null = null;
+    
+    setPositionedImages(images => {
+      const currentDialogue = images[index];
       
-      // Preserve current position data from state to prevent resets
-      const currentPosition = {
-        x: dialogueImage.x,
-        y: dialogueImage.y,
-        scale: dialogueImage.scale,
-        rotate: dialogueImage.rotate,
-      };
+      if (!currentDialogue?.isDialogueBox) return images;
       
       // Count dialogue boxes to get the correct order number
-      const dialogueBoxes = currentImages.filter(img => img.isDialogueBox);
-      const orderNumber = dialogueBoxes.findIndex(db => db === dialogueImage);
+      const dialogueBoxes = images.filter(img => img.isDialogueBox);
+      const orderNumber = dialogueBoxes.findIndex(db => db === currentDialogue);
       
-      const characterName = dialogueImage.characterId 
-        ? characters.find(c => c.id === dialogueImage.characterId)?.name 
-        : (dialogueImage.useNarration ? "Narrator" : undefined);
+      const characterName = currentDialogue.characterId 
+        ? characters.find(c => c.id === currentDialogue.characterId)?.name 
+        : (currentDialogue.useNarration ? "Narrator" : undefined);
       
-      const dialogueConfig = {
-        text: dialogueImage.dialogueText || "Click to edit text...",
-        characterId: dialogueImage.characterId || null,
+      dialogueConfig = {
+        text: currentDialogue.dialogueText || "Click to edit text...",
+        characterId: currentDialogue.characterId || null,
         characterName,
-        useNarration: dialogueImage.useNarration || false,
-        borderColor: dialogueImage.borderColor || "#000000",
-        fontFamily: dialogueImage.fontFamily || "Arial",
-        fontColor: dialogueImage.fontColor || "#000000",
-        fontSize: dialogueImage.fontSize || 14,
-        width: dialogueImage.width || 200,
-        height: dialogueImage.height || 100,
+        useNarration: currentDialogue.useNarration || false,
+        borderColor: currentDialogue.borderColor || "#000000",
+        fontFamily: currentDialogue.fontFamily || "Arial",
+        fontColor: currentDialogue.fontColor || "#000000",
+        fontSize: currentDialogue.fontSize || 14,
+        width: currentDialogue.width || 200,
+        height: currentDialogue.height || 100,
         orderNumber,
-        hideOrderNumber: dialogueImage.hideOrderNumber || false,
+        hideOrderNumber: currentDialogue.hideOrderNumber || false,
       };
       
-      // Trigger async regeneration without blocking state update
-      (async () => {
-        try {
-          const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
-          const imageUrl = URL.createObjectURL(imageBlob);
-          const fileName = `dialogue-${Date.now()}.png`;
-          const file = new File([imageBlob], fileName, { type: 'image/png' });
-          
-          // Clean up old preview URL if it exists
-          if (dialogueImage.file?.name) {
-            const oldUrl = previewUrls.get(dialogueImage.file.name);
-            if (oldUrl) {
-              URL.revokeObjectURL(oldUrl);
-              setPreviewUrls(prev => {
-                const newMap = new Map(prev);
-                newMap.delete(dialogueImage.file!.name);
-                return newMap;
-              });
-            }
-          }
-          
-          setPreviewUrls(prev => new Map(prev).set(fileName, imageUrl));
-          
-          // Update with regenerated image using functional update
-          setPositionedImages(images => {
-            const updated = [...images];
-            updated[index] = {
-              ...images[index],
-              ...currentPosition,
-              url: imageUrl,
-              isNew: true,
-              file,
-            };
-            return updated;
-          });
-        } catch (error) {
-          console.error('Failed to regenerate dialogue box image:', error);
-        }
-      })();
+      oldFileName = currentDialogue.file?.name || null;
       
-      // Return current state unchanged for now
-      return currentImages;
+      // Return unchanged for now
+      return images;
     });
+    
+    if (!dialogueConfig) return;
+    
+    try {
+      const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
+      const imageUrl = URL.createObjectURL(imageBlob);
+      const fileName = `dialogue-${Date.now()}.png`;
+      const file = new File([imageBlob], fileName, { type: 'image/png' });
+      
+      // Clean up old preview URL if it exists
+      if (oldFileName) {
+        const oldUrl = previewUrls.get(oldFileName);
+        if (oldUrl) {
+          URL.revokeObjectURL(oldUrl);
+          setPreviewUrls(prev => {
+            const newMap = new Map(prev);
+            newMap.delete(oldFileName!);
+            return newMap;
+          });
+        }
+      }
+      
+      setPreviewUrls(prev => new Map(prev).set(fileName, imageUrl));
+      
+      // Update with regenerated image - PRESERVE POSITION FROM CURRENT STATE
+      setPositionedImages(images => {
+        const current = images[index];
+        if (!current) return images;
+        
+        const updated = [...images];
+        // Preserve ALL current properties, only update url, file, and isNew
+        updated[index] = {
+          ...current,
+          url: imageUrl,
+          isNew: true,
+          file,
+        };
+        return updated;
+      });
+    } catch (error) {
+      console.error('Failed to regenerate dialogue box image:', error);
+    }
   };
 
   // Auto-regenerate dialogue box image when properties change
