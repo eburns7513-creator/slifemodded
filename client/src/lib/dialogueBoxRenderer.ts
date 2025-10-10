@@ -32,10 +32,10 @@ export async function renderDialogueBoxAsImage(
       return;
     }
 
-    // Set canvas dimensions with some padding for border and shadow
-    const padding = 20;
-    canvas.width = config.width + padding * 2;
-    canvas.height = config.height + padding * 2;
+    // Set canvas dimensions to exact size (no padding)
+    const padding = 0;
+    canvas.width = config.width;
+    canvas.height = config.height;
 
     // Enable text rendering options
     ctx.imageSmoothingEnabled = true;
@@ -44,8 +44,8 @@ export async function renderDialogueBoxAsImage(
     // Draw backdrop blur effect (simulate with semi-transparent background)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.fillRect(
-      padding,
-      padding,
+      0,
+      0,
       config.width,
       config.height
     );
@@ -54,8 +54,8 @@ export async function renderDialogueBoxAsImage(
     ctx.strokeStyle = config.borderColor;
     ctx.lineWidth = 2;
     ctx.strokeRect(
-      padding,
-      padding,
+      0,
+      0,
       config.width,
       config.height
     );
@@ -63,8 +63,8 @@ export async function renderDialogueBoxAsImage(
     // Draw order number badge if not hidden
     if (!config.hideOrderNumber && config.orderNumber !== undefined) {
       const badgeSize = 16;
-      const badgeX = padding + config.width - badgeSize - 2;
-      const badgeY = padding + 2;
+      const badgeX = config.width - badgeSize - 2;
+      const badgeY = 2;
       
       // Badge background
       ctx.fillStyle = '#2563eb'; // primary color
@@ -91,7 +91,7 @@ export async function renderDialogueBoxAsImage(
     }
 
     // Draw character name if narration is enabled
-    let textY = padding + 12;
+    let textY = 12;
     if (config.useNarration && config.characterName) {
       ctx.fillStyle = '#2563eb'; // primary color
       ctx.font = '600 12px Arial';
@@ -99,7 +99,7 @@ export async function renderDialogueBoxAsImage(
       ctx.textBaseline = 'top';
       ctx.fillText(
         config.characterName,
-        padding + 12,
+        12,
         textY
       );
       textY += 20;
@@ -140,7 +140,7 @@ export async function renderDialogueBoxAsImage(
     lines.forEach((line, index) => {
       ctx.fillText(
         line,
-        padding + 12,
+        12,
         textY + (index * lineHeight)
       );
     });

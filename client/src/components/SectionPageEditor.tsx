@@ -84,6 +84,7 @@ export function SectionPageEditor({
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
   const [useNarration, setUseNarration] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
+  const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
 
   // Initialize useNarration from page data
   useEffect(() => {
@@ -326,6 +327,28 @@ export function SectionPageEditor({
     }
   };
 
+  // Auto-regenerate dialogue box image when properties change
+  const handleDialoguePropertyChange = (index: number, updates: Partial<PositionedImage>) => {
+    // Update the state immediately for responsive UI
+    const updated = [...positionedImages];
+    updated[index] = { ...updated[index], ...updates };
+    setPositionedImages(updated);
+
+    // Clear any existing timeout for this dialogue box
+    const existingTimeout = regenerationTimeoutRef.current.get(index);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+    }
+
+    // Set a new timeout to regenerate after 500ms of no changes
+    const newTimeout = setTimeout(() => {
+      handleRegenerateDialogueImage(index, updated[index]);
+      regenerationTimeoutRef.current.delete(index);
+    }, 500);
+
+    regenerationTimeoutRef.current.set(index, newTimeout);
+  };
+
   const handleMouseDown = (index: number, type: 'dialogue' | 'image', e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -394,6 +417,18 @@ export function SectionPageEditor({
 
       // Snap the top-left corner to grid
       const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height);
+
+      // Constrain to grid bounds - prevent moving out of bounds
+      const img = positionedImages[draggingIndex];
+      const imgElement = document.querySelector(`[data-testid="positioned-image-${draggingIndex}"]`);
+      if (imgElement) {
+        const imgRect = imgElement.getBoundingClientRect();
+        const imgWidthPercent = (imgRect.width / rect.width) * 100;
+        const imgHeightPercent = (imgRect.height / rect.height) * 100;
+        
+        snapped.x = Math.max(0, Math.min(100 - imgWidthPercent, snapped.x));
+        snapped.y = Math.max(0, Math.min(100 - imgHeightPercent, snapped.y));
+      }
 
       if (draggingType === 'image') {
         const updated = [...positionedImages];
@@ -686,24 +721,11 @@ export function SectionPageEditor({
                         <RichTextEditor
                           content={dialogueImg.dialogueText || ""}
                           onChange={async (html) => {
-                            const updated = [...positionedImages];
-                            updated[actualIndex] = {
-                              ...updated[actualIndex],
-                              dialogueText: html
-                            };
-                            setPositionedImages(updated);
+                            handleDialoguePropertyChange(actualIndex, { dialogueText: html });
                           }}
                           placeholder="What this character says..."
                         />
                       </div>
-                       
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleRegenerateDialogueImage(actualIndex, positionedImages[actualIndex])}
-                      >
-                        Regenerate Image
-                      </Button>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -714,12 +736,9 @@ export function SectionPageEditor({
                             max="400"
                             value={dialogueImg.width || 200}
                             onChange={(e) => {
-                              const updated = [...positionedImages];
-                              updated[actualIndex] = {
-                                ...updated[actualIndex],
+                              handleDialoguePropertyChange(actualIndex, {
                                 width: parseFloat(e.target.value)
-                              };
-                              setPositionedImages(updated);
+                              });
                             }}
                             data-testid={`input-dialogue-width-${dialogueIndex}`}
                           />
@@ -732,12 +751,9 @@ export function SectionPageEditor({
                             max="300"
                             value={dialogueImg.height || 100}
                             onChange={(e) => {
-                              const updated = [...positionedImages];
-                              updated[actualIndex] = {
-                                ...updated[actualIndex],
+                              handleDialoguePropertyChange(actualIndex, {
                                 height: parseFloat(e.target.value)
-                              };
-                              setPositionedImages(updated);
+                              });
                             }}
                             data-testid={`input-dialogue-height-${dialogueIndex}`}
                           />
@@ -751,12 +767,9 @@ export function SectionPageEditor({
                           type="color"
                           value={dialogueImg.borderColor || "#000000"}
                           onChange={(e) => {
-                            const updated = [...positionedImages];
-                            updated[actualIndex] = {
-                              ...updated[actualIndex],
+                            handleDialoguePropertyChange(actualIndex, {
                               borderColor: e.target.value
-                            };
-                            setPositionedImages(updated);
+                            });
                           }}
                           data-testid={`input-border-color-${dialogueIndex}`}
                         />
@@ -767,12 +780,9 @@ export function SectionPageEditor({
                         <Select
                           value={dialogueImg.fontFamily || "Arial"}
                           onValueChange={(value) => {
-                            const updated = [...positionedImages];
-                            updated[actualIndex] = {
-                              ...updated[actualIndex],
+                            handleDialoguePropertyChange(actualIndex, {
                               fontFamily: value
-                            };
-                            setPositionedImages(updated);
+                            });
                           }}
                         >
                           <SelectTrigger id={`font-family-${dialogueIndex}`} data-testid={`select-font-family-${dialogueIndex}`}>
@@ -795,12 +805,9 @@ export function SectionPageEditor({
                             type="color"
                             value={dialogueImg.fontColor || "#000000"}
                             onChange={(e) => {
-                              const updated = [...positionedImages];
-                              updated[actualIndex] = {
-                                ...updated[actualIndex],
+                              handleDialoguePropertyChange(actualIndex, {
                                 fontColor: e.target.value
-                              };
-                              setPositionedImages(updated);
+                              });
                             }}
                             data-testid={`input-font-color-${dialogueIndex}`}
                           />
@@ -813,12 +820,9 @@ export function SectionPageEditor({
                             max="32"
                             value={dialogueImg.fontSize || 14}
                             onChange={(e) => {
-                              const updated = [...positionedImages];
-                              updated[actualIndex] = {
-                                ...updated[actualIndex],
+                              handleDialoguePropertyChange(actualIndex, {
                                 fontSize: parseFloat(e.target.value)
-                              };
-                              setPositionedImages(updated);
+                              });
                             }}
                             data-testid={`input-font-size-${dialogueIndex}`}
                           />
@@ -830,12 +834,9 @@ export function SectionPageEditor({
                           id={`hide-order-${dialogueIndex}`}
                           checked={dialogueImg.hideOrderNumber || false}
                           onCheckedChange={(checked) => {
-                            const updated = [...positionedImages];
-                            updated[actualIndex] = {
-                              ...updated[actualIndex],
+                            handleDialoguePropertyChange(actualIndex, {
                               hideOrderNumber: !!checked
-                            };
-                            setPositionedImages(updated);
+                            });
                           }}
                           data-testid={`checkbox-hide-order-${dialogueIndex}`}
                         />
@@ -939,7 +940,13 @@ export function SectionPageEditor({
                   <>
                     <button
                       type="button"
-                      className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ns-resize hover-elevate"
+                      className="absolute bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate"
+                      style={{
+                        width: '24px',
+                        height: '24px',
+                        bottom: '-12px',
+                        right: '-12px',
+                      }}
                       onMouseDown={(e) => handleScaleStart(index, e)}
                       title="Drag to scale"
                       data-testid={`button-scale-${index}`}
@@ -948,7 +955,13 @@ export function SectionPageEditor({
                     </button>
                     <button
                       type="button"
-                      className="absolute -right-8 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ew-resize hover-elevate"
+                      className="absolute bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate"
+                      style={{
+                        width: '24px',
+                        height: '24px',
+                        bottom: '-12px',
+                        left: '-12px',
+                      }}
                       onMouseDown={(e) => handleRotateStart(index, e)}
                       title="Drag to rotate"
                       data-testid={`button-rotate-${index}`}
