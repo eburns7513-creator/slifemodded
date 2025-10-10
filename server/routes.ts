@@ -1331,8 +1331,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         throw new Error(`Speechify API error: ${response.status}`);
       }
 
-      const voices = await response.json();
-      res.json(voices);
+      const rawVoices = await response.json();
+      
+      // Transform the API response to match our frontend interface
+      const transformedVoices = rawVoices.map((voice: any) => ({
+        id: voice.id,
+        name: voice.display_name || voice.id,
+        language: voice.models?.[0]?.languages?.[0]?.locale || undefined,
+        previewUrl: voice.models?.[0]?.languages?.[0]?.preview_audio || undefined,
+      }));
+      
+      res.json(transformedVoices);
     } catch (error) {
       console.error("Failed to fetch Speechify voices:", error);
       res.status(500).json({ error: "Failed to fetch voices" });
@@ -1347,19 +1356,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const voiceId = req.params.id;
-      const response = await fetch(`https://api.sws.speechify.com/v1/voices/${voiceId}/sample`, {
+      
+      // First, get the voice data to find the preview URL
+      const voicesResponse = await fetch("https://api.sws.speechify.com/v1/voices", {
         headers: {
           "Authorization": `Bearer ${apiKey}`,
         },
       });
 
-      if (!response.ok) {
-        throw new Error(`Speechify API error: ${response.status}`);
+      if (!voicesResponse.ok) {
+        throw new Error(`Speechify API error: ${voicesResponse.status}`);
       }
 
-      // Forward the audio stream to the client
-      const audioBuffer = await response.arrayBuffer();
-      const contentType = response.headers.get("content-type") || "audio/mpeg";
+      const voices = await voicesResponse.json();
+      const voice = voices.find((v: any) => v.id === voiceId);
+      
+      if (!voice) {
+        return res.status(404).json({ error: "Voice not found" });
+      }
+
+      // Get the preview audio URL from the voice data
+      const previewUrl = voice.models?.[0]?.languages?.[0]?.preview_audio;
+      
+      if (!previewUrl) {
+        return res.status(404).json({ error: "Preview audio not available" });
+      }
+
+      // Fetch and proxy the audio file
+      const audioResponse = await fetch(previewUrl);
+      
+      if (!audioResponse.ok) {
+        throw new Error(`Failed to fetch audio: ${audioResponse.status}`);
+      }
+
+      const audioBuffer = await audioResponse.arrayBuffer();
+      const contentType = audioResponse.headers.get("content-type") || "audio/mpeg";
       
       res.setHeader("Content-Type", contentType);
       res.send(Buffer.from(audioBuffer));
