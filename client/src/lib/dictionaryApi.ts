@@ -87,7 +87,8 @@ export function extractWords(text: string, minLength: number = 4): string[] {
   const words = cleanText.match(/[a-zA-Z]+/g) || [];
   
   // Filter by length and remove duplicates
-  const uniqueWords = [...new Set(words.filter(word => word.length >= minLength))];
+  const filteredWords = words.filter(word => word.length >= minLength);
+  const uniqueWords = Array.from(new Set(filteredWords));
   
   // Sort alphabetically
   return uniqueWords.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));

@@ -2,6 +2,9 @@ import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
+import { useState } from "react";
+import { WordListPopover, DictionaryLookup } from "./DictionaryLookup";
+import { extractWords } from "@/lib/dictionaryApi";
 
 interface BookPageProps {
   page: Page;
@@ -14,10 +17,32 @@ interface BookPageProps {
 }
 
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
+  const [wordListOpen, setWordListOpen] = useState(false);
+  const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
+  const [wordListWords, setWordListWords] = useState<string[]>([]);
+  const [dictionaryWord, setDictionaryWord] = useState<string>("");
+  const [dictionaryOpen, setDictionaryOpen] = useState(false);
+
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
     const char = characters.find(c => c.id === characterId);
     return char?.name || "Unknown";
+  };
+
+  const handleDialogueRightClick = (e: React.MouseEvent, text: string | undefined) => {
+    e.preventDefault();
+    
+    if (!text) return;
+    
+    const words = extractWords(text, 4);
+    setWordListWords(words);
+    setWordListPosition({ x: e.clientX, y: e.clientY });
+    setWordListOpen(true);
+  };
+
+  const handleWordSelect = (word: string) => {
+    setDictionaryWord(word);
+    setDictionaryOpen(true);
   };
 
   // Combine both legacy audioSegments and new dialogue box images into unified array with global indexes
@@ -99,6 +124,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             <div
               key={`dialogue-${idx}`}
               onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
+              onContextMenu={(e) => handleDialogueRightClick(e, dialogue.text)}
               className={`absolute ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
@@ -125,6 +151,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           <div
             key={`dialogue-${idx}`}
             onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
+            onContextMenu={(e) => handleDialogueRightClick(e, dialogue.text)}
             className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
@@ -178,6 +205,22 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           <Volume2 className="w-5 h-5" />
         </Button>
       ))}
+
+      {/* Word List Popover */}
+      <WordListPopover
+        words={wordListWords}
+        isOpen={wordListOpen}
+        onClose={() => setWordListOpen(false)}
+        onWordSelect={handleWordSelect}
+        position={wordListPosition}
+      />
+
+      {/* Dictionary Lookup Modal */}
+      <DictionaryLookup
+        word={dictionaryWord}
+        isOpen={dictionaryOpen}
+        onClose={() => setDictionaryOpen(false)}
+      />
     </div>
   );
 }
