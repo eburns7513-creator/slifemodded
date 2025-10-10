@@ -164,44 +164,55 @@ function VoiceSourceSelector({
           {isLoadingVoices ? (
             <p className="text-sm text-muted-foreground">Loading voices...</p>
           ) : (
-            <Select
-              value={speechifyVoiceId || ""}
-              onValueChange={(value) => {
-                onVoiceSourceChange({ speechifyVoiceId: value });
-              }}
-            >
-              <SelectTrigger data-testid={`select-speechify-voice-${dialogueIndex}`}>
-                <SelectValue placeholder="Select a voice">
-                  {speechifyVoiceId 
-                    ? voices?.find(v => v.id === speechifyVoiceId)?.name || "Select a voice"
-                    : "Select a voice"}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
+            <div className="border rounded-md p-3 max-h-64 overflow-y-auto space-y-2">
+              <RadioGroup
+                value={speechifyVoiceId || ""}
+                onValueChange={(value) => {
+                  onVoiceSourceChange({ speechifyVoiceId: value });
+                }}
+              >
                 {voices?.map((voice) => (
-                  <div key={voice.id} className="flex items-center justify-between px-2 py-1.5 hover-elevate cursor-pointer" data-testid={`voice-option-${voice.id}`}>
-                    <SelectItem value={voice.id} className="flex-1 border-0 focus:bg-transparent">
-                      <span>{voice.name}</span>
-                      {voice.language && <span className="text-xs text-muted-foreground ml-2">({voice.language})</span>}
-                    </SelectItem>
+                  <div
+                    key={voice.id}
+                    className="flex items-center justify-between gap-2 p-2 rounded-md hover-elevate"
+                    data-testid={`voice-option-${voice.id}`}
+                  >
+                    <div className="flex items-center gap-2 flex-1">
+                      <RadioGroupItem
+                        value={voice.id}
+                        id={`voice-${voice.id}-${dialogueIndex}`}
+                        data-testid={`radio-voice-${voice.id}`}
+                      />
+                      <Label
+                        htmlFor={`voice-${voice.id}-${dialogueIndex}`}
+                        className="cursor-pointer flex-1"
+                      >
+                        <span>{voice.name}</span>
+                        {voice.language && (
+                          <span className="text-xs text-muted-foreground ml-2">
+                            ({voice.language})
+                          </span>
+                        )}
+                      </Label>
+                    </div>
                     <Button
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="h-6 w-6"
+                      className="h-8 w-8"
                       onClick={(e) => {
-                        e.stopPropagation();
+                        e.preventDefault();
                         handlePlaySample(voice.id);
                       }}
                       disabled={playingVoiceId === voice.id}
                       data-testid={`button-play-sample-${voice.id}`}
                     >
-                      <Play className="w-3 h-3" />
+                      <Play className="w-4 h-4" />
                     </Button>
                   </div>
                 ))}
-              </SelectContent>
-            </Select>
+              </RadioGroup>
+            </div>
           )}
         </div>
       )}
