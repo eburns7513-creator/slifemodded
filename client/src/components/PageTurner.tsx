@@ -98,7 +98,10 @@ export function PageTurner({
       )}
 
       {/* Narration Controls */}
-      {narrationMode !== "off" && narrationMode !== "manual-narration" && currentPageData?.audioSegments && currentPageData.audioSegments.length > 0 && (
+      {narrationMode !== "off" && narrationMode !== "manual-narration" && (
+        (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
+        (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
+      ) && (
         <div className="fixed bottom-8 right-8 z-40 flex gap-2">
           <Button
             size="icon"
