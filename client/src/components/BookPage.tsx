@@ -29,9 +29,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     return char?.name || "Unknown";
   };
 
-  const handleDialogueRightClick = (e: React.MouseEvent, text: string | undefined) => {
-    e.preventDefault();
-    
+  const handleDialogueDoubleClick = (e: React.MouseEvent, text: string | undefined) => {
     if (!text) return;
     
     const words = extractWords(text, 4);
@@ -124,7 +122,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             <div
               key={`dialogue-${idx}`}
               onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-              onContextMenu={(e) => handleDialogueRightClick(e, dialogue.text)}
+              onDoubleClick={(e) => handleDialogueDoubleClick(e, dialogue.text)}
               className={`absolute ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
@@ -151,7 +149,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           <div
             key={`dialogue-${idx}`}
             onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-            onContextMenu={(e) => handleDialogueRightClick(e, dialogue.text)}
+            onDoubleClick={(e) => handleDialogueDoubleClick(e, dialogue.text)}
             className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
