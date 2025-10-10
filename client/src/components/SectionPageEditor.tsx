@@ -295,6 +295,7 @@ export function SectionPageEditor({
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
   const [resizingDialogueIndex, setResizingDialogueIndex] = useState<number | null>(null);
   const [useNarration, setUseNarration] = useState(false);
+  const [hideOrderNumber, setHideOrderNumber] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
@@ -315,6 +316,15 @@ export function SectionPageEditor({
     
     if (hasNarrationInSegments || hasNarrationInDialogues) {
       setUseNarration(true);
+    }
+  }, [page]);
+
+  // Initialize hideOrderNumber from page data
+  useEffect(() => {
+    const hasHideOrderNumber = page?.images?.some(img => img.isDialogueBox && img.hideOrderNumber) || false;
+    
+    if (hasHideOrderNumber) {
+      setHideOrderNumber(true);
     }
   }, [page]);
 
@@ -365,6 +375,19 @@ export function SectionPageEditor({
       return img;
     }));
   }, [useNarration]);
+
+  // Update all dialogue box images when global hideOrderNumber changes
+  useEffect(() => {
+    setPositionedImages(prev => prev.map(img => {
+      if (img.isDialogueBox) {
+        return {
+          ...img,
+          hideOrderNumber: hideOrderNumber
+        };
+      }
+      return img;
+    }));
+  }, [hideOrderNumber]);
 
   // Initialize audio segments with default positions if not set
   useEffect(() => {
@@ -933,7 +956,7 @@ export function SectionPageEditor({
             </Button>
           </div>
 
-          <div className="flex items-center justify-between mb-4 p-3 bg-muted rounded-md">
+          <div className="flex items-center justify-between mb-4 p-3 bg-muted rounded-md gap-6">
             <div className="flex items-center space-x-2">
               <Checkbox 
                 id="use-narration" 
@@ -943,6 +966,17 @@ export function SectionPageEditor({
               />
               <Label htmlFor="use-narration" className="text-sm font-medium cursor-pointer">
                 Use Narration
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="hide-order-number" 
+                checked={hideOrderNumber}
+                onCheckedChange={(checked) => setHideOrderNumber(checked as boolean)}
+                data-testid="checkbox-hide-order-number"
+              />
+              <Label htmlFor="hide-order-number" className="text-sm font-medium cursor-pointer">
+                Hide Order Number
               </Label>
             </div>
           </div>
