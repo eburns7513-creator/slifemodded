@@ -70,6 +70,7 @@ function VoiceSourceSelector({
   onVoiceSourceChange,
 }: VoiceSourceSelectorProps) {
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [isVoiceListExpanded, setIsVoiceListExpanded] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const { data: voices, isLoading: isLoadingVoices } = useQuery<SpeechifyVoice[]>({
@@ -160,15 +161,35 @@ function VoiceSourceSelector({
 
       {voiceSourceType === "speechify_voice" && (
         <div>
-          <Label>Select Voice</Label>
+          <div className="flex items-center justify-between">
+            <Label>Select Voice</Label>
+            {speechifyVoiceId && !isVoiceListExpanded && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsVoiceListExpanded(true)}
+                data-testid={`button-change-voice-${dialogueIndex}`}
+              >
+                Change Voice
+              </Button>
+            )}
+          </div>
           {isLoadingVoices ? (
             <p className="text-sm text-muted-foreground">Loading voices...</p>
+          ) : speechifyVoiceId && !isVoiceListExpanded ? (
+            <div className="border rounded-md p-3">
+              <p className="text-sm font-medium">
+                {voices?.find(v => v.id === speechifyVoiceId)?.name || "Selected Voice"}
+              </p>
+            </div>
           ) : (
             <div className="border rounded-md p-3 max-h-64 overflow-y-auto space-y-2">
               <RadioGroup
                 value={speechifyVoiceId || ""}
                 onValueChange={(value) => {
                   onVoiceSourceChange({ speechifyVoiceId: value });
+                  setIsVoiceListExpanded(false);
                 }}
               >
                 {voices?.map((voice) => (
@@ -220,9 +241,16 @@ function VoiceSourceSelector({
   );
 }
 
+const stripHTML = (html: string): string => {
+  const tmp = document.createElement("DIV");
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || "";
+};
+
 const getDialoguePreview = (text: string | undefined): string => {
   if (!text) return "Empty dialogue";
-  const words = text.trim().split(/\s+/).filter(word => word.length > 0);
+  const cleanText = stripHTML(text);
+  const words = cleanText.trim().split(/\s+/).filter(word => word.length > 0);
   if (words.length === 0) return "Empty dialogue";
   const preview = words.slice(0, 3).join(' ');
   return words.length > 3 ? `${preview}...` : preview;
@@ -269,6 +297,8 @@ export function SectionPageEditor({
   const [useNarration, setUseNarration] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
+  const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
+  const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -467,8 +497,8 @@ export function SectionPageEditor({
         characterId: null,
         voiceFileUrl: null,
         useNarration: useNarration,
-        voiceSourceType: "audio_file" as const,
-        speechifyVoiceId: null,
+        voiceSourceType: lastVoiceSourceType,
+        speechifyVoiceId: lastSpeechifyVoiceId,
         borderColor: "#000000",
         fontFamily: "Arial",
         fontColor: "#000000",
@@ -903,16 +933,18 @@ export function SectionPageEditor({
             </Button>
           </div>
 
-          <div className="flex items-center space-x-2 mb-4 p-3 bg-muted rounded-md">
-            <Checkbox 
-              id="use-narration" 
-              checked={useNarration}
-              onCheckedChange={(checked) => setUseNarration(checked as boolean)}
-              data-testid="checkbox-use-narration"
-            />
-            <Label htmlFor="use-narration" className="text-sm font-medium cursor-pointer">
-              Use Narration (enable voice options for dialogue)
-            </Label>
+          <div className="flex items-center justify-between mb-4 p-3 bg-muted rounded-md">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="use-narration" 
+                checked={useNarration}
+                onCheckedChange={(checked) => setUseNarration(checked as boolean)}
+                data-testid="checkbox-use-narration"
+              />
+              <Label htmlFor="use-narration" className="text-sm font-medium cursor-pointer">
+                Use Narration
+              </Label>
+            </div>
           </div>
 
           <div className="space-y-4 max-h-96 overflow-y-auto">
@@ -991,7 +1023,16 @@ export function SectionPageEditor({
                             actualIndex={actualIndex}
                             voiceSourceType={dialogueImg.voiceSourceType || "audio_file"}
                             speechifyVoiceId={dialogueImg.speechifyVoiceId}
-                            onVoiceSourceChange={(updates) => handleDialoguePropertyChange(actualIndex, updates)}
+                            onVoiceSourceChange={(updates) => {
+                              handleDialoguePropertyChange(actualIndex, updates);
+                              // Track last selected voice settings for propagation to new dialogues
+                              if (updates.voiceSourceType !== undefined) {
+                                setLastVoiceSourceType(updates.voiceSourceType);
+                              }
+                              if (updates.speechifyVoiceId !== undefined) {
+                                setLastSpeechifyVoiceId(updates.speechifyVoiceId);
+                              }
+                            }}
                           />
                         </>
                       )}
@@ -1009,77 +1050,22 @@ export function SectionPageEditor({
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <Label>Width: {dialogueImg.width || 200}px</Label>
+                          <Label htmlFor={`border-color-${dialogueIndex}`} className="text-xs">Border Color</Label>
                           <Input
-                            type="range"
-                            min="100"
-                            max="400"
-                            value={dialogueImg.width || 200}
+                            id={`border-color-${dialogueIndex}`}
+                            type="color"
+                            value={dialogueImg.borderColor || "#000000"}
                             onChange={(e) => {
                               handleDialoguePropertyChange(actualIndex, {
-                                width: parseFloat(e.target.value)
+                                borderColor: e.target.value
                               });
                             }}
-                            data-testid={`input-dialogue-width-${dialogueIndex}`}
+                            className="h-8"
+                            data-testid={`input-border-color-${dialogueIndex}`}
                           />
                         </div>
                         <div>
-                          <Label>Height: {dialogueImg.height || 100}px</Label>
-                          <Input
-                            type="range"
-                            min="50"
-                            max="300"
-                            value={dialogueImg.height || 100}
-                            onChange={(e) => {
-                              handleDialoguePropertyChange(actualIndex, {
-                                height: parseFloat(e.target.value)
-                              });
-                            }}
-                            data-testid={`input-dialogue-height-${dialogueIndex}`}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor={`border-color-${dialogueIndex}`}>Border Color</Label>
-                        <Input
-                          id={`border-color-${dialogueIndex}`}
-                          type="color"
-                          value={dialogueImg.borderColor || "#000000"}
-                          onChange={(e) => {
-                            handleDialoguePropertyChange(actualIndex, {
-                              borderColor: e.target.value
-                            });
-                          }}
-                          data-testid={`input-border-color-${dialogueIndex}`}
-                        />
-                      </div>
-
-                      <div>
-                        <Label htmlFor={`font-family-${dialogueIndex}`}>Font Family</Label>
-                        <Select
-                          value={dialogueImg.fontFamily || "Arial"}
-                          onValueChange={(value) => {
-                            handleDialoguePropertyChange(actualIndex, {
-                              fontFamily: value
-                            });
-                          }}
-                        >
-                          <SelectTrigger id={`font-family-${dialogueIndex}`} data-testid={`select-font-family-${dialogueIndex}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Arial">Arial</SelectItem>
-                            <SelectItem value="Georgia">Georgia</SelectItem>
-                            <SelectItem value="Quicksand">Quicksand</SelectItem>
-                            <SelectItem value="Fredoka">Fredoka</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label htmlFor={`font-color-${dialogueIndex}`}>Font Color</Label>
+                          <Label htmlFor={`font-color-${dialogueIndex}`} className="text-xs">Font Color</Label>
                           <Input
                             id={`font-color-${dialogueIndex}`}
                             type="color"
@@ -1089,11 +1075,36 @@ export function SectionPageEditor({
                                 fontColor: e.target.value
                               });
                             }}
+                            className="h-8"
                             data-testid={`input-font-color-${dialogueIndex}`}
                           />
                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <Label>Font Size: {dialogueImg.fontSize || 14}px</Label>
+                          <Label htmlFor={`font-family-${dialogueIndex}`} className="text-xs">Font Family</Label>
+                          <Select
+                            value={dialogueImg.fontFamily || "Arial"}
+                            onValueChange={(value) => {
+                              handleDialoguePropertyChange(actualIndex, {
+                                fontFamily: value
+                              });
+                            }}
+                          >
+                            <SelectTrigger id={`font-family-${dialogueIndex}`} className="h-8" data-testid={`select-font-family-${dialogueIndex}`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Arial">Arial</SelectItem>
+                              <SelectItem value="Georgia">Georgia</SelectItem>
+                              <SelectItem value="Quicksand">Quicksand</SelectItem>
+                              <SelectItem value="Fredoka">Fredoka</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Font Size: {dialogueImg.fontSize || 14}px</Label>
                           <Input
                             type="range"
                             min="10"
@@ -1104,25 +1115,10 @@ export function SectionPageEditor({
                                 fontSize: parseFloat(e.target.value)
                               });
                             }}
+                            className="h-8"
                             data-testid={`input-font-size-${dialogueIndex}`}
                           />
                         </div>
-                      </div>
-
-                      <div className="flex items-center space-x-2">
-                        <Checkbox 
-                          id={`hide-order-${dialogueIndex}`}
-                          checked={dialogueImg.hideOrderNumber || false}
-                          onCheckedChange={(checked) => {
-                            handleDialoguePropertyChange(actualIndex, {
-                              hideOrderNumber: !!checked
-                            });
-                          }}
-                          data-testid={`checkbox-hide-order-${dialogueIndex}`}
-                        />
-                        <Label htmlFor={`hide-order-${dialogueIndex}`} className="text-sm cursor-pointer">
-                          Hide Order Number
-                        </Label>
                       </div>
                     </div>
                   )}

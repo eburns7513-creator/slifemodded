@@ -9,6 +9,12 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 
+const stripHTML = (html: string): string => {
+  const tmp = document.createElement("DIV");
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || "";
+};
+
 export default function Home() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
@@ -230,7 +236,7 @@ export default function Home() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            input: segment.text,
+            input: stripHTML(segment.text),
             voice_id: segment.speechifyVoiceId,
           }),
         });
@@ -461,7 +467,7 @@ export default function Home() {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              input: segment.text,
+              input: stripHTML(segment.text),
               voice_id: segment.speechifyVoiceId,
             }),
           });
