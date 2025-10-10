@@ -303,6 +303,9 @@ export function SectionPageEditor({
           x: img.x ?? 50,
           y: img.y ?? 50,
           fileName,
+          // Ensure voiceSourceType and speechifyVoiceId are preserved from saved data
+          voiceSourceType: img.voiceSourceType || "audio_file",
+          speechifyVoiceId: img.speechifyVoiceId || null,
         };
       });
       setPositionedImages(positioned);
@@ -889,7 +892,7 @@ export function SectionPageEditor({
         {/* Dialogue Boxes */}
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-heading text-lg">Dialogue Boxes ({audioSegments.length})</h3>
+            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
             <Button
               size="sm"
               onClick={handleAddDialogue}
