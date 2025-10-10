@@ -1400,6 +1400,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Speechify streaming endpoint for narration
+  app.post("/api/speechify/stream", async (req, res) => {
+    try {
+      const apiKey = process.env.SPEECHIFY_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Speechify API key not configured" });
+      }
+
+      const { input, voice_id } = req.body;
+      
+      if (!input || !voice_id) {
+        return res.status(400).json({ error: "Missing input or voice_id" });
+      }
+
+      const response = await fetch("https://api.sws.speechify.com/v1/audio/stream", {
+        method: "POST",
+        headers: {
+          "Accept": "audio/mpeg",
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          input,
+          voice_id,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Speechify API error: ${response.status}`);
+      }
+
+      // Stream the audio response to the client
+      const audioBuffer = await response.arrayBuffer();
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.send(Buffer.from(audioBuffer));
+    } catch (error) {
+      console.error("Failed to stream Speechify audio:", error);
+      res.status(500).json({ error: "Failed to stream audio" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
