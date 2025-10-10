@@ -279,9 +279,12 @@ export function SectionPageEditor({
 
   // Initialize useNarration from page data
   useEffect(() => {
-    if (page?.audioSegments && page.audioSegments.length > 0) {
-      const hasNarration = page.audioSegments.some(segment => segment.useNarration);
-      setUseNarration(hasNarration);
+    // Check both audioSegments and dialogue box images
+    const hasNarrationInSegments = page?.audioSegments?.some(segment => segment.useNarration) || false;
+    const hasNarrationInDialogues = page?.images?.some(img => img.isDialogueBox && img.useNarration) || false;
+    
+    if (hasNarrationInSegments || hasNarrationInDialogues) {
+      setUseNarration(true);
     }
   }, [page]);
 
@@ -315,6 +318,19 @@ export function SectionPageEditor({
       }));
       setAudioSegments(updated);
     }
+  }, [useNarration]);
+
+  // Update all dialogue box images when global useNarration changes
+  useEffect(() => {
+    setPositionedImages(prev => prev.map(img => {
+      if (img.isDialogueBox) {
+        return {
+          ...img,
+          useNarration: useNarration
+        };
+      }
+      return img;
+    }));
   }, [useNarration]);
 
   // Initialize audio segments with default positions if not set
