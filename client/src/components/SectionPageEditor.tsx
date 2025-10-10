@@ -12,9 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, Play } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage } from "@/lib/dialogueBoxRenderer";
+import { useQuery } from "@tanstack/react-query";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -44,6 +46,168 @@ type PositionedImage = Image & {
 };
 
 const GRID_SIZE_PX = 30;
+
+interface SpeechifyVoice {
+  id: string;
+  name: string;
+  language?: string;
+  gender?: string;
+}
+
+interface VoiceSourceSelectorProps {
+  dialogueIndex: number;
+  actualIndex: number;
+  voiceSourceType: "audio_file" | "speechify_voice";
+  speechifyVoiceId: string | null | undefined;
+  onVoiceSourceChange: (updates: Partial<Image>) => void;
+}
+
+function VoiceSourceSelector({
+  dialogueIndex,
+  actualIndex,
+  voiceSourceType,
+  speechifyVoiceId,
+  onVoiceSourceChange,
+}: VoiceSourceSelectorProps) {
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const { data: voices, isLoading: isLoadingVoices } = useQuery<SpeechifyVoice[]>({
+    queryKey: ["/api/speechify/voices"],
+    enabled: voiceSourceType === "speechify_voice",
+  });
+
+  const handlePlaySample = async (voiceId: string) => {
+    try {
+      setPlayingVoiceId(voiceId);
+      
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+
+      const audio = new Audio(`/api/speechify/voices/${voiceId}/sample`);
+      audioRef.current = audio;
+      
+      audio.onended = () => {
+        setPlayingVoiceId(null);
+        audioRef.current = null;
+      };
+      
+      audio.onerror = () => {
+        setPlayingVoiceId(null);
+        audioRef.current = null;
+      };
+
+      await audio.play();
+    } catch (error) {
+      console.error("Failed to play voice sample:", error);
+      setPlayingVoiceId(null);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <Label>Voice Source</Label>
+        <RadioGroup
+          value={voiceSourceType}
+          onValueChange={(value: "audio_file" | "speechify_voice") => {
+            onVoiceSourceChange({
+              voiceSourceType: value,
+              speechifyVoiceId: value === "audio_file" ? null : speechifyVoiceId,
+            });
+          }}
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="audio_file" id={`audio-file-${dialogueIndex}`} data-testid={`radio-audio-file-${dialogueIndex}`} />
+            <Label htmlFor={`audio-file-${dialogueIndex}`} className="cursor-pointer">Use Audio File</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="speechify_voice" id={`speechify-voice-${dialogueIndex}`} data-testid={`radio-speechify-voice-${dialogueIndex}`} />
+            <Label htmlFor={`speechify-voice-${dialogueIndex}`} className="cursor-pointer">Choose Voice</Label>
+          </div>
+        </RadioGroup>
+      </div>
+
+      {voiceSourceType === "audio_file" && (
+        <div>
+          <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
+          <Input
+            id={`voice-upload-${dialogueIndex}`}
+            type="file"
+            accept="audio/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                const url = URL.createObjectURL(file);
+                onVoiceSourceChange({ voiceFileUrl: url });
+              }
+            }}
+            data-testid={`input-voice-upload-${dialogueIndex}`}
+          />
+        </div>
+      )}
+
+      {voiceSourceType === "speechify_voice" && (
+        <div>
+          <Label>Select Voice</Label>
+          {isLoadingVoices ? (
+            <p className="text-sm text-muted-foreground">Loading voices...</p>
+          ) : (
+            <Select
+              value={speechifyVoiceId || ""}
+              onValueChange={(value) => {
+                onVoiceSourceChange({ speechifyVoiceId: value });
+              }}
+            >
+              <SelectTrigger data-testid={`select-speechify-voice-${dialogueIndex}`}>
+                <SelectValue placeholder="Select a voice">
+                  {speechifyVoiceId 
+                    ? voices?.find(v => v.id === speechifyVoiceId)?.name || "Select a voice"
+                    : "Select a voice"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {voices?.map((voice) => (
+                  <div key={voice.id} className="flex items-center justify-between px-2 py-1.5 hover-elevate cursor-pointer" data-testid={`voice-option-${voice.id}`}>
+                    <SelectItem value={voice.id} className="flex-1 border-0 focus:bg-transparent">
+                      <span>{voice.name}</span>
+                      {voice.language && <span className="text-xs text-muted-foreground ml-2">({voice.language})</span>}
+                    </SelectItem>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-6 w-6"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePlaySample(voice.id);
+                      }}
+                      disabled={playingVoiceId === voice.id}
+                      data-testid={`button-play-sample-${voice.id}`}
+                    >
+                      <Play className="w-3 h-3" />
+                    </Button>
+                  </div>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const getDialoguePreview = (text: string | undefined): string => {
   if (!text) return "Empty dialogue";
@@ -791,6 +955,14 @@ export function SectionPageEditor({
                               </SelectContent>
                             </Select>
                           </div>
+
+                          <VoiceSourceSelector
+                            dialogueIndex={dialogueIndex}
+                            actualIndex={actualIndex}
+                            voiceSourceType={dialogueImg.voiceSourceType || "audio_file"}
+                            speechifyVoiceId={dialogueImg.speechifyVoiceId}
+                            onVoiceSourceChange={(updates) => handleDialoguePropertyChange(actualIndex, updates)}
+                          />
                         </>
                       )}
 
