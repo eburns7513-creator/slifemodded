@@ -177,6 +177,8 @@ export default function Home() {
               text: img.dialogueText,
               characterId: img.characterId,
               useNarration: img.useNarration,
+              voiceSourceType: img.voiceSourceType,
+              speechifyVoiceId: img.speechifyVoiceId,
               x: img.x,
               y: img.y,
             }));
@@ -196,7 +198,7 @@ export default function Home() {
     };
   }, [currentPage, narrationMode, pages, isPlayingAudio]);
 
-  const playNextAudioSegment = (index: number) => {
+  const playNextAudioSegment = async (index: number) => {
     const segments = sortedSegmentsRef.current;
     if (index >= segments.length || segments.length === 0) {
       setIsPlayingAudio(false);
@@ -219,7 +221,57 @@ export default function Home() {
     const segment = segments[index];
     setCurrentPlayingIndex(index);
     
-    // Find the character's voice file URL
+    // Check if we should use Speechify streaming
+    if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.text) {
+      try {
+        const response = await fetch("/api/speechify/stream", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            input: segment.text,
+            voice_id: segment.speechifyVoiceId,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch Speechify audio");
+        }
+
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const audio = new Audio(audioUrl);
+        audioRef.current = audio;
+
+        audio.onended = () => {
+          URL.revokeObjectURL(audioUrl);
+          currentAudioIndexRef.current = index + 1;
+          playNextAudioSegment(index + 1);
+        };
+
+        audio.onerror = (e) => {
+          console.error("Audio playback error:", e);
+          URL.revokeObjectURL(audioUrl);
+          currentAudioIndexRef.current = index + 1;
+          playNextAudioSegment(index + 1);
+        };
+
+        await audio.play().catch((err) => {
+          console.error("Audio play failed:", err);
+          URL.revokeObjectURL(audioUrl);
+          currentAudioIndexRef.current = index + 1;
+          playNextAudioSegment(index + 1);
+        });
+      } catch (error) {
+        console.error("Failed to stream Speechify audio:", error);
+        currentAudioIndexRef.current = index + 1;
+        playNextAudioSegment(index + 1);
+      }
+      return;
+    }
+    
+    // Otherwise use uploaded audio file
     let voiceUrl = segment.voiceFileUrl;
     if (segment.characterId && !voiceUrl) {
       // Get character voice from the segment's character ID
@@ -287,6 +339,8 @@ export default function Home() {
           text: img.dialogueText,
           characterId: img.characterId,
           useNarration: img.useNarration,
+          voiceSourceType: img.voiceSourceType,
+          speechifyVoiceId: img.speechifyVoiceId,
           x: img.x,
           y: img.y,
         }));
@@ -363,7 +417,7 @@ export default function Home() {
     }
   };
 
-  const handleDialogueBoxClick = (index: number) => {
+  const handleDialogueBoxClick = async (index: number) => {
     if (narrationMode !== "manual-narration") return;
     
     if (audioRef.current) {
@@ -386,6 +440,8 @@ export default function Home() {
         text: img.dialogueText,
         characterId: img.characterId,
         useNarration: img.useNarration,
+        voiceSourceType: img.voiceSourceType,
+        speechifyVoiceId: img.speechifyVoiceId,
         x: img.x,
         y: img.y,
       }));
@@ -395,6 +451,65 @@ export default function Home() {
       setIsPlayingAudio(true);
       
       const segment = sortedSegmentsRef.current[index];
+      
+      // Check if we should use Speechify streaming
+      if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.text) {
+        try {
+          const response = await fetch("/api/speechify/stream", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              input: segment.text,
+              voice_id: segment.speechifyVoiceId,
+            }),
+          });
+
+          if (!response.ok) {
+            throw new Error("Failed to fetch Speechify audio");
+          }
+
+          const audioBlob = await response.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+          const audio = new Audio(audioUrl);
+          audioRef.current = audio;
+
+          audio.onended = () => {
+            URL.revokeObjectURL(audioUrl);
+            setIsPlayingAudio(false);
+            setCurrentPlayingIndex(-1);
+            if (audioRef.current) {
+              audioRef.current = null;
+            }
+          };
+
+          audio.onerror = () => {
+            URL.revokeObjectURL(audioUrl);
+            setIsPlayingAudio(false);
+            setCurrentPlayingIndex(-1);
+            if (audioRef.current) {
+              audioRef.current = null;
+            }
+          };
+
+          await audio.play().catch(() => {
+            URL.revokeObjectURL(audioUrl);
+            setIsPlayingAudio(false);
+            setCurrentPlayingIndex(-1);
+            if (audioRef.current) {
+              audioRef.current = null;
+            }
+          });
+        } catch (error) {
+          console.error("Failed to stream Speechify audio:", error);
+          setIsPlayingAudio(false);
+          setCurrentPlayingIndex(-1);
+        }
+        return;
+      }
+      
+      // Otherwise use uploaded audio file
       const voiceUrl = segment?.voiceFileUrl;
       
       if (voiceUrl) {
