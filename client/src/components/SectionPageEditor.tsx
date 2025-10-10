@@ -267,8 +267,16 @@ export function SectionPageEditor({
     const dialogueImage = positionedImages[index];
     if (!dialogueImage.isDialogueBox) return;
     
-    // Merge updates with existing dialogue box data
-    const updatedDialogue = { ...dialogueImage, ...updates };
+    // Preserve current position data from state to prevent resets
+    const currentPosition = {
+      x: dialogueImage.x,
+      y: dialogueImage.y,
+      scale: dialogueImage.scale,
+      rotate: dialogueImage.rotate,
+    };
+    
+    // Merge updates with existing dialogue box data, preserving position
+    const updatedDialogue = { ...dialogueImage, ...updates, ...currentPosition };
     
     // Count dialogue boxes to get the correct order number
     const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
@@ -944,8 +952,9 @@ export function SectionPageEditor({
                       style={{
                         width: '24px',
                         height: '24px',
-                        bottom: '-12px',
-                        right: '-12px',
+                        top: '50%',
+                        right: '-32px',
+                        transform: 'translateY(-50%)',
                       }}
                       onMouseDown={(e) => handleScaleStart(index, e)}
                       title="Drag to scale"
@@ -959,8 +968,9 @@ export function SectionPageEditor({
                       style={{
                         width: '24px',
                         height: '24px',
-                        bottom: '-12px',
-                        left: '-12px',
+                        top: '50%',
+                        right: '-32px',
+                        transform: 'translateY(calc(-50% + 32px))',
                       }}
                       onMouseDown={(e) => handleRotateStart(index, e)}
                       title="Drag to rotate"
