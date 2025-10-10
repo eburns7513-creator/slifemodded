@@ -24,6 +24,7 @@ export default function Home() {
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastAutoStartPageRef = useRef<number | null>(null);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -585,10 +586,11 @@ export default function Home() {
           onClose={handleCloseBook}
           narrationMode={narrationMode}
           onNarrationModeChange={setNarrationMode}
+          onCollapseChange={setIsSidebarCollapsed}
         />
       </div>
 
-      <div className="w-full lg:w-3/5 flex-1">
+      <div className={`w-full lg:w-3/5 flex-1 flex items-center ${isSidebarCollapsed ? 'justify-center' : ''}`}>
         <PageTurner
           pages={pages}
           currentPage={currentPage}

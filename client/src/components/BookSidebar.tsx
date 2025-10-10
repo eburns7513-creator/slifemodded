@@ -16,6 +16,7 @@ interface BookSidebarProps {
   onClose: () => void;
   narrationMode: NarrationMode;
   onNarrationModeChange: (mode: NarrationMode) => void;
+  onCollapseChange?: (isCollapsed: boolean) => void;
 }
 
 export function BookSidebar({
@@ -26,8 +27,14 @@ export function BookSidebar({
   onClose,
   narrationMode,
   onNarrationModeChange,
+  onCollapseChange,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const handleCollapseToggle = (collapsed: boolean) => {
+    setIsCollapsed(collapsed);
+    onCollapseChange?.(collapsed);
+  };
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
@@ -132,7 +139,7 @@ export function BookSidebar({
         <Button
           size="icon"
           variant="ghost"
-          onClick={() => setIsCollapsed(false)}
+          onClick={() => handleCollapseToggle(false)}
           data-testid="button-expand-sidebar"
         >
           <BookOpen className="w-5 h-5" />
@@ -152,7 +159,7 @@ export function BookSidebar({
         <Button
           size="icon"
           variant="ghost"
-          onClick={() => setIsCollapsed(true)}
+          onClick={() => handleCollapseToggle(true)}
           data-testid="button-collapse-sidebar"
         >
           <ChevronLeft className="w-5 h-5" />
