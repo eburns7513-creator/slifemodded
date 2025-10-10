@@ -155,14 +155,32 @@ export default function Home() {
     
     if (!isPlayingAudio && narrationMode === "full-auto" && lastAutoStartPageRef.current !== currentPage) {
       const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-      if (currentPageData?.audioSegments && Array.isArray(currentPageData.audioSegments) && currentPageData.audioSegments.length > 0) {
+      
+      // Support both legacy audioSegments and new dialogue box images
+      const dialogueSegments = currentPageData?.audioSegments || [];
+      const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+      
+      if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
         const pageToStart = currentPage;
         pageChangeTimeoutRef.current = setTimeout(() => {
           if (narrationMode === "full-auto") {
             lastAutoStartPageRef.current = pageToStart;
             setIsPlayingAudio(true);
             currentAudioIndexRef.current = 0;
-            sortedSegmentsRef.current = [...currentPageData.audioSegments!].sort((a, b) => (a.order || 0) - (b.order || 0));
+            
+            // Combine legacy and new dialogue boxes, convert images to segment format
+            const legacySegments = dialogueSegments;
+            const imageSegments = dialogueImages.map(img => ({
+              order: img.order,
+              voiceFileUrl: img.voiceFileUrl,
+              text: img.dialogueText,
+              characterId: img.characterId,
+              useNarration: img.useNarration,
+              x: img.x,
+              y: img.y,
+            }));
+            
+            sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
             playNextAudioSegment(0);
           }
         }, 2000);
@@ -242,7 +260,12 @@ export default function Home() {
     }
     
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-    if (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) {
+    
+    // Support both legacy audioSegments and new dialogue box images
+    const dialogueSegments = currentPageData?.audioSegments || [];
+    const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+    
+    if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
       if (isPlayingAudio) {
         setIsPlayingAudio(false);
         setCurrentPlayingIndex(-1);
@@ -254,8 +277,21 @@ export default function Home() {
       } else {
         setIsPlayingAudio(true);
         currentAudioIndexRef.current = 0;
+        
+        // Combine legacy and new dialogue boxes, convert images to segment format
+        const legacySegments = dialogueSegments;
+        const imageSegments = dialogueImages.map(img => ({
+          order: img.order,
+          voiceFileUrl: img.voiceFileUrl,
+          text: img.dialogueText,
+          characterId: img.characterId,
+          useNarration: img.useNarration,
+          x: img.x,
+          y: img.y,
+        }));
+        
         // Sort segments by order to match BookPage rendering and store in ref
-        sortedSegmentsRef.current = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+        sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
         playNextAudioSegment(0);
       }
     }
@@ -335,8 +371,25 @@ export default function Home() {
     }
     
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-    if (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) {
-      sortedSegmentsRef.current = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+    
+    // Support both legacy audioSegments and new dialogue box images
+    const dialogueSegments = currentPageData?.audioSegments || [];
+    const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+    
+    if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
+      // Combine legacy and new dialogue boxes, convert images to segment format
+      const legacySegments = dialogueSegments;
+      const imageSegments = dialogueImages.map(img => ({
+        order: img.order,
+        voiceFileUrl: img.voiceFileUrl,
+        text: img.dialogueText,
+        characterId: img.characterId,
+        useNarration: img.useNarration,
+        x: img.x,
+        y: img.y,
+      }));
+      
+      sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
       setCurrentPlayingIndex(index);
       setIsPlayingAudio(true);
       

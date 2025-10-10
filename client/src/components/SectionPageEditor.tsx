@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
+import { renderDialogueBoxAsImage } from "@/lib/dialogueBoxRenderer";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -148,6 +149,13 @@ export function SectionPageEditor({
           y: 50 + (idx * 5),
           scale: 1,
           rotate: 0,
+          isDialogueBox: false,
+          useNarration: false,
+          borderColor: "#000000",
+          fontFamily: "Arial",
+          fontColor: "#000000",
+          fontSize: 14,
+          hideOrderNumber: false,
           isNew: true,
           file,
         };
@@ -176,37 +184,23 @@ export function SectionPageEditor({
     setPositionedImages(updated);
   };
 
-  const handleAddDialogue = () => {
+  const handleAddDialogue = async () => {
+    // Count existing dialogue boxes to determine order
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const orderNumber = dialogueBoxes.length;
+    
     // Calculate grid-aligned position for new dialogue box
-    if (!previewRef.current) {
-      setAudioSegments([
-        ...audioSegments,
-        {
-          characterId: null,
-          text: "",
-          voiceFileUrl: null,
-          useNarration: useNarration,
-          x: 20,
-          y: 20,
-          order: audioSegments.length,
-          borderColor: "#000000",
-          fontFamily: "Arial",
-          fontColor: "#000000",
-          fontSize: 14,
-          hideOrderNumber: false,
-        },
-      ]);
+    const rect = previewRef.current?.getBoundingClientRect();
+    if (!rect) {
       return;
     }
-    
-    const rect = previewRef.current.getBoundingClientRect();
     
     // Start at 2 grid cells from top-left (60px, 60px)
     // Then offset each new box by 1 grid cell right and 2 grid cells down
     const startPixelX = 60;  // 2 grid cells from left
     const startPixelY = 60;  // 2 grid cells from top
-    const offsetPixelX = audioSegments.length * GRID_SIZE_PX;  // 1 grid cell per box
-    const offsetPixelY = audioSegments.length * (GRID_SIZE_PX * 2);  // 2 grid cells per box
+    const offsetPixelX = orderNumber * GRID_SIZE_PX;  // 1 grid cell per box
+    const offsetPixelY = orderNumber * (GRID_SIZE_PX * 2);  // 2 grid cells per box
     
     const finalPixelX = startPixelX + offsetPixelX;
     const finalPixelY = startPixelY + offsetPixelY;
@@ -214,37 +208,122 @@ export function SectionPageEditor({
     const percentX = (finalPixelX / rect.width) * 100;
     const percentY = (finalPixelY / rect.height) * 100;
     
-    setAudioSegments([
-      ...audioSegments,
-      {
+    // Render dialogue box as image
+    const dialogueConfig = {
+      text: "Click to edit text...",
+      characterId: null,
+      characterName: useNarration ? "Narrator" : undefined,
+      useNarration: useNarration,
+      borderColor: "#000000",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      width: 200,
+      height: 100,
+      orderNumber: orderNumber,
+      hideOrderNumber: false,
+    };
+    
+    try {
+      const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
+      const imageUrl = URL.createObjectURL(imageBlob);
+      const fileName = `dialogue-${Date.now()}.png`;
+      const file = new File([imageBlob], fileName, { type: 'image/png' });
+      
+      setPreviewUrls(prev => new Map(prev).set(fileName, imageUrl));
+      
+      const newDialogueImage: PositionedImage = {
+        url: imageUrl,
+        order: positionedImages.length,
+        x: Math.min(percentX, 80),
+        y: Math.min(percentY, 80),
+        scale: 1,
+        rotate: 0,
+        isDialogueBox: true,
+        dialogueText: dialogueConfig.text,
         characterId: null,
-        text: "",
         voiceFileUrl: null,
         useNarration: useNarration,
-        x: Math.min(percentX, 80),  // Cap at 80% to keep visible
-        y: Math.min(percentY, 80),  // Cap at 80% to keep visible
-        order: audioSegments.length,
         borderColor: "#000000",
         fontFamily: "Arial",
         fontColor: "#000000",
         fontSize: 14,
         hideOrderNumber: false,
-      },
-    ]);
+        width: 200,
+        height: 100,
+        isNew: true,
+        file,
+      };
+      
+      setPositionedImages(prev => [...prev, newDialogueImage]);
+    } catch (error) {
+      console.error('Failed to create dialogue box image:', error);
+    }
   };
 
-  const handleRemoveDialogue = (index: number) => {
-    setAudioSegments(audioSegments.filter((_, i) => i !== index));
-  };
 
-  const handleUpdateDialogue = (
-    index: number,
-    field: keyof AudioSegment,
-    value: any
-  ) => {
-    const updated = [...audioSegments];
-    updated[index] = { ...updated[index], [field]: value };
-    setAudioSegments(updated);
+  const handleRegenerateDialogueImage = async (index: number, updates: Partial<PositionedImage>) => {
+    const dialogueImage = positionedImages[index];
+    if (!dialogueImage.isDialogueBox) return;
+    
+    // Merge updates with existing dialogue box data
+    const updatedDialogue = { ...dialogueImage, ...updates };
+    
+    // Count dialogue boxes to get the correct order number
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const orderNumber = dialogueBoxes.findIndex(db => db === dialogueImage);
+    
+    const characterName = updatedDialogue.characterId 
+      ? characters.find(c => c.id === updatedDialogue.characterId)?.name 
+      : (updatedDialogue.useNarration ? "Narrator" : undefined);
+    
+    const dialogueConfig = {
+      text: updatedDialogue.dialogueText || "Click to edit text...",
+      characterId: updatedDialogue.characterId || null,
+      characterName,
+      useNarration: updatedDialogue.useNarration || false,
+      borderColor: updatedDialogue.borderColor || "#000000",
+      fontFamily: updatedDialogue.fontFamily || "Arial",
+      fontColor: updatedDialogue.fontColor || "#000000",
+      fontSize: updatedDialogue.fontSize || 14,
+      width: updatedDialogue.width || 200,
+      height: updatedDialogue.height || 100,
+      orderNumber,
+      hideOrderNumber: updatedDialogue.hideOrderNumber || false,
+    };
+    
+    try {
+      const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
+      const imageUrl = URL.createObjectURL(imageBlob);
+      const fileName = `dialogue-${Date.now()}.png`;
+      const file = new File([imageBlob], fileName, { type: 'image/png' });
+      
+      // Clean up old preview URL if it exists
+      if (dialogueImage.file) {
+        const oldUrl = previewUrls.get(dialogueImage.file.name);
+        if (oldUrl) {
+          URL.revokeObjectURL(oldUrl);
+          const newMap = new Map(previewUrls);
+          newMap.delete(dialogueImage.file.name);
+          setPreviewUrls(newMap);
+        }
+      }
+      
+      setPreviewUrls(prev => new Map(prev).set(fileName, imageUrl));
+      
+      const regeneratedImage: PositionedImage = {
+        ...updatedDialogue,
+        url: imageUrl,
+        isNew: true,
+        file,
+      };
+      
+      const updated = [...positionedImages];
+      updated[index] = regeneratedImage;
+      setPositionedImages(updated);
+    } catch (error) {
+      console.error('Failed to regenerate dialogue box image:', error);
+    }
   };
 
   const handleMouseDown = (index: number, type: 'dialogue' | 'image', e: React.MouseEvent) => {
@@ -271,41 +350,6 @@ export function SectionPageEditor({
     }
   };
 
-  const handleDialogueDragStart = (index: number, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    setDraggingIndex(index);
-    setDraggingType('dialogue');
-    setInteractionMode('move');
-    
-    // Record the offset between mouse and element's top-left corner
-    if (previewRef.current) {
-      const rect = previewRef.current.getBoundingClientRect();
-      const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
-      const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
-      const segment = audioSegments[index];
-      setInteractionStart({
-        x: mouseXPercent - (segment.x || 0),
-        y: mouseYPercent - (segment.y || 0),
-        value: 0
-      });
-    }
-  };
-
-  const handleDialogueResizeStart = (index: number, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDraggingIndex(index);
-    setDraggingType('dialogue');
-    setInteractionMode('resize');
-    const segment = audioSegments[index];
-    setInteractionStart({
-      x: e.clientX,
-      y: e.clientY,
-      value: segment.width || 150
-    });
-  };
 
   const handleScaleStart = (index: number, e: React.MouseEvent) => {
     e.preventDefault();
@@ -351,15 +395,7 @@ export function SectionPageEditor({
       // Snap the top-left corner to grid
       const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height);
 
-      if (draggingType === 'dialogue') {
-        const updated = [...audioSegments];
-        updated[draggingIndex] = {
-          ...updated[draggingIndex],
-          x: snapped.x,
-          y: snapped.y
-        };
-        setAudioSegments(updated);
-      } else if (draggingType === 'image') {
+      if (draggingType === 'image') {
         const updated = [...positionedImages];
         updated[draggingIndex] = {
           ...updated[draggingIndex],
@@ -378,10 +414,6 @@ export function SectionPageEditor({
       const rotateDelta = deltaX * 2;
       const newRotate = (interactionStart.value + rotateDelta) % 360;
       handleUpdateImage(draggingIndex, 'rotate', newRotate);
-    } else if (interactionMode === 'resize' && interactionStart && draggingType === 'dialogue') {
-      const deltaX = e.clientX - interactionStart.x;
-      const newWidth = Math.max(100, Math.min(500, interactionStart.value + deltaX));
-      handleUpdateDialogue(draggingIndex, 'width', newWidth);
     }
   };
 
@@ -392,13 +424,6 @@ export function SectionPageEditor({
     setInteractionStart(null);
   };
 
-  const handleDialogueClick = (index: number, e: React.MouseEvent) => {
-    if (interactionMode === 'move' || interactionMode === 'resize') {
-      return;
-    }
-    e.stopPropagation();
-    setResizingDialogueIndex(resizingDialogueIndex === index ? null : index);
-  };
 
   const handleSave = () => {
     // Include ALL images with their positions (both existing and new)
@@ -410,6 +435,18 @@ export function SectionPageEditor({
       y: img.y,
       scale: img.scale,
       rotate: img.rotate,
+      isDialogueBox: img.isDialogueBox || false,
+      dialogueText: img.dialogueText,
+      characterId: img.characterId,
+      voiceFileUrl: img.voiceFileUrl,
+      useNarration: img.useNarration || false,
+      borderColor: img.borderColor || "#000000",
+      fontFamily: img.fontFamily || "Arial",
+      fontColor: img.fontColor || "#000000",
+      fontSize: img.fontSize || 14,
+      hideOrderNumber: img.hideOrderNumber || false,
+      width: img.width,
+      height: img.height,
     }));
 
     // Collect only new image files for upload
@@ -572,10 +609,11 @@ export function SectionPageEditor({
           </div>
 
           <div className="space-y-4 max-h-96 overflow-y-auto">
-            {audioSegments.map((segment, index) => {
-              const isExpanded = expandedDialogues.has(index);
+            {positionedImages.filter(img => img.isDialogueBox).map((dialogueImg, dialogueIndex) => {
+              const actualIndex = positionedImages.indexOf(dialogueImg);
+              const isExpanded = expandedDialogues.has(actualIndex);
               return (
-              <Card key={index} className="p-4">
+              <Card key={actualIndex} className="p-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-2 flex-1">
@@ -586,23 +624,23 @@ export function SectionPageEditor({
                         onClick={() => {
                           const newExpanded = new Set(expandedDialogues);
                           if (isExpanded) {
-                            newExpanded.delete(index);
+                            newExpanded.delete(actualIndex);
                           } else {
-                            newExpanded.add(index);
+                            newExpanded.add(actualIndex);
                           }
                           setExpandedDialogues(newExpanded);
                         }}
-                        data-testid={`button-toggle-dialogue-${index}`}
+                        data-testid={`button-toggle-dialogue-${dialogueIndex}`}
                       >
                         {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                       </Button>
-                      <span className="font-medium">Dialogue {index + 1}</span>
+                      <span className="font-medium">Dialogue {dialogueIndex + 1}</span>
                     </div>
                     <Button
                       size="icon"
                       variant="ghost"
-                      onClick={() => handleRemoveDialogue(index)}
-                      data-testid={`button-remove-dialogue-${index}`}
+                      onClick={() => handleRemoveImage(actualIndex)}
+                      data-testid={`button-remove-dialogue-${dialogueIndex}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -614,22 +652,19 @@ export function SectionPageEditor({
                           <div>
                             <Label>Character</Label>
                             <Select
-                              value={segment.characterId || "narrator"}
-                              onValueChange={(value) => {
+                              value={dialogueImg.characterId || "narrator"}
+                              onValueChange={async (value) => {
                                 const char = characters.find(c => c.id === value);
-                                const updated = [...audioSegments];
-                                updated[index] = {
-                                  ...updated[index],
+                                await handleRegenerateDialogueImage(actualIndex, {
                                   characterId: value === "narrator" ? null : value,
                                   voiceFileUrl: value === "narrator" ? null : char?.voiceFileUrl || null
-                                };
-                                setAudioSegments(updated);
+                                });
                               }}
                             >
-                              <SelectTrigger data-testid={`select-character-${index}`}>
+                              <SelectTrigger data-testid={`select-character-${dialogueIndex}`}>
                                 <SelectValue placeholder="Select character">
-                                  {segment.characterId 
-                                    ? characters.find(c => c.id === segment.characterId)?.name || "Narrator"
+                                  {dialogueImg.characterId 
+                                    ? characters.find(c => c.id === dialogueImg.characterId)?.name || "Narrator"
                                     : "Narrator"}
                                 </SelectValue>
                               </SelectTrigger>
@@ -643,164 +678,168 @@ export function SectionPageEditor({
                               </SelectContent>
                             </Select>
                           </div>
-
-                          <div>
-                            <Label>Voice File (optional - overrides character voice)</Label>
-                            <div className="flex items-center gap-2">
-                              <Input
-                                type="file"
-                                accept="audio/*"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    const url = URL.createObjectURL(file);
-                                    handleUpdateDialogue(index, "voiceFileUrl", url);
-                                  }
-                                }}
-                                data-testid={`input-voice-file-${index}`}
-                              />
-                              {segment.voiceFileUrl && (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => handleUpdateDialogue(index, "voiceFileUrl", null)}
-                                >
-                                  Clear
-                                </Button>
-                              )}
-                            </div>
-                            {segment.voiceFileUrl && (
-                              <p className="text-xs text-muted-foreground mt-1">Voice file selected</p>
-                            )}
-                          </div>
                         </>
                       )}
 
                       <div>
                         <Label>Dialogue/Text</Label>
                         <RichTextEditor
-                          content={segment.text}
-                          onChange={(html) =>
-                            handleUpdateDialogue(index, "text", html)
-                          }
+                          content={dialogueImg.dialogueText || ""}
+                          onChange={async (html) => {
+                            const updated = [...positionedImages];
+                            updated[actualIndex] = {
+                              ...updated[actualIndex],
+                              dialogueText: html
+                            };
+                            setPositionedImages(updated);
+                          }}
                           placeholder="What this character says..."
                         />
                       </div>
+                       
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => handleRegenerateDialogueImage(actualIndex, positionedImages[actualIndex])}
+                      >
+                        Regenerate Image
+                      </Button>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <Label>X: {segment.x?.toFixed(0)}%</Label>
-                          <Input
-                            type="range"
-                            min="0"
-                            max="100"
-                            value={segment.x ?? 50}
-                            onChange={(e) => handleUpdateDialogue(index, "x", parseFloat(e.target.value))}
-                          />
-                        </div>
-                        <div>
-                          <Label>Y: {segment.y?.toFixed(0)}%</Label>
-                          <Input
-                            type="range"
-                            min="0"
-                            max="100"
-                            value={segment.y ?? 50}
-                            onChange={(e) => handleUpdateDialogue(index, "y", parseFloat(e.target.value))}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label>Width: {segment.width || 150}px</Label>
+                          <Label>Width: {dialogueImg.width || 200}px</Label>
                           <Input
                             type="range"
                             min="100"
                             max="400"
-                            value={segment.width || 150}
-                            onChange={(e) => handleUpdateDialogue(index, "width", parseFloat(e.target.value))}
-                            data-testid={`input-dialogue-width-${index}`}
+                            value={dialogueImg.width || 200}
+                            onChange={(e) => {
+                              const updated = [...positionedImages];
+                              updated[actualIndex] = {
+                                ...updated[actualIndex],
+                                width: parseFloat(e.target.value)
+                              };
+                              setPositionedImages(updated);
+                            }}
+                            data-testid={`input-dialogue-width-${dialogueIndex}`}
                           />
                         </div>
                         <div>
-                          <Label>Height: {segment.height || 150}px</Label>
+                          <Label>Height: {dialogueImg.height || 100}px</Label>
                           <Input
                             type="range"
                             min="50"
                             max="300"
-                            value={segment.height || 150}
-                            onChange={(e) => handleUpdateDialogue(index, "height", parseFloat(e.target.value))}
-                            data-testid={`input-dialogue-height-${index}`}
+                            value={dialogueImg.height || 100}
+                            onChange={(e) => {
+                              const updated = [...positionedImages];
+                              updated[actualIndex] = {
+                                ...updated[actualIndex],
+                                height: parseFloat(e.target.value)
+                              };
+                              setPositionedImages(updated);
+                            }}
+                            data-testid={`input-dialogue-height-${dialogueIndex}`}
                           />
                         </div>
                       </div>
 
                       <div>
-                        <Label htmlFor={`border-color-${index}`}>Border Color</Label>
+                        <Label htmlFor={`border-color-${dialogueIndex}`}>Border Color</Label>
                         <Input
-                          id={`border-color-${index}`}
+                          id={`border-color-${dialogueIndex}`}
                           type="color"
-                          value={segment.borderColor || "#000000"}
-                          onChange={(e) => handleUpdateDialogue(index, "borderColor", e.target.value)}
-                          data-testid={`input-border-color-${index}`}
+                          value={dialogueImg.borderColor || "#000000"}
+                          onChange={(e) => {
+                            const updated = [...positionedImages];
+                            updated[actualIndex] = {
+                              ...updated[actualIndex],
+                              borderColor: e.target.value
+                            };
+                            setPositionedImages(updated);
+                          }}
+                          data-testid={`input-border-color-${dialogueIndex}`}
                         />
                       </div>
 
                       <div>
-                        <Label htmlFor={`font-family-${index}`}>Font Family</Label>
+                        <Label htmlFor={`font-family-${dialogueIndex}`}>Font Family</Label>
                         <Select
-                          value={segment.fontFamily || "Arial"}
-                          onValueChange={(value) => handleUpdateDialogue(index, "fontFamily", value)}
+                          value={dialogueImg.fontFamily || "Arial"}
+                          onValueChange={(value) => {
+                            const updated = [...positionedImages];
+                            updated[actualIndex] = {
+                              ...updated[actualIndex],
+                              fontFamily: value
+                            };
+                            setPositionedImages(updated);
+                          }}
                         >
-                          <SelectTrigger id={`font-family-${index}`} data-testid={`select-font-family-${index}`}>
+                          <SelectTrigger id={`font-family-${dialogueIndex}`} data-testid={`select-font-family-${dialogueIndex}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Arial">Arial</SelectItem>
-                            <SelectItem value="Times New Roman">Times New Roman</SelectItem>
                             <SelectItem value="Georgia">Georgia</SelectItem>
-                            <SelectItem value="Verdana">Verdana</SelectItem>
-                            <SelectItem value="Courier New">Courier New</SelectItem>
-                            <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
-                            <SelectItem value="Impact">Impact</SelectItem>
-                            <SelectItem value="Trebuchet MS">Trebuchet MS</SelectItem>
+                            <SelectItem value="Quicksand">Quicksand</SelectItem>
+                            <SelectItem value="Fredoka">Fredoka</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <Label htmlFor={`font-color-${index}`}>Font Color</Label>
+                          <Label htmlFor={`font-color-${dialogueIndex}`}>Font Color</Label>
                           <Input
-                            id={`font-color-${index}`}
+                            id={`font-color-${dialogueIndex}`}
                             type="color"
-                            value={segment.fontColor || "#000000"}
-                            onChange={(e) => handleUpdateDialogue(index, "fontColor", e.target.value)}
-                            data-testid={`input-font-color-${index}`}
+                            value={dialogueImg.fontColor || "#000000"}
+                            onChange={(e) => {
+                              const updated = [...positionedImages];
+                              updated[actualIndex] = {
+                                ...updated[actualIndex],
+                                fontColor: e.target.value
+                              };
+                              setPositionedImages(updated);
+                            }}
+                            data-testid={`input-font-color-${dialogueIndex}`}
                           />
                         </div>
                         <div>
-                          <Label>Font Size: {segment.fontSize || 14}px</Label>
+                          <Label>Font Size: {dialogueImg.fontSize || 14}px</Label>
                           <Input
                             type="range"
                             min="10"
                             max="32"
-                            value={segment.fontSize || 14}
-                            onChange={(e) => handleUpdateDialogue(index, "fontSize", parseFloat(e.target.value))}
-                            data-testid={`input-font-size-${index}`}
+                            value={dialogueImg.fontSize || 14}
+                            onChange={(e) => {
+                              const updated = [...positionedImages];
+                              updated[actualIndex] = {
+                                ...updated[actualIndex],
+                                fontSize: parseFloat(e.target.value)
+                              };
+                              setPositionedImages(updated);
+                            }}
+                            data-testid={`input-font-size-${dialogueIndex}`}
                           />
                         </div>
                       </div>
 
                       <div className="flex items-center space-x-2">
                         <Checkbox 
-                          id={`hide-order-${index}`}
-                          checked={segment.hideOrderNumber || false}
-                          onCheckedChange={(checked) => handleUpdateDialogue(index, "hideOrderNumber", checked)}
-                          data-testid={`checkbox-hide-order-${index}`}
+                          id={`hide-order-${dialogueIndex}`}
+                          checked={dialogueImg.hideOrderNumber || false}
+                          onCheckedChange={(checked) => {
+                            const updated = [...positionedImages];
+                            updated[actualIndex] = {
+                              ...updated[actualIndex],
+                              hideOrderNumber: !!checked
+                            };
+                            setPositionedImages(updated);
+                          }}
+                          data-testid={`checkbox-hide-order-${dialogueIndex}`}
                         />
-                        <Label htmlFor={`hide-order-${index}`} className="text-sm cursor-pointer">
+                        <Label htmlFor={`hide-order-${dialogueIndex}`} className="text-sm cursor-pointer">
                           Hide Order Number
                         </Label>
                       </div>
@@ -810,7 +849,7 @@ export function SectionPageEditor({
               </Card>
             )})}
 
-            {audioSegments.length === 0 && (
+            {positionedImages.filter(img => img.isDialogueBox).length === 0 && (
               <p className="text-center text-muted-foreground py-4">
                 No dialogue boxes yet. Add dialogue boxes to create narration.
               </p>
@@ -921,58 +960,8 @@ export function SectionPageEditor({
               </div>
             ))}
 
-            {/* Dialogue Boxes */}
-            {audioSegments.map((segment, index) => (
-                <div
-                  key={`dialogue-${index}`}
-                  className="absolute backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 border-2 shadow-lg p-3 cursor-move hover-elevate overflow-visible"
-                  style={{
-                    left: `${segment.x}%`,
-                    top: `${segment.y}%`,
-                    width: `${segment.width || 200}px`,
-                    minHeight: `${segment.height || 100}px`,
-                    borderColor: segment.borderColor || '#000000',
-                  }}
-                  onClick={(e) => handleDialogueClick(index, e)}
-                  onMouseDown={(e) => handleDialogueDragStart(index, e)}
-                  data-testid={`dialogue-box-${index}`}
-                >
-                  {!segment.hideOrderNumber && (
-                    <div className="absolute top-0.5 right-0.5 bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">
-                      {segment.order !== undefined ? segment.order + 1 : index + 1}
-                    </div>
-                  )}
-                  {segment.useNarration && (
-                    <div className="text-xs font-semibold text-primary mb-1">
-                      {segment.characterId ? characters.find(c => c.id === segment.characterId)?.name : "Narrator"}
-                    </div>
-                  )}
-                  <div 
-                    className="break-words prose prose-sm max-w-none"
-                    style={{
-                      fontFamily: segment.fontFamily || 'Arial',
-                      color: segment.fontColor || '#000000',
-                      fontSize: `${segment.fontSize || 14}px`,
-                    }}
-                    dangerouslySetInnerHTML={{ __html: segment.text || '' }}
-                  />
-                  {resizingDialogueIndex === index && (
-                    <button
-                      type="button"
-                      className="absolute -right-3 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center cursor-ew-resize hover-elevate z-10"
-                      onMouseDown={(e) => handleDialogueResizeStart(index, e)}
-                      onClick={(e) => e.stopPropagation()}
-                      title="Drag to resize"
-                      data-testid={`button-resize-dialogue-${index}`}
-                    >
-                      <Maximize2 className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-            ))}
-
             {/* Placeholder when no content */}
-            {positionedImages.length === 0 && audioSegments.length === 0 && (
+            {positionedImages.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="text-center text-muted-foreground">
                   <div className="text-4xl mb-2">📖</div>

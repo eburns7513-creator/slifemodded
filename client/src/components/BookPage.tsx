@@ -20,7 +20,27 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     return char?.name || "Unknown";
   };
 
-  const sortedAudioSegments = [...(page.audioSegments || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
+  // Combine both legacy audioSegments and new dialogue box images into unified array with global indexes
+  const legacySegments = (page.audioSegments || []).map(seg => ({
+    ...seg,
+    isLegacy: true,
+  }));
+  const imageSegments = (page.images || [])
+    .filter(img => img.isDialogueBox)
+    .map(img => ({
+      order: img.order,
+      x: img.x,
+      y: img.y,
+      text: img.dialogueText,
+      characterId: img.characterId,
+      useNarration: img.useNarration,
+      voiceFileUrl: img.voiceFileUrl,
+      url: img.url,
+      isLegacy: false,
+    }));
+  
+  // Combine and sort by order for consistent global indexing
+  const allDialogueBoxes = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
 
   return (
     <div 
@@ -42,8 +62,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         }}
       />
       
-      {/* Positioned Images - using same coordinate system as editor */}
-      {page.images && page.images.map((img, index) => (
+      {/* Positioned Images (non-dialogue) - using same coordinate system as editor */}
+      {page.images && page.images.filter(img => !img.isDialogueBox).map((img, index) => (
         <div
           key={`img-${index}`}
           className="absolute z-10 pointer-events-none"
@@ -66,49 +86,77 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </div>
       ))}
 
-      {/* Dialogue Boxes - using exact same coordinate system as images */}
-      {sortedAudioSegments.map((segment, idx) => {
-        if (segment.x == null || segment.y == null) return null;
+      {/* Unified Dialogue Boxes - both legacy and new with global indexing */}
+      {allDialogueBoxes.map((dialogue, idx) => {
+        if (dialogue.x == null || dialogue.y == null) return null;
         
         const isCurrentlyPlaying = idx === currentPlayingIndex;
         const isManualNarration = narrationMode === "manual-narration";
         
-        return (
+        // Render as image if it's a new dialogue box image
+        if (!dialogue.isLegacy && dialogue.url) {
+          return (
             <div
               key={`dialogue-${idx}`}
               onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-              className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
-                isCurrentlyPlaying 
-                  ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
-                  : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
-              } ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              className={`absolute ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
-                left: `${segment.x}%`,
-                top: `${segment.y}%`,
-                width: `${segment.width || 200}px`,
-                minHeight: `${segment.height || 100}px`,
+                left: `${dialogue.x}%`,
+                top: `${dialogue.y}%`,
                 zIndex: 20,
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
-              <div className={`absolute top-0.5 right-0.5 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
-                  isCurrentlyPlaying 
-                    ? 'bg-green-500 text-white' 
-                    : 'bg-primary text-primary-foreground'
-                }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
-                {idx + 1}
-              </div>
-              {segment.useNarration && (
-                <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
-                  {getCharacterName(segment.characterId)}
-                </div>
-              )}
-              <div 
-                className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
-                data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
-                dangerouslySetInnerHTML={{ __html: segment.text || '' }}
+              <img
+                src={dialogue.url}
+                alt={`Dialogue ${idx + 1}`}
+                className={`rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
+                style={{
+                  maxWidth: '400px',
+                  filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
+                }}
               />
             </div>
+          );
+        }
+        
+        // Render legacy dialogue box
+        return (
+          <div
+            key={`dialogue-${idx}`}
+            onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
+            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
+              isCurrentlyPlaying 
+                ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
+                : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
+            } ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+            style={{
+              left: `${dialogue.x}%`,
+              top: `${dialogue.y}%`,
+              width: `${dialogue.width || 200}px`,
+              minHeight: `${dialogue.height || 100}px`,
+              zIndex: 20,
+            }}
+            data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
+          >
+            <div className={`absolute top-0.5 right-0.5 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
+                isCurrentlyPlaying 
+                  ? 'bg-green-500 text-white' 
+                  : 'bg-primary text-primary-foreground'
+              }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
+              {idx + 1}
+            </div>
+            {dialogue.useNarration && (
+              <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
+                {getCharacterName(dialogue.characterId)}
+              </div>
+            )}
+            <div 
+              className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
+              data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
+              dangerouslySetInnerHTML={{ __html: dialogue.text || '' }}
+            />
+          </div>
         );
       })}
 
