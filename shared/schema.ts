@@ -40,6 +40,7 @@ export type InsertSoundEffect = z.infer<typeof insertSoundEffectSchema>;
 export type SoundEffect = typeof soundEffects.$inferSelect;
 
 // Image schema for multi-image support with positioning, scale, and rotation
+// Also supports dialogue boxes stored as images
 export const imageSchema = z.object({
   url: z.string(),
   order: z.number(),
@@ -47,6 +48,19 @@ export const imageSchema = z.object({
   y: z.number().optional(),
   scale: z.number().optional().default(1),
   rotate: z.number().optional().default(0),
+  // Dialogue box metadata (when image represents a dialogue box)
+  isDialogueBox: z.boolean().optional().default(false),
+  dialogueText: z.string().optional(),
+  characterId: z.string().nullable().optional(),
+  voiceFileUrl: z.string().nullable().optional(),
+  useNarration: z.boolean().optional().default(false),
+  borderColor: z.string().optional().default("#000000"),
+  fontFamily: z.string().optional().default("Arial"),
+  fontColor: z.string().optional().default("#000000"),
+  fontSize: z.number().optional().default(14),
+  hideOrderNumber: z.boolean().optional().default(false),
+  width: z.number().optional(),
+  height: z.number().optional(),
 });
 
 export type Image = z.infer<typeof imageSchema>;
