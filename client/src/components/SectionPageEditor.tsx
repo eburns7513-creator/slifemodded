@@ -85,6 +85,12 @@ export function SectionPageEditor({
   const [useNarration, setUseNarration] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+  const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
+
+  // Keep ref in sync with state
+  useEffect(() => {
+    positionedImagesRef.current = positionedImages;
+  }, [positionedImages]);
 
   // Initialize useNarration from page data
   useEffect(() => {
@@ -383,12 +389,16 @@ export function SectionPageEditor({
         const rect = previewRef.current.getBoundingClientRect();
         const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
         const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
-        const img = positionedImages[index];
-        setInteractionStart({
-          x: mouseXPercent - img.x,
-          y: mouseYPercent - img.y,
-          value: 0
-        });
+        
+        // Use ref to get the latest image position
+        const img = positionedImagesRef.current[index];
+        if (img) {
+          setInteractionStart({
+            x: mouseXPercent - img.x,
+            y: mouseYPercent - img.y,
+            value: 0
+          });
+        }
       }
     }
   };
@@ -404,7 +414,7 @@ export function SectionPageEditor({
     setInteractionStart({
       x: e.clientX,
       y: e.clientY,
-      value: positionedImages[index].scale || 1
+      value: positionedImagesRef.current[index]?.scale || 1
     });
   };
 
@@ -415,11 +425,11 @@ export function SectionPageEditor({
     setDraggingIndex(index);
     setDraggingType('image');
     setInteractionMode('rotate');
-    const img = positionedImages[index];
+    const img = positionedImagesRef.current[index];
     setInteractionStart({
       x: e.clientX,
       y: e.clientY,
-      value: img.rotate || 0
+      value: img?.rotate || 0
     });
   };
 
@@ -439,7 +449,6 @@ export function SectionPageEditor({
       const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height);
 
       // Constrain to grid bounds - prevent moving out of bounds
-      const img = positionedImages[draggingIndex];
       const imgElement = document.querySelector(`[data-testid="positioned-image-${draggingIndex}"]`);
       if (imgElement) {
         const imgRect = imgElement.getBoundingClientRect();
@@ -451,13 +460,16 @@ export function SectionPageEditor({
       }
 
       if (draggingType === 'image') {
-        const updated = [...positionedImages];
-        updated[draggingIndex] = {
-          ...updated[draggingIndex],
-          x: snapped.x,
-          y: snapped.y
-        };
-        setPositionedImages(updated);
+        // Use functional update to ensure we're always working with latest state
+        setPositionedImages(currentImages => {
+          const updated = [...currentImages];
+          updated[draggingIndex] = {
+            ...updated[draggingIndex],
+            x: snapped.x,
+            y: snapped.y
+          };
+          return updated;
+        });
       }
     } else if (interactionMode === 'scale' && interactionStart && draggingType === 'image') {
       const deltaY = e.clientY - interactionStart.y;
