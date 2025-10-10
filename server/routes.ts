@@ -1313,6 +1313,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Speechify Voice API endpoints
+  app.get("/api/speechify/voices", async (req, res) => {
+    try {
+      const apiKey = process.env.SPEECHIFY_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Speechify API key not configured" });
+      }
+
+      const response = await fetch("https://api.sws.speechify.com/v1/voices", {
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Speechify API error: ${response.status}`);
+      }
+
+      const voices = await response.json();
+      res.json(voices);
+    } catch (error) {
+      console.error("Failed to fetch Speechify voices:", error);
+      res.status(500).json({ error: "Failed to fetch voices" });
+    }
+  });
+
+  app.get("/api/speechify/voices/:id/sample", async (req, res) => {
+    try {
+      const apiKey = process.env.SPEECHIFY_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Speechify API key not configured" });
+      }
+
+      const voiceId = req.params.id;
+      const response = await fetch(`https://api.sws.speechify.com/v1/voices/${voiceId}/sample`, {
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Speechify API error: ${response.status}`);
+      }
+
+      // Forward the audio stream to the client
+      const audioBuffer = await response.arrayBuffer();
+      const contentType = response.headers.get("content-type") || "audio/mpeg";
+      
+      res.setHeader("Content-Type", contentType);
+      res.send(Buffer.from(audioBuffer));
+    } catch (error) {
+      console.error("Failed to fetch voice sample:", error);
+      res.status(500).json({ error: "Failed to fetch voice sample" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
