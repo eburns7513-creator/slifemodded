@@ -1,6 +1,6 @@
 import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-import { Volume2 } from "lucide-react";
+import { Volume2, BookOpen } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 import { useState } from "react";
 import { WordListPopover, DictionaryLookup } from "./DictionaryLookup";
@@ -29,7 +29,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     return char?.name || "Unknown";
   };
 
-  const handleDialogueDoubleClick = (e: React.MouseEvent, text: string | undefined) => {
+  const handleDictionaryClick = (e: React.MouseEvent, text: string | undefined) => {
+    e.stopPropagation(); // Prevent dialogue box click
     if (!text) return;
     
     const words = extractWords(text, 4);
@@ -122,7 +123,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             <div
               key={`dialogue-${idx}`}
               onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-              onDoubleClick={(e) => handleDialogueDoubleClick(e, dialogue.text)}
               className={`absolute ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
@@ -140,6 +140,16 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
                 }}
               />
+              {/* Dictionary Button */}
+              <Button
+                size="icon"
+                variant="secondary"
+                onClick={(e) => handleDictionaryClick(e, dialogue.text)}
+                className="absolute -top-2 -right-2 rounded-full w-8 h-8 shadow-lg z-10"
+                data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
+              >
+                <BookOpen className="w-4 h-4" />
+              </Button>
             </div>
           );
         }
@@ -149,7 +159,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           <div
             key={`dialogue-${idx}`}
             onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-            onDoubleClick={(e) => handleDialogueDoubleClick(e, dialogue.text)}
             className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
@@ -171,6 +180,16 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
               {idx + 1}
             </div>
+            {/* Dictionary Button */}
+            <Button
+              size="icon"
+              variant="secondary"
+              onClick={(e) => handleDictionaryClick(e, dialogue.text)}
+              className="absolute -top-2 -right-2 rounded-full w-8 h-8 shadow-lg z-10"
+              data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
+            >
+              <BookOpen className="w-4 h-4" />
+            </Button>
             {dialogue.useNarration && (
               <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
                 {getCharacterName(dialogue.characterId)}
