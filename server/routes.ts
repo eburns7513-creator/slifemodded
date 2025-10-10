@@ -542,7 +542,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingImages = imagesMetadata.filter((img: any) => !img.url.startsWith('blob:'));
       const blobImages = imagesMetadata.filter((img: any) => img.url.startsWith('blob:'));
       
-      // Create new image objects with uploaded file URLs and positions from blob images
+      // Create new image objects with uploaded file URLs and ALL metadata from blob images
       const newImages = files ? files.map((file, index) => {
         const blobImg = blobImages[index] || {};
         return {
@@ -550,6 +550,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           order: blobImg.order || (existingImages.length + index),
           x: blobImg.x,
           y: blobImg.y,
+          scale: blobImg.scale,
+          rotate: blobImg.rotate,
+          // Preserve dialogue box metadata
+          isDialogueBox: blobImg.isDialogueBox,
+          dialogueText: blobImg.dialogueText,
+          characterId: blobImg.characterId,
+          voiceFileUrl: blobImg.voiceFileUrl,
+          useNarration: blobImg.useNarration,
+          borderColor: blobImg.borderColor,
+          fontFamily: blobImg.fontFamily,
+          fontColor: blobImg.fontColor,
+          fontSize: blobImg.fontSize,
+          hideOrderNumber: blobImg.hideOrderNumber,
+          width: blobImg.width,
+          height: blobImg.height,
         };
       }) : [];
       
@@ -618,7 +633,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const blobImages = imagesMetadata.filter((img: any) => img.url.startsWith('blob:'));
       
       if (files && files.length > 0) {
-        // Create new image objects with uploaded file URLs and positions from blob images
+        // Create new image objects with uploaded file URLs and ALL metadata from blob images
         const newImages = files.map((file, index) => {
           const blobImg = blobImages[index] || {};
           return {
@@ -626,6 +641,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             order: blobImg.order || (existingImages.length + index),
             x: blobImg.x,
             y: blobImg.y,
+            scale: blobImg.scale,
+            rotate: blobImg.rotate,
+            // Preserve dialogue box metadata
+            isDialogueBox: blobImg.isDialogueBox,
+            dialogueText: blobImg.dialogueText,
+            characterId: blobImg.characterId,
+            voiceFileUrl: blobImg.voiceFileUrl,
+            useNarration: blobImg.useNarration,
+            borderColor: blobImg.borderColor,
+            fontFamily: blobImg.fontFamily,
+            fontColor: blobImg.fontColor,
+            fontSize: blobImg.fontSize,
+            hideOrderNumber: blobImg.hideOrderNumber,
+            width: blobImg.width,
+            height: blobImg.height,
           };
         });
         updates.images = [...existingImages, ...newImages];
