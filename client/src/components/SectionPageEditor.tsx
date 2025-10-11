@@ -265,12 +265,12 @@ const getDialoguePreview = (text: string | undefined): string => {
   return words.length > 3 ? `${preview}...` : preview;
 };
 
-const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number) => {
+const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number, gridSize: number) => {
   const pixelX = (percentX / 100) * containerWidth;
   const pixelY = (percentY / 100) * containerHeight;
   
-  const snappedPixelX = Math.floor(pixelX / GRID_SIZE_PX) * GRID_SIZE_PX;
-  const snappedPixelY = Math.floor(pixelY / GRID_SIZE_PX) * GRID_SIZE_PX;
+  const snappedPixelX = Math.floor(pixelX / gridSize) * gridSize;
+  const snappedPixelY = Math.floor(pixelY / gridSize) * gridSize;
   
   const snappedPercentX = (snappedPixelX / containerWidth) * 100;
   const snappedPercentY = (snappedPixelY / containerHeight) * 100;
@@ -310,6 +310,7 @@ export function SectionPageEditor({
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
   const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
+  const [gridSize, setGridSize] = useState(GRID_SIZE_PX);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -317,6 +318,39 @@ export function SectionPageEditor({
   useEffect(() => {
     positionedImagesRef.current = positionedImages;
   }, [positionedImages]);
+
+  // Calculate grid size to fit full squares
+  useEffect(() => {
+    const calculateGridSize = () => {
+      if (!previewRef.current) return;
+      
+      const rect = previewRef.current.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      
+      // Target approximately 25px squares but adjust to fit evenly
+      const targetSize = 25;
+      
+      // Calculate how many squares can fit
+      const cols = Math.floor(width / targetSize);
+      const rows = Math.floor(height / targetSize);
+      
+      // Calculate exact size to fit full squares
+      const exactWidthSize = width / cols;
+      const exactHeightSize = height / rows;
+      
+      // Use the smaller size to ensure squares fit in both dimensions
+      const finalSize = Math.min(exactWidthSize, exactHeightSize);
+      
+      setGridSize(finalSize);
+    };
+    
+    calculateGridSize();
+    
+    // Recalculate on window resize
+    window.addEventListener('resize', calculateGridSize);
+    return () => window.removeEventListener('resize', calculateGridSize);
+  }, []);
 
   // Initialize useNarration from page data
   useEffect(() => {
@@ -729,7 +763,7 @@ export function SectionPageEditor({
       const topLeftY = mouseYPercent - interactionStart.y;
 
       // Snap the top-left corner to grid
-      const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height);
+      const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height, gridSize);
 
       // Constrain to grid bounds - prevent moving out of bounds
       const imgElement = document.querySelector(`[data-testid="positioned-image-${draggingIndex}"]`);
@@ -1204,12 +1238,12 @@ export function SectionPageEditor({
           <div
             ref={previewRef}
             className="relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
-            style={{ backgroundColor, aspectRatio: '4/3' }}
+            style={{ backgroundColor, aspectRatio: '4/3.45' }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
           >
-            {/* Grid Overlay - 25x25px squares */}
+            {/* Grid Overlay - dynamically sized squares to fit evenly */}
             {showGrid && (
               <div 
                 className="absolute inset-0 pointer-events-none"
@@ -1218,7 +1252,7 @@ export function SectionPageEditor({
                     linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
                     linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
                   `,
-                  backgroundSize: `${GRID_SIZE_PX}px ${GRID_SIZE_PX}px`
+                  backgroundSize: `${gridSize}px ${gridSize}px`
                 }}
               />
             )}
