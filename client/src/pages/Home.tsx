@@ -817,7 +817,7 @@ export default function Home() {
         return (
           <Tooltip delayDuration={200}>
             <TooltipTrigger asChild>
-              <div className="overflow-visible">
+              <div>
                 <BookCard book={book} />
               </div>
             </TooltipTrigger>
