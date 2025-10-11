@@ -2,7 +2,7 @@ import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2, BookOpen } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { WordListPopover, DictionaryLookup } from "./DictionaryLookup";
 import { extractWords } from "@/lib/dictionaryApi";
 
@@ -23,6 +23,54 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [wordListWords, setWordListWords] = useState<string[]>([]);
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  const [gridSize, setGridSize] = useState(30);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  // Calculate grid size to match editor - fit full squares evenly
+  useEffect(() => {
+    if (!pageRef.current) return;
+    
+    const calculateGridSize = () => {
+      if (!pageRef.current) return;
+      
+      const rect = pageRef.current.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      
+      // Target approximately 25px squares but adjust to fit evenly (same as editor)
+      const targetSize = 25;
+      
+      // Calculate how many squares can fit (minimum 1 to prevent division by zero)
+      const cols = Math.max(1, Math.floor(width / targetSize));
+      const rows = Math.max(1, Math.floor(height / targetSize));
+      
+      // Calculate exact size to fit full squares
+      const exactWidthSize = width / cols;
+      const exactHeightSize = height / rows;
+      
+      // Use the smaller size to ensure squares fit in both dimensions
+      const finalSize = Math.min(exactWidthSize, exactHeightSize);
+      
+      setGridSize(finalSize);
+    };
+    
+    calculateGridSize();
+    
+    // Use ResizeObserver to detect size changes
+    const resizeObserver = new ResizeObserver(() => {
+      calculateGridSize();
+    });
+    
+    resizeObserver.observe(pageRef.current);
+    
+    // Also recalculate on window resize
+    window.addEventListener('resize', calculateGridSize);
+    
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', calculateGridSize);
+    };
+  }, []);
 
   const getCharacterName = (characterId: string | null) => {
     if (!characterId) return "Narrator";
@@ -99,13 +147,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
 
   return (
     <div 
+      ref={pageRef}
       className={`relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg bg-card ${className}`}
       style={{ aspectRatio: '4/3.45' }}
     >
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
-      {/* Grid Overlay - 30x30px squares */}
+      {/* Grid Overlay - dynamically sized to match editor */}
       <div 
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -113,7 +162,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
             linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
           `,
-          backgroundSize: '30px 30px'
+          backgroundSize: `${gridSize}px ${gridSize}px`
         }}
       />
       
@@ -220,10 +269,10 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 size="icon"
                 variant="secondary"
                 onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-                className="absolute -top-2 -right-2 rounded-full w-8 h-8 shadow-lg z-10"
+                className="absolute bottom-2 right-2 rounded-full w-7 h-7 shadow-lg z-10"
                 data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpen className="w-3.5 h-3.5" />
               </Button>
             </div>
           );
@@ -260,10 +309,10 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               size="icon"
               variant="secondary"
               onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-              className="absolute -top-2 -right-2 rounded-full w-8 h-8 shadow-lg z-10"
+              className="absolute bottom-2 right-2 rounded-full w-7 h-7 shadow-lg z-10"
               data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
             >
-              <BookOpen className="w-4 h-4" />
+              <BookOpen className="w-3.5 h-3.5" />
             </Button>
             {dialogue.useNarration && (
               <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>

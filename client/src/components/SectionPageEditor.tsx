@@ -461,9 +461,9 @@ export function SectionPageEditor({
       // Target approximately 25px squares but adjust to fit evenly
       const targetSize = 25;
       
-      // Calculate how many squares can fit
-      const cols = Math.floor(width / targetSize);
-      const rows = Math.floor(height / targetSize);
+      // Calculate how many squares can fit (minimum 1 to prevent division by zero)
+      const cols = Math.max(1, Math.floor(width / targetSize));
+      const rows = Math.max(1, Math.floor(height / targetSize));
       
       // Calculate exact size to fit full squares
       const exactWidthSize = width / cols;
