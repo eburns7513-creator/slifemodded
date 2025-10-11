@@ -6,6 +6,10 @@ interface User {
   email: string;
   isAdmin: boolean;
   userType: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  pseudonym?: string | null;
+  copyrightInfo?: string | null;
 }
 
 interface AuthContextType {
@@ -14,6 +18,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, userType: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -69,8 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
 
+  async function updateProfile(data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }) {
+    const response = await apiRequest("PATCH", "/api/auth/profile", data);
+    const updatedUser = await response.json();
+    setUser(updatedUser);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -10,6 +10,10 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   isAdmin: boolean("is_admin").notNull().default(false),
   userType: text("user_type").notNull().default("Reader"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  pseudonym: text("pseudonym"),
+  copyrightInfo: text("copyright_info"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
