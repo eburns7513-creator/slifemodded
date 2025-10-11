@@ -1,19 +1,36 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Book, Page, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { Settings, BookOpen, Star, MessageSquare } from "lucide-react";
+import { Settings, BookOpen, Star, MessageSquare, ChevronRight } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 const stripHTML = (html: string): string => {
   const tmp = document.createElement("DIV");
   tmp.innerHTML = html;
   return tmp.textContent || tmp.innerText || "";
 };
+
+const BOOK_CATEGORIES = [
+  "Children's Books (Non-Readers Ages 1-5)",
+  "Children's Books (Kindergarten)",
+  "Children's Books (1st Grade)",
+  "Children's Books (2nd Grade)",
+  "Children's Books (3rd-5th Grades)",
+  "Children's Books (Middle School)",
+  "Faith Based Books",
+];
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -43,6 +60,57 @@ export default function Home() {
       return res.json();
     },
   });
+
+  // Organize books by category
+  const booksByCategory = useMemo(() => {
+    const organized: Record<string, Book[]> = {};
+    
+    // Initialize all categories
+    BOOK_CATEGORIES.forEach(category => {
+      organized[category] = [];
+    });
+    
+    // Organize books by category
+    books.forEach(book => {
+      if (book.category && organized[book.category]) {
+        organized[book.category].push(book);
+      }
+    });
+    
+    // Sort books within each category by creation date (newest first) and then by rating
+    Object.keys(organized).forEach(category => {
+      organized[category].sort((a, b) => {
+        // First sort by creation date (newest first)
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA;
+      });
+    });
+    
+    return organized;
+  }, [books]);
+
+  // Get popular books (sorted by rating)
+  const popularBooks = useMemo(() => {
+    return [...books]
+      .sort((a, b) => {
+        const ratingA = bookRatings[a.id]?.averageRating || 0;
+        const ratingB = bookRatings[b.id]?.averageRating || 0;
+        return ratingB - ratingA;
+      })
+      .slice(0, 10); // Show top 10
+  }, [books, bookRatings]);
+
+  // Get recently read books (would need reading progress API)
+  const recentBooks = useMemo(() => {
+    return [...books]
+      .sort((a, b) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA;
+      })
+      .slice(0, 10); // Show 10 most recent
+  }, [books]);
 
   const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({
     queryKey: ["/api/books", selectedBook?.id, "pages"],
@@ -588,67 +656,175 @@ export default function Home() {
         </div>
       );
     }
+    // Helper component for book cards
+    const BookCard = ({ book }: { book: Book }) => (
+      <div
+        onClick={() => handleOpenBook(book)}
+        className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
+        data-testid={`card-book-select-${book.id}`}
+      >
+        <div className="relative aspect-[3/4] bg-card">
+          {book.coverImages && book.coverImages.length > 0 ? (
+            <img
+              src={book.coverImages[0].url}
+              alt={book.title}
+              className="w-full h-full object-cover"
+              data-testid={`img-book-cover-${book.id}`}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center p-6 bg-muted">
+              <BookOpen className="w-16 h-16 text-muted-foreground" />
+            </div>
+          )}
+
+          <div className="absolute bottom-0 left-0 right-0 p-3 bg-background/90 backdrop-blur-sm">
+            <div className="w-full">
+              <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
+                {book.title}
+              </h3>
+              <div 
+                className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRatingsModalBook(book);
+                }}
+                data-testid={`ratings-trigger-${book.id}`}
+              >
+                <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
+                  <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                  <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
+                  <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
+                </div>
+                <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
+                  <MessageSquare className="w-3 h-3" />
+                  <span>{bookCommentCounts[book.id] || 0}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
     return (
-      <div className="min-h-screen w-full bg-white p-6">
-        <div className="max-w-7xl mx-auto">
+      <div className="min-h-screen w-full bg-white">
+        <div className="max-w-7xl mx-auto px-6 py-8">
           <h1 className="font-heading text-4xl mb-2 text-center">Storylife</h1>
-          <p className="text-muted-foreground text-center max-w-xl mx-auto mb-8">
+          <p className="text-muted-foreground text-center max-w-xl mx-auto mb-10">
             Storylife is a easy to use interactive book builder and book library. The library contains both Author published stories and User public stories. Users books can be upvoted and rated to earn publishing rights and royalties.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
-            {books.map((book) => (
-              <div
-                key={book.id}
-                onClick={() => handleOpenBook(book)}
-                className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
-                data-testid={`card-book-select-${book.id}`}
-              >
-                <div className="relative aspect-[23/24] bg-card">
-                  {book.coverImages && book.coverImages.length > 0 ? (
-                    <img
-                      src={book.coverImages[0].url}
-                      alt={book.title}
-                      className="w-full h-full object-cover"
-                      data-testid={`img-book-cover-${book.id}`}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center p-6 bg-muted">
-                      <BookOpen className="w-16 h-16 text-muted-foreground" />
-                    </div>
-                  )}
-
-                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur-sm">
-                    <div className="w-full">
-                      <h3 className="font-heading text-lg mb-1" data-testid={`text-book-title-${book.id}`}>
-                        {book.title}
-                      </h3>
-                      <div 
-                        className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setRatingsModalBook(book);
-                        }}
-                        data-testid={`ratings-trigger-${book.id}`}
-                      >
-                        <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
-                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                          <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
-                          <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
-                        </div>
-                        <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
-                          <MessageSquare className="w-3 h-3" />
-                          <span>{bookCommentCounts[book.id] || 0}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          {/* Popular Books Section */}
+          {popularBooks.length > 0 && (
+            <div className="mb-12">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-heading text-2xl">Popular Books</h2>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="gap-1"
+                  data-testid="button-see-all-popular"
+                >
+                  See All
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
               </div>
-            ))}
-          </div>
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent>
+                  {popularBooks.map((book) => (
+                    <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
+                      <BookCard book={book} />
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious />
+                <CarouselNext />
+              </Carousel>
+            </div>
+          )}
 
-          <div className="flex justify-center">
+          {/* Recent Books Section */}
+          {recentBooks.length > 0 && (
+            <div className="mb-12">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-heading text-2xl">Recently Added</h2>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="gap-1"
+                  data-testid="button-see-all-recent"
+                >
+                  See All
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent>
+                  {recentBooks.map((book) => (
+                    <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
+                      <BookCard book={book} />
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious />
+                <CarouselNext />
+              </Carousel>
+            </div>
+          )}
+
+          {/* Category Sections */}
+          {BOOK_CATEGORIES.map((category) => {
+            const categoryBooks = booksByCategory[category] || [];
+            if (categoryBooks.length === 0) return null;
+
+            return (
+              <div key={category} className="mb-12">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-heading text-2xl">{category}</h2>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="gap-1"
+                    data-testid={`button-see-all-${category}`}
+                  >
+                    See All
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+                <Carousel
+                  opts={{
+                    align: "start",
+                    loop: false,
+                  }}
+                  className="w-full"
+                >
+                  <CarouselContent>
+                    {categoryBooks.map((book) => (
+                      <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
+                        <BookCard book={book} />
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  <CarouselPrevious />
+                  <CarouselNext />
+                </Carousel>
+              </div>
+            );
+          })}
+
+          <div className="flex justify-center mt-8">
             {user ? (
               (user.isAdmin || user.userType !== "Reader") && (
                 <Button
