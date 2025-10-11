@@ -72,7 +72,7 @@ export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProp
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]" data-testid="dialog-dictionary">
+      <DialogContent className="sm:max-w-[500px] z-[9999]" data-testid="dialog-dictionary">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2" data-testid="text-dictionary-word">
             <BookOpen className="w-5 h-5 text-primary" />
