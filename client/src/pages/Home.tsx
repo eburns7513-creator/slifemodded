@@ -4,27 +4,16 @@ import { Book, Page, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { Settings, BookOpen, Star, MessageSquare, ChevronRight } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
+import { TopBar } from "@/components/TopBar";
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import {
   Tooltip,
   TooltipContent,
@@ -68,9 +57,7 @@ export default function Home() {
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
   const [ratingsModalBook, setRatingsModalBook] = useState<Book | null>(null);
   
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
-  const { toast } = useToast();
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -98,48 +85,6 @@ export default function Home() {
       setSelectedCategories(displayPreferences.visibleCategories);
     }
   }, [displayPreferences]);
-
-  // Mutation to save display preferences
-  const savePreferencesMutation = useMutation({
-    mutationFn: async (categories: string[]) => {
-      if (categories.length === 0) {
-        throw new Error("At least one category must be selected");
-      }
-      return apiRequest("POST", "/api/user/display-preferences", { visibleCategories: categories });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/user/display-preferences"] });
-      toast({ title: "Settings saved", description: "Your category preferences have been updated." });
-      setIsSettingsOpen(false);
-    },
-    onError: (error: Error) => {
-      toast({ 
-        title: "Error", 
-        description: error.message || "Failed to save settings.", 
-        variant: "destructive" 
-      });
-    },
-  });
-
-  const handleSaveSettings = () => {
-    if (selectedCategories.length === 0) {
-      toast({ 
-        title: "Validation Error", 
-        description: "Please select at least one category.", 
-        variant: "destructive" 
-      });
-      return;
-    }
-    savePreferencesMutation.mutate(selectedCategories);
-  };
-
-  const handleCategoryToggle = (category: string) => {
-    setSelectedCategories(prev => 
-      prev.includes(category)
-        ? prev.filter(c => c !== category)
-        : [...prev, category]
-    );
-  };
 
   // Organize books by category
   const booksByCategory = useMemo(() => {
@@ -739,28 +684,14 @@ export default function Home() {
   if (!selectedBook || !isReading) {
     if (books.length === 0) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-white">
-          <div className="text-center p-8">
-            <h1 className="font-heading text-4xl mb-4">Welcome to Storylife</h1>
-            <p className="text-muted-foreground max-w-xl mx-auto mb-6">
-              Storylife is a easy to use interactive book builder and book library. The library contains both Author published stories and User public stories. Users books can be upvoted and rated to earn publishing rights and royalties.
-            </p>
-            <p className="text-muted-foreground mb-6 font-bold">No books available yet</p>
-            {user ? (
-              (user.isAdmin || user.userType !== "Reader") && (
-                <Button onClick={() => setLocation("/manage")} data-testid="button-go-to-management">
-                  <Settings className="w-5 h-5 mr-2" />
-                  Open Book Creator/Editor
-                </Button>
-              )
-            ) : (
-              <Button onClick={() => setLocation("/login")} data-testid="button-go-to-management">
-                <Settings className="w-5 h-5 mr-2" />
-                Login to Storylife
-              </Button>
-            )}
+        <>
+          <TopBar />
+          <div className="min-h-screen flex items-center justify-center bg-white">
+            <div className="text-center p-8">
+              <p className="text-muted-foreground mb-6 font-bold">No books available yet</p>
+            </div>
           </div>
-        </div>
+        </>
       );
     }
     // Helper component for book cards
@@ -889,68 +820,8 @@ export default function Home() {
 
     return (
       <div className="min-h-screen w-full bg-white">
+        <TopBar />
         <div className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <h1 className="font-heading text-4xl text-center">Storylife</h1>
-            {user && (
-              <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-                <DialogTrigger asChild>
-                  <Button 
-                    size="icon" 
-                    variant="ghost" 
-                    data-testid="button-open-category-settings"
-                  >
-                    <Settings className="w-5 h-5" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent data-testid="dialog-category-settings">
-                  <DialogHeader>
-                    <DialogTitle>Category Display Settings</DialogTitle>
-                    <DialogDescription>
-                      Choose which categories you want to see on your home page
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-3 py-4">
-                    {BOOK_CATEGORIES.map((category) => (
-                      <div key={category} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`category-${category}`}
-                          checked={selectedCategories.includes(category)}
-                          onCheckedChange={() => handleCategoryToggle(category)}
-                          data-testid={`checkbox-category-${category}`}
-                        />
-                        <Label
-                          htmlFor={`category-${category}`}
-                          className="text-sm font-normal cursor-pointer"
-                        >
-                          {category}
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => setIsSettingsOpen(false)}
-                      data-testid="button-cancel-settings"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={handleSaveSettings}
-                      disabled={savePreferencesMutation.isPending || selectedCategories.length === 0}
-                      data-testid="button-save-settings"
-                    >
-                      {savePreferencesMutation.isPending ? "Saving..." : "Save Settings"}
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-          <p className="text-muted-foreground text-center max-w-xl mx-auto mb-10">
-            Storylife is a easy to use interactive book builder and book library. The library contains both Author published stories and User public stories. Users books can be upvoted and rated to earn publishing rights and royalties.
-          </p>
 
           {/* Popular Books Section */}
           {popularBooks.length > 0 && (
@@ -1039,29 +910,6 @@ export default function Home() {
             );
           })}
 
-          <div className="flex justify-center mt-8">
-            {user ? (
-              (user.isAdmin || user.userType !== "Reader") && (
-                <Button
-                  onClick={() => setLocation("/manage")}
-                  size="lg"
-                  data-testid="button-go-to-management"
-                >
-                  <Settings className="w-5 h-5 mr-2" />
-                  Open Book Creator/Editor
-                </Button>
-              )
-            ) : (
-              <Button
-                onClick={() => setLocation("/login")}
-                size="lg"
-                data-testid="button-go-to-management"
-              >
-                <Settings className="w-5 h-5 mr-2" />
-                Login to Storylife
-              </Button>
-            )}
-          </div>
         </div>
 
         {/* Ratings & Reviews Modal */}
