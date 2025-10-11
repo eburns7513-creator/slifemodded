@@ -172,24 +172,6 @@ export default function CategoryView() {
                         <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                           {book.title}
                         </h3>
-                        {book.category && (
-                          <p className="text-xs text-muted-foreground mb-1" data-testid={`category-${book.id}`}>
-                            {book.category}
-                          </p>
-                        )}
-                        {book.tags && book.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mb-2">
-                            {book.tags.slice(0, 2).map((tag, idx) => (
-                              <span 
-                                key={idx} 
-                                className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                                data-testid={`tag-${book.id}-${idx}`}
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
                         <div 
                           className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                           onClick={(e) => {
@@ -214,16 +196,42 @@ export default function CategoryView() {
                 </div>
               );
 
-              if (book.description) {
+              const hasTooltipContent = book.description || book.category || (book.tags && book.tags.length > 0);
+              
+              if (hasTooltipContent) {
                 return (
-                  <Tooltip key={book.id}>
+                  <Tooltip key={book.id} delayDuration={300}>
                     <TooltipTrigger asChild>
                       <div>
                         {bookCard}
                       </div>
                     </TooltipTrigger>
                     <TooltipContent side="bottom" className="max-w-xs p-3">
-                      <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+                      <div className="space-y-2">
+                        {book.description && (
+                          <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+                        )}
+                        {book.category && (
+                          <p className="text-xs text-muted-foreground" data-testid={`tooltip-category-${book.id}`}>
+                            Category: {book.category}
+                          </p>
+                        )}
+                        {book.tags && book.tags.length > 0 && (
+                          <div data-testid={`tooltip-tags-${book.id}`}>
+                            <p className="text-xs text-muted-foreground mb-1">Tags:</p>
+                            <div className="flex flex-wrap gap-1">
+                              {book.tags.map((tag, idx) => (
+                                <span 
+                                  key={idx} 
+                                  className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </TooltipContent>
                   </Tooltip>
                 );
