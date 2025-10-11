@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -47,11 +47,11 @@ export function TopBar() {
     enabled: !!user,
   });
 
-  useState(() => {
+  useEffect(() => {
     if (displayPreferences?.visibleCategories) {
       setSelectedCategories(displayPreferences.visibleCategories);
     }
-  });
+  }, [displayPreferences]);
 
   const savePreferencesMutation = useMutation({
     mutationFn: async (categories: string[]) => {
