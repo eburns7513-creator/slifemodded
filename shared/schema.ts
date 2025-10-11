@@ -83,6 +83,8 @@ export const books = pgTable("books", {
   enablePdfExport: boolean("enable_pdf_export").notNull().default(false),
   enableEbookExport: boolean("enable_ebook_export").notNull().default(false),
   enableKindleExport: boolean("enable_kindle_export").notNull().default(false),
+  category: text("category"), // Book category
+  tags: text("tags").array(), // Searchable tags (2-word limit)
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -216,3 +218,15 @@ export const userBookAccess = pgTable("user_book_access", {
 export const insertUserBookAccessSchema = createInsertSchema(userBookAccess).omit({ id: true, lastAccessedAt: true });
 export type InsertUserBookAccess = z.infer<typeof insertUserBookAccessSchema>;
 export type UserBookAccess = typeof userBookAccess.$inferSelect;
+
+// User display preferences table
+export const userDisplayPreferences = pgTable("user_display_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
+  visibleCategories: text("visible_categories").array(), // Array of category names to display on home page
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true, updatedAt: true });
+export type InsertUserDisplayPreferences = z.infer<typeof insertUserDisplayPreferencesSchema>;
+export type UserDisplayPreferences = typeof userDisplayPreferences.$inferSelect;

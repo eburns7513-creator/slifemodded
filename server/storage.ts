@@ -21,6 +21,8 @@ import {
   type InsertBookComment,
   type UserBookAccess,
   type InsertUserBookAccess,
+  type UserDisplayPreferences,
+  type InsertUserDisplayPreferences,
   books,
   characters,
   soundEffects,
@@ -32,6 +34,7 @@ import {
   bookRatings,
   bookComments,
   userBookAccess,
+  userDisplayPreferences,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count } from "drizzle-orm";
@@ -104,6 +107,13 @@ export interface IStorage {
   trackBookRead(userId: string, bookId: string): Promise<UserBookAccess>;
   trackPageProgress(userId: string, bookId: string, pageNumber: number): Promise<UserBookAccess>;
   checkBookAccess(userId: string, bookId: string, userType: string, isAdmin: boolean, authorId?: string, requestedPage?: number): Promise<{ hasAccess: boolean; reason?: string }>;
+
+  // User Display Preferences
+  getUserDisplayPreferences(userId: string): Promise<UserDisplayPreferences | undefined>;
+  upsertUserDisplayPreferences(preferences: InsertUserDisplayPreferences): Promise<UserDisplayPreferences>;
+
+  // Tags
+  getFrequentTags(limit?: number): Promise<{ tag: string; count: number }[]>;
 }
 
 export class PgStorage implements IStorage {
@@ -635,6 +645,56 @@ export class PgStorage implements IStorage {
     }
 
     return { hasAccess: true };
+  }
+
+  // User Display Preferences
+  async getUserDisplayPreferences(userId: string): Promise<UserDisplayPreferences | undefined> {
+    const [prefs] = await getDb()
+      .select()
+      .from(userDisplayPreferences)
+      .where(eq(userDisplayPreferences.userId, userId));
+    return prefs;
+  }
+
+  async upsertUserDisplayPreferences(preferences: InsertUserDisplayPreferences): Promise<UserDisplayPreferences> {
+    const existing = await this.getUserDisplayPreferences(preferences.userId);
+    
+    if (existing) {
+      const [updated] = await getDb()
+        .update(userDisplayPreferences)
+        .set({
+          visibleCategories: preferences.visibleCategories,
+          updatedAt: new Date(),
+        })
+        .where(eq(userDisplayPreferences.userId, preferences.userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await getDb()
+        .insert(userDisplayPreferences)
+        .values(preferences)
+        .returning();
+      return created;
+    }
+  }
+
+  // Tags
+  async getFrequentTags(limit = 20): Promise<{ tag: string; count: number }[]> {
+    const allBooks = await getDb().select().from(books);
+    const tagCounts = new Map<string, number>();
+
+    for (const book of allBooks) {
+      if (book.tags) {
+        for (const tag of book.tags) {
+          tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+        }
+      }
+    }
+
+    return Array.from(tagCounts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, limit);
   }
 }
 
