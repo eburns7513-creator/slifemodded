@@ -150,20 +150,40 @@ export function BookSidebar({
 
   return (
     <div className="w-full h-full bg-card border-r flex flex-col">
-      <div className="p-4 border-b flex items-center justify-between">
-        <div className="flex-1 min-w-0">
-          <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
-            {book.title}
-          </h2>
+      <div className="p-4 border-b">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div className="flex-1 min-w-0">
+            <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
+              {book.title}
+            </h2>
+          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => handleCollapseToggle(true)}
+            data-testid="button-collapse-sidebar"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
         </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => handleCollapseToggle(true)}
-          data-testid="button-collapse-sidebar"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </Button>
+        {book.category && (
+          <p className="text-xs text-muted-foreground mb-1" data-testid="text-sidebar-category">
+            {book.category}
+          </p>
+        )}
+        {book.tags && book.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1" data-testid="div-sidebar-tags">
+            {book.tags.map((tag, idx) => (
+              <span 
+                key={idx} 
+                className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                data-testid={`tag-sidebar-${idx}`}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <ScrollArea className="flex-1">

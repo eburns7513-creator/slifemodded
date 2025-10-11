@@ -709,6 +709,24 @@ export default function Home() {
               <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                 {book.title}
               </h3>
+              {book.category && (
+                <p className="text-xs text-muted-foreground mb-1 line-clamp-1" data-testid={`category-${book.id}`}>
+                  {book.category}
+                </p>
+              )}
+              {book.tags && book.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1 mb-1">
+                  {book.tags.slice(0, 2).map((tag, idx) => (
+                    <span 
+                      key={idx} 
+                      className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                      data-testid={`tag-${book.id}-${idx}`}
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
               <div 
                 className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                 onClick={(e) => {
