@@ -815,13 +815,13 @@ export default function Home() {
       
       if (hasTooltipContent) {
         return (
-          <Tooltip delayDuration={300}>
+          <Tooltip delayDuration={200}>
             <TooltipTrigger asChild>
-              <div>
+              <div className="overflow-visible">
                 <BookCard book={book} />
               </div>
             </TooltipTrigger>
-            <TooltipContent side="bottom" className="max-w-xs p-3">
+            <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3 z-50">
               <div className="space-y-2">
                 {book.description && (
                   <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
