@@ -256,6 +256,131 @@ const stripHTML = (html: string): string => {
   return tmp.textContent || tmp.innerText || "";
 };
 
+interface PositionedImageItemProps {
+  img: PositionedImage;
+  index: number;
+  selectedIndex: number | null;
+  onMouseDown: (index: number, type: 'image', e: React.MouseEvent) => void;
+  onRemoveImage: (index: number) => void;
+  onScaleStart: (index: number, e: React.MouseEvent) => void;
+  onRotateStart: (index: number, e: React.MouseEvent) => void;
+  totalImages: number;
+}
+
+function PositionedImageItem({
+  img,
+  index,
+  selectedIndex,
+  onMouseDown,
+  onRemoveImage,
+  onScaleStart,
+  onRotateStart,
+  totalImages,
+}: PositionedImageItemProps) {
+  const transformedDivRef = useRef<HTMLDivElement>(null);
+  const [transformedWidth, setTransformedWidth] = useState(0);
+  
+  // Update button position when scale, rotation, or image changes
+  useEffect(() => {
+    const updateWidth = () => {
+      if (transformedDivRef.current) {
+        const rect = transformedDivRef.current.getBoundingClientRect();
+        setTransformedWidth(rect.width);
+      }
+    };
+    
+    // Update on mount and when transform or image changes
+    updateWidth();
+    
+    // Also update after a small delay to ensure transform and image are loaded
+    const timeout = setTimeout(updateWidth, 100);
+    return () => clearTimeout(timeout);
+  }, [img.scale, img.rotate, img.url]);
+  
+  return (
+    <div
+      className="absolute"
+      style={{
+        left: `${img.x}%`,
+        top: `${img.y}%`,
+        zIndex: totalImages - index,
+      }}
+    >
+      <div className="relative inline-block">
+        <div
+          ref={transformedDivRef}
+          className={`relative cursor-move border-2 rounded inline-block ${
+            selectedIndex === index ? 'border-primary/80' : 'border-primary/30 hover-elevate'
+          }`}
+          style={{
+            transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+            transformOrigin: 'top left',
+          }}
+          onMouseDown={(e) => onMouseDown(index, 'image', e)}
+          data-testid={`positioned-image-${index}`}
+        >
+          <img
+            src={img.url}
+            alt={`Image ${index + 1}`}
+            className="block rounded pointer-events-none"
+            style={{ maxHeight: '300px', maxWidth: '300px' }}
+            onLoad={() => {
+              // Update width when image loads
+              if (transformedDivRef.current) {
+                const rect = transformedDivRef.current.getBoundingClientRect();
+                setTransformedWidth(rect.width);
+              }
+            }}
+          />
+        </div>
+        {/* Control buttons positioned outside the transformed element */}
+        <div 
+          className="absolute top-0 flex flex-col gap-2 pointer-events-auto"
+          style={{
+            left: `${transformedWidth + 8}px`,
+          }}
+        >
+          <Button
+            type="button"
+            size="icon"
+            variant="destructive"
+            className="h-8 w-8"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemoveImage(index);
+            }}
+            data-testid={`button-close-${index}`}
+          >
+            <X className="w-4 h-4" />
+          </Button>
+          {selectedIndex === index && (
+            <>
+              <button
+                type="button"
+                className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+                onMouseDown={(e) => onScaleStart(index, e)}
+                title="Drag to scale"
+                data-testid={`button-scale-${index}`}
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
+                onMouseDown={(e) => onRotateStart(index, e)}
+                title="Drag to rotate"
+                data-testid={`button-rotate-${index}`}
+              >
+                ↻
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const getDialoguePreview = (text: string | undefined): string => {
   if (!text) return "Empty dialogue";
   const cleanText = stripHTML(text);
@@ -1285,80 +1410,17 @@ export function SectionPageEditor({
             
             {/* Positioned Images */}
             {positionedImages.map((img, index) => (
-              <div
+              <PositionedImageItem
                 key={`img-${index}`}
-                className={`absolute cursor-move border-2 rounded ${
-                  selectedIndex === index ? 'border-primary/80' : 'border-primary/30 hover-elevate'
-                }`}
-                style={{
-                  left: `${img.x}%`,
-                  top: `${img.y}%`,
-                  transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
-                  transformOrigin: 'top left',
-                  zIndex: positionedImages.length - index,
-                  maxWidth: '40%',
-                  maxHeight: '40%',
-                }}
-                onMouseDown={(e) => handleMouseDown(index, 'image', e)}
-                data-testid={`positioned-image-${index}`}
-              >
-                <img
-                  src={img.url}
-                  alt={`Image ${index + 1}`}
-                  className="w-auto h-auto max-w-full max-h-full object-contain rounded pointer-events-none"
-                  style={{ maxHeight: '300px', maxWidth: '300px' }}
-                />
-                <div className="absolute -top-2 -right-2">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="destructive"
-                    className="h-6 w-6"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveImage(index);
-                    }}
-                  >
-                    <X className="w-3 h-3" />
-                  </Button>
-                </div>
-                {selectedIndex === index && (
-                  <>
-                    <button
-                      type="button"
-                      className="absolute bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate"
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        top: '50%',
-                        right: '-32px',
-                        transform: 'translateY(-50%)',
-                      }}
-                      onMouseDown={(e) => handleScaleStart(index, e)}
-                      title="Drag to scale"
-                      data-testid={`button-scale-${index}`}
-                    >
-                      ⇕
-                    </button>
-                    <button
-                      type="button"
-                      className="absolute bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate"
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        top: '50%',
-                        right: '-32px',
-                        transform: 'translateY(calc(-50% + 32px))',
-                      }}
-                      onMouseDown={(e) => handleRotateStart(index, e)}
-                      title="Drag to rotate"
-                      data-testid={`button-rotate-${index}`}
-                    >
-                      ↻
-                    </button>
-                  </>
-                )}
-              </div>
+                img={img}
+                index={index}
+                selectedIndex={selectedIndex}
+                onMouseDown={handleMouseDown}
+                onRemoveImage={handleRemoveImage}
+                onScaleStart={handleScaleStart}
+                onRotateStart={handleRotateStart}
+                totalImages={positionedImages.length}
+              />
             ))}
 
             {/* Placeholder when no content */}
