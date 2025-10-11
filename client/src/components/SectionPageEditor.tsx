@@ -25,6 +25,7 @@ interface SectionPageEditorProps {
   nextPageNumber?: number;
   characters: Character[];
   soundEffects: SoundEffect[];
+  showGrid: boolean;
   onSave: (pageData: {
     sectionId: string;
     pageNumber: number;
@@ -286,6 +287,7 @@ export function SectionPageEditor({
   nextPageNumber,
   characters,
   soundEffects,
+  showGrid,
   onSave,
   onCancel,
 }: SectionPageEditorProps) {
@@ -308,7 +310,6 @@ export function SectionPageEditor({
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
   const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
-  const [showGrid, setShowGrid] = useState(true);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -1199,15 +1200,6 @@ export function SectionPageEditor({
 
       {/* Right Column: Preview */}
       <div className="lg:w-3/5 flex-1 flex flex-col">
-        <div className="flex items-center justify-end gap-2 p-2">
-          <Label htmlFor="grid-toggle" className="text-sm cursor-pointer">Show Grid</Label>
-          <Switch
-            id="grid-toggle"
-            checked={showGrid}
-            onCheckedChange={setShowGrid}
-            data-testid="switch-show-grid"
-          />
-        </div>
         <div className="flex-1 flex items-center justify-center p-4">
           <div
             ref={previewRef}

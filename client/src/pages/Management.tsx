@@ -11,6 +11,8 @@ import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +31,7 @@ export default function Management() {
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
+  const [showGrid, setShowGrid] = useState(true);
   
   // Preview mode state
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -865,12 +868,23 @@ export default function Management() {
                     </Button>
                     <h2 className="font-heading text-xl">{editingPage ? "Edit Page" : "Create Page"}</h2>
                   </div>
-                  <Button onClick={() => {
-                    setIsPreviewMode(true);
-                  }} variant="outline" data-testid={editingPage ? "button-preview-from-page-edit" : "button-preview-from-page-create"}>
-                    <Eye className="w-4 h-4 mr-2" />
-                    Preview Book
-                  </Button>
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="grid-toggle" className="text-sm cursor-pointer">Show Grid</Label>
+                      <Switch
+                        id="grid-toggle"
+                        checked={showGrid}
+                        onCheckedChange={setShowGrid}
+                        data-testid="switch-show-grid"
+                      />
+                    </div>
+                    <Button onClick={() => {
+                      setIsPreviewMode(true);
+                    }} variant="outline" data-testid={editingPage ? "button-preview-from-page-edit" : "button-preview-from-page-create"}>
+                      <Eye className="w-4 h-4 mr-2" />
+                      Preview Book
+                    </Button>
+                  </div>
                 </div>
                 <SectionPageEditor
                   page={editingPage || undefined}
@@ -878,6 +892,7 @@ export default function Management() {
                   nextPageNumber={isCreatingPage ? (allBookPages.length > 0 ? Math.max(...allBookPages.map(p => p.pageNumber)) + 1 : 1) : undefined}
                   characters={characters}
                   soundEffects={soundEffects}
+                  showGrid={showGrid}
                   onSave={(data) => {
                     if (editingPage) {
                       updatePageMutation.mutate({ id: editingPage.id, data });
