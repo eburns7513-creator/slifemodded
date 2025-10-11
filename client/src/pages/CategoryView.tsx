@@ -7,6 +7,11 @@ import { BookOpen, Star, MessageSquare, ArrowLeft, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export default function CategoryView() {
   const [, params] = useRoute("/category/:category");
@@ -141,73 +146,91 @@ export default function CategoryView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-            {filteredBooks.map((book) => (
-              <div
-                key={book.id}
-                onClick={() => handleOpenBook(book)}
-                className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
-                data-testid={`card-book-${book.id}`}
-              >
-                <div className="relative aspect-[3/4] bg-card">
-                  {book.coverImages && book.coverImages.length > 0 ? (
-                    <img
-                      src={book.coverImages[0].url}
-                      alt={book.title}
-                      className="w-full h-full object-cover"
-                      data-testid={`img-book-cover-${book.id}`}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center p-6 bg-muted">
-                      <BookOpen className="w-16 h-16 text-muted-foreground" />
-                    </div>
-                  )}
+            {filteredBooks.map((book) => {
+              const bookCard = (
+                <div
+                  onClick={() => handleOpenBook(book)}
+                  className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
+                  data-testid={`card-book-${book.id}`}
+                >
+                  <div className="relative aspect-[3/4] bg-card">
+                    {book.coverImages && book.coverImages.length > 0 ? (
+                      <img
+                        src={book.coverImages[0].url}
+                        alt={book.title}
+                        className="w-full h-full object-cover"
+                        data-testid={`img-book-cover-${book.id}`}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center p-6 bg-muted">
+                        <BookOpen className="w-16 h-16 text-muted-foreground" />
+                      </div>
+                    )}
 
-                  <div className="absolute bottom-0 left-0 right-0 p-3 bg-background/90 backdrop-blur-sm">
-                    <div className="w-full">
-                      <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
-                        {book.title}
-                      </h3>
-                      {book.category && (
-                        <p className="text-xs text-muted-foreground mb-1" data-testid={`category-${book.id}`}>
-                          {book.category}
-                        </p>
-                      )}
-                      {book.tags && book.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-2">
-                          {book.tags.slice(0, 2).map((tag, idx) => (
-                            <span 
-                              key={idx} 
-                              className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                              data-testid={`tag-${book.id}-${idx}`}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <div 
-                        className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setRatingsModalBook(book);
-                        }}
-                        data-testid={`ratings-trigger-${book.id}`}
-                      >
-                        <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
-                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                          <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
-                          <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
-                        </div>
-                        <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
-                          <MessageSquare className="w-3 h-3" />
-                          <span>{bookCommentCounts[book.id] || 0}</span>
+                    <div className="absolute bottom-0 left-0 right-0 p-3 bg-background/90 backdrop-blur-sm">
+                      <div className="w-full">
+                        <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
+                          {book.title}
+                        </h3>
+                        {book.category && (
+                          <p className="text-xs text-muted-foreground mb-1" data-testid={`category-${book.id}`}>
+                            {book.category}
+                          </p>
+                        )}
+                        {book.tags && book.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mb-2">
+                            {book.tags.slice(0, 2).map((tag, idx) => (
+                              <span 
+                                key={idx} 
+                                className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                                data-testid={`tag-${book.id}-${idx}`}
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div 
+                          className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setRatingsModalBook(book);
+                          }}
+                          data-testid={`ratings-trigger-${book.id}`}
+                        >
+                          <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
+                            <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                            <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
+                            <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
+                          </div>
+                          <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
+                            <MessageSquare className="w-3 h-3" />
+                            <span>{bookCommentCounts[book.id] || 0}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+
+              if (book.description) {
+                return (
+                  <Tooltip key={book.id}>
+                    <TooltipTrigger asChild>
+                      <div>
+                        {bookCard}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs p-3">
+                      <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              }
+
+              return <div key={book.id}>{bookCard}</div>;
+            })}
           </div>
         )}
       </div>
