@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen } from "lucide-react";
+import { Settings, User, BookOpen, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Book } from "@shared/schema";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +43,11 @@ export function TopBar() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Book[]>([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null }>({
     queryKey: ["/api/user/display-preferences"],
@@ -99,13 +106,113 @@ export function TopBar() {
     setLocation("/");
   };
 
+  // Handle search with debouncing
+  const handleSearch = async (query: string) => {
+    setSearchQuery(query);
+    
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    if (!query.trim()) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+    
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/books?includePublic=true&search=${encodeURIComponent(query)}`);
+        const books = await res.json();
+        setSearchResults(books);
+        setShowSearchResults(true);
+      } catch (error) {
+        console.error("Search failed:", error);
+      }
+    }, 300);
+  };
+
+  // Close search results when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setShowSearchResults(false);
+      }
+    };
+    
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleBookClick = (bookId: string) => {
+    setShowSearchResults(false);
+    setSearchQuery("");
+    setLocation(`/?book=${bookId}`);
+  };
+
   return (
     <>
       <header className="border-b bg-background">
-        <div className="flex items-center justify-between h-14 px-4">
+        <div className="flex items-center justify-between h-14 px-4 gap-4">
           <h1 className="font-heading text-xl font-bold" data-testid="text-storylife-logo">
             Storylife
           </h1>
+
+          {/* Global Search */}
+          <div ref={searchContainerRef} className="relative flex-1 max-w-md">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search books by title or tags..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                onFocus={() => searchQuery && setShowSearchResults(true)}
+                className="pl-9"
+                data-testid="input-global-search"
+              />
+            </div>
+            
+            {/* Search Results Dropdown */}
+            {showSearchResults && searchResults.length > 0 && (
+              <div className="absolute top-full mt-2 w-full bg-card border rounded-lg shadow-lg max-h-96 overflow-y-auto z-50">
+                {searchResults.map((book) => (
+                  <button
+                    key={book.id}
+                    onClick={() => handleBookClick(book.id)}
+                    className="w-full text-left px-4 py-3 hover-elevate active-elevate-2 border-b last:border-b-0 flex items-start gap-3"
+                    data-testid={`search-result-${book.id}`}
+                  >
+                    {book.coverImages && book.coverImages.length > 0 && (
+                      <img
+                        src={book.coverImages[0].url}
+                        alt={book.title}
+                        className="w-12 h-16 object-cover rounded"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium truncate">{book.title}</h3>
+                      {book.tags && book.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {book.tags.slice(0, 3).map((tag, idx) => (
+                            <span key={idx} className="text-xs bg-muted px-2 py-0.5 rounded">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+            
+            {showSearchResults && searchQuery && searchResults.length === 0 && (
+              <div className="absolute top-full mt-2 w-full bg-card border rounded-lg shadow-lg p-4 z-50">
+                <p className="text-sm text-muted-foreground text-center">No books found</p>
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center gap-2">
             {user ? (

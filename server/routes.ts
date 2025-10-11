@@ -209,7 +209,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.session.userId;
       const includePublic = req.query.includePublic === "true";
-      const books = await storage.getBooks(userId, includePublic);
+      const searchQuery = req.query.search as string | undefined;
+      
+      let books = await storage.getBooks(userId, includePublic);
+      
+      // If search query is provided, filter books
+      if (searchQuery && searchQuery.trim()) {
+        const query = searchQuery.toLowerCase().trim();
+        books = books.filter(book => {
+          // Search in title
+          const titleMatch = book.title?.toLowerCase().includes(query);
+          
+          // Search in tags
+          const tagsMatch = book.tags && Array.isArray(book.tags) && 
+            book.tags.some(tag => tag.toLowerCase().includes(query));
+          
+          return titleMatch || tagsMatch;
+        });
+      }
+      
       res.json(books);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch books" });
