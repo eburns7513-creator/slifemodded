@@ -465,19 +465,11 @@ export function SectionPageEditor({
       const width = rect.width;
       const height = rect.height;
       
-      // Target approximately 25px squares but adjust to fit evenly
-      const targetSize = 25;
+      // FIXED grid dimensions: 28 columns × 24 rows
+      const FIXED_COLS = 28;
       
-      // Calculate how many squares can fit (minimum 1 to prevent division by zero)
-      const cols = Math.max(1, Math.floor(width / targetSize));
-      const rows = Math.max(1, Math.floor(height / targetSize));
-      
-      // Calculate exact size to fit full squares
-      const exactWidthSize = width / cols;
-      const exactHeightSize = height / rows;
-      
-      // Use the smaller size to ensure squares fit in both dimensions
-      const finalSize = Math.min(exactWidthSize, exactHeightSize);
+      // Always use width-based calculation to ensure exactly 28 columns
+      const finalSize = width / FIXED_COLS;
       
       // If size changed, re-snap all positioned elements to maintain grid alignment
       if (Math.abs(width - previousWidth) > 1 || Math.abs(height - previousHeight) > 1) {

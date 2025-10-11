@@ -35,18 +35,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       
       const rect = pageRef.current.getBoundingClientRect();
       const width = rect.width;
-      const height = rect.height;
       
       // FIXED grid dimensions to match editor: 28 columns × 24 rows
       const FIXED_COLS = 28;
-      const FIXED_ROWS = 24;
       
-      // Calculate exact size to fit the fixed grid
-      const exactWidthSize = width / FIXED_COLS;
-      const exactHeightSize = height / FIXED_ROWS;
-      
-      // Use the smaller size to ensure squares fit in both dimensions
-      const finalSize = Math.min(exactWidthSize, exactHeightSize);
+      // Always use width-based calculation to ensure exactly 28 columns
+      const finalSize = width / FIXED_COLS;
       
       setGridSize(finalSize);
     };
