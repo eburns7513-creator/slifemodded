@@ -106,7 +106,8 @@ export default function Management() {
   // Book mutations
   const createBookMutation = useMutation({
     mutationFn: async (data: { 
-      title: string; 
+      title: string;
+      description?: string | null;
       coverImages: Image[]; 
       coverFiles: File[]; 
       isPublic: boolean;
@@ -122,6 +123,7 @@ export default function Management() {
     }) => {
       const formData = new FormData();
       formData.append("title", data.title);
+      formData.append("description", data.description || "");
       formData.append("isPublic", data.isPublic.toString());
       if (data.backgroundColor) {
         formData.append("backgroundColor", data.backgroundColor);
@@ -170,7 +172,8 @@ export default function Management() {
 
   const updateBookMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: { 
-      title: string; 
+      title: string;
+      description?: string | null;
       coverImages: Image[]; 
       coverFiles: File[]; 
       isPublic: boolean;
@@ -186,6 +189,7 @@ export default function Management() {
     } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
+      formData.append("description", data.description || "");
       formData.append("isPublic", data.isPublic.toString());
       if (data.backgroundColor) {
         formData.append("backgroundColor", data.backgroundColor);

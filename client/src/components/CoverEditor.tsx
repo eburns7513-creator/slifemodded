@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -23,6 +24,7 @@ interface CoverEditorProps {
   book?: Book;
   onSave: (data: {
     title: string;
+    description?: string | null;
     coverImages: Image[];
     coverFiles: File[];
     isPublic: boolean;
@@ -46,6 +48,7 @@ type PositionedImage = Image & {
 
 export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [title, setTitle] = useState(book?.title || "");
+  const [description, setDescription] = useState(book?.description || "");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [isPublic, setIsPublic] = useState(book?.isPublic || false);
   const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#ffffff");
@@ -79,6 +82,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   useEffect(() => {
     if (book) {
       setTitle(book.title);
+      setDescription(book.description || "");
       setIsPublic(book.isPublic || false);
       setBackgroundColor(book.backgroundColor || "#ffffff");
       setReadLimitType(book.readLimitType || null);
@@ -258,7 +262,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       .map(img => img.file!);
 
     onSave({ 
-      title, 
+      title,
+      description: description || null,
       coverImages, 
       coverFiles, 
       isPublic, 
@@ -294,6 +299,18 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               placeholder="Enter book title..."
               required
               data-testid="input-book-title"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="book-description">Description</Label>
+            <Textarea
+              id="book-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Enter a short description of the book..."
+              rows={3}
+              data-testid="textarea-book-description"
             />
           </div>
 
