@@ -153,7 +153,10 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
             linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
           `,
-          backgroundSize: `${gridSize}px ${gridSize}px`
+          backgroundSize: `${gridSize}px ${gridSize}px`,
+          backgroundRepeat: 'repeat',
+          width: `${gridSize * 28}px`,
+          height: `${gridSize * 24}px`
         }}
       />
       
