@@ -883,7 +883,7 @@ export default function Home() {
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="gap-1 ml-[4px] text-base"
+                    className="gap-1 ml-[4px] mt-[2px] text-base"
                     onClick={() => setLocation(`/category/${encodeURIComponent(category)}`)}
                     data-testid={`button-see-all-${category}`}
                   >
