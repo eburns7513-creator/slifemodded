@@ -810,40 +810,14 @@ export default function Home() {
         </div>
       );
 
-      const hasTooltipContent = book.description || book.category || (book.tags && book.tags.length > 0);
-      
-      if (hasTooltipContent) {
+      if (book.description) {
         return (
           <Tooltip>
             <TooltipTrigger asChild>
               {content}
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-xs p-3">
-              <div className="space-y-2">
-                {book.description && (
-                  <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
-                )}
-                {book.category && (
-                  <p className="text-xs text-muted-foreground" data-testid={`tooltip-category-${book.id}`}>
-                    Category: {book.category}
-                  </p>
-                )}
-                {book.tags && book.tags.length > 0 && (
-                  <div data-testid={`tooltip-tags-${book.id}`}>
-                    <p className="text-xs text-muted-foreground mb-1">Tags:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {book.tags.map((tag, idx) => (
-                        <span 
-                          key={idx} 
-                          className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
             </TooltipContent>
           </Tooltip>
         );
