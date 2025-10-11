@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
-import { apiRequest } from "./queryClient";
+import { apiRequest, queryClient } from "./queryClient";
 
 interface User {
   id: string;
@@ -47,17 +47,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await apiRequest("POST", "/api/auth/login", { email, password });
     const data = await response.json();
     setUser(data);
+    // Invalidate and refetch books after login to show user's books
+    queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+    queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
 
   async function register(email: string, password: string, userType: string) {
     const response = await apiRequest("POST", "/api/auth/register", { email, password, userType });
     const data = await response.json();
     setUser(data);
+    // Invalidate and refetch books after registration
+    queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+    queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
 
   async function logout() {
     await apiRequest("POST", "/api/auth/logout");
     setUser(null);
+    // Invalidate and refetch books after logout to show only public books
+    queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+    queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
 
   return (
