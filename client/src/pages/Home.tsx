@@ -27,6 +27,62 @@ const stripHTML = (html: string): string => {
   return tmp.textContent || tmp.innerText || "";
 };
 
+/**
+ * Schedule word-by-word highlighting based on audio duration
+ * @param audioEl Audio element being played
+ * @param words Array of words to highlight
+ * @param onWordChange Callback when word index changes
+ * @returns Cleanup function to stop highlighting
+ */
+const scheduleWordHighlights = (
+  audioEl: HTMLAudioElement,
+  words: string[],
+  onWordChange: (index: number) => void
+): (() => void) => {
+  let intervalId: NodeJS.Timeout | null = null;
+  
+  const startHighlighting = () => {
+    const duration = audioEl.duration;
+    if (!duration || !isFinite(duration) || words.length === 0) return;
+    
+    const timePerWord = duration / words.length;
+    let currentWordIdx = 0;
+    
+    // Set initial word
+    onWordChange(0);
+    
+    // Update word index at estimated intervals
+    intervalId = setInterval(() => {
+      currentWordIdx++;
+      if (currentWordIdx < words.length) {
+        onWordChange(currentWordIdx);
+      } else {
+        // Reached end of words
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+      }
+    }, timePerWord * 1000);
+  };
+  
+  // Wait for audio metadata to be loaded
+  if (audioEl.duration && isFinite(audioEl.duration)) {
+    startHighlighting();
+  } else {
+    audioEl.addEventListener('loadedmetadata', startHighlighting, { once: true });
+  }
+  
+  // Cleanup function
+  return () => {
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    onWordChange(-1); // Reset highlighting
+  };
+};
+
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
   "Children's Books (Kindergarten)",
@@ -49,7 +105,7 @@ export default function Home() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
-  const wordHighlightIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const wordHighlightCleanupRef = useRef<(() => void) | null>(null);
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -270,14 +326,24 @@ export default function Home() {
       autoPageTurnTimeoutRef.current = null;
     }
     
+    // Clean up word highlighting
+    if (wordHighlightCleanupRef.current) {
+      wordHighlightCleanupRef.current();
+      wordHighlightCleanupRef.current = null;
+    }
+    
     setCurrentPage(pageNumber);
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
+    setCurrentWordIndex(-1);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     sortedSegmentsRef.current = [];
+    
+    // Clear highlighted dialogue images when changing pages
+    setHighlightedDialogueImages(new Map());
   };
 
   // Auto-start narration only in full-auto mode and only after user has manually initiated playback
@@ -355,16 +421,62 @@ export default function Home() {
     const segment = segments[index];
     setCurrentPlayingIndex(index);
     
+    // Clean up previous word highlighting
+    if (wordHighlightCleanupRef.current) {
+      wordHighlightCleanupRef.current();
+      wordHighlightCleanupRef.current = null;
+    }
+    
     // Check if we should use Speechify streaming
     if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.text) {
       try {
+        const plainText = stripHTML(segment.text);
+        const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
+        
+        // Generate highlighted dialogue box images if this is a dialogue box with words
+        // and hasn't been generated yet
+        if (words.length > 0 && !highlightedDialogueImages.has(index)) {
+          // Find the dialogue box image for this segment
+          const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+          const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+          const dialogueBox = dialogueImages.find(img => img.order === segment.order);
+          
+          if (dialogueBox) {
+            // Generate highlighted images for this dialogue box
+            try {
+              const highlightedUrls = await generateHighlightedDialogueBoxes({
+                text: segment.text,
+                characterId: segment.characterId,
+                characterName: dialogueBox.characterName,
+                useNarration: segment.useNarration || false,
+                borderColor: dialogueBox.borderColor || "#000000",
+                fontFamily: dialogueBox.fontFamily || "Arial",
+                fontColor: dialogueBox.fontColor || "#000000",
+                fontSize: dialogueBox.fontSize || 16,
+                width: dialogueBox.width || 300,
+                height: dialogueBox.height || 100,
+                orderNumber: dialogueBox.order,
+                hideOrderNumber: dialogueBox.hideOrderNumber || false,
+              });
+              
+              setHighlightedDialogueImages(prev => {
+                const newMap = new Map(prev);
+                newMap.set(index, highlightedUrls);
+                return newMap;
+              });
+            } catch (err) {
+              console.error("Failed to generate highlighted dialogue boxes:", err);
+            }
+          }
+        }
+        
         const response = await fetch("/api/speechify/stream", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            input: stripHTML(segment.text),
+            input: plainText,
             voice_id: segment.speechifyVoiceId,
           }),
         });
@@ -377,9 +489,22 @@ export default function Home() {
         const audioUrl = URL.createObjectURL(audioBlob);
         const audio = new Audio(audioUrl);
         audioRef.current = audio;
+        
+        // Start word highlighting if this is a dialogue box segment with words
+        if (words.length > 0) {
+          wordHighlightCleanupRef.current = scheduleWordHighlights(
+            audio,
+            words,
+            (wordIdx) => setCurrentWordIndex(wordIdx)
+          );
+        }
 
         audio.onended = () => {
           URL.revokeObjectURL(audioUrl);
+          if (wordHighlightCleanupRef.current) {
+            wordHighlightCleanupRef.current();
+            wordHighlightCleanupRef.current = null;
+          }
           currentAudioIndexRef.current = index + 1;
           playNextAudioSegment(index + 1);
         };
@@ -387,6 +512,10 @@ export default function Home() {
         audio.onerror = (e) => {
           console.error("Audio playback error:", e);
           URL.revokeObjectURL(audioUrl);
+          if (wordHighlightCleanupRef.current) {
+            wordHighlightCleanupRef.current();
+            wordHighlightCleanupRef.current = null;
+          }
           currentAudioIndexRef.current = index + 1;
           playNextAudioSegment(index + 1);
         };
@@ -394,6 +523,10 @@ export default function Home() {
         await audio.play().catch((err) => {
           console.error("Audio play failed:", err);
           URL.revokeObjectURL(audioUrl);
+          if (wordHighlightCleanupRef.current) {
+            wordHighlightCleanupRef.current();
+            wordHighlightCleanupRef.current = null;
+          }
           currentAudioIndexRef.current = index + 1;
           playNextAudioSegment(index + 1);
         });
@@ -457,11 +590,22 @@ export default function Home() {
         hasManuallyStartedRef.current = false; // Reset manual start flag when user pauses
         setIsPlayingAudio(false);
         setCurrentPlayingIndex(-1);
+        setCurrentWordIndex(-1);
+        
+        // Clean up word highlighting
+        if (wordHighlightCleanupRef.current) {
+          wordHighlightCleanupRef.current();
+          wordHighlightCleanupRef.current = null;
+        }
+        
         if (audioRef.current) {
           audioRef.current.pause();
           audioRef.current = null;
         }
         currentAudioIndexRef.current = 0;
+        
+        // Clear highlighted dialogue images
+        setHighlightedDialogueImages(new Map());
       } else {
         hasManuallyStartedRef.current = true; // Mark that user has manually initiated playback
         setIsPlayingAudio(true);
@@ -499,17 +643,27 @@ export default function Home() {
       autoPageTurnTimeoutRef.current = null;
     }
     
+    // Clean up word highlighting
+    if (wordHighlightCleanupRef.current) {
+      wordHighlightCleanupRef.current();
+      wordHighlightCleanupRef.current = null;
+    }
+    
     lastAutoStartPageRef.current = null;
     hasManuallyStartedRef.current = false; // Reset manual start flag when user stops narration
     
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
+    setCurrentWordIndex(-1);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     currentAudioIndexRef.current = 0;
     sortedSegmentsRef.current = [];
+    
+    // Clear highlighted dialogue images
+    setHighlightedDialogueImages(new Map());
   };
 
   useEffect(() => {
@@ -970,10 +1124,12 @@ export default function Home() {
           onStopNarration={handleStopNarration}
           isPlayingAudio={isPlayingAudio}
           currentPlayingIndex={currentPlayingIndex}
+          currentWordIndex={currentWordIndex}
           onSoundButtonClick={handleSoundButtonClick}
           characters={characters}
           narrationMode={narrationMode}
           onDialogueBoxClick={handleDialogueBoxClick}
+          highlightedDialogueImages={highlightedDialogueImages}
         />
       </div>
     </div>

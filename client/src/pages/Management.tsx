@@ -18,6 +18,63 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { generateHighlightedDialogueBoxes } from "@/lib/dialogueBoxRenderer";
+
+/**
+ * Schedule word-by-word highlighting based on audio duration
+ * @param audioEl Audio element being played
+ * @param words Array of words to highlight
+ * @param onWordChange Callback when word index changes
+ * @returns Cleanup function to stop highlighting
+ */
+const scheduleWordHighlights = (
+  audioEl: HTMLAudioElement,
+  words: string[],
+  onWordChange: (index: number) => void
+): (() => void) => {
+  let intervalId: NodeJS.Timeout | null = null;
+  
+  const startHighlighting = () => {
+    const duration = audioEl.duration;
+    if (!duration || !isFinite(duration) || words.length === 0) return;
+    
+    const timePerWord = duration / words.length;
+    let currentWordIdx = 0;
+    
+    // Set initial word
+    onWordChange(0);
+    
+    // Update word index at estimated intervals
+    intervalId = setInterval(() => {
+      currentWordIdx++;
+      if (currentWordIdx < words.length) {
+        onWordChange(currentWordIdx);
+      } else {
+        // Reached end of words
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+      }
+    }, timePerWord * 1000);
+  };
+  
+  // Wait for audio metadata to be loaded
+  if (audioEl.duration && isFinite(audioEl.duration)) {
+    startHighlighting();
+  } else {
+    audioEl.addEventListener('loadedmetadata', startHighlighting, { once: true });
+  }
+  
+  // Cleanup function
+  return () => {
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    onWordChange(-1); // Reset highlighting
+  };
+};
 
 export default function Management() {
   const [, setLocation] = useLocation();
@@ -43,7 +100,8 @@ export default function Management() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
-  const wordHighlightIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const wordHighlightCleanupRef = useRef<(() => void) | null>(null);
+  const [highlightedDialogueImages, setHighlightedDialogueImages] = useState<Map<number, string[]>>(new Map());
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -522,14 +580,17 @@ export default function Management() {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    // Clear word highlight interval
-    if (wordHighlightIntervalRef.current) {
-      clearInterval(wordHighlightIntervalRef.current);
-      wordHighlightIntervalRef.current = null;
+    // Clean up word highlighting
+    if (wordHighlightCleanupRef.current) {
+      wordHighlightCleanupRef.current();
+      wordHighlightCleanupRef.current = null;
     }
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
     setCurrentWordIndex(-1);
+    
+    // Clear highlighted dialogue images
+    setHighlightedDialogueImages(new Map());
   };
 
   const handleSoundButtonClick = (soundButton: SoundButton) => {
@@ -567,10 +628,10 @@ export default function Management() {
         audioRef.current = null;
       }
 
-      // Clear any existing word highlight interval
-      if (wordHighlightIntervalRef.current) {
-        clearInterval(wordHighlightIntervalRef.current);
-        wordHighlightIntervalRef.current = null;
+      // Clean up previous word highlighting
+      if (wordHighlightCleanupRef.current) {
+        wordHighlightCleanupRef.current();
+        wordHighlightCleanupRef.current = null;
       }
 
       setCurrentPlayingIndex(index);
@@ -580,11 +641,42 @@ export default function Management() {
       // Handle Speechify voice
       if (!dialogue.isLegacy && 'voiceSourceType' in dialogue && dialogue.voiceSourceType === "speechify_voice" && 'speechifyVoiceId' in dialogue && dialogue.speechifyVoiceId && dialogue.text) {
         try {
+          const plainText = dialogue.text.replace(/<[^>]*>/g, '');
+          const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
+          
+          // Generate highlighted dialogue box images if this is a dialogue box with words
+          if (words.length > 0 && !highlightedDialogueImages.has(index) && !dialogue.isLegacy) {
+            try {
+              const highlightedUrls = await generateHighlightedDialogueBoxes({
+                text: dialogue.text,
+                characterId: dialogue.characterId || null,
+                characterName: ('characterName' in dialogue ? dialogue.characterName as string | undefined : undefined),
+                useNarration: dialogue.useNarration || false,
+                borderColor: dialogue.borderColor || "#000000",
+                fontFamily: dialogue.fontFamily || "Arial",
+                fontColor: dialogue.fontColor || "#000000",
+                fontSize: dialogue.fontSize || 16,
+                width: dialogue.width || 300,
+                height: dialogue.height || 100,
+                orderNumber: dialogue.order,
+                hideOrderNumber: dialogue.hideOrderNumber || false,
+              });
+              
+              setHighlightedDialogueImages(prev => {
+                const newMap = new Map(prev);
+                newMap.set(index, highlightedUrls);
+                return newMap;
+              });
+            } catch (err) {
+              console.error("Failed to generate highlighted dialogue boxes:", err);
+            }
+          }
+          
           const response = await fetch("/api/speechify/stream", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              input: dialogue.text.replace(/<[^>]*>/g, ''), // Strip HTML
+              input: plainText,
               voice_id: dialogue.speechifyVoiceId,
             }),
           });
@@ -596,42 +688,24 @@ export default function Management() {
           const audio = new Audio(audioUrl);
           audioRef.current = audio;
 
-          // Calculate word timing for highlighting
-          const words = dialogue.text.replace(/<[^>]*>/g, '').trim().split(/\s+/);
-          const wordCount = words.length;
+          // Start word highlighting if this has words
+          if (words.length > 0) {
+            wordHighlightCleanupRef.current = scheduleWordHighlights(
+              audio,
+              words,
+              (wordIdx) => setCurrentWordIndex(wordIdx)
+            );
+          }
 
-          audio.onloadedmetadata = () => {
-            // Guard against stale audio instances - only proceed if this is still the current audio
-            if (audioRef.current !== audio) return;
-            
-            const duration = audio.duration;
-            if (wordCount === 0 || duration === 0) return; // Guard against empty input
-            
-            const msPerWord = (duration * 1000) / wordCount;
-            
-            let currentWord = 0;
-            wordHighlightIntervalRef.current = setInterval(() => {
-              if (currentWord < wordCount) {
-                setCurrentWordIndex(currentWord);
-                currentWord++;
-              } else {
-                if (wordHighlightIntervalRef.current) {
-                  clearInterval(wordHighlightIntervalRef.current);
-                  wordHighlightIntervalRef.current = null;
-                }
-              }
-            }, msPerWord);
-
-            audio.onended = () => {
-              if (wordHighlightIntervalRef.current) {
-                clearInterval(wordHighlightIntervalRef.current);
-                wordHighlightIntervalRef.current = null;
-              }
-              setIsPlayingAudio(false);
-              setCurrentPlayingIndex(-1);
-              setCurrentWordIndex(-1);
-              URL.revokeObjectURL(audioUrl);
-            };
+          audio.onended = () => {
+            if (wordHighlightCleanupRef.current) {
+              wordHighlightCleanupRef.current();
+              wordHighlightCleanupRef.current = null;
+            }
+            setIsPlayingAudio(false);
+            setCurrentPlayingIndex(-1);
+            setCurrentWordIndex(-1);
+            URL.revokeObjectURL(audioUrl);
           };
 
           audio.play();
@@ -646,42 +720,26 @@ export default function Management() {
         const audio = new Audio(dialogue.voiceFileUrl);
         audioRef.current = audio;
 
-        // Calculate word timing for uploaded audio too
+        // Start word highlighting for uploaded audio too
         if (dialogue.text) {
-          const words = dialogue.text.replace(/<[^>]*>/g, '').trim().split(/\s+/);
-          const wordCount = words.length;
-
-          audio.onloadedmetadata = () => {
-            // Guard against stale audio instances - only proceed if this is still the current audio
-            if (audioRef.current !== audio) return;
-            
-            const duration = audio.duration;
-            if (wordCount === 0 || duration === 0) return; // Guard against empty input
-            
-            const msPerWord = (duration * 1000) / wordCount;
-            
-            let currentWord = 0;
-            wordHighlightIntervalRef.current = setInterval(() => {
-              if (currentWord < wordCount) {
-                setCurrentWordIndex(currentWord);
-                currentWord++;
-              } else {
-                if (wordHighlightIntervalRef.current) {
-                  clearInterval(wordHighlightIntervalRef.current);
-                  wordHighlightIntervalRef.current = null;
-                }
-              }
-            }, msPerWord);
-
-            audio.onended = () => {
-              if (wordHighlightIntervalRef.current) {
-                clearInterval(wordHighlightIntervalRef.current);
-                wordHighlightIntervalRef.current = null;
-              }
-              setIsPlayingAudio(false);
-              setCurrentPlayingIndex(-1);
-              setCurrentWordIndex(-1);
-            };
+          const words = dialogue.text.replace(/<[^>]*>/g, '').trim().split(/\s+/).filter(w => w.length > 0);
+          
+          if (words.length > 0) {
+            wordHighlightCleanupRef.current = scheduleWordHighlights(
+              audio,
+              words,
+              (wordIdx) => setCurrentWordIndex(wordIdx)
+            );
+          }
+          
+          audio.onended = () => {
+            if (wordHighlightCleanupRef.current) {
+              wordHighlightCleanupRef.current();
+              wordHighlightCleanupRef.current = null;
+            }
+            setIsPlayingAudio(false);
+            setCurrentPlayingIndex(-1);
+            setCurrentWordIndex(-1);
           };
         } else {
           audio.onended = () => {
@@ -1119,6 +1177,7 @@ export default function Management() {
                     characters={characters}
                     narrationMode={narrationMode}
                     onDialogueBoxClick={handleDialogueBoxClick}
+                    highlightedDialogueImages={highlightedDialogueImages}
                   />
                 </div>
               </div>
