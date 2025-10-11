@@ -1448,6 +1448,28 @@ export function SectionPageEditor({
                         </>
                       )}
 
+                      {useNarration && (
+                        <div>
+                          <Label htmlFor={`delay-${dialogueIndex}`} className="text-sm">Delay Before Narration (seconds)</Label>
+                          <Input
+                            id={`delay-${dialogueIndex}`}
+                            type="number"
+                            min="0"
+                            max="10"
+                            step="0.1"
+                            value={(dialogueImg.delay || 0) / 1000}
+                            onChange={(e) => {
+                              const seconds = parseFloat(e.target.value) || 0;
+                              handleDialoguePropertyChange(actualIndex, {
+                                delay: Math.round(seconds * 1000)
+                              });
+                            }}
+                            className="h-9"
+                            data-testid={`input-delay-${dialogueIndex}`}
+                          />
+                        </div>
+                      )}
+
                       <div>
                         <Label>Dialogue/Text</Label>
                         <RichTextEditor

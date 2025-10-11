@@ -68,6 +68,7 @@ export const imageSchema = z.object({
   hideOrderNumber: z.boolean().optional().default(false),
   width: z.number().optional(),
   height: z.number().optional(),
+  delay: z.number().optional().default(0), // Delay in milliseconds before playing dialogue narration
 });
 
 export type Image = z.infer<typeof imageSchema>;
