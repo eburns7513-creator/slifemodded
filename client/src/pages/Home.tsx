@@ -182,7 +182,7 @@ export default function Home() {
         const ratingB = bookRatings[b.id]?.averageRating || 0;
         return ratingB - ratingA;
       })
-      .slice(0, 10); // Show top 10
+      .slice(0, 25); // Show top 25
   }, [books, bookRatings]);
 
   // Get recently read books (would need reading progress API)
@@ -193,7 +193,7 @@ export default function Home() {
         const dateB = new Date(b.createdAt || 0).getTime();
         return dateB - dateA;
       })
-      .slice(0, 10); // Show 10 most recent
+      .slice(0, 25); // Show 25 most recent
   }, [books]);
 
   const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({
@@ -919,12 +919,13 @@ export default function Home() {
                 opts={{
                   align: "start",
                   loop: false,
+                  slidesToScroll: 5,
                 }}
                 className="w-full"
               >
                 <CarouselContent>
                   {popularBooks.map((book) => (
-                    <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
+                    <CarouselItem key={book.id} className="basis-1/5">
                       <BookCard book={book} />
                     </CarouselItem>
                   ))}
@@ -945,12 +946,13 @@ export default function Home() {
                 opts={{
                   align: "start",
                   loop: false,
+                  slidesToScroll: 5,
                 }}
                 className="w-full"
               >
                 <CarouselContent>
                   {recentBooks.map((book) => (
-                    <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
+                    <CarouselItem key={book.id} className="basis-1/5">
                       <BookCard book={book} />
                     </CarouselItem>
                   ))}
@@ -985,12 +987,13 @@ export default function Home() {
                   opts={{
                     align: "start",
                     loop: false,
+                    slidesToScroll: 5,
                   }}
                   className="w-full"
                 >
                   <CarouselContent>
-                    {categoryBooks.map((book) => (
-                      <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
+                    {categoryBooks.slice(0, 25).map((book) => (
+                      <CarouselItem key={book.id} className="basis-1/5">
                         <BookCard book={book} />
                       </CarouselItem>
                     ))}
