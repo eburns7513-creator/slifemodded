@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   Select,
@@ -45,7 +46,7 @@ type PositionedImage = Image & {
   fileName?: string;
 };
 
-const GRID_SIZE_PX = 30;
+const GRID_SIZE_PX = 25;
 
 interface SpeechifyVoice {
   id: string;
@@ -128,6 +129,7 @@ function VoiceSourceSelector({
               speechifyVoiceId: value === "audio_file" ? null : speechifyVoiceId,
             });
           }}
+          className="flex flex-row gap-4"
         >
           <div className="flex items-center space-x-2">
             <RadioGroupItem value="audio_file" id={`audio-file-${dialogueIndex}`} data-testid={`radio-audio-file-${dialogueIndex}`} />
@@ -306,6 +308,7 @@ export function SectionPageEditor({
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
   const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
+  const [showGrid, setShowGrid] = useState(true);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -540,6 +543,8 @@ export function SectionPageEditor({
       };
       
       setPositionedImages(prev => [...prev, newDialogueImage]);
+      // Collapse all expanded dialogue boxes when a new one is added
+      setExpandedDialogues(new Set());
     } catch (error) {
       console.error('Failed to create dialogue box image:', error);
     }
@@ -840,38 +845,40 @@ export function SectionPageEditor({
             </p>
           </div>
 
-          <div>
-            <Label htmlFor="page-background-color">Background Color</Label>
-            <Input
-              id="page-background-color"
-              type="color"
-              value={backgroundColor}
-              onChange={(e) => setBackgroundColor(e.target.value)}
-              data-testid="input-page-background-color"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="page-image-upload">Page Images</Label>
-            <div className="mt-2">
-              <label
-                htmlFor="page-image-upload"
-                className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-6 cursor-pointer hover-elevate transition-colors"
-              >
-                <Upload className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">
-                  Click to upload page images
-                </span>
-              </label>
-              <input
-                id="page-image-upload"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleFileSelect}
-                className="hidden"
-                data-testid="input-page-image"
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="page-background-color">Background Color</Label>
+              <Input
+                id="page-background-color"
+                type="color"
+                value={backgroundColor}
+                onChange={(e) => setBackgroundColor(e.target.value)}
+                data-testid="input-page-background-color"
               />
+            </div>
+
+            <div>
+              <Label htmlFor="page-image-upload">Page Images</Label>
+              <div className="mt-2">
+                <label
+                  htmlFor="page-image-upload"
+                  className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                >
+                  <Upload className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">
+                    Upload images
+                  </span>
+                </label>
+                <input
+                  id="page-image-upload"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileSelect}
+                  className="hidden"
+                  data-testid="input-page-image"
+                />
+              </div>
             </div>
           </div>
         </Card>
@@ -1191,8 +1198,17 @@ export function SectionPageEditor({
       </div>
 
       {/* Right Column: Preview */}
-      <div className="lg:w-3/5 flex-1 flex items-center justify-center">
-        <div className="w-full h-full flex items-center justify-center p-4">
+      <div className="lg:w-3/5 flex-1 flex flex-col">
+        <div className="flex items-center justify-end gap-2 p-2">
+          <Label htmlFor="grid-toggle" className="text-sm cursor-pointer">Show Grid</Label>
+          <Switch
+            id="grid-toggle"
+            checked={showGrid}
+            onCheckedChange={setShowGrid}
+            data-testid="switch-show-grid"
+          />
+        </div>
+        <div className="flex-1 flex items-center justify-center p-4">
           <div
             ref={previewRef}
             className="relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
@@ -1201,17 +1217,45 @@ export function SectionPageEditor({
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
           >
-            {/* Grid Overlay - 30x30px squares */}
-            <div 
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                backgroundImage: `
-                  linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
-                  linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
-                `,
-                backgroundSize: `${GRID_SIZE_PX}px ${GRID_SIZE_PX}px`
-              }}
-            />
+            {/* Grid Overlay - 25x25px squares */}
+            {showGrid && (
+              <div 
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  backgroundImage: `
+                    linear-gradient(to right, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
+                    linear-gradient(to bottom, hsl(var(--foreground) / 0.15) 1px, transparent 1px)
+                  `,
+                  backgroundSize: `${GRID_SIZE_PX}px ${GRID_SIZE_PX}px`
+                }}
+              />
+            )}
+            
+            {/* Center Lines */}
+            {showGrid && (
+              <>
+                {/* Horizontal center line */}
+                <div 
+                  className="absolute left-0 right-0 pointer-events-none"
+                  style={{
+                    top: '50%',
+                    height: '2px',
+                    backgroundColor: 'hsl(var(--primary) / 0.4)',
+                    transform: 'translateY(-50%)'
+                  }}
+                />
+                {/* Vertical center line */}
+                <div 
+                  className="absolute top-0 bottom-0 pointer-events-none"
+                  style={{
+                    left: '50%',
+                    width: '2px',
+                    backgroundColor: 'hsl(var(--primary) / 0.4)',
+                    transform: 'translateX(-50%)'
+                  }}
+                />
+              </>
+            )}
             
             {/* Positioned Images */}
             {positionedImages.map((img, index) => (
