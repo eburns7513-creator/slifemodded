@@ -975,7 +975,7 @@ export default function Home() {
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="gap-1 ml-10"
+                    className="gap-1 ml-6 text-base"
                     onClick={() => setLocation(`/category/${encodeURIComponent(category)}`)}
                     data-testid={`button-see-all-${category}`}
                   >
