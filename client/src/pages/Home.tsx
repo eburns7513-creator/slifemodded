@@ -970,12 +970,12 @@ export default function Home() {
 
             return (
               <div key={category} className="mb-12">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center mb-4">
                   <h2 className="font-heading text-2xl">{category}</h2>
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="gap-1"
+                    className="gap-1 ml-10"
                     onClick={() => setLocation(`/category/${encodeURIComponent(category)}`)}
                     data-testid={`button-see-all-${category}`}
                   >
