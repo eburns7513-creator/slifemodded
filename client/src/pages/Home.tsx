@@ -761,7 +761,7 @@ export default function Home() {
     }
     // Helper component for book cards
     const BookCard = ({ book }: { book: Book }) => {
-      const content = (
+      return (
         <div
           onClick={() => handleOpenBook(book)}
           className="group cursor-pointer hover-elevate active-elevate-2 rounded-2xl overflow-hidden shadow-lg transition-all duration-300"
@@ -809,21 +809,52 @@ export default function Home() {
           </div>
         </div>
       );
+    };
 
-      if (book.description) {
+    // Helper to wrap book card with tooltip
+    const BookCardWithTooltip = ({ book }: { book: Book }) => {
+      const hasTooltipContent = book.description || book.category || (book.tags && book.tags.length > 0);
+      
+      if (hasTooltipContent) {
         return (
-          <Tooltip>
+          <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
-              {content}
+              <div>
+                <BookCard book={book} />
+              </div>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-xs p-3">
-              <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+              <div className="space-y-2">
+                {book.description && (
+                  <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+                )}
+                {book.category && (
+                  <p className="text-xs text-muted-foreground" data-testid={`tooltip-category-${book.id}`}>
+                    Category: {book.category}
+                  </p>
+                )}
+                {book.tags && book.tags.length > 0 && (
+                  <div data-testid={`tooltip-tags-${book.id}`}>
+                    <p className="text-xs text-muted-foreground mb-1">Tags:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {book.tags.map((tag, idx) => (
+                        <span 
+                          key={idx} 
+                          className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </TooltipContent>
           </Tooltip>
         );
       }
 
-      return content;
+      return <BookCard book={book} />;
     };
 
     return (
@@ -907,7 +938,7 @@ export default function Home() {
                 <CarouselContent>
                   {popularBooks.map((book) => (
                     <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                      <BookCard book={book} />
+                      <BookCardWithTooltip book={book} />
                     </CarouselItem>
                   ))}
                 </CarouselContent>
@@ -931,7 +962,7 @@ export default function Home() {
                 <CarouselContent>
                   {recentBooks.map((book) => (
                     <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                      <BookCard book={book} />
+                      <BookCardWithTooltip book={book} />
                     </CarouselItem>
                   ))}
                 </CarouselContent>
@@ -969,7 +1000,7 @@ export default function Home() {
                   <CarouselContent>
                     {categoryBooks.slice(0, 25).map((book) => (
                       <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                        <BookCard book={book} />
+                        <BookCardWithTooltip book={book} />
                       </CarouselItem>
                     ))}
                   </CarouselContent>
