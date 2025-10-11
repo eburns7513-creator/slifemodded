@@ -289,13 +289,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             }}
             data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
           >
-            <div className={`absolute top-0.5 right-0.5 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
-                isCurrentlyPlaying 
-                  ? 'bg-green-500 text-white' 
-                  : 'bg-primary text-primary-foreground'
-              }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
-              {idx + 1}
-            </div>
+            {!dialogue.hideOrderNumber && (
+              <div className={`absolute top-0.5 right-0.5 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
+                  isCurrentlyPlaying 
+                    ? 'bg-green-500 text-white' 
+                    : 'bg-primary text-primary-foreground'
+                }`} data-testid={`dialogue-number-${page.pageNumber}-${idx}`}>
+                {idx + 1}
+              </div>
+            )}
             {/* Dictionary Button */}
             <Button
               size="icon"
