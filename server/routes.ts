@@ -1178,6 +1178,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User display preferences routes
+  app.get("/api/user/display-preferences", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const preferences = await storage.getUserDisplayPreferences(req.user.id);
+      res.json(preferences || { userId: req.user.id, visibleCategories: null });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get display preferences" });
+    }
+  });
+
+  app.post("/api/user/display-preferences", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const visibleCategories = req.body.visibleCategories;
+      
+      // Validate that visibleCategories is a non-empty array
+      if (!Array.isArray(visibleCategories)) {
+        return res.status(400).json({ error: "visibleCategories must be an array" });
+      }
+      
+      if (visibleCategories.length === 0) {
+        return res.status(400).json({ error: "At least one category must be selected" });
+      }
+
+      const preferences = await storage.upsertUserDisplayPreferences({
+        userId: req.user.id,
+        visibleCategories: visibleCategories,
+      });
+      res.json(preferences);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to save display preferences" });
+    }
+  });
+
   // Export routes
   app.get("/api/books/:bookId/export/pdf", async (req, res) => {
     try {
