@@ -444,8 +444,13 @@ export function SectionPageEditor({
     positionedImagesRef.current = positionedImages;
   }, [positionedImages]);
 
-  // Calculate grid size to fit full squares
+  // Calculate grid size to fit full squares and re-snap positions when preview resizes
   useEffect(() => {
+    if (!previewRef.current) return;
+    
+    let previousWidth = previewRef.current.getBoundingClientRect().width;
+    let previousHeight = previewRef.current.getBoundingClientRect().height;
+    
     const calculateGridSize = () => {
       if (!previewRef.current) return;
       
@@ -467,14 +472,35 @@ export function SectionPageEditor({
       // Use the smaller size to ensure squares fit in both dimensions
       const finalSize = Math.min(exactWidthSize, exactHeightSize);
       
+      // If size changed, re-snap all positioned elements to maintain grid alignment
+      if (Math.abs(width - previousWidth) > 1 || Math.abs(height - previousHeight) > 1) {
+        setPositionedImages(prev => prev.map(img => {
+          const snapped = snapToGrid(img.x, img.y, width, height, finalSize);
+          return { ...img, x: snapped.x, y: snapped.y };
+        }));
+        previousWidth = width;
+        previousHeight = height;
+      }
+      
       setGridSize(finalSize);
     };
     
     calculateGridSize();
     
-    // Recalculate on window resize
+    // Use ResizeObserver to detect preview area size changes
+    const resizeObserver = new ResizeObserver(() => {
+      calculateGridSize();
+    });
+    
+    resizeObserver.observe(previewRef.current);
+    
+    // Also recalculate on window resize
     window.addEventListener('resize', calculateGridSize);
-    return () => window.removeEventListener('resize', calculateGridSize);
+    
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', calculateGridSize);
+    };
   }, []);
 
   // Initialize useNarration from page data
@@ -1362,8 +1388,8 @@ export function SectionPageEditor({
         <div className="flex-1 flex items-center justify-center p-4">
           <div
             ref={previewRef}
-            className="relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
-            style={{ backgroundColor, aspectRatio: '4/3.45' }}
+            className="relative max-w-4xl w-full rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
+            style={{ backgroundColor, aspectRatio: '4/3.45', maxHeight: '85vh' }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
