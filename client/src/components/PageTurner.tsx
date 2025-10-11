@@ -100,7 +100,7 @@ export function PageTurner({
       )}
 
       {/* Narration Controls */}
-      {narrationMode !== "off" && narrationMode !== "manual-narration" && (
+      {narrationMode !== "off" && (
         (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
         (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
       ) && (

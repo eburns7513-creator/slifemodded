@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
-export type NarrationMode = "off" | "full-auto" | "manual-page-turn" | "manual-narration";
+export type NarrationMode = "off" | "full-auto" | "manual-page-turn";
 
 interface BookSidebarProps {
   book: Book;
@@ -291,21 +291,21 @@ export function BookSidebar({
         
         <div className="space-y-2">
           <div className="text-sm font-semibold text-foreground">Narration Mode</div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => onNarrationModeChange("off")}
-              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "off"
                   ? "bg-primary text-primary-foreground border-primary"
                   : "hover-elevate active-elevate-2 border-border"
               }`}
               data-testid="button-narration-mode-off"
             >
-              Narration Off
+              Auto Narration Off
             </button>
             <button
               onClick={() => onNarrationModeChange("full-auto")}
-              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "full-auto"
                   ? "bg-primary text-primary-foreground border-primary"
                   : "hover-elevate active-elevate-2 border-border"
@@ -316,7 +316,7 @@ export function BookSidebar({
             </button>
             <button
               onClick={() => onNarrationModeChange("manual-page-turn")}
-              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
+              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "manual-page-turn"
                   ? "bg-primary text-primary-foreground border-primary"
                   : "hover-elevate active-elevate-2 border-border"
@@ -324,17 +324,6 @@ export function BookSidebar({
               data-testid="button-narration-mode-manual-page-turn"
             >
               Manual Page Turn
-            </button>
-            <button
-              onClick={() => onNarrationModeChange("manual-narration")}
-              className={`px-3 py-2 text-xs rounded-md border transition-colors ${
-                narrationMode === "manual-narration"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "hover-elevate active-elevate-2 border-border"
-              }`}
-              data-testid="button-narration-mode-manual-narration"
-            >
-              Manual Narration
             </button>
           </div>
         </div>

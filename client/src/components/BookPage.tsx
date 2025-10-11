@@ -188,7 +188,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         if (dialogue.x == null || dialogue.y == null) return null;
         
         const isCurrentlyPlaying = idx === currentPlayingIndex;
-        const isManualNarration = narrationMode === "manual-narration";
+        const isClickToPlay = narrationMode === "off";
         
         // Render as image if it's a new dialogue box image
         if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
@@ -198,8 +198,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           return (
             <div
               key={`dialogue-${idx}`}
-              onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
-              className={`absolute ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
+              className={`absolute ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
                 top: `${dialogue.y}%`,
@@ -274,12 +274,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         return (
           <div
             key={`dialogue-${idx}`}
-            onClick={() => isManualNarration && onDialogueBoxClick?.(idx)}
+            onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
             className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                 : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
-            } ${isManualNarration ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+            } ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
             style={{
               left: `${dialogue.x}%`,
               top: `${dialogue.y}%`,
