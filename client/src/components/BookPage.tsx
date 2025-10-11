@@ -193,7 +193,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             <div
               key={`dialogue-${idx}`}
               onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
-              className={`absolute ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              className={`absolute inline-block ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
                 top: `${dialogue.y}%`,
@@ -201,27 +201,33 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
-              <img
-                src={imageUrl}
-                alt={`Dialogue ${idx + 1}`}
-                className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
-                style={{
-                  maxHeight: '300px',
-                  maxWidth: '300px',
-                  filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
-                }}
-              />
-              
-              {/* Dictionary Button */}
-              <Button
-                size="icon"
-                variant="secondary"
-                onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-                className="absolute bottom-1 right-1 rounded-full w-7 h-7 shadow-lg z-10"
-                data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-              </Button>
+              <div className="relative inline-block">
+                <img
+                  src={imageUrl}
+                  alt={`Dialogue ${idx + 1}`}
+                  className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
+                  style={{
+                    maxHeight: '300px',
+                    maxWidth: '300px',
+                    filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
+                  }}
+                />
+                
+                {/* Dictionary Button */}
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  onClick={(e) => handleDictionaryClick(e, dialogue.text)}
+                  className="absolute rounded-full w-7 h-7 shadow-lg z-10"
+                  style={{
+                    bottom: '0.25rem',
+                    right: '0.25rem',
+                  }}
+                  data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                </Button>
+              </div>
             </div>
           );
         }
