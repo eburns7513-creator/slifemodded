@@ -23,7 +23,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [wordListWords, setWordListWords] = useState<string[]>([]);
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
-  const [gridSize, setGridSize] = useState(30);
+  const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
 
   // Calculate grid size to match editor - fit full squares evenly
