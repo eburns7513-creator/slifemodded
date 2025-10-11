@@ -38,10 +38,12 @@ export default function Management() {
   const [previewCurrentPage, setPreviewCurrentPage] = useState(1);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentPlayingIndex, setCurrentPlayingIndex] = useState(-1);
+  const [currentWordIndex, setCurrentWordIndex] = useState(-1);
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
+  const wordHighlightIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -482,8 +484,14 @@ export default function Management() {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    // Clear word highlight interval
+    if (wordHighlightIntervalRef.current) {
+      clearInterval(wordHighlightIntervalRef.current);
+      wordHighlightIntervalRef.current = null;
+    }
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
+    setCurrentWordIndex(-1);
   };
 
   const handleSoundButtonClick = (soundButton: SoundButton) => {
@@ -494,33 +502,159 @@ export default function Management() {
     }
   };
 
-  const handleDialogueBoxClick = (index: number) => {
+  const handleDialogueBoxClick = async (index: number) => {
     if (narrationMode === "manual-narration") {
       const currentPageData = previewPages.find((p) => p.pageNumber === previewCurrentPage);
-      if (!currentPageData?.audioSegments) return;
+      if (!currentPageData) return;
 
-      const sorted = [...currentPageData.audioSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
-      const segment = sorted[index];
+      // Combine both audio segments and dialogue box images
+      const legacySegments = (currentPageData.audioSegments || []).map(seg => ({
+        ...seg,
+        isLegacy: true,
+      }));
+      const imageSegments = (currentPageData.images || [])
+        .filter(img => img.isDialogueBox)
+        .map(img => ({
+          ...img,
+          text: img.dialogueText,
+          isLegacy: false,
+        }));
+      
+      const allDialogues = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+      const dialogue = allDialogues[index];
+      if (!dialogue) return;
 
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
       }
 
-      if (!segment.voiceFileUrl) return;
+      // Clear any existing word highlight interval
+      if (wordHighlightIntervalRef.current) {
+        clearInterval(wordHighlightIntervalRef.current);
+        wordHighlightIntervalRef.current = null;
+      }
 
       setCurrentPlayingIndex(index);
       setIsPlayingAudio(true);
+      setCurrentWordIndex(-1);
 
-      const audio = new Audio(segment.voiceFileUrl);
-      audioRef.current = audio;
+      // Handle Speechify voice
+      if (!dialogue.isLegacy && 'voiceSourceType' in dialogue && dialogue.voiceSourceType === "speechify_voice" && 'speechifyVoiceId' in dialogue && dialogue.speechifyVoiceId && dialogue.text) {
+        try {
+          const response = await fetch("/api/speechify/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              input: dialogue.text.replace(/<[^>]*>/g, ''), // Strip HTML
+              voice_id: dialogue.speechifyVoiceId,
+            }),
+          });
 
-      audio.onended = () => {
-        setIsPlayingAudio(false);
-        setCurrentPlayingIndex(-1);
-      };
+          if (!response.ok) throw new Error("Failed to fetch audio");
 
-      audio.play();
+          const blob = await response.blob();
+          const audioUrl = URL.createObjectURL(blob);
+          const audio = new Audio(audioUrl);
+          audioRef.current = audio;
+
+          // Calculate word timing for highlighting
+          const words = dialogue.text.replace(/<[^>]*>/g, '').trim().split(/\s+/);
+          const wordCount = words.length;
+
+          audio.onloadedmetadata = () => {
+            // Guard against stale audio instances - only proceed if this is still the current audio
+            if (audioRef.current !== audio) return;
+            
+            const duration = audio.duration;
+            if (wordCount === 0 || duration === 0) return; // Guard against empty input
+            
+            const msPerWord = (duration * 1000) / wordCount;
+            
+            let currentWord = 0;
+            wordHighlightIntervalRef.current = setInterval(() => {
+              if (currentWord < wordCount) {
+                setCurrentWordIndex(currentWord);
+                currentWord++;
+              } else {
+                if (wordHighlightIntervalRef.current) {
+                  clearInterval(wordHighlightIntervalRef.current);
+                  wordHighlightIntervalRef.current = null;
+                }
+              }
+            }, msPerWord);
+
+            audio.onended = () => {
+              if (wordHighlightIntervalRef.current) {
+                clearInterval(wordHighlightIntervalRef.current);
+                wordHighlightIntervalRef.current = null;
+              }
+              setIsPlayingAudio(false);
+              setCurrentPlayingIndex(-1);
+              setCurrentWordIndex(-1);
+              URL.revokeObjectURL(audioUrl);
+            };
+          };
+
+          audio.play();
+        } catch (error) {
+          console.error("Failed to play Speechify audio:", error);
+          setIsPlayingAudio(false);
+          setCurrentPlayingIndex(-1);
+        }
+      } 
+      // Handle uploaded audio file
+      else if (dialogue.voiceFileUrl) {
+        const audio = new Audio(dialogue.voiceFileUrl);
+        audioRef.current = audio;
+
+        // Calculate word timing for uploaded audio too
+        if (dialogue.text) {
+          const words = dialogue.text.replace(/<[^>]*>/g, '').trim().split(/\s+/);
+          const wordCount = words.length;
+
+          audio.onloadedmetadata = () => {
+            // Guard against stale audio instances - only proceed if this is still the current audio
+            if (audioRef.current !== audio) return;
+            
+            const duration = audio.duration;
+            if (wordCount === 0 || duration === 0) return; // Guard against empty input
+            
+            const msPerWord = (duration * 1000) / wordCount;
+            
+            let currentWord = 0;
+            wordHighlightIntervalRef.current = setInterval(() => {
+              if (currentWord < wordCount) {
+                setCurrentWordIndex(currentWord);
+                currentWord++;
+              } else {
+                if (wordHighlightIntervalRef.current) {
+                  clearInterval(wordHighlightIntervalRef.current);
+                  wordHighlightIntervalRef.current = null;
+                }
+              }
+            }, msPerWord);
+
+            audio.onended = () => {
+              if (wordHighlightIntervalRef.current) {
+                clearInterval(wordHighlightIntervalRef.current);
+                wordHighlightIntervalRef.current = null;
+              }
+              setIsPlayingAudio(false);
+              setCurrentPlayingIndex(-1);
+              setCurrentWordIndex(-1);
+            };
+          };
+        } else {
+          audio.onended = () => {
+            setIsPlayingAudio(false);
+            setCurrentPlayingIndex(-1);
+            setCurrentWordIndex(-1);
+          };
+        }
+
+        audio.play();
+      }
     }
   };
 
@@ -942,6 +1076,7 @@ export default function Management() {
                     onStopNarration={handleStopNarration}
                     isPlayingAudio={isPlayingAudio}
                     currentPlayingIndex={currentPlayingIndex}
+                    currentWordIndex={currentWordIndex}
                     onSoundButtonClick={handleSoundButtonClick}
                     characters={characters}
                     narrationMode={narrationMode}

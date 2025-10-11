@@ -13,6 +13,7 @@ interface PageTurnerProps {
   onStopNarration: () => void;
   isPlayingAudio: boolean;
   currentPlayingIndex: number;
+  currentWordIndex?: number;
   onSoundButtonClick: (soundButton: SoundButton) => void;
   characters?: Character[];
   narrationMode: NarrationMode;
@@ -27,6 +28,7 @@ export function PageTurner({
   onStopNarration,
   isPlayingAudio,
   currentPlayingIndex,
+  currentWordIndex = -1,
   onSoundButtonClick,
   characters = [],
   narrationMode,
@@ -138,6 +140,7 @@ export function PageTurner({
             onSoundButtonClick={onSoundButtonClick}
             characters={characters}
             currentPlayingIndex={currentPlayingIndex}
+            currentWordIndex={currentWordIndex}
             narrationMode={narrationMode}
             onDialogueBoxClick={onDialogueBoxClick}
           />

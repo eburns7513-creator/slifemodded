@@ -12,11 +12,12 @@ interface BookPageProps {
   characters?: Character[];
   className?: string;
   currentPlayingIndex?: number;
+  currentWordIndex?: number;
   narrationMode: NarrationMode;
   onDialogueBoxClick?: (index: number) => void;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
   const [wordListOpen, setWordListOpen] = useState(false);
   const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
   const [wordListWords, setWordListWords] = useState<string[]>([]);
@@ -44,6 +45,32 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     setDictionaryOpen(true);
   };
 
+  // Render text with word-by-word highlighting
+  const renderHighlightedText = (text: string | undefined, isCurrentlyPlaying: boolean) => {
+    if (!text) return null;
+    
+    // Strip HTML tags
+    const plainText = text.replace(/<[^>]*>/g, '');
+    const words = plainText.trim().split(/\s+/);
+    
+    if (!isCurrentlyPlaying || currentWordIndex === -1) {
+      return <span dangerouslySetInnerHTML={{ __html: text }} />;
+    }
+    
+    return (
+      <span>
+        {words.map((word, idx) => (
+          <span
+            key={idx}
+            className={idx === currentWordIndex ? 'text-blue-600 dark:text-blue-400 font-bold' : ''}
+          >
+            {word}{idx < words.length - 1 ? ' ' : ''}
+          </span>
+        ))}
+      </span>
+    );
+  };
+
   // Combine both legacy audioSegments and new dialogue box images into unified array with global indexes
   const legacySegments = (page.audioSegments || []).map(seg => ({
     ...seg,
@@ -60,6 +87,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       useNarration: img.useNarration,
       voiceFileUrl: img.voiceFileUrl,
       url: img.url,
+      width: img.width,
+      height: img.height,
       isLegacy: false,
     }));
   
@@ -69,7 +98,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   return (
     <div 
       className={`relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg bg-card ${className}`}
-      style={{ aspectRatio: '4/3' }}
+      style={{ aspectRatio: '4/3.45' }}
     >
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
@@ -118,7 +147,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         const isManualNarration = narrationMode === "manual-narration";
         
         // Render as image if it's a new dialogue box image
-        if (!dialogue.isLegacy && dialogue.url) {
+        if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
           return (
             <div
               key={`dialogue-${idx}`}
@@ -192,14 +221,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             </Button>
             {dialogue.useNarration && (
               <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
-                {getCharacterName(dialogue.characterId)}
+                {getCharacterName(dialogue.characterId || null)}
               </div>
             )}
             <div 
               className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
               data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
-              dangerouslySetInnerHTML={{ __html: dialogue.text || '' }}
-            />
+            >
+              {renderHighlightedText(dialogue.text, isCurrentlyPlaying)}
+            </div>
           </div>
         );
       })}
