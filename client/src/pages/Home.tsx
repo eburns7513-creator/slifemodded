@@ -4,7 +4,7 @@ import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema"
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Star, MessageSquare, ChevronRight } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
@@ -93,6 +93,22 @@ const BOOK_CATEGORIES = [
   "Faith Based Books",
 ];
 
+const BOOKS_PER_PAGE = 5;
+const MAX_BOOKS = 25;
+
+// Helper function to get paginated books
+const getPaginatedBooks = (books: Book[], page: number) => {
+  const start = page * BOOKS_PER_PAGE;
+  const end = start + BOOKS_PER_PAGE;
+  return books.slice(start, Math.min(end, MAX_BOOKS));
+};
+
+// Helper function to get total pages
+const getTotalPages = (totalBooks: number) => {
+  const maxDisplayed = Math.min(totalBooks, MAX_BOOKS);
+  return Math.ceil(maxDisplayed / BOOKS_PER_PAGE);
+};
+
 export default function Home() {
   const [location, setLocation] = useLocation();
   const { user } = useAuth();
@@ -119,6 +135,11 @@ export default function Home() {
   const [ratingsModalBook, setRatingsModalBook] = useState<Book | null>(null);
   
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
+  
+  // Pagination state for book sections (5 books per page, max 25 books)
+  const [popularPage, setPopularPage] = useState(0);
+  const [recentPage, setRecentPage] = useState(0);
+  const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -191,8 +212,7 @@ export default function Home() {
         const ratingA = bookRatings[a.id]?.averageRating || 0;
         const ratingB = bookRatings[b.id]?.averageRating || 0;
         return ratingB - ratingA;
-      })
-      .slice(0, 5); // Show top 5
+      });
   }, [books, bookRatings]);
 
   // Get recently read books (would need reading progress API)
@@ -202,8 +222,7 @@ export default function Home() {
         const dateA = new Date(a.createdAt || 0).getTime();
         const dateB = new Date(b.createdAt || 0).getTime();
         return dateB - dateA;
-      })
-      .slice(0, 5); // Show 5 most recent
+      });
   }, [books]);
 
   const { data: pages = [], isLoading: pagesLoading } = useQuery<SectionPage[]>({
@@ -1009,21 +1028,40 @@ export default function Home() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Popular Books</h2>
               </div>
-              <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                }}
-                className="w-full"
-              >
-                <CarouselContent>
-                  {popularBooks.map((book) => (
-                    <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                      <BookCardWithTooltip book={book} />
-                    </CarouselItem>
+              <div className="relative flex items-center gap-4">
+                {/* Left Arrow */}
+                {popularPage > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setPopularPage(popularPage - 1)}
+                    className="absolute left-0 -translate-x-12 z-10"
+                    data-testid="button-popular-prev"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </Button>
+                )}
+                
+                {/* Books Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
+                  {getPaginatedBooks(popularBooks, popularPage).map((book) => (
+                    <BookCardWithTooltip key={book.id} book={book} />
                   ))}
-                </CarouselContent>
-              </Carousel>
+                </div>
+                
+                {/* Right Arrow */}
+                {popularPage < getTotalPages(popularBooks.length) - 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setPopularPage(popularPage + 1)}
+                    className="absolute right-0 translate-x-12 z-10"
+                    data-testid="button-popular-next"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 
@@ -1033,21 +1071,40 @@ export default function Home() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Recently Added</h2>
               </div>
-              <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                }}
-                className="w-full"
-              >
-                <CarouselContent>
-                  {recentBooks.map((book) => (
-                    <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                      <BookCardWithTooltip book={book} />
-                    </CarouselItem>
+              <div className="relative flex items-center gap-4">
+                {/* Left Arrow */}
+                {recentPage > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setRecentPage(recentPage - 1)}
+                    className="absolute left-0 -translate-x-12 z-10"
+                    data-testid="button-recent-prev"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </Button>
+                )}
+                
+                {/* Books Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
+                  {getPaginatedBooks(recentBooks, recentPage).map((book) => (
+                    <BookCardWithTooltip key={book.id} book={book} />
                   ))}
-                </CarouselContent>
-              </Carousel>
+                </div>
+                
+                {/* Right Arrow */}
+                {recentPage < getTotalPages(recentBooks.length) - 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setRecentPage(recentPage + 1)}
+                    className="absolute right-0 translate-x-12 z-10"
+                    data-testid="button-recent-next"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 
@@ -1055,6 +1112,8 @@ export default function Home() {
           {BOOK_CATEGORIES.filter(cat => selectedCategories.includes(cat)).map((category) => {
             const categoryBooks = booksByCategory[category] || [];
             if (categoryBooks.length === 0) return null;
+            
+            const currentPage = categoryPages[category] || 0;
 
             return (
               <div key={category} className="mb-12">
@@ -1071,21 +1130,40 @@ export default function Home() {
                     <ChevronRight className="w-4 h-4" />
                   </Button>
                 </div>
-                <Carousel
-                  opts={{
-                    align: "start",
-                    loop: false,
-                  }}
-                  className="w-full"
-                >
-                  <CarouselContent>
-                    {categoryBooks.slice(0, 5).map((book) => (
-                      <CarouselItem key={book.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                        <BookCardWithTooltip book={book} />
-                      </CarouselItem>
+                <div className="relative flex items-center gap-4">
+                  {/* Left Arrow */}
+                  {currentPage > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setCategoryPages({ ...categoryPages, [category]: currentPage - 1 })}
+                      className="absolute left-0 -translate-x-12 z-10"
+                      data-testid={`button-category-prev-${category}`}
+                    >
+                      <ChevronLeft className="w-6 h-6" />
+                    </Button>
+                  )}
+                  
+                  {/* Books Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
+                    {getPaginatedBooks(categoryBooks, currentPage).map((book) => (
+                      <BookCardWithTooltip key={book.id} book={book} />
                     ))}
-                  </CarouselContent>
-                </Carousel>
+                  </div>
+                  
+                  {/* Right Arrow */}
+                  {currentPage < getTotalPages(categoryBooks.length) - 1 && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setCategoryPages({ ...categoryPages, [category]: currentPage + 1 })}
+                      className="absolute right-0 translate-x-12 z-10"
+                      data-testid={`button-category-next-${category}`}
+                    >
+                      <ChevronRight className="w-6 h-6" />
+                    </Button>
+                  )}
+                </div>
               </div>
             );
           })}
