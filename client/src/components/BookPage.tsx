@@ -26,7 +26,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
 
-  // Calculate grid size to match editor - fit full squares evenly
+  // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
   useEffect(() => {
     if (!pageRef.current) return;
     
@@ -37,16 +37,13 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       const width = rect.width;
       const height = rect.height;
       
-      // Target approximately 25px squares but adjust to fit evenly (same as editor)
-      const targetSize = 25;
+      // FIXED grid dimensions to match editor: 28 columns × 24 rows
+      const FIXED_COLS = 28;
+      const FIXED_ROWS = 24;
       
-      // Calculate how many squares can fit (minimum 1 to prevent division by zero)
-      const cols = Math.max(1, Math.floor(width / targetSize));
-      const rows = Math.max(1, Math.floor(height / targetSize));
-      
-      // Calculate exact size to fit full squares
-      const exactWidthSize = width / cols;
-      const exactHeightSize = height / rows;
+      // Calculate exact size to fit the fixed grid
+      const exactWidthSize = width / FIXED_COLS;
+      const exactHeightSize = height / FIXED_ROWS;
       
       // Use the smaller size to ensure squares fit in both dimensions
       const finalSize = Math.min(exactWidthSize, exactHeightSize);
