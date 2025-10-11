@@ -33,7 +33,7 @@ const BOOK_CATEGORIES = [
 ];
 
 export default function Home() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user } = useAuth();
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -178,6 +178,25 @@ export default function Home() {
     setSelectedBook(book);
     setIsReading(true);
   };
+
+  // Handle book selection from URL query parameter
+  useEffect(() => {
+    // Only run when books are loaded
+    if (books.length === 0 || !user) return;
+    
+    const params = new URLSearchParams(window.location.search);
+    const bookId = params.get('book');
+    
+    if (bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (book && !isReading && !selectedBook) {
+        setSelectedBook(book);
+        setIsReading(true);
+        // Clear the query parameter
+        setLocation('/');
+      }
+    }
+  }, [books, user, isReading, selectedBook, setLocation]);
 
   useEffect(() => {
     if (books.length > 0) {
@@ -727,15 +746,6 @@ export default function Home() {
             <div className="mb-12">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Popular Books</h2>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="gap-1"
-                  data-testid="button-see-all-popular"
-                >
-                  See All
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
               </div>
               <Carousel
                 opts={{
@@ -762,15 +772,6 @@ export default function Home() {
             <div className="mb-12">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Recently Added</h2>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="gap-1"
-                  data-testid="button-see-all-recent"
-                >
-                  See All
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
               </div>
               <Carousel
                 opts={{
@@ -805,6 +806,7 @@ export default function Home() {
                     variant="ghost" 
                     size="sm" 
                     className="gap-1"
+                    onClick={() => setLocation(`/category/${encodeURIComponent(category)}`)}
                     data-testid={`button-see-all-${category}`}
                   >
                     See All
