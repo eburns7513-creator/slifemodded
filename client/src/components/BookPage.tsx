@@ -89,6 +89,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       url: img.url,
       width: img.width,
       height: img.height,
+      fontFamily: img.fontFamily,
+      fontSize: img.fontSize,
       isLegacy: false,
     }));
   
@@ -148,6 +150,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         
         // Render as image if it's a new dialogue box image
         if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
+          const dialogueText = dialogue.text;
+          const words = dialogueText ? dialogueText.replace(/<[^>]*>/g, '').trim().split(/\s+/) : [];
+          
           return (
             <div
               key={`dialogue-${idx}`}
@@ -165,10 +170,51 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 alt={`Dialogue ${idx + 1}`}
                 className={`rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                 style={{
+                  width: dialogue.width ? `${dialogue.width}px` : 'auto',
+                  height: dialogue.height ? `${dialogue.height}px` : 'auto',
                   maxWidth: '400px',
                   filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
                 }}
               />
+              
+              {/* Word highlighting overlay for image-based dialogue boxes */}
+              {isCurrentlyPlaying && currentWordIndex !== -1 && words.length > 0 && dialogue.width && dialogue.height && (
+                <div
+                  className="absolute top-0 left-0 pointer-events-none select-none"
+                  style={{
+                    width: dialogue.width,
+                    height: dialogue.height,
+                    padding: '12px',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                  }}
+                >
+                  <div 
+                    className="w-full"
+                    style={{
+                      fontSize: `${dialogue.fontSize || 14}px`,
+                      fontFamily: dialogue.fontFamily || 'Arial',
+                      lineHeight: '1.5',
+                      wordBreak: 'break-word',
+                      paddingTop: dialogue.useNarration ? '20px' : '0',
+                    }}
+                  >
+                    {words.map((word, wordIdx) => (
+                      <span
+                        key={wordIdx}
+                        className={wordIdx === currentWordIndex ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-transparent'}
+                        style={{
+                          textShadow: wordIdx === currentWordIndex ? '0 0 8px rgba(59, 130, 246, 0.5)' : 'none'
+                        }}
+                      >
+                        {word}{wordIdx < words.length - 1 ? ' ' : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
               {/* Dictionary Button */}
               <Button
                 size="icon"

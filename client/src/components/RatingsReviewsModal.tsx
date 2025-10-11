@@ -44,8 +44,11 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/ratings`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/ratings`], type: "all" });
       queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/my-rating`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/my-rating`], type: "all" });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Rating submitted successfully!" });
       setSelectedRating(0);
     },
@@ -60,7 +63,9 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/comments`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/comments`], type: "all" });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Comment posted successfully!" });
       setCommentText("");
     },
@@ -75,7 +80,9 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/comments`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/comments`], type: "all" });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Comment deleted successfully!" });
     },
     onError: () => {
