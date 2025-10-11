@@ -170,21 +170,20 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       {page.images && page.images.filter(img => !img.isDialogueBox).map((img, index) => (
         <div
           key={`img-${index}`}
-          className="absolute z-10 pointer-events-none"
+          className="absolute pointer-events-none"
           style={{
             left: `${img.x}%`,
             top: `${img.y}%`,
             transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
             transformOrigin: 'top left',
-            maxWidth: '40%',
-            maxHeight: '40%',
+            zIndex: 10 + index,
           }}
           data-testid={`positioned-image-${page.pageNumber}-${index}`}
         >
           <img
             src={img.url}
             alt={`Image ${index + 1}`}
-            className="w-auto h-auto max-w-full max-h-full object-contain rounded"
+            className="block rounded"
             style={{ maxHeight: '300px', maxWidth: '300px' }}
           />
         </div>
@@ -210,18 +209,17 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               style={{
                 left: `${dialogue.x}%`,
                 top: `${dialogue.y}%`,
-                zIndex: 20,
+                zIndex: 100 + (dialogue.order || idx),
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
               <img
                 src={dialogue.url}
                 alt={`Dialogue ${idx + 1}`}
-                className={`rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
+                className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                 style={{
-                  width: dialogue.width ? `${dialogue.width}px` : 'auto',
-                  height: dialogue.height ? `${dialogue.height}px` : 'auto',
-                  maxWidth: '400px',
+                  maxHeight: '300px',
+                  maxWidth: '300px',
                   filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
                 }}
               />
@@ -293,7 +291,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               top: `${dialogue.y}%`,
               width: `${dialogue.width || 200}px`,
               minHeight: `${dialogue.height || 100}px`,
-              zIndex: 20,
+              zIndex: 100 + (dialogue.order || idx),
             }}
             data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
           >

@@ -16,6 +16,58 @@ export interface DialogueBoxConfig {
 }
 
 /**
+ * Calculate the optimal height for a dialogue box based on text content
+ * @param config Dialogue box configuration
+ * @returns number - The calculated height with 7px padding below text
+ */
+export function calculateDialogueBoxHeight(config: DialogueBoxConfig): number {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  
+  if (!ctx) {
+    return config.height; // fallback to provided height
+  }
+
+  ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+  
+  // Remove HTML tags
+  const plainText = config.text.replace(/<[^>]*>/g, '');
+  
+  // Word wrap to get line count
+  const words = plainText.split(' ');
+  const lines: string[] = [];
+  let currentLine = '';
+  const maxWidth = config.width - 24; // padding on both sides
+  
+  words.forEach(word => {
+    const testLine = currentLine + (currentLine ? ' ' : '') + word;
+    const metrics = ctx.measureText(testLine);
+    
+    if (metrics.width > maxWidth && currentLine) {
+      lines.push(currentLine);
+      currentLine = word;
+    } else {
+      currentLine = testLine;
+    }
+  });
+  if (currentLine) {
+    lines.push(currentLine);
+  }
+
+  // Calculate total height needed
+  let textY = 12; // Initial padding
+  if (config.useNarration && config.characterName) {
+    textY += 20; // Space for character name
+  }
+  
+  const lineHeight = config.fontSize * 1.4;
+  const textHeight = lines.length * lineHeight;
+  const totalHeight = textY + textHeight + 7; // 7px padding below text
+  
+  return Math.max(totalHeight, 60); // Minimum height of 60px
+}
+
+/**
  * Renders a dialogue box as an image using HTML5 canvas
  * @param config Dialogue box configuration
  * @returns Promise<Blob> - The rendered dialogue box as an image blob

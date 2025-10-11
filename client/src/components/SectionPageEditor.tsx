@@ -14,9 +14,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, Play } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { renderDialogueBoxAsImage } from "@/lib/dialogueBoxRenderer";
+import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
 
 interface SectionPageEditorProps {
@@ -303,7 +303,7 @@ function PositionedImageItem({
       style={{
         left: `${img.x}%`,
         top: `${img.y}%`,
-        zIndex: totalImages - index,
+        zIndex: img.isDialogueBox ? 100 + (img.order || index) : 10 + index,
       }}
     >
       <div className="relative inline-block">
@@ -655,6 +655,20 @@ export function SectionPageEditor({
     setPositionedImages(updated);
   };
 
+  const handleMoveImageUp = (index: number) => {
+    if (index === 0) return; // Can't move first image up
+    const updated = [...positionedImages];
+    [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
+    setPositionedImages(updated);
+  };
+
+  const handleMoveImageDown = (index: number) => {
+    if (index === positionedImages.length - 1) return; // Can't move last image down
+    const updated = [...positionedImages];
+    [updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
+    setPositionedImages(updated);
+  };
+
   const handleAddDialogue = async () => {
     // Count existing dialogue boxes to determine order
     const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
@@ -821,10 +835,44 @@ export function SectionPageEditor({
 
   // Auto-regenerate dialogue box image when properties change
   const handleDialoguePropertyChange = (index: number, updates: Partial<PositionedImage>) => {
-    // Update the state immediately for responsive UI
+    // If dialogueText, fontSize, fontFamily, useNarration, or width changed, recalculate height
+    let finalUpdates = { ...updates };
+    
     setPositionedImages(current => {
+      const currentImg = current[index];
+      
+      // Check if any property affecting height has changed
+      const heightAffectingPropsChanged = 
+        updates.dialogueText !== undefined ||
+        updates.fontSize !== undefined ||
+        updates.fontFamily !== undefined ||
+        updates.useNarration !== undefined ||
+        updates.width !== undefined;
+      
+      if (heightAffectingPropsChanged && currentImg.isDialogueBox) {
+        // Create temporary config with updated values
+        const tempConfig = {
+          text: updates.dialogueText ?? currentImg.dialogueText ?? "",
+          characterId: currentImg.characterId ?? null,
+          characterName: currentImg.characterId ? characters.find(c => c.id === currentImg.characterId)?.name : "Narrator",
+          useNarration: updates.useNarration ?? currentImg.useNarration ?? false,
+          borderColor: currentImg.borderColor || "#000000",
+          fontFamily: updates.fontFamily ?? currentImg.fontFamily ?? "Arial",
+          fontColor: currentImg.fontColor || "#000000",
+          fontSize: updates.fontSize ?? currentImg.fontSize ?? 14,
+          width: updates.width ?? currentImg.width ?? 200,
+          height: currentImg.height || 100,
+          orderNumber: currentImg.order || 0,
+          hideOrderNumber: currentImg.hideOrderNumber || false,
+        };
+        
+        // Calculate new height
+        const newHeight = calculateDialogueBoxHeight(tempConfig);
+        finalUpdates = { ...finalUpdates, height: newHeight };
+      }
+      
       const updated = [...current];
-      updated[index] = { ...updated[index], ...updates };
+      updated[index] = { ...updated[index], ...finalUpdates };
       return updated;
     });
 
@@ -1100,14 +1148,37 @@ export function SectionPageEditor({
                             <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                             <span className="text-sm truncate" title={displayName}>{displayName}</span>
                           </div>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleRemoveImage(actualIndex)}
-                            data-testid={`button-remove-image-${filteredIndex}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleMoveImageUp(actualIndex)}
+                              disabled={actualIndex === 0}
+                              data-testid={`button-move-up-image-${filteredIndex}`}
+                              className="h-8 w-8"
+                            >
+                              <ChevronUp className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleMoveImageDown(actualIndex)}
+                              disabled={actualIndex === positionedImages.length - 1}
+                              data-testid={`button-move-down-image-${filteredIndex}`}
+                              className="h-8 w-8"
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleRemoveImage(actualIndex)}
+                              data-testid={`button-remove-image-${filteredIndex}`}
+                              className="h-8 w-8"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
