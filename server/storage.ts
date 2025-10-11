@@ -104,6 +104,7 @@ export interface IStorage {
 
   // User Book Access
   getUserBookAccess(userId: string, bookId: string): Promise<UserBookAccess | undefined>;
+  getAllUserBookAccess(userId: string): Promise<UserBookAccess[]>;
   trackBookRead(userId: string, bookId: string): Promise<UserBookAccess>;
   trackPageProgress(userId: string, bookId: string, pageNumber: number): Promise<UserBookAccess>;
   checkBookAccess(userId: string, bookId: string, userType: string, isAdmin: boolean, authorId?: string, requestedPage?: number): Promise<{ hasAccess: boolean; reason?: string }>;
@@ -490,6 +491,14 @@ export class PgStorage implements IStorage {
       .where(and(eq(userBookAccess.userId, userId), eq(userBookAccess.bookId, bookId)))
       .limit(1);
     return result[0];
+  }
+
+  async getAllUserBookAccess(userId: string): Promise<UserBookAccess[]> {
+    const results = await getDb()
+      .select()
+      .from(userBookAccess)
+      .where(eq(userBookAccess.userId, userId));
+    return results;
   }
 
   async trackBookRead(userId: string, bookId: string): Promise<UserBookAccess> {

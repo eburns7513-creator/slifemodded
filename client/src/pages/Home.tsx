@@ -80,6 +80,12 @@ export default function Home() {
     },
   });
 
+  // Fetch user book access (read counts)
+  const { data: userBookAccess = [] } = useQuery<Array<{ bookId: string; readsCount: number }>>({
+    queryKey: ["/api/user/book-access"],
+    enabled: !!user,
+  });
+
   // Fetch user display preferences
   const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null }>({
     queryKey: ["/api/user/display-preferences"],
@@ -813,6 +819,10 @@ export default function Home() {
     const BookCardWithTooltip = ({ book }: { book: Book }) => {
       const hasTooltipContent = book.description || book.category || (book.tags && book.tags.length > 0);
       
+      // Get read count for this book
+      const bookAccess = userBookAccess.find(access => access.bookId === book.id);
+      const readsCount = bookAccess?.readsCount || 0;
+      
       // Determine access level text
       const getAccessLevel = () => {
         if (!book.readLimitType || book.readLimitType === 'none') {
@@ -863,6 +873,11 @@ export default function Home() {
                 <p className="text-xs text-muted-foreground" data-testid={`tooltip-access-${book.id}`}>
                   Access: {getAccessLevel()}
                 </p>
+                {user && (
+                  <p className="text-xs text-muted-foreground" data-testid={`tooltip-reads-${book.id}`}>
+                    Times Read: {readsCount}
+                  </p>
+                )}
               </div>
             </TooltipContent>
           </Tooltip>

@@ -1158,6 +1158,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/user/book-access", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userBookAccess = await storage.getAllUserBookAccess(req.user.id);
+      res.json(userBookAccess);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user book access" });
+    }
+  });
+
   app.post("/api/books/:bookId/track-page", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
