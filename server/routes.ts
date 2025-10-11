@@ -148,6 +148,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Tags
+  app.get("/api/tags/frequent", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const tags = await storage.getFrequentTags(limit);
+      res.json(tags);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch frequent tags" });
+    }
+  });
+
   // Books
   app.get("/api/books", async (req, res) => {
     try {
@@ -202,6 +213,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         enablePdfExport: req.body.enablePdfExport === "true",
         enableEbookExport: req.body.enableEbookExport === "true",
         enableKindleExport: req.body.enableKindleExport === "true",
+        category: req.body.category && req.body.category.trim() !== "" ? req.body.category : null,
+        tags: req.body.tags ? JSON.parse(req.body.tags) : [],
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -253,6 +266,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.enableKindleExport !== undefined) {
         updates.enableKindleExport = req.body.enableKindleExport === "true";
+      }
+      if (req.body.category !== undefined) {
+        updates.category = req.body.category && req.body.category.trim() !== "" ? req.body.category : null;
+      }
+      if (req.body.tags !== undefined) {
+        updates.tags = req.body.tags ? JSON.parse(req.body.tags) : [];
       }
       
       // Handle image updates: merge existing images with new uploads

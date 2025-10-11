@@ -4,8 +4,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Upload, X, Image as ImageIcon, Trash2 } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Trash2, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
 import type { Book, Image } from "@shared/schema";
+
+const BOOK_CATEGORIES = [
+  "Children's Books (Non-Readers Ages 1-5)",
+  "Children's Books (Kindergarten)",
+  "Children's Books (1st Grade)",
+  "Children's Books (2nd Grade)",
+  "Children's Books (3rd-5th Grades)",
+  "Children's Books (Middle School)",
+  "Faith Based Books",
+];
 
 interface CoverEditorProps {
   book?: Book;
@@ -21,6 +33,8 @@ interface CoverEditorProps {
     enablePdfExport?: boolean;
     enableEbookExport?: boolean;
     enableKindleExport?: boolean;
+    category?: string | null;
+    tags?: string[];
   }) => void;
   onCancel: () => void;
 }
@@ -52,6 +66,16 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [enableEbookExport, setEnableEbookExport] = useState(book?.enableEbookExport || false);
   const [enableKindleExport, setEnableKindleExport] = useState(book?.enableKindleExport || false);
 
+  // Category and tags
+  const [category, setCategory] = useState<string | null>(book?.category || null);
+  const [tags, setTags] = useState<string[]>(book?.tags || []);
+  const [tagInput, setTagInput] = useState("");
+
+  // Fetch frequent tags for suggestions
+  const { data: frequentTags = [] } = useQuery<{ tag: string; count: number }[]>({
+    queryKey: ["/api/tags/frequent"],
+  });
+
   useEffect(() => {
     if (book) {
       setTitle(book.title);
@@ -63,6 +87,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setEnablePdfExport(book.enablePdfExport || false);
       setEnableEbookExport(book.enableEbookExport || false);
       setEnableKindleExport(book.enableKindleExport || false);
+      setCategory(book.category || null);
+      setTags(book.tags || []);
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
@@ -123,6 +149,27 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     const updated = [...positionedImages];
     updated[index] = { ...updated[index], [field]: value };
     setPositionedImages(updated);
+  };
+
+  const handleAddTag = (tag: string) => {
+    const trimmedTag = tag.trim();
+    const wordCount = trimmedTag.split(/\s+/).length;
+    
+    if (trimmedTag && wordCount <= 2 && !tags.includes(trimmedTag)) {
+      setTags(prev => [...prev, trimmedTag]);
+      setTagInput("");
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setTags(prev => prev.filter(tag => tag !== tagToRemove));
+  };
+
+  const handleTagInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddTag(tagInput);
+    }
   };
 
   const handleMouseDown = (index: number, e: React.MouseEvent) => {
@@ -222,6 +269,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       enablePdfExport,
       enableEbookExport,
       enableKindleExport,
+      category: category || null,
+      tags,
     });
   };
 
@@ -246,6 +295,82 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               required
               data-testid="input-book-title"
             />
+          </div>
+
+          <div>
+            <Label htmlFor="book-category">Category</Label>
+            <select
+              id="book-category"
+              value={category || ""}
+              onChange={(e) => setCategory(e.target.value || null)}
+              className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+              data-testid="select-book-category"
+            >
+              <option value="">No Category</option>
+              {BOOK_CATEGORIES.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <Label htmlFor="book-tags">Tags (2 words max per tag)</Label>
+            <div className="flex gap-2 mt-1">
+              <Input
+                id="book-tags"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={handleTagInputKeyDown}
+                placeholder="Add a tag..."
+                data-testid="input-book-tag"
+              />
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                onClick={() => handleAddTag(tagInput)}
+                data-testid="button-add-tag"
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {tags.map(tag => (
+                  <Badge
+                    key={tag}
+                    variant="secondary"
+                    className="gap-1"
+                    data-testid={`badge-tag-${tag}`}
+                  >
+                    {tag}
+                    <X
+                      className="w-3 h-3 cursor-pointer hover-elevate"
+                      onClick={() => handleRemoveTag(tag)}
+                      data-testid={`button-remove-tag-${tag}`}
+                    />
+                  </Badge>
+                ))}
+              </div>
+            )}
+            {frequentTags.length > 0 && (
+              <div className="mt-3">
+                <p className="text-xs text-muted-foreground mb-2">Suggested tags:</p>
+                <div className="flex flex-wrap gap-2">
+                  {frequentTags.slice(0, 10).map(({ tag }) => (
+                    <Badge
+                      key={tag}
+                      variant="outline"
+                      className="cursor-pointer hover-elevate"
+                      onClick={() => handleAddTag(tag)}
+                      data-testid={`badge-suggested-tag-${tag}`}
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div>

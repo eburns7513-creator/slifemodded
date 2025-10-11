@@ -117,6 +117,8 @@ export default function Management() {
       enablePdfExport?: boolean;
       enableEbookExport?: boolean;
       enableKindleExport?: boolean;
+      category?: string | null;
+      tags?: string[];
     }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -124,6 +126,8 @@ export default function Management() {
       if (data.backgroundColor) {
         formData.append("backgroundColor", data.backgroundColor);
       }
+      formData.append("category", data.category || "");
+      formData.append("tags", JSON.stringify(data.tags || []));
       if (data.readLimitType) {
         formData.append("readLimitType", data.readLimitType);
       }
@@ -177,6 +181,8 @@ export default function Management() {
       enablePdfExport?: boolean;
       enableEbookExport?: boolean;
       enableKindleExport?: boolean;
+      category?: string | null;
+      tags?: string[];
     } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -184,6 +190,8 @@ export default function Management() {
       if (data.backgroundColor) {
         formData.append("backgroundColor", data.backgroundColor);
       }
+      formData.append("category", data.category || "");
+      formData.append("tags", JSON.stringify(data.tags || []));
       if (data.readLimitType) {
         formData.append("readLimitType", data.readLimitType);
       } else {
@@ -207,7 +215,9 @@ export default function Management() {
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
       });
-      formData.append("coverImages", JSON.stringify(data.coverImages));
+      if (data.coverImages.length > 0) {
+        formData.append("coverImages", JSON.stringify(data.coverImages));
+      }
       return fetch(`/api/books/${id}`, {
         method: "PATCH",
         body: formData,
