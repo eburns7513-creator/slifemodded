@@ -96,11 +96,7 @@ export default function Home() {
       if (categories.length === 0) {
         throw new Error("At least one category must be selected");
       }
-      return apiRequest("/api/user/display-preferences", {
-        method: "POST",
-        body: JSON.stringify({ visibleCategories: categories }),
-        headers: { "Content-Type": "application/json" },
-      });
+      return apiRequest("POST", "/api/user/display-preferences", { visibleCategories: categories });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/display-preferences"] });
