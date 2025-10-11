@@ -77,18 +77,26 @@ export default function Home() {
       }
     });
     
-    // Sort books within each category by creation date (newest first) and then by rating
+    // Sort books within each category: first by date (newest first), then by rating (popularity) as tiebreaker
     Object.keys(organized).forEach(category => {
       organized[category].sort((a, b) => {
-        // First sort by creation date (newest first)
         const dateA = new Date(a.createdAt || 0).getTime();
         const dateB = new Date(b.createdAt || 0).getTime();
+        
+        // If dates are equal, sort by rating (highest first)
+        if (dateB === dateA) {
+          const ratingA = bookRatings[a.id]?.averageRating || 0;
+          const ratingB = bookRatings[b.id]?.averageRating || 0;
+          return ratingB - ratingA;
+        }
+        
+        // Otherwise sort by creation date (newest first)
         return dateB - dateA;
       });
     });
     
     return organized;
-  }, [books]);
+  }, [books, bookRatings]);
 
   // Get popular books (sorted by rating)
   const popularBooks = useMemo(() => {
