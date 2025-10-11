@@ -72,6 +72,7 @@ export type Image = z.infer<typeof imageSchema>;
 export const books = pgTable("books", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
+  description: text("description"), // Short description of the book
   coverImages: jsonb("cover_images").$type<Image[]>(),
   backgroundColor: text("background_color"),
   authorId: varchar("author_id").references(() => users.id),
