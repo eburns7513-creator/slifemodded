@@ -13,8 +13,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
@@ -635,6 +641,67 @@ export function SectionPageEditor({
     }
   };
 
+  const createShape = async (shapeType: 'rectangle' | 'square' | 'circle' | 'oval') => {
+    // Define shape dimensions
+    const width = shapeType === 'square' ? 200 : 300;
+    const height = shapeType === 'square' || shapeType === 'circle' ? 200 : 150;
+    
+    // Create SVG based on shape type
+    let svgContent = '';
+    if (shapeType === 'rectangle' || shapeType === 'square') {
+      svgContent = `
+        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+          <rect width="${width}" height="${height}" fill="#3b82f6" stroke="#1e40af" stroke-width="2"/>
+        </svg>
+      `;
+    } else if (shapeType === 'circle') {
+      const radius = width / 2;
+      svgContent = `
+        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="${radius}" cy="${radius}" r="${radius - 2}" fill="#3b82f6" stroke="#1e40af" stroke-width="2"/>
+        </svg>
+      `;
+    } else if (shapeType === 'oval') {
+      svgContent = `
+        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="${width / 2}" cy="${height / 2}" rx="${width / 2 - 2}" ry="${height / 2 - 2}" fill="#3b82f6" stroke="#1e40af" stroke-width="2"/>
+        </svg>
+      `;
+    }
+    
+    // Convert SVG to blob
+    const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+    const file = new File([blob], `${shapeType}.svg`, { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    
+    // Add to preview URLs
+    setPreviewUrls(prev => new Map(prev).set(file.name, url));
+    
+    // Add as positioned image
+    const newImage: PositionedImage = {
+      url: url,
+      order: positionedImages.length,
+      x: 50,
+      y: 50,
+      scale: 1,
+      rotate: 0,
+      isDialogueBox: false,
+      useNarration: false,
+      voiceSourceType: "audio_file" as const,
+      speechifyVoiceId: null,
+      borderColor: "#000000",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      hideOrderNumber: false,
+      isNew: true,
+      file,
+      fileName: `${shapeType}.svg`,
+    };
+    
+    setPositionedImages(prev => [...prev, newImage]);
+  };
+
   const handleRemoveImage = (index: number) => {
     const img = positionedImages[index];
     if (img.isNew && img.file) {
@@ -1092,15 +1159,15 @@ export function SectionPageEditor({
             </div>
 
             <div>
-              <Label htmlFor="page-image-upload">Page Images</Label>
-              <div className="mt-2">
+              <Label>Page Images</Label>
+              <div className="mt-2 flex gap-2">
                 <label
                   htmlFor="page-image-upload"
-                  className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                  className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
                 >
                   <Upload className="w-4 h-4 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground">
-                    Upload images
+                    Upload
                   </span>
                 </label>
                 <input
@@ -1112,6 +1179,33 @@ export function SectionPageEditor({
                   className="hidden"
                   data-testid="input-page-image"
                 />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1 gap-2"
+                      data-testid="button-create-shape"
+                    >
+                      <Shapes className="w-4 h-4" />
+                      <span className="text-xs">Create Shape</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
+                      Rectangle
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
+                      Square
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
+                      Circle
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
+                      Oval
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </div>
