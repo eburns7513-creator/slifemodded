@@ -45,6 +45,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }): Promise<User | undefined>;
   
   // Books
   getBooks(userId?: string, includePublic?: boolean): Promise<Book[]>;
@@ -168,6 +169,15 @@ export class PgStorage implements IStorage {
       password: hashedPassword,
     }).returning();
     return user;
+  }
+
+  async updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }): Promise<User | undefined> {
+    const [updatedUser] = await getDb()
+      .update(users)
+      .set(data)
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
   }
 
   // Books

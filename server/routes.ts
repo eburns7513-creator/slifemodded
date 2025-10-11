@@ -84,7 +84,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id, 
         email: user.email, 
         isAdmin: user.isAdmin,
-        userType: user.userType
+        userType: user.userType,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        pseudonym: user.pseudonym,
+        copyrightInfo: user.copyrightInfo
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -114,7 +118,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id, 
         email: user.email, 
         isAdmin: user.isAdmin,
-        userType: user.userType
+        userType: user.userType,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        pseudonym: user.pseudonym,
+        copyrightInfo: user.copyrightInfo
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to login" });
@@ -144,8 +152,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       id: user.id, 
       email: user.email, 
       isAdmin: user.isAdmin,
-      userType: user.userType
+      userType: user.userType,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      pseudonym: user.pseudonym,
+      copyrightInfo: user.copyrightInfo
     });
+  });
+
+  app.patch("/api/auth/profile", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    try {
+      const { firstName, lastName, pseudonym, copyrightInfo } = req.body;
+      const updatedUser = await storage.updateUserProfile(req.session.userId, {
+        firstName,
+        lastName,
+        pseudonym,
+        copyrightInfo
+      });
+
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json({
+        id: updatedUser.id,
+        email: updatedUser.email,
+        isAdmin: updatedUser.isAdmin,
+        userType: updatedUser.userType,
+        firstName: updatedUser.firstName,
+        lastName: updatedUser.lastName,
+        pseudonym: updatedUser.pseudonym,
+        copyrightInfo: updatedUser.copyrightInfo
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update profile" });
+    }
   });
 
   // Tags
