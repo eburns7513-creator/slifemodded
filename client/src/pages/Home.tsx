@@ -129,6 +129,7 @@ export default function Home() {
   const hasManuallyStartedRef = useRef(false); // Track if user has manually initiated playback
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [highlightedDialogueImages, setHighlightedDialogueImages] = useState<Map<number, string[]>>(new Map());
+  const lastGeneratedPageRef = useRef<string | null>(null); // Track which page we've generated images for
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -147,6 +148,15 @@ export default function Home() {
       const res = await fetch("/api/books?includePublic=true");
       return res.json();
     },
+  });
+
+  // Fetch characters and sound effects (needed for pre-generating highlighted images)
+  const { data: characters = [] } = useQuery<Character[]>({
+    queryKey: ["/api/characters"],
+  });
+
+  const { data: soundEffects = [] } = useQuery<any[]>({
+    queryKey: ["/api/sound-effects"],
   });
 
   // Fetch user book access (read counts)
@@ -365,74 +375,159 @@ export default function Home() {
     setHighlightedDialogueImages(new Map());
   };
 
-  // Auto-start narration only in full-auto mode and only after user has manually initiated playback
+  // Pre-generate all highlighted dialogue images when page changes or data becomes available
   useEffect(() => {
-    if (pageChangeTimeoutRef.current) {
-      clearTimeout(pageChangeTimeoutRef.current);
-      pageChangeTimeoutRef.current = null;
-    }
+    // Skip if no pages or characters data yet
+    if (pages.length === 0 || characters.length === 0) return;
     
-    // Only auto-start in full-auto mode if user has manually started playback at least once
-    if (!isPlayingAudio && narrationMode === "full-auto" && hasManuallyStartedRef.current && lastAutoStartPageRef.current !== currentPage) {
-      const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-      
+    const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+    if (!currentPageData) return;
+    
+    // Create a unique key for this page to track if we've already generated images for it
+    const pageKey = `${currentPage}-${currentPageData.id || 'no-id'}`;
+    
+    // Skip if we've already generated images for this exact page
+    if (lastGeneratedPageRef.current === pageKey) return;
+    
+    const generatePageHighlights = async () => {
       // Support both legacy audioSegments and new dialogue box images
       const dialogueSegments = currentPageData?.audioSegments || [];
       const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
       
-      if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
-        const pageToStart = currentPage;
-        pageChangeTimeoutRef.current = setTimeout(() => {
-          if (narrationMode === "full-auto") {
-            lastAutoStartPageRef.current = pageToStart;
-            setIsPlayingAudio(true);
-            currentAudioIndexRef.current = 0;
+      if (dialogueSegments.length === 0 && dialogueImages.length === 0) {
+        setHighlightedDialogueImages(new Map());
+        lastGeneratedPageRef.current = pageKey;
+        return;
+      }
+      
+      // Combine legacy and new dialogue boxes
+      const legacySegments = dialogueSegments;
+      const imageSegments = dialogueImages.map(img => ({
+        order: img.order,
+        voiceFileUrl: img.voiceFileUrl,
+        text: img.dialogueText,
+        characterId: img.characterId,
+        useNarration: img.useNarration,
+        voiceSourceType: img.voiceSourceType,
+        speechifyVoiceId: img.speechifyVoiceId,
+        x: img.x,
+        y: img.y,
+      }));
+      
+      const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+      const newHighlightedImages = new Map<number, string[]>();
+      
+      // Pre-generate highlighted images for all dialogue boxes on this page
+      for (let index = 0; index < allSegments.length; index++) {
+        const segment = allSegments[index];
+        
+        if ('voiceSourceType' in segment && segment.voiceSourceType === "speechify_voice" && 'speechifyVoiceId' in segment && segment.speechifyVoiceId && 'text' in segment && segment.text) {
+          const plainText = stripHTML(segment.text);
+          const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
+          
+          if (words.length > 0) {
+            const dialogueBox = dialogueImages.find(img => img.order === segment.order);
             
-            // Combine legacy and new dialogue boxes, convert images to segment format
-            const legacySegments = dialogueSegments;
-            const imageSegments = dialogueImages.map(img => ({
-              order: img.order,
-              voiceFileUrl: img.voiceFileUrl,
-              text: img.dialogueText,
-              characterId: img.characterId,
-              useNarration: img.useNarration,
-              voiceSourceType: img.voiceSourceType,
-              speechifyVoiceId: img.speechifyVoiceId,
-              x: img.x,
-              y: img.y,
-            }));
-            
-            sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
-            playNextAudioSegment(0);
+            if (dialogueBox && dialogueBox.dialogueText) {
+              try {
+                const characterName = characters.find(c => c.id === (segment.characterId || null))?.name || "";
+                
+                const highlightedUrls = await generateHighlightedDialogueBoxes({
+                  text: segment.text,
+                  characterId: segment.characterId || null,
+                  characterName: characterName,
+                  useNarration: segment.useNarration || false,
+                  borderColor: dialogueBox.borderColor || "#000000",
+                  fontFamily: dialogueBox.fontFamily || "Arial",
+                  fontColor: dialogueBox.fontColor || "#000000",
+                  fontSize: dialogueBox.fontSize || 16,
+                  width: dialogueBox.width || 300,
+                  height: dialogueBox.height || 100,
+                  orderNumber: dialogueBox.order,
+                  hideOrderNumber: dialogueBox.hideOrderNumber || false,
+                });
+                
+                newHighlightedImages.set(index, highlightedUrls);
+              } catch (err) {
+                console.error("Failed to generate highlighted dialogue boxes:", err);
+              }
+            }
           }
-        }, 2000);
+        }
+      }
+      
+      setHighlightedDialogueImages(newHighlightedImages);
+      lastGeneratedPageRef.current = pageKey;
+    };
+    
+    generatePageHighlights();
+  }, [currentPage, pages, characters]);
+
+  // Auto-start playback in full-auto mode when user has manually started and page changes
+  useEffect(() => {
+    if (narrationMode === "full-auto" && hasManuallyStartedRef.current) {
+      // Only auto-start if we're on a new page
+      if (lastAutoStartPageRef.current !== currentPage) {
+        lastAutoStartPageRef.current = currentPage;
+        
+        const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+        if (!currentPageData) return;
+        
+        // Support both legacy audioSegments and new dialogue box images
+        const dialogueSegments = currentPageData?.audioSegments || [];
+        const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+        
+        if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
+          // Combine legacy and new dialogue boxes
+          const legacySegments = dialogueSegments;
+          const imageSegments = dialogueImages.map(img => ({
+            order: img.order,
+            voiceFileUrl: img.voiceFileUrl,
+            text: img.dialogueText,
+            characterId: img.characterId,
+            useNarration: img.useNarration,
+            voiceSourceType: img.voiceSourceType,
+            speechifyVoiceId: img.speechifyVoiceId,
+            x: img.x,
+            y: img.y,
+          }));
+          
+          // Sort segments by order to match BookPage rendering and store in ref
+          sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+          playNextAudioSegment(0);
+        }
       }
     }
-    
-    return () => {
-      if (pageChangeTimeoutRef.current) {
-        clearTimeout(pageChangeTimeoutRef.current);
-        pageChangeTimeoutRef.current = null;
-      }
-    };
-  }, [currentPage, narrationMode, pages, isPlayingAudio]);
+  }, [currentPage, narrationMode, pages]);
 
   const playNextAudioSegment = async (index: number) => {
     const segments = sortedSegmentsRef.current;
     if (index >= segments.length || segments.length === 0) {
       setIsPlayingAudio(false);
       setCurrentPlayingIndex(-1);
+      setCurrentWordIndex(-1);
       currentAudioIndexRef.current = 0;
       if (audioRef.current) {
         audioRef.current = null;
       }
       
-      if (narrationMode === "full-auto" && currentPage < pages.length) {
-        autoPageTurnTimeoutRef.current = setTimeout(() => {
-          if (narrationMode === "full-auto") {
-            setCurrentPage(currentPage + 1);
-          }
-        }, 2000);
+      // Handle page turn or end of book in full-auto mode
+      if (narrationMode === "full-auto") {
+        if (currentPage < pages.length) {
+          // More pages to read - turn to next page after 3 seconds
+          autoPageTurnTimeoutRef.current = setTimeout(() => {
+            if (narrationMode === "full-auto") {
+              setCurrentPage(currentPage + 1);
+            }
+          }, 3000);
+        } else {
+          // End of book - return to page 1 and stop narration after 3 seconds
+          autoPageTurnTimeoutRef.current = setTimeout(() => {
+            setCurrentPage(1);
+            hasManuallyStartedRef.current = false;
+            lastAutoStartPageRef.current = null;
+          }, 3000);
+        }
       }
       return;
     }
@@ -452,42 +547,8 @@ export default function Home() {
         const plainText = stripHTML(segment.text);
         const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
         
-        // Generate highlighted dialogue box images if this is a dialogue box with words
-        // and hasn't been generated yet
-        if (words.length > 0 && !highlightedDialogueImages.has(index)) {
-          // Find the dialogue box image for this segment
-          const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-          const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
-          const dialogueBox = dialogueImages.find(img => img.order === segment.order);
-          
-          if (dialogueBox) {
-            // Generate highlighted images for this dialogue box
-            try {
-              const highlightedUrls = await generateHighlightedDialogueBoxes({
-                text: segment.text,
-                characterId: segment.characterId,
-                characterName: dialogueBox.characterName,
-                useNarration: segment.useNarration || false,
-                borderColor: dialogueBox.borderColor || "#000000",
-                fontFamily: dialogueBox.fontFamily || "Arial",
-                fontColor: dialogueBox.fontColor || "#000000",
-                fontSize: dialogueBox.fontSize || 16,
-                width: dialogueBox.width || 300,
-                height: dialogueBox.height || 100,
-                orderNumber: dialogueBox.order,
-                hideOrderNumber: dialogueBox.hideOrderNumber || false,
-              });
-              
-              setHighlightedDialogueImages(prev => {
-                const newMap = new Map(prev);
-                newMap.set(index, highlightedUrls);
-                return newMap;
-              });
-            } catch (err) {
-              console.error("Failed to generate highlighted dialogue boxes:", err);
-            }
-          }
-        }
+        // Note: Highlighted dialogue box images are now pre-generated when page loads
+        // to prevent timing sync issues with Speechify narration
         
         const response = await fetch("/api/speechify/stream", {
           method: "POST",
@@ -620,7 +681,7 @@ export default function Home() {
     
     if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
       if (isPlayingAudio) {
-        hasManuallyStartedRef.current = false; // Reset manual start flag when user pauses
+        // Pause narration
         setIsPlayingAudio(false);
         setCurrentPlayingIndex(-1);
         setCurrentWordIndex(-1);
@@ -637,8 +698,7 @@ export default function Home() {
         }
         currentAudioIndexRef.current = 0;
         
-        // Clear highlighted dialogue images
-        setHighlightedDialogueImages(new Map());
+        // Don't clear highlighted dialogue images - they're pre-generated for the page
       } else {
         hasManuallyStartedRef.current = true; // Mark that user has manually initiated playback
         setIsPlayingAudio(true);
@@ -723,14 +783,6 @@ export default function Home() {
       sortedSegmentsRef.current = [];
     }
   }, [narrationMode]);
-
-  const { data: soundEffects = [] } = useQuery<any[]>({
-    queryKey: ["/api/sound-effects"],
-  });
-
-  const { data: characters = [] } = useQuery<Character[]>({
-    queryKey: ["/api/characters"],
-  });
 
   const handleSoundButtonClick = (soundButton: SoundButton) => {
     // Find the sound effect by ID and play its URL

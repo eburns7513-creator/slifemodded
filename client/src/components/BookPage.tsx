@@ -193,11 +193,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             <div
               key={`dialogue-${idx}`}
               onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
-              className={`absolute inline-block ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              className={`absolute ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
                 top: `${dialogue.y}%`,
                 zIndex: 100 + (dialogue.order || idx),
+                display: 'inline-block',
               }}
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
