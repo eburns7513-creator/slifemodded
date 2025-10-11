@@ -821,7 +821,7 @@ export default function Home() {
                 <BookCard book={book} />
               </div>
             </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3 z-50">
+            <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3">
               <div className="space-y-2">
                 {book.description && (
                   <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
