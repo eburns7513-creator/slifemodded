@@ -813,6 +813,20 @@ export default function Home() {
     const BookCardWithTooltip = ({ book }: { book: Book }) => {
       const hasTooltipContent = book.description || book.category || (book.tags && book.tags.length > 0);
       
+      // Determine access level text
+      const getAccessLevel = () => {
+        if (!book.readLimitType || book.readLimitType === 'none') {
+          return 'Unlimited Access';
+        }
+        if (book.readLimitType === 'reads' && book.maxReads) {
+          return `Limited to ${book.maxReads} reads`;
+        }
+        if (book.readLimitType === 'pages' && book.maxPages) {
+          return `Limited to ${book.maxPages} pages`;
+        }
+        return 'Unlimited Access';
+      };
+      
       if (hasTooltipContent) {
         return (
           <Tooltip delayDuration={200}>
@@ -846,6 +860,9 @@ export default function Home() {
                     </div>
                   </div>
                 )}
+                <p className="text-xs text-muted-foreground" data-testid={`tooltip-access-${book.id}`}>
+                  Access: {getAccessLevel()}
+                </p>
               </div>
             </TooltipContent>
           </Tooltip>
