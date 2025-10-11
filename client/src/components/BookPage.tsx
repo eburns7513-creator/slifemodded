@@ -15,9 +15,10 @@ interface BookPageProps {
   currentWordIndex?: number;
   narrationMode: NarrationMode;
   onDialogueBoxClick?: (index: number) => void;
+  highlightedDialogueImages?: Map<number, string[]>; // Map of dialogue index to array of highlighted image data URLs
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages }: BookPageProps) {
   const [wordListOpen, setWordListOpen] = useState(false);
   const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
   const [wordListWords, setWordListWords] = useState<string[]>([]);
@@ -130,6 +131,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       height: img.height,
       fontFamily: img.fontFamily,
       fontSize: img.fontSize,
+      hideOrderNumber: img.hideOrderNumber,
       isLegacy: false,
     }));
   
@@ -192,8 +194,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         
         // Render as image if it's a new dialogue box image
         if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
-          const dialogueText = dialogue.text;
-          const words = dialogueText ? dialogueText.replace(/<[^>]*>/g, '').trim().split(/\s+/) : [];
+          // Determine which image to display: highlighted version or default
+          let imageUrl = dialogue.url;
+          
+          if (isCurrentlyPlaying && highlightedDialogueImages && currentWordIndex >= 0) {
+            const highlightedImages = highlightedDialogueImages.get(idx);
+            if (highlightedImages && highlightedImages[currentWordIndex]) {
+              imageUrl = highlightedImages[currentWordIndex];
+            }
+          }
           
           return (
             <div
@@ -208,7 +217,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
             >
               <img
-                src={dialogue.url}
+                src={imageUrl}
                 alt={`Dialogue ${idx + 1}`}
                 className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                 style={{
@@ -217,44 +226,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
                 }}
               />
-              
-              {/* Word highlighting overlay for image-based dialogue boxes */}
-              {isCurrentlyPlaying && currentWordIndex !== -1 && words.length > 0 && dialogue.width && dialogue.height && (
-                <div
-                  className="absolute top-0 left-0 pointer-events-none select-none"
-                  style={{
-                    width: dialogue.width,
-                    height: dialogue.height,
-                    padding: '12px',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    justifyContent: 'flex-start',
-                  }}
-                >
-                  <div 
-                    className="w-full"
-                    style={{
-                      fontSize: `${dialogue.fontSize || 14}px`,
-                      fontFamily: dialogue.fontFamily || 'Arial',
-                      lineHeight: '1.5',
-                      wordBreak: 'break-word',
-                      paddingTop: dialogue.useNarration ? '20px' : '0',
-                    }}
-                  >
-                    {words.map((word, wordIdx) => (
-                      <span
-                        key={wordIdx}
-                        className={wordIdx === currentWordIndex ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-transparent'}
-                        style={{
-                          textShadow: wordIdx === currentWordIndex ? '0 0 8px rgba(59, 130, 246, 0.5)' : 'none'
-                        }}
-                      >
-                        {word}{wordIdx < words.length - 1 ? ' ' : ''}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
               
               {/* Dictionary Button */}
               <Button

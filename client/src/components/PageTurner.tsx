@@ -18,6 +18,7 @@ interface PageTurnerProps {
   characters?: Character[];
   narrationMode: NarrationMode;
   onDialogueBoxClick?: (index: number) => void;
+  highlightedDialogueImages?: Map<number, string[]>;
 }
 
 export function PageTurner({
@@ -33,6 +34,7 @@ export function PageTurner({
   characters = [],
   narrationMode,
   onDialogueBoxClick,
+  highlightedDialogueImages,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -143,6 +145,7 @@ export function PageTurner({
             currentWordIndex={currentWordIndex}
             narrationMode={narrationMode}
             onDialogueBoxClick={onDialogueBoxClick}
+            highlightedDialogueImages={highlightedDialogueImages}
           />
         ) : (
           <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">

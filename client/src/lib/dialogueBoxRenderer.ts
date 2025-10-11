@@ -13,6 +13,7 @@ export interface DialogueBoxConfig {
   height: number;
   orderNumber?: number;
   hideOrderNumber: boolean;
+  highlightWordIndex?: number; // For word-by-word highlighting
 }
 
 /**
@@ -157,12 +158,6 @@ export async function renderDialogueBoxAsImage(
       textY += 20;
     }
 
-    // Draw dialogue text
-    ctx.fillStyle = config.fontColor;
-    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-
     // Remove HTML tags for canvas rendering
     const plainText = config.text.replace(/<[^>]*>/g, '');
     
@@ -170,14 +165,24 @@ export async function renderDialogueBoxAsImage(
     const lineHeight = config.fontSize * 1.4;
     const maxWidth = config.width - 17; // 12px left + 5px right padding
     const maxHeight = config.height - textY - 5; // 5px bottom padding
+    
+    // Build word positions array for highlighting support
+    interface WordPosition {
+      word: string;
+      lineIndex: number;
+      wordIndexInLine: number;
+    }
+    
+    const wordPositions: WordPosition[] = [];
     const lines: string[] = [];
     
     // Split by line breaks first to respect explicit breaks
     const paragraphs = plainText.split(/\n/);
     
     paragraphs.forEach((paragraph, pIdx) => {
-      const words = paragraph.trim().split(' ');
+      const words = paragraph.trim().split(/\s+/);
       let currentLine = '';
+      let wordsInCurrentLine: string[] = [];
       
       words.forEach(word => {
         const testLine = currentLine + (currentLine ? ' ' : '') + word;
@@ -185,14 +190,32 @@ export async function renderDialogueBoxAsImage(
         
         if (metrics.width > maxWidth && currentLine) {
           lines.push(currentLine);
+          // Store word positions for this line
+          wordsInCurrentLine.forEach((w, widx) => {
+            wordPositions.push({
+              word: w,
+              lineIndex: lines.length - 1,
+              wordIndexInLine: widx
+            });
+          });
           currentLine = word;
+          wordsInCurrentLine = [word];
         } else {
           currentLine = testLine;
+          wordsInCurrentLine.push(word);
         }
       });
       
       if (currentLine) {
         lines.push(currentLine);
+        // Store word positions for final line
+        wordsInCurrentLine.forEach((w, widx) => {
+          wordPositions.push({
+            word: w,
+            lineIndex: lines.length - 1,
+            wordIndexInLine: widx
+          });
+        });
       }
       
       // Don't add extra line break after last paragraph
@@ -205,16 +228,47 @@ export async function renderDialogueBoxAsImage(
       }
     });
 
-    // Draw each line, but only if it fits within the height constraint
-    lines.forEach((line, index) => {
-      const lineY = textY + (index * lineHeight);
+    // Draw dialogue text
+    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    // Draw each line with word-by-word highlighting support
+    lines.forEach((line, lineIndex) => {
+      const lineY = textY + (lineIndex * lineHeight);
       // Only draw if the line fits within the bottom margin
       if (lineY + lineHeight <= config.height - 5) {
-        ctx.fillText(
-          line,
-          12,
-          lineY
-        );
+        // Check if we need to highlight specific words in this line
+        if (config.highlightWordIndex !== undefined && config.highlightWordIndex >= 0) {
+          // Find which word should be highlighted
+          const wordsInLine = line.trim().split(/\s+/);
+          let currentX = 12;
+          
+          wordsInLine.forEach((word, wordIdxInLine) => {
+            // Find the global word index for this word
+            const globalWordIdx = wordPositions.findIndex(
+              wp => wp.lineIndex === lineIndex && wp.wordIndexInLine === wordIdxInLine
+            );
+            
+            const isHighlighted = globalWordIdx === config.highlightWordIndex;
+            
+            // Set color based on highlight state
+            if (isHighlighted) {
+              ctx.fillStyle = '#2563eb'; // Blue highlight for current word
+              ctx.font = `bold ${config.fontSize}px ${config.fontFamily}`;
+            } else {
+              ctx.fillStyle = config.fontColor;
+              ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+            }
+            
+            ctx.fillText(word, currentX, lineY);
+            currentX += ctx.measureText(word).width + ctx.measureText(' ').width;
+          });
+        } else {
+          // No highlighting - draw entire line normally
+          ctx.fillStyle = config.fontColor;
+          ctx.fillText(line, 12, lineY);
+        }
       }
     });
 
@@ -230,5 +284,41 @@ export async function renderDialogueBoxAsImage(
       'image/png',
       1.0
     );
+  });
+}
+
+/**
+ * Generate all highlighted versions of a dialogue box for word-by-word highlighting
+ * @param config Dialogue box configuration
+ * @returns Promise<string[]> - Array of data URLs for each word highlight state
+ */
+export async function generateHighlightedDialogueBoxes(
+  config: DialogueBoxConfig
+): Promise<string[]> {
+  const plainText = config.text.replace(/<[^>]*>/g, '');
+  const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
+  
+  const highlightedImages: string[] = [];
+  
+  // Generate image for each word being highlighted
+  for (let i = 0; i < words.length; i++) {
+    const configWithHighlight = { ...config, highlightWordIndex: i };
+    const blob = await renderDialogueBoxAsImage(configWithHighlight);
+    const dataUrl = await blobToDataURL(blob);
+    highlightedImages.push(dataUrl);
+  }
+  
+  return highlightedImages;
+}
+
+/**
+ * Convert Blob to data URL
+ */
+function blobToDataURL(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
   });
 }

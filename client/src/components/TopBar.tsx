@@ -121,9 +121,9 @@ export function TopBar() {
 
                 {(user.isAdmin || user.userType !== "Reader") && (
                   <Button
-                    variant="ghost"
                     size="sm"
                     onClick={() => setLocation("/manage")}
+                    className="bg-green-600 hover:bg-green-700 text-white"
                     data-testid="button-open-book-creator"
                   >
                     <BookOpen className="w-5 h-5 mr-2" />
@@ -154,7 +154,7 @@ export function TopBar() {
             ) : (
               <>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => setLocation("/login")}
                   data-testid="button-login"
                 >

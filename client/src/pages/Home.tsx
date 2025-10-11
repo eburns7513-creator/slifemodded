@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 import { TopBar } from "@/components/TopBar";
+import { generateHighlightedDialogueBoxes } from "@/lib/dialogueBoxRenderer";
 import {
   Carousel,
   CarouselContent,
@@ -44,15 +45,18 @@ export default function Home() {
   const [isReading, setIsReading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentPlayingIndex, setCurrentPlayingIndex] = useState(-1);
+  const [currentWordIndex, setCurrentWordIndex] = useState(-1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
+  const wordHighlightIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastAutoStartPageRef = useRef<number | null>(null);
   const hasManuallyStartedRef = useRef(false); // Track if user has manually initiated playback
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [highlightedDialogueImages, setHighlightedDialogueImages] = useState<Map<number, string[]>>(new Map());
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
