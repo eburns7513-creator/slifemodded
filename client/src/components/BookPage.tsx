@@ -149,7 +149,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     <div 
       ref={pageRef}
       className={`relative w-full h-full max-w-4xl rounded-lg overflow-hidden shadow-lg bg-card ${className}`}
-      style={{ aspectRatio: '4/3.45' }}
+      style={{ aspectRatio: '4/3.45', maxHeight: '85vh' }}
     >
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
@@ -269,7 +269,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 size="icon"
                 variant="secondary"
                 onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-                className="absolute bottom-2 right-2 rounded-full w-7 h-7 shadow-lg z-10"
+                className="absolute bottom-1 right-1 rounded-full w-7 h-7 shadow-lg z-10"
                 data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -309,7 +309,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               size="icon"
               variant="secondary"
               onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-              className="absolute bottom-2 right-2 rounded-full w-7 h-7 shadow-lg z-10"
+              className="absolute bottom-1 right-1 rounded-full w-7 h-7 shadow-lg z-10"
               data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
             >
               <BookOpen className="w-3.5 h-3.5" />
