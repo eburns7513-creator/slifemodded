@@ -915,24 +915,26 @@ export default function Home() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Popular Books</h2>
               </div>
-              <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                  slidesToScroll: 5,
-                }}
-                className="w-full"
-              >
-                <CarouselContent>
-                  {popularBooks.map((book) => (
-                    <CarouselItem key={book.id} className="basis-1/5">
-                      <BookCard book={book} />
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-                <CarouselPrevious />
-                <CarouselNext />
-              </Carousel>
+              <div className="px-16">
+                <Carousel
+                  opts={{
+                    align: "start",
+                    loop: false,
+                    slidesToScroll: 5,
+                  }}
+                  className="w-full"
+                >
+                  <CarouselContent>
+                    {popularBooks.map((book) => (
+                      <CarouselItem key={book.id} className="basis-1/5">
+                        <BookCard book={book} />
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  <CarouselPrevious />
+                  <CarouselNext />
+                </Carousel>
+              </div>
             </div>
           )}
 
@@ -942,24 +944,26 @@ export default function Home() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Recently Added</h2>
               </div>
-              <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                  slidesToScroll: 5,
-                }}
-                className="w-full"
-              >
-                <CarouselContent>
-                  {recentBooks.map((book) => (
-                    <CarouselItem key={book.id} className="basis-1/5">
-                      <BookCard book={book} />
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-                <CarouselPrevious />
-                <CarouselNext />
-              </Carousel>
+              <div className="px-16">
+                <Carousel
+                  opts={{
+                    align: "start",
+                    loop: false,
+                    slidesToScroll: 5,
+                  }}
+                  className="w-full"
+                >
+                  <CarouselContent>
+                    {recentBooks.map((book) => (
+                      <CarouselItem key={book.id} className="basis-1/5">
+                        <BookCard book={book} />
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  <CarouselPrevious />
+                  <CarouselNext />
+                </Carousel>
+              </div>
             </div>
           )}
 
@@ -983,24 +987,26 @@ export default function Home() {
                     <ChevronRight className="w-4 h-4" />
                   </Button>
                 </div>
-                <Carousel
-                  opts={{
-                    align: "start",
-                    loop: false,
-                    slidesToScroll: 5,
-                  }}
-                  className="w-full"
-                >
-                  <CarouselContent>
-                    {categoryBooks.slice(0, 25).map((book) => (
-                      <CarouselItem key={book.id} className="basis-1/5">
-                        <BookCard book={book} />
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
-                  <CarouselPrevious />
-                  <CarouselNext />
-                </Carousel>
+                <div className="px-16">
+                  <Carousel
+                    opts={{
+                      align: "start",
+                      loop: false,
+                      slidesToScroll: 5,
+                    }}
+                    className="w-full"
+                  >
+                    <CarouselContent>
+                      {categoryBooks.slice(0, 25).map((book) => (
+                        <CarouselItem key={book.id} className="basis-1/5">
+                          <BookCard book={book} />
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                    <CarouselPrevious />
+                    <CarouselNext />
+                  </Carousel>
+                </div>
               </div>
             );
           })}
