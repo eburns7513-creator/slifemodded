@@ -903,46 +903,11 @@ export function SectionPageEditor({
     }
   };
 
-  // Auto-regenerate dialogue box image when properties change
+  // Auto-regenerate dialogue box image when properties change (without auto-resizing height)
   const handleDialoguePropertyChange = (index: number, updates: Partial<PositionedImage>) => {
-    // If dialogueText, fontSize, fontFamily, useNarration, or width changed, recalculate height
-    let finalUpdates = { ...updates };
-    
     setPositionedImages(current => {
-      const currentImg = current[index];
-      
-      // Check if any property affecting height has changed
-      const heightAffectingPropsChanged = 
-        updates.dialogueText !== undefined ||
-        updates.fontSize !== undefined ||
-        updates.fontFamily !== undefined ||
-        updates.useNarration !== undefined ||
-        updates.width !== undefined;
-      
-      if (heightAffectingPropsChanged && currentImg.isDialogueBox) {
-        // Create temporary config with updated values
-        const tempConfig = {
-          text: updates.dialogueText ?? currentImg.dialogueText ?? "",
-          characterId: currentImg.characterId ?? null,
-          characterName: currentImg.characterId ? characters.find(c => c.id === currentImg.characterId)?.name : "Narrator",
-          useNarration: updates.useNarration ?? currentImg.useNarration ?? false,
-          borderColor: currentImg.borderColor || "#000000",
-          fontFamily: updates.fontFamily ?? currentImg.fontFamily ?? "Arial",
-          fontColor: currentImg.fontColor || "#000000",
-          fontSize: updates.fontSize ?? currentImg.fontSize ?? 14,
-          width: updates.width ?? currentImg.width ?? 200,
-          height: currentImg.height || 100,
-          orderNumber: currentImg.order || 0,
-          hideOrderNumber: currentImg.hideOrderNumber || false,
-        };
-        
-        // Calculate new height
-        const newHeight = calculateDialogueBoxHeight(tempConfig);
-        finalUpdates = { ...finalUpdates, height: newHeight };
-      }
-      
       const updated = [...current];
-      updated[index] = { ...updated[index], ...finalUpdates };
+      updated[index] = { ...updated[index], ...updates };
       return updated;
     });
 

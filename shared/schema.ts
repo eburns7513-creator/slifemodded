@@ -152,6 +152,7 @@ export const sectionPages = pgTable("section_pages", {
   soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
   backgroundColor: text("background_color"),
   content: text("content"),
+  thumbnailUrl: text("thumbnail_url"), // Screenshot of the page for preview thumbnails
 });
 
 export const insertSectionPageSchema = createInsertSchema(sectionPages).omit({ id: true });

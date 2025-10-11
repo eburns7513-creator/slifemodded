@@ -2,7 +2,7 @@ import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -56,6 +56,16 @@ export function BookSidebar({
     },
     enabled: sections.length > 0,
   });
+
+  // Auto-expand section containing current page
+  useEffect(() => {
+    if (allSectionPages.length > 0 && sections.length > 0) {
+      const currentPageData = allSectionPages.find(p => p.pageNumber === currentPage);
+      if (currentPageData) {
+        setExpandedSections(new Set([currentPageData.sectionId]));
+      }
+    }
+  }, [currentPage, allSectionPages, sections]);
 
   const toggleSection = (sectionId: string) => {
     const newExpanded = new Set(expandedSections);
@@ -195,12 +205,17 @@ export function BookSidebar({
               const sectionPages = allSectionPages.filter(p => p.sectionId === section.id);
               const startPage = sectionPages[0]?.pageNumber || 0;
               const endPage = sectionPages[sectionPages.length - 1]?.pageNumber || 0;
+              const isCurrentSection = sectionPages.some(p => p.pageNumber === currentPage);
               
               return (
                 <div key={section.id} className="space-y-1">
                   <button
                     onClick={() => toggleSection(section.id)}
-                    className="w-full flex items-center gap-2 px-2 py-1 rounded-md hover-elevate active-elevate-2 text-sm font-semibold text-foreground"
+                    className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
+                      isCurrentSection
+                        ? "bg-green-500 text-white"
+                        : "hover-elevate active-elevate-2 text-foreground"
+                    }`}
                     data-testid={`button-section-${section.id}`}
                   >
                     {isExpanded ? (
@@ -221,7 +236,7 @@ export function BookSidebar({
                           onClick={() => onPageSelect(page.pageNumber)}
                           className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
                             currentPage === page.pageNumber
-                              ? "bg-primary text-primary-foreground"
+                              ? "bg-green-500 text-white"
                               : "hover-elevate active-elevate-2"
                           }`}
                           data-testid={`button-page-${page.pageNumber}`}

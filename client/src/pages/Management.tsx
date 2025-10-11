@@ -541,7 +541,7 @@ export default function Management() {
   };
 
   const handleDialogueBoxClick = async (index: number) => {
-    if (narrationMode === "manual-narration") {
+    if (narrationMode === "off") {
       const currentPageData = previewPages.find((p) => p.pageNumber === previewCurrentPage);
       if (!currentPageData) return;
 

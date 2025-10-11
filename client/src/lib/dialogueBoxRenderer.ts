@@ -166,35 +166,56 @@ export async function renderDialogueBoxAsImage(
     // Remove HTML tags for canvas rendering
     const plainText = config.text.replace(/<[^>]*>/g, '');
     
-    // Word wrap text
-    const words = plainText.split(' ');
+    // Word wrap text with proper line break support and spacing
+    const lineHeight = config.fontSize * 1.4;
+    const maxWidth = config.width - 17; // 12px left + 5px right padding
+    const maxHeight = config.height - textY - 5; // 5px bottom padding
     const lines: string[] = [];
-    let currentLine = '';
-    const maxWidth = config.width - 24; // padding on both sides
     
-    words.forEach(word => {
-      const testLine = currentLine + (currentLine ? ' ' : '') + word;
-      const metrics = ctx.measureText(testLine);
+    // Split by line breaks first to respect explicit breaks
+    const paragraphs = plainText.split(/\n/);
+    
+    paragraphs.forEach((paragraph, pIdx) => {
+      const words = paragraph.trim().split(' ');
+      let currentLine = '';
       
-      if (metrics.width > maxWidth && currentLine) {
+      words.forEach(word => {
+        const testLine = currentLine + (currentLine ? ' ' : '') + word;
+        const metrics = ctx.measureText(testLine);
+        
+        if (metrics.width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      });
+      
+      if (currentLine) {
         lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
+      }
+      
+      // Don't add extra line break after last paragraph
+      if (pIdx < paragraphs.length - 1 && currentLine) {
+        // Empty line to represent paragraph break - only if there's room
+        const currentHeight = lines.length * lineHeight;
+        if (currentHeight + lineHeight < maxHeight) {
+          lines.push('');
+        }
       }
     });
-    if (currentLine) {
-      lines.push(currentLine);
-    }
 
-    // Draw each line
-    const lineHeight = config.fontSize * 1.4;
+    // Draw each line, but only if it fits within the height constraint
     lines.forEach((line, index) => {
-      ctx.fillText(
-        line,
-        12,
-        textY + (index * lineHeight)
-      );
+      const lineY = textY + (index * lineHeight);
+      // Only draw if the line fits within the bottom margin
+      if (lineY + lineHeight <= config.height - 5) {
+        ctx.fillText(
+          line,
+          12,
+          lineY
+        );
+      }
     });
 
     // Convert canvas to blob

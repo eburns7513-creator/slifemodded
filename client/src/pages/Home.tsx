@@ -51,6 +51,7 @@ export default function Home() {
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastAutoStartPageRef = useRef<number | null>(null);
+  const hasManuallyStartedRef = useRef(false); // Track if user has manually initiated playback
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
@@ -251,6 +252,7 @@ export default function Home() {
   const handleCloseBook = () => {
     setIsReading(false);
     setSelectedBook(null);
+    hasManuallyStartedRef.current = false; // Reset manual start flag when closing book
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -274,13 +276,15 @@ export default function Home() {
     sortedSegmentsRef.current = [];
   };
 
+  // Auto-start narration only in full-auto mode and only after user has manually initiated playback
   useEffect(() => {
     if (pageChangeTimeoutRef.current) {
       clearTimeout(pageChangeTimeoutRef.current);
       pageChangeTimeoutRef.current = null;
     }
     
-    if (!isPlayingAudio && narrationMode === "full-auto" && lastAutoStartPageRef.current !== currentPage) {
+    // Only auto-start in full-auto mode if user has manually started playback at least once
+    if (!isPlayingAudio && narrationMode === "full-auto" && hasManuallyStartedRef.current && lastAutoStartPageRef.current !== currentPage) {
       const currentPageData = pages.find((p) => p.pageNumber === currentPage);
       
       // Support both legacy audioSegments and new dialogue box images
@@ -446,6 +450,7 @@ export default function Home() {
     
     if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
       if (isPlayingAudio) {
+        hasManuallyStartedRef.current = false; // Reset manual start flag when user pauses
         setIsPlayingAudio(false);
         setCurrentPlayingIndex(-1);
         if (audioRef.current) {
@@ -454,6 +459,7 @@ export default function Home() {
         }
         currentAudioIndexRef.current = 0;
       } else {
+        hasManuallyStartedRef.current = true; // Mark that user has manually initiated playback
         setIsPlayingAudio(true);
         currentAudioIndexRef.current = 0;
         
@@ -490,6 +496,7 @@ export default function Home() {
     }
     
     lastAutoStartPageRef.current = null;
+    hasManuallyStartedRef.current = false; // Reset manual start flag when user stops narration
     
     setIsPlayingAudio(false);
     setCurrentPlayingIndex(-1);
@@ -509,7 +516,7 @@ export default function Home() {
       autoPageTurnTimeoutRef.current = null;
     }
     
-    if (narrationMode === "off" || narrationMode === "manual-narration") {
+    if (narrationMode === "off") {
       if (pageChangeTimeoutRef.current) {
         clearTimeout(pageChangeTimeoutRef.current);
         pageChangeTimeoutRef.current = null;
@@ -544,7 +551,7 @@ export default function Home() {
   };
 
   const handleDialogueBoxClick = async (index: number) => {
-    if (narrationMode !== "manual-narration") return;
+    if (narrationMode !== "off") return;
     
     if (audioRef.current) {
       audioRef.current.pause();
