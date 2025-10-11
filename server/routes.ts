@@ -670,6 +670,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         soundButtons: req.body.soundButtons
           ? JSON.parse(req.body.soundButtons)
           : [],
+        dialogueDelay: req.body.dialogueDelay
+          ? parseInt(req.body.dialogueDelay)
+          : 0,
       };
 
       const validatedData = insertSectionPageSchema.parse(pageData);
@@ -760,6 +763,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (req.body.soundButtons) {
         updates.soundButtons = JSON.parse(req.body.soundButtons);
+      }
+
+      if (req.body.dialogueDelay !== undefined) {
+        updates.dialogueDelay = parseInt(req.body.dialogueDelay);
       }
 
       const updatedPage = await storage.updateSectionPage(req.params.id, updates);

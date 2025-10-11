@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Page, SoundButton, Character } from "@shared/schema";
+import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
@@ -206,7 +206,7 @@ export default function Home() {
       .slice(0, 5); // Show 5 most recent
   }, [books]);
 
-  const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({
+  const { data: pages = [], isLoading: pagesLoading } = useQuery<SectionPage[]>({
     queryKey: ["/api/books", selectedBook?.id, "pages"],
     queryFn: async () => {
       if (!selectedBook) return [];
@@ -506,7 +506,14 @@ export default function Home() {
             wordHighlightCleanupRef.current = null;
           }
           currentAudioIndexRef.current = index + 1;
-          playNextAudioSegment(index + 1);
+          
+          // Apply global page delay between dialogue boxes
+          const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+          const delay = currentPageData?.dialogueDelay || 0;
+          
+          setTimeout(() => {
+            playNextAudioSegment(index + 1);
+          }, delay);
         };
 
         audio.onerror = (e) => {
@@ -552,7 +559,14 @@ export default function Home() {
 
       audio.onended = () => {
         currentAudioIndexRef.current = index + 1;
-        playNextAudioSegment(index + 1);
+        
+        // Apply global page delay between dialogue boxes
+        const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+        const delay = currentPageData?.dialogueDelay || 0;
+        
+        setTimeout(() => {
+          playNextAudioSegment(index + 1);
+        }, delay);
       };
 
       audio.onerror = (e) => {
@@ -709,7 +723,8 @@ export default function Home() {
   };
 
   const handleDialogueBoxClick = async (index: number) => {
-    if (narrationMode !== "off") return;
+    // Click-to-play disabled - narration off mode should not allow clicking dialogue boxes
+    return;
     
     if (audioRef.current) {
       audioRef.current.pause();

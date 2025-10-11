@@ -316,7 +316,7 @@ export function BookSidebar({
               }`}
               data-testid="button-narration-mode-off"
             >
-              Auto Narration Off
+              Narration Off
             </button>
             <button
               onClick={() => onNarrationModeChange("full-auto")}

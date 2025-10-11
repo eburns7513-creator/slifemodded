@@ -190,7 +190,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         if (dialogue.x == null || dialogue.y == null) return null;
         
         const isCurrentlyPlaying = idx === currentPlayingIndex;
-        const isClickToPlay = narrationMode === "off";
+        const isClickToPlay = false; // Click-to-play disabled
         
         // Render as image if it's a new dialogue box image
         if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
