@@ -588,14 +588,18 @@ export default function Home() {
       for (let i = 0; i < allDialogueBoxes.length; i++) {
         const { pageKey, image } = allDialogueBoxes[i];
         
-        if (image.dialogueText) {
+        if (image.dialogueText && image.dialogueText.trim().length > 0) {
           try {
+            console.log(`Translating dialogue box ${i + 1}/${allDialogueBoxes.length}: "${image.dialogueText}"`);
+            
             // Translate the text
             const translatedText = await translateText(
               image.dialogueText,
               translateFrom,
               translateTo
             );
+            
+            console.log(`Translation result: "${translatedText}"`);
             
             // Find character name if needed
             let characterName = undefined;
@@ -638,9 +642,13 @@ export default function Home() {
             
             // Store translated images with the same key format as original images (pageNumber-index)
             translatedImages.set(pageKey, highlightedImages);
+            console.log(`Successfully generated ${highlightedImages.length} highlighted images for dialogue box`);
           } catch (error) {
-            console.error("Translation error:", error);
+            console.error(`Translation error for dialogue box "${image.dialogueText}":`, error);
+            console.error("Full error details:", JSON.stringify(error, null, 2));
           }
+        } else {
+          console.log(`Skipping dialogue box ${i + 1} - no dialogueText or empty text`);
         }
         
         setTranslationProgress({ current: i + 1, total: allDialogueBoxes.length });

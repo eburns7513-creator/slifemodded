@@ -193,6 +193,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Translation proxy to avoid CORS issues
+  app.post("/api/translate", async (req, res) => {
+    try {
+      const { text, sourceLanguage, targetLanguage } = req.body;
+      
+      if (!text || !sourceLanguage || !targetLanguage) {
+        return res.status(400).json({ error: "Missing required parameters" });
+      }
+      
+      const encodedText = encodeURIComponent(text);
+      const url = `https://ftapi.pythonanywhere.com/translate?sl=${sourceLanguage}&dl=${targetLanguage}&text=${encodedText}`;
+      
+      console.log(`[Translation] Requesting: ${url}`);
+      
+      const response = await fetch(url);
+      const responseText = await response.text();
+      
+      console.log(`[Translation] Response status: ${response.status}`);
+      console.log(`[Translation] Response body: ${responseText.substring(0, 200)}...`);
+      
+      if (!response.ok) {
+        console.error("Translation API error:", responseText);
+        return res.status(response.status).json({ error: `Translation API error: ${responseText}` });
+      }
+      
+      try {
+        const data = JSON.parse(responseText);
+        
+        if (data['destination-text']) {
+          console.log(`[Translation] Success: "${text}" -> "${data['destination-text']}"`);
+          return res.json({ translatedText: data['destination-text'] });
+        }
+        
+        console.error("[Translation] No destination-text in response:", data);
+        return res.status(500).json({ error: "No translation result" });
+      } catch (parseError) {
+        console.error("[Translation] JSON parse error:", parseError);
+        console.error("[Translation] Response was:", responseText);
+        return res.status(500).json({ error: "Invalid response from translation API" });
+      }
+    } catch (error) {
+      console.error("Translation error:", error);
+      res.status(500).json({ error: "Translation failed" });
+    }
+  });
+
   // Tags
   app.get("/api/tags/frequent", async (req, res) => {
     try {
