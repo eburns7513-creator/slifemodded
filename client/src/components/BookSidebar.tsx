@@ -2,6 +2,7 @@ import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,8 @@ interface BookSidebarProps {
   translateTo?: string;
   onTranslateFromChange?: (lang: string) => void;
   onTranslateToChange?: (lang: string) => void;
+  useTranslatedNarration?: boolean;
+  onUseTranslatedNarrationChange?: (value: boolean) => void;
   narrationInfo?: {
     type: 'none' | 'speechify' | 'audio_file';
     voiceId: string | null;
@@ -44,6 +47,8 @@ export function BookSidebar({
   translateTo = "",
   onTranslateFromChange,
   onTranslateToChange,
+  useTranslatedNarration = false,
+  onUseTranslatedNarrationChange,
   narrationInfo,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -58,6 +63,7 @@ export function BookSidebar({
     speechifyMessage: string;
     audioFileMessage: string;
   } | null>(null);
+  const [translatedCheckboxLabel, setTranslatedCheckboxLabel] = useState<string>("");
 
   const { data: sections = [] } = useQuery<Section[]>({
     queryKey: ["/api/books", book.id, "sections"],
@@ -88,33 +94,38 @@ export function BookSidebar({
     }
   }, [currentPage, allSectionPages, sections]);
 
-  // Translate narration messages when languages are selected
+  // Translate narration messages and checkbox label when languages are selected
   useEffect(() => {
     const translateMessages = async () => {
       if (translateFrom && translateTo && narrationInfo?.isConsistent && narrationInfo.type !== 'none') {
         try {
           const speechifyMessageEnglish = `This book offers narration and is read in the following voice: ${narrationInfo.voiceId || ''}`;
           const audioFileMessageEnglish = "This book offers narration and is read in the author's chosen language";
+          const checkboxLabelEnglish = "Translate Narration to My Language";
           
-          const [translatedSpeechify, translatedAudioFile] = await Promise.all([
+          const [translatedSpeechify, translatedAudioFile, translatedCheckbox] = await Promise.all([
             narrationInfo.type === 'speechify' && narrationInfo.voiceId 
               ? translateText(speechifyMessageEnglish, translateFrom, translateTo)
               : Promise.resolve(''),
             narrationInfo.type === 'audio_file'
               ? translateText(audioFileMessageEnglish, translateFrom, translateTo)
-              : Promise.resolve('')
+              : Promise.resolve(''),
+            translateText(checkboxLabelEnglish, translateFrom, translateTo)
           ]);
           
           setTranslatedNarrationMessages({
             speechifyMessage: translatedSpeechify,
             audioFileMessage: translatedAudioFile,
           });
+          setTranslatedCheckboxLabel(translatedCheckbox);
         } catch (error) {
           console.error("Error translating narration messages:", error);
           setTranslatedNarrationMessages(null);
+          setTranslatedCheckboxLabel("");
         }
       } else {
         setTranslatedNarrationMessages(null);
+        setTranslatedCheckboxLabel("");
       }
     };
     
@@ -375,15 +386,33 @@ export function BookSidebar({
           
           {/* Narration Info Message */}
           {translateFrom && translateTo && narrationInfo?.isConsistent && narrationInfo.type !== 'none' && (
-            <div className="mt-2 p-2 bg-muted/50 rounded-md">
-              <p className="text-xs text-muted-foreground">
-                {narrationInfo.type === 'speechify' && narrationInfo.voiceId && (
-                  <>{translatedNarrationMessages?.speechifyMessage || `This book offers narration and is read in the following voice: ${narrationInfo.voiceId}`}</>
-                )}
-                {narrationInfo.type === 'audio_file' && (
-                  <>{translatedNarrationMessages?.audioFileMessage || "This book offers narration and is read in the author's chosen language"}</>
-                )}
-              </p>
+            <div className="mt-2 space-y-2">
+              <div className="p-2 bg-muted/50 rounded-md">
+                <p className="text-xs text-muted-foreground">
+                  {narrationInfo.type === 'speechify' && narrationInfo.voiceId && (
+                    <>{translatedNarrationMessages?.speechifyMessage || `This book offers narration and is read in the following voice: ${narrationInfo.voiceId}`}</>
+                  )}
+                  {narrationInfo.type === 'audio_file' && (
+                    <>{translatedNarrationMessages?.audioFileMessage || "This book offers narration and is read in the author's chosen language"}</>
+                  )}
+                </p>
+              </div>
+              
+              {/* Translate Narration Checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="translate-narration"
+                  checked={useTranslatedNarration}
+                  onCheckedChange={(checked) => onUseTranslatedNarrationChange?.(checked as boolean)}
+                  data-testid="checkbox-translate-narration"
+                />
+                <label
+                  htmlFor="translate-narration"
+                  className="text-xs text-foreground cursor-pointer select-none"
+                >
+                  {translatedCheckboxLabel || "Translate Narration to My Language"}
+                </label>
+              </div>
             </div>
           )}
         </div>

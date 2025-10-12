@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 import { TopBar } from "@/components/TopBar";
 import { generateHighlightedDialogueBoxes, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
-import { translateText } from "@/lib/translation";
+import { translateText, translateTextWithAudio } from "@/lib/translation";
 import {
   Carousel,
   CarouselContent,
@@ -145,6 +145,8 @@ export default function Home() {
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
   const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
   const translationKeyRef = useRef<string>(""); // Track current translation key to prevent duplicate calls
+  const [useTranslatedNarration, setUseTranslatedNarration] = useState(false);
+  const translatedAudioRef = useRef<Map<string, string>>(new Map()); // Store translated audio URLs by key (pageNumber-index)
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -600,6 +602,8 @@ export default function Home() {
       setTranslationProgress({ current: 0, total: allDialogueBoxes.length });
       
       // Translate and regenerate each dialogue box
+      const translatedAudioMap = new Map<string, string>();
+      
       for (let i = 0; i < allDialogueBoxes.length; i++) {
         const { pageKey, image } = allDialogueBoxes[i];
         
@@ -607,14 +611,20 @@ export default function Home() {
           try {
             console.log(`Translating dialogue box ${i + 1}/${allDialogueBoxes.length}: "${image.dialogueText}"`);
             
-            // Translate the text
-            const translatedText = await translateText(
+            // Translate the text and get audio URL
+            const { translatedText, audioUrl } = await translateTextWithAudio(
               image.dialogueText,
               translateFrom,
               translateTo
             );
             
             console.log(`Translation result: "${translatedText}"`);
+            
+            // Store audio URL if available
+            if (audioUrl) {
+              translatedAudioMap.set(pageKey, audioUrl);
+              console.log(`Stored audio URL for ${pageKey}: ${audioUrl}`);
+            }
             
             // Find character name if needed
             let characterName = undefined;
@@ -670,7 +680,8 @@ export default function Home() {
       }
       
       translatedImagesRef.current = translatedImages;
-      console.log(`Translation complete. Stored ${translatedImages.size} translated dialogue boxes.`);
+      translatedAudioRef.current = translatedAudioMap;
+      console.log(`Translation complete. Stored ${translatedImages.size} translated dialogue boxes and ${translatedAudioMap.size} audio files.`);
       
     } catch (error) {
       console.error("Translation process error:", error);
@@ -684,9 +695,11 @@ export default function Home() {
     if (translateFrom && translateTo && selectedBook && pages.length > 0) {
       translateDialogueBoxes();
     } else if (!translateFrom || !translateTo) {
-      // Clear translated images and reset to original images if languages are cleared
+      // Clear translated images and audio if languages are cleared
       translatedImagesRef.current.clear();
+      translatedAudioRef.current.clear();
       translationKeyRef.current = "";
+      setUseTranslatedNarration(false);
     }
   }, [translateFrom, translateTo, selectedBook?.id, pages]);
 
@@ -701,12 +714,14 @@ export default function Home() {
     setSelectedBook(null);
     hasManuallyStartedRef.current = false; // Reset manual start flag when closing book
     
-    // Clean up translated images
+    // Clean up translated images and audio
     translatedImagesRef.current.clear();
+    translatedAudioRef.current.clear();
     setTranslateFrom("");
     setTranslateTo("");
     setIsTranslating(false);
     setTranslationProgress({ current: 0, total: 0 });
+    setUseTranslatedNarration(false);
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -876,6 +891,41 @@ export default function Home() {
     if (wordHighlightCleanupRef.current) {
       wordHighlightCleanupRef.current();
       wordHighlightCleanupRef.current = null;
+    }
+    
+    // Check if we should use translated audio
+    const audioKey = `${currentPage}-${index}`;
+    const translatedAudioUrl = useTranslatedNarration ? translatedAudioRef.current.get(audioKey) : null;
+    
+    if (translatedAudioUrl) {
+      console.log(`Using translated audio for ${audioKey}: ${translatedAudioUrl}`);
+      const audio = new Audio(translatedAudioUrl);
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        currentAudioIndexRef.current = index + 1;
+        
+        // Apply global page delay between dialogue boxes
+        const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+        const delay = currentPageData?.dialogueDelay || 0;
+        
+        setTimeout(() => {
+          playNextAudioSegment(index + 1);
+        }, delay);
+      };
+
+      audio.onerror = (e) => {
+        console.error("Translated audio playback error:", e);
+        currentAudioIndexRef.current = index + 1;
+        playNextAudioSegment(index + 1);
+      };
+
+      audio.play().catch((err) => {
+        console.error("Translated audio play failed:", err);
+        currentAudioIndexRef.current = index + 1;
+        playNextAudioSegment(index + 1);
+      });
+      return;
     }
     
     // Check if we should use Speechify streaming
@@ -1598,6 +1648,8 @@ export default function Home() {
           translateTo={translateTo}
           onTranslateFromChange={setTranslateFrom}
           onTranslateToChange={setTranslateTo}
+          useTranslatedNarration={useTranslatedNarration}
+          onUseTranslatedNarrationChange={setUseTranslatedNarration}
           narrationInfo={narrationInfo}
         />
       </div>

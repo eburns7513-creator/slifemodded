@@ -223,7 +223,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (data['destination-text']) {
           console.log(`[Translation] Success: "${text}" -> "${data['destination-text']}"`);
-          return res.json({ translatedText: data['destination-text'] });
+          
+          // Extract audio URL if available
+          const audioUrl = data['pronunciation']?.['destination-text-audio'] || null;
+          if (audioUrl) {
+            console.log(`[Translation] Audio URL: ${audioUrl}`);
+          }
+          
+          return res.json({ 
+            translatedText: data['destination-text'],
+            audioUrl: audioUrl
+          });
         }
         
         console.error("[Translation] No destination-text in response:", data);
