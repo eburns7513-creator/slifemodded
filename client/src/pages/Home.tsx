@@ -568,17 +568,32 @@ export default function Home() {
       const translatedImages = new Map<string, string[]>();
       const allDialogueBoxes: any[] = [];
       
-      // Collect all dialogue boxes from all pages
+      // Collect all dialogue boxes from all pages with correct index in combined array
       for (const page of pages) {
+        // Create combined array to determine correct indices
+        const legacySegments = page.audioSegments || [];
         const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
         
-        dialogueImages.forEach((img, index) => {
-          allDialogueBoxes.push({
-            pageKey: `${page.pageNumber}-${index}`,
-            pageNumber: page.pageNumber,
-            image: img,
-            index,
-          });
+        const imageSegments = dialogueImages.map(img => ({
+          order: img.order,
+          image: img,
+          isDialogueImage: true,
+        }));
+        
+        // Combine and sort to get correct indices
+        const allSegments = [...legacySegments.map(seg => ({ order: seg.order, image: null, isDialogueImage: false })), ...imageSegments]
+          .sort((a, b) => (a.order || 0) - (b.order || 0));
+        
+        // Find dialogue box images and their correct index in the sorted array
+        allSegments.forEach((seg, sortedIndex) => {
+          if (seg.isDialogueImage && seg.image) {
+            allDialogueBoxes.push({
+              pageKey: `${page.pageNumber}-${sortedIndex}`,
+              pageNumber: page.pageNumber,
+              image: seg.image,
+              sortedIndex,
+            });
+          }
         });
       }
       
@@ -642,7 +657,7 @@ export default function Home() {
             
             // Store translated images with the same key format as original images (pageNumber-index)
             translatedImages.set(pageKey, highlightedImages);
-            console.log(`Successfully generated ${highlightedImages.length} highlighted images for dialogue box`);
+            console.log(`Successfully generated ${highlightedImages.length} highlighted images for dialogue box at key: ${pageKey}`);
           } catch (error) {
             console.error(`Translation error for dialogue box "${image.dialogueText}":`, error);
             console.error("Full error details:", JSON.stringify(error, null, 2));
@@ -655,15 +670,12 @@ export default function Home() {
       }
       
       translatedImagesRef.current = translatedImages;
+      console.log(`Translation complete. Stored ${translatedImages.size} translated dialogue boxes.`);
       
     } catch (error) {
       console.error("Translation process error:", error);
     } finally {
       setIsTranslating(false);
-      // Trigger reload of images after translation completes
-      setTimeout(() => {
-        setHighlightedDialogueImages(new Map());
-      }, 0);
     }
   };
   
@@ -770,16 +782,21 @@ export default function Home() {
       
       if (translatedImages && translatedImages.length > 0) {
         // Use translated images
+        console.log(`Using translated images for dialogue box ${index} (key: ${key})`);
         newHighlightedImages.set(index, translatedImages);
       } else {
         // Use original pre-generated images
         const highlightedUrls = allHighlightedImagesRef.current.get(key);
         if (highlightedUrls) {
+          console.log(`Using original highlighted images for dialogue box ${index} (key: ${key})`);
           newHighlightedImages.set(index, highlightedUrls);
+        } else {
+          console.log(`No images found for dialogue box ${index} (key: ${key})`);
         }
       }
     }
     
+    console.log(`Loaded ${newHighlightedImages.size} dialogue boxes for page ${currentPage}`);
     setHighlightedDialogueImages(newHighlightedImages);
   }, [currentPage, selectedBook, pages, isTranslating]);
 
