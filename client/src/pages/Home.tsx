@@ -9,7 +9,8 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 import { TopBar } from "@/components/TopBar";
-import { generateHighlightedDialogueBoxes } from "@/lib/dialogueBoxRenderer";
+import { generateHighlightedDialogueBoxes, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
+import { translateText } from "@/lib/translation";
 import {
   Carousel,
   CarouselContent,
@@ -136,6 +137,13 @@ export default function Home() {
   const [preloadProgress, setPreloadProgress] = useState({ loaded: 0, total: 0 });
   const [preloadError, setPreloadError] = useState<string | null>(null);
   const allHighlightedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store all highlighted images for all pages
+  
+  // Translation state
+  const [translateFrom, setTranslateFrom] = useState("");
+  const [translateTo, setTranslateTo] = useState("");
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
+  const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -473,6 +481,115 @@ export default function Home() {
     }
   }, [books]);
 
+  const translateDialogueBoxes = async () => {
+    if (!selectedBook || !translateFrom || !translateTo) return;
+    
+    setIsTranslating(true);
+    setTranslationProgress({ current: 0, total: 0 });
+    
+    try {
+      const translatedImages = new Map<string, string[]>();
+      const allDialogueBoxes: any[] = [];
+      
+      // Collect all dialogue boxes from all pages
+      for (const page of pages) {
+        const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
+        
+        dialogueImages.forEach(img => {
+          allDialogueBoxes.push({
+            pageKey: `page-${page.pageNumber}`,
+            pageNumber: page.pageNumber,
+            image: img,
+          });
+        });
+      }
+      
+      setTranslationProgress({ current: 0, total: allDialogueBoxes.length });
+      
+      // Translate and regenerate each dialogue box
+      for (let i = 0; i < allDialogueBoxes.length; i++) {
+        const { pageKey, image } = allDialogueBoxes[i];
+        
+        if (image.dialogueText) {
+          try {
+            // Translate the text
+            const translatedText = await translateText(
+              image.dialogueText,
+              translateFrom,
+              translateTo
+            );
+            
+            // Find character name if needed
+            let characterName = undefined;
+            if (image.useNarration && image.characterId) {
+              const character = characters.find(c => c.id === image.characterId);
+              characterName = character?.name;
+            }
+            
+            // Calculate height for translated text
+            const height = calculateDialogueBoxHeight({
+              text: translatedText,
+              width: image.width || 300,
+              height: image.height || 100,
+              fontSize: image.fontSize || 14,
+              fontFamily: image.fontFamily || 'Arial',
+              borderColor: image.borderColor || '#000000',
+              fontColor: image.fontColor || '#000000',
+              orderNumber: image.order,
+              hideOrderNumber: image.hideOrderNumber,
+              useNarration: image.useNarration,
+              characterName,
+            });
+            
+            // Generate highlighted images with translated text
+            const highlightedImages = await generateHighlightedDialogueBoxes({
+              text: translatedText,
+              width: image.width || 300,
+              height,
+              fontSize: image.fontSize || 14,
+              fontFamily: image.fontFamily || 'Arial',
+              borderColor: image.borderColor || '#000000',
+              fontColor: image.fontColor || '#000000',
+              orderNumber: image.order,
+              hideOrderNumber: image.hideOrderNumber,
+              useNarration: image.useNarration,
+              characterName,
+            });
+            
+            // Store translated images
+            const existingImages = translatedImages.get(pageKey) || [];
+            translatedImages.set(pageKey, [...existingImages, ...highlightedImages]);
+          } catch (error) {
+            console.error("Translation error:", error);
+          }
+        }
+        
+        setTranslationProgress({ current: i + 1, total: allDialogueBoxes.length });
+      }
+      
+      translatedImagesRef.current = translatedImages;
+      
+      // Force re-render to use translated images
+      setHighlightedDialogueImages(new Map());
+      
+    } catch (error) {
+      console.error("Translation process error:", error);
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+  
+  // Trigger translation when both languages are selected
+  useEffect(() => {
+    if (translateFrom && translateTo && selectedBook && pages.length > 0) {
+      translateDialogueBoxes();
+    } else {
+      // Clear translated images if languages are cleared
+      translatedImagesRef.current.clear();
+      setHighlightedDialogueImages(new Map());
+    }
+  }, [translateFrom, translateTo, selectedBook, pages]);
+
   const handleCloseBook = () => {
     // Clean up all word highlighting images from memory
     allHighlightedImagesRef.current.clear();
@@ -483,6 +600,13 @@ export default function Home() {
     setIsReading(false);
     setSelectedBook(null);
     hasManuallyStartedRef.current = false; // Reset manual start flag when closing book
+    
+    // Clean up translated images
+    translatedImagesRef.current.clear();
+    setTranslateFrom("");
+    setTranslateTo("");
+    setIsTranslating(false);
+    setTranslationProgress({ current: 0, total: 0 });
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -1355,6 +1479,10 @@ export default function Home() {
           narrationMode={narrationMode}
           onNarrationModeChange={setNarrationMode}
           onCollapseChange={setIsSidebarCollapsed}
+          translateFrom={translateFrom}
+          translateTo={translateTo}
+          onTranslateFromChange={setTranslateFrom}
+          onTranslateToChange={setTranslateTo}
         />
       </div>
 
@@ -1410,6 +1538,31 @@ export default function Home() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+      
+      {/* Translation Loading Overlay */}
+      {isTranslating && (
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4">
+            <h3 className="font-heading text-xl mb-4 text-center">Translating Dialogue Boxes...</h3>
+            <div className="space-y-3">
+              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+                <div 
+                  className="bg-primary h-full transition-all duration-300 ease-out"
+                  style={{ 
+                    width: `${translationProgress.total > 0 ? (translationProgress.current / translationProgress.total) * 100 : 0}%` 
+                  }}
+                />
+              </div>
+              <p className="text-sm text-muted-foreground text-center">
+                {translationProgress.current} / {translationProgress.total} dialogue boxes translated
+              </p>
+              <p className="text-xs text-muted-foreground text-center">
+                Generating translated images with word highlighting...
+              </p>
+            </div>
           </div>
         </div>
       )}
