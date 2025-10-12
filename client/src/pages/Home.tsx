@@ -648,13 +648,14 @@ export default function Home() {
       
       translatedImagesRef.current = translatedImages;
       
-      // Force re-render to use translated images
-      setHighlightedDialogueImages(new Map());
-      
     } catch (error) {
       console.error("Translation process error:", error);
     } finally {
       setIsTranslating(false);
+      // Trigger reload of images after translation completes
+      setTimeout(() => {
+        setHighlightedDialogueImages(new Map());
+      }, 0);
     }
   };
   

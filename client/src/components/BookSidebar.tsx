@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { languages } from "@/lib/languages";
+import { translateText } from "@/lib/translation";
 
 export type NarrationMode = "off" | "full-auto" | "manual-page-turn";
 
@@ -53,6 +54,10 @@ export function BookSidebar({
   };
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const { toast } = useToast();
+  const [translatedNarrationMessages, setTranslatedNarrationMessages] = useState<{
+    speechifyMessage: string;
+    audioFileMessage: string;
+  } | null>(null);
 
   const { data: sections = [] } = useQuery<Section[]>({
     queryKey: ["/api/books", book.id, "sections"],
@@ -82,6 +87,39 @@ export function BookSidebar({
       }
     }
   }, [currentPage, allSectionPages, sections]);
+
+  // Translate narration messages when languages are selected
+  useEffect(() => {
+    const translateMessages = async () => {
+      if (translateFrom && translateTo && narrationInfo?.isConsistent && narrationInfo.type !== 'none') {
+        try {
+          const speechifyMessageEnglish = `This book offers narration and is read in the following voice: ${narrationInfo.voiceId || ''}`;
+          const audioFileMessageEnglish = "This book offers narration and is read in the author's chosen language";
+          
+          const [translatedSpeechify, translatedAudioFile] = await Promise.all([
+            narrationInfo.type === 'speechify' && narrationInfo.voiceId 
+              ? translateText(speechifyMessageEnglish, translateFrom, translateTo)
+              : Promise.resolve(''),
+            narrationInfo.type === 'audio_file'
+              ? translateText(audioFileMessageEnglish, translateFrom, translateTo)
+              : Promise.resolve('')
+          ]);
+          
+          setTranslatedNarrationMessages({
+            speechifyMessage: translatedSpeechify,
+            audioFileMessage: translatedAudioFile,
+          });
+        } catch (error) {
+          console.error("Error translating narration messages:", error);
+          setTranslatedNarrationMessages(null);
+        }
+      } else {
+        setTranslatedNarrationMessages(null);
+      }
+    };
+    
+    translateMessages();
+  }, [translateFrom, translateTo, narrationInfo]);
 
   const toggleSection = (sectionId: string) => {
     const newExpanded = new Set(expandedSections);
@@ -340,10 +378,10 @@ export function BookSidebar({
             <div className="mt-2 p-2 bg-muted/50 rounded-md">
               <p className="text-xs text-muted-foreground">
                 {narrationInfo.type === 'speechify' && narrationInfo.voiceId && (
-                  <>This book offers narration and is read in the following voice: {narrationInfo.voiceId}</>
+                  <>{translatedNarrationMessages?.speechifyMessage || `This book offers narration and is read in the following voice: ${narrationInfo.voiceId}`}</>
                 )}
                 {narrationInfo.type === 'audio_file' && (
-                  <>This book offers narration and is read in the author's chosen language</>
+                  <>{translatedNarrationMessages?.audioFileMessage || "This book offers narration and is read in the author's chosen language"}</>
                 )}
               </p>
             </div>
