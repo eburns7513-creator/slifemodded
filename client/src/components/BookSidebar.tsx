@@ -1,10 +1,12 @@
 import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { languages } from "@/lib/languages";
 
 export type NarrationMode = "off" | "full-auto" | "manual-page-turn";
 
@@ -17,6 +19,10 @@ interface BookSidebarProps {
   narrationMode: NarrationMode;
   onNarrationModeChange: (mode: NarrationMode) => void;
   onCollapseChange?: (isCollapsed: boolean) => void;
+  translateFrom?: string;
+  translateTo?: string;
+  onTranslateFromChange?: (lang: string) => void;
+  onTranslateToChange?: (lang: string) => void;
 }
 
 export function BookSidebar({
@@ -28,6 +34,10 @@ export function BookSidebar({
   narrationMode,
   onNarrationModeChange,
   onCollapseChange,
+  translateFrom = "",
+  translateTo = "",
+  onTranslateFromChange,
+  onTranslateToChange,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -260,6 +270,57 @@ export function BookSidebar({
       </ScrollArea>
 
       <div className="p-4 border-t space-y-3">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Languages className="w-4 h-4" />
+            <span>Translation</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">From</label>
+              <Select
+                value={translateFrom}
+                onValueChange={(value) => onTranslateFromChange?.(value)}
+              >
+                <SelectTrigger data-testid="select-translate-from" className="h-9">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((lang) => (
+                    <SelectItem key={lang.code} value={lang.code}>
+                      <span className="flex items-center gap-2">
+                        <span>{lang.flag}</span>
+                        <span>{lang.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">To</label>
+              <Select
+                value={translateTo}
+                onValueChange={(value) => onTranslateToChange?.(value)}
+              >
+                <SelectTrigger data-testid="select-translate-to" className="h-9">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((lang) => (
+                    <SelectItem key={lang.code} value={lang.code}>
+                      <span className="flex items-center gap-2">
+                        <span>{lang.flag}</span>
+                        <span>{lang.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
         {(book.enablePdfExport || book.enableEbookExport || book.enableKindleExport) && (
           <div className="space-y-2">
             <div className="text-sm font-semibold text-foreground">Export Options</div>
