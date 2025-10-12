@@ -70,14 +70,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const { email, password, userType } = insertUserSchema.parse(req.body);
+      const { email, password, userType, preferredLanguage } = insertUserSchema.parse(req.body);
       
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
         return res.status(400).json({ error: "Email already registered" });
       }
       
-      const user = await storage.createUser({ email, password, isAdmin: false, userType: userType || "Reader" });
+      const user = await storage.createUser({ 
+        email, 
+        password, 
+        isAdmin: false, 
+        userType: userType || "Reader",
+        preferredLanguage: preferredLanguage || "en"
+      });
       req.session.userId = user.id;
       
       res.json({ 
@@ -88,7 +94,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         firstName: user.firstName,
         lastName: user.lastName,
         pseudonym: user.pseudonym,
-        copyrightInfo: user.copyrightInfo
+        copyrightInfo: user.copyrightInfo,
+        preferredLanguage: user.preferredLanguage
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -156,7 +163,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       firstName: user.firstName,
       lastName: user.lastName,
       pseudonym: user.pseudonym,
-      copyrightInfo: user.copyrightInfo
+      copyrightInfo: user.copyrightInfo,
+      preferredLanguage: user.preferredLanguage
     });
   });
 
@@ -166,12 +174,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     try {
-      const { firstName, lastName, pseudonym, copyrightInfo } = req.body;
+      const { firstName, lastName, pseudonym, copyrightInfo, preferredLanguage } = req.body;
       const updatedUser = await storage.updateUserProfile(req.session.userId, {
         firstName,
         lastName,
         pseudonym,
-        copyrightInfo
+        copyrightInfo,
+        preferredLanguage
       });
 
       if (!updatedUser) {
@@ -186,7 +195,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         firstName: updatedUser.firstName,
         lastName: updatedUser.lastName,
         pseudonym: updatedUser.pseudonym,
-        copyrightInfo: updatedUser.copyrightInfo
+        copyrightInfo: updatedUser.copyrightInfo,
+        preferredLanguage: updatedUser.preferredLanguage
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to update profile" });

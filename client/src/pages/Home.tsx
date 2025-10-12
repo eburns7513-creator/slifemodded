@@ -140,7 +140,7 @@ export default function Home() {
   
   // Translation state
   const [translateFrom, setTranslateFrom] = useState("");
-  const [translateTo, setTranslateTo] = useState("");
+  const [translateTo, setTranslateTo] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
   const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
@@ -188,7 +188,7 @@ export default function Home() {
   });
 
   // Fetch user display preferences
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null }>({
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null }>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
@@ -200,6 +200,14 @@ export default function Home() {
     }
   }, [displayPreferences]);
 
+  // Centralized filtered books - filter by preferred language if setting is enabled
+  const filteredBooks = useMemo(() => {
+    if (displayPreferences?.preferredLanguageOnly && user?.preferredLanguage) {
+      return books.filter(book => book.bookLanguage === user.preferredLanguage);
+    }
+    return books;
+  }, [books, displayPreferences, user]);
+
   // Organize books by category
   const booksByCategory = useMemo(() => {
     const organized: Record<string, Book[]> = {};
@@ -210,7 +218,7 @@ export default function Home() {
     });
     
     // Organize books by category
-    books.forEach(book => {
+    filteredBooks.forEach(book => {
       if (book.category && organized[book.category]) {
         organized[book.category].push(book);
       }
@@ -235,27 +243,27 @@ export default function Home() {
     });
     
     return organized;
-  }, [books, bookRatings]);
+  }, [filteredBooks, bookRatings]);
 
   // Get popular books (sorted by rating)
   const popularBooks = useMemo(() => {
-    return [...books]
+    return [...filteredBooks]
       .sort((a, b) => {
         const ratingA = bookRatings[a.id]?.averageRating || 0;
         const ratingB = bookRatings[b.id]?.averageRating || 0;
         return ratingB - ratingA;
       });
-  }, [books, bookRatings]);
+  }, [filteredBooks, bookRatings]);
 
   // Get recently read books (would need reading progress API)
   const recentBooks = useMemo(() => {
-    return [...books]
+    return [...filteredBooks]
       .sort((a, b) => {
         const dateA = new Date(a.createdAt || 0).getTime();
         const dateB = new Date(b.createdAt || 0).getTime();
         return dateB - dateA;
       });
-  }, [books]);
+  }, [filteredBooks]);
 
   const { data: pages = [], isLoading: pagesLoading } = useQuery<SectionPage[]>({
     queryKey: ["/api/books", selectedBook?.id, "pages"],
@@ -517,6 +525,11 @@ export default function Home() {
     await preloadAllBookImages(book);
     setSelectedBook(book);
     setIsReading(true);
+    // Default translate from to book language, leave translate to null
+    if (book.bookLanguage) {
+      setTranslateFrom(book.bookLanguage);
+    }
+    setTranslateTo(null);
   };
 
   // Handle book selection from URL query parameter

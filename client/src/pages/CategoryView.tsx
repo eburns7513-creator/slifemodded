@@ -39,6 +39,12 @@ export default function CategoryView() {
     enabled: !!user,
   });
 
+  // Fetch display preferences
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null }>({
+    queryKey: ["/api/user/display-preferences"],
+    enabled: !!user,
+  });
+
   // Fetch ratings and comments for books
   useEffect(() => {
     if (books.length > 0) {
@@ -67,7 +73,14 @@ export default function CategoryView() {
 
   // Filter books by category and search query
   const filteredBooks = useMemo(() => {
-    let filtered = books.filter(book => book.category === category);
+    // First filter by preferred language if setting is enabled
+    let filtered = books;
+    if (displayPreferences?.preferredLanguageOnly && user?.preferredLanguage) {
+      filtered = books.filter(book => book.bookLanguage === user.preferredLanguage);
+    }
+    
+    // Then filter by category
+    filtered = filtered.filter(book => book.category === category);
     
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -91,7 +104,7 @@ export default function CategoryView() {
       
       return dateB - dateA;
     });
-  }, [books, category, searchQuery, bookRatings]);
+  }, [books, category, searchQuery, bookRatings, displayPreferences, user]);
 
   const handleOpenBook = (book: Book) => {
     if (!user) {

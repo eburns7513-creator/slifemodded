@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { languages } from "@/lib/languages";
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -16,6 +17,7 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [userType, setUserType] = useState("Reader");
+  const [preferredLanguage, setPreferredLanguage] = useState("en");
   const [loading, setLoading] = useState(false);
 
   async function handleRegister(e: React.FormEvent) {
@@ -32,7 +34,7 @@ export default function Register() {
 
     setLoading(true);
     try {
-      await register(email, password, userType);
+      await register(email, password, userType, preferredLanguage);
       toast({
         title: "Account created!",
         description: "Welcome to Storylife",
@@ -100,6 +102,24 @@ export default function Register() {
                 <SelectContent>
                   <SelectItem value="Reader" data-testid="option-reader">Reader</SelectItem>
                   <SelectItem value="Content Creator" data-testid="option-content-creator">Content Creator</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="preferredLanguage">Preferred Language</Label>
+              <Select value={preferredLanguage} onValueChange={setPreferredLanguage}>
+                <SelectTrigger id="preferredLanguage" data-testid="select-preferred-language">
+                  <SelectValue placeholder="Select preferred language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((lang) => (
+                    <SelectItem key={lang.code} value={lang.code} data-testid={`option-language-${lang.code}`}>
+                      <span className="flex items-center gap-2">
+                        <span>{lang.flag}</span>
+                        <span>{lang.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

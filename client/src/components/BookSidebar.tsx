@@ -399,7 +399,7 @@ export function BookSidebar({
               </div>
               
               {/* Translate Narration Checkbox */}
-              <div className="flex items-center space-x-2 mt-[5px]">
+              <div className="flex items-center space-x-2 mt-[10px]">
                 <Checkbox
                   id="translate-narration"
                   checked={useTranslatedNarration}

@@ -21,13 +21,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { languages } from "@/lib/languages";
 
 const profileSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   pseudonym: z.string().optional(),
   copyrightInfo: z.string().optional(),
+  preferredLanguage: z.string().optional(),
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
@@ -49,6 +52,7 @@ export function UserProfileModal({ open, onOpenChange }: UserProfileModalProps) 
       lastName: user?.lastName || "",
       pseudonym: user?.pseudonym || "",
       copyrightInfo: user?.copyrightInfo || "",
+      preferredLanguage: user?.preferredLanguage || "en",
     },
   });
 
@@ -159,6 +163,34 @@ export function UserProfileModal({ open, onOpenChange }: UserProfileModalProps) 
                         rows={4}
                         data-testid="textarea-copyright-info"
                       />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="preferredLanguage"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Preferred Language</FormLabel>
+                    <FormControl>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger data-testid="select-profile-preferred-language">
+                          <SelectValue placeholder="Select preferred language" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {languages.map((lang) => (
+                            <SelectItem key={lang.code} value={lang.code}>
+                              <span className="flex items-center gap-2">
+                                <span>{lang.flag}</span>
+                                <span>{lang.name}</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

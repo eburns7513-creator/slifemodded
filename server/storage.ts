@@ -45,7 +45,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }): Promise<User | undefined>;
+  updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }): Promise<User | undefined>;
   
   // Books
   getBooks(userId?: string, includePublic?: boolean): Promise<Book[]>;
@@ -171,7 +171,7 @@ export class PgStorage implements IStorage {
     return user;
   }
 
-  async updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }): Promise<User | undefined> {
+  async updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }): Promise<User | undefined> {
     const [updatedUser] = await getDb()
       .update(users)
       .set(data)
@@ -683,6 +683,7 @@ export class PgStorage implements IStorage {
         .update(userDisplayPreferences)
         .set({
           visibleCategories: preferences.visibleCategories,
+          preferredLanguageOnly: preferences.preferredLanguageOnly,
           updatedAt: new Date(),
         })
         .where(eq(userDisplayPreferences.userId, preferences.userId))

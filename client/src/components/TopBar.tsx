@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { UserProfileModal } from "./UserProfileModal";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +43,7 @@ export function TopBar() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
+  const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Book[]>([]);
@@ -49,7 +51,7 @@ export function TopBar() {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null }>({
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null }>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
@@ -58,18 +60,22 @@ export function TopBar() {
     if (displayPreferences?.visibleCategories) {
       setSelectedCategories(displayPreferences.visibleCategories);
     }
+    if (displayPreferences?.preferredLanguageOnly !== undefined && displayPreferences?.preferredLanguageOnly !== null) {
+      setPreferredLanguageOnly(displayPreferences.preferredLanguageOnly);
+    }
   }, [displayPreferences]);
 
   const savePreferencesMutation = useMutation({
-    mutationFn: async (categories: string[]) => {
-      if (categories.length === 0) {
+    mutationFn: async (data: { visibleCategories: string[]; preferredLanguageOnly: boolean }) => {
+      if (data.visibleCategories.length === 0) {
         throw new Error("At least one category must be selected");
       }
-      return apiRequest("POST", "/api/user/display-preferences", { visibleCategories: categories });
+      return apiRequest("POST", "/api/user/display-preferences", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/display-preferences"] });
-      toast({ title: "Settings saved", description: "Your category preferences have been updated." });
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({ title: "Settings saved", description: "Your display preferences have been updated." });
       setIsSettingsOpen(false);
     },
     onError: (error: Error) => {
@@ -90,7 +96,7 @@ export function TopBar() {
       });
       return;
     }
-    savePreferencesMutation.mutate(selectedCategories);
+    savePreferencesMutation.mutate({ visibleCategories: selectedCategories, preferredLanguageOnly });
   };
 
   const handleCategoryToggle = (category: string) => {
@@ -123,7 +129,13 @@ export function TopBar() {
     searchTimeoutRef.current = setTimeout(async () => {
       try {
         const res = await fetch(`/api/books?includePublic=true&search=${encodeURIComponent(query)}`);
-        const books = await res.json();
+        let books = await res.json();
+        
+        // Filter by preferred language if setting is enabled
+        if (displayPreferences?.preferredLanguageOnly && user?.preferredLanguage) {
+          books = books.filter((book: Book) => book.bookLanguage === user.preferredLanguage);
+        }
+        
         setSearchResults(books);
         setShowSearchResults(true);
       } catch (error) {
@@ -230,7 +242,6 @@ export function TopBar() {
                   <Button
                     size="sm"
                     onClick={() => setLocation("/manage")}
-                    className="bg-green-600 hover:bg-green-700 text-white"
                     data-testid="button-open-book-creator"
                   >
                     <BookOpen className="w-5 h-5 mr-2" />
@@ -309,6 +320,25 @@ export function TopBar() {
                 </Label>
               </div>
             ))}
+            
+            <div className="border-t pt-4 mt-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="preferred-language-only" className="font-medium">
+                    Preferred Language Only
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Only show books in your preferred language
+                  </p>
+                </div>
+                <Switch
+                  id="preferred-language-only"
+                  checked={preferredLanguageOnly}
+                  onCheckedChange={setPreferredLanguageOnly}
+                  data-testid="switch-preferred-language-only"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

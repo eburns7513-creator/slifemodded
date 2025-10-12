@@ -10,15 +10,16 @@ interface User {
   lastName?: string | null;
   pseudonym?: string | null;
   copyrightInfo?: string | null;
+  preferredLanguage?: string | null;
 }
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, userType: string) => Promise<void>;
+  register: (email: string, password: string, userType: string, preferredLanguage?: string) => Promise<void>;
   logout: () => Promise<void>;
-  updateProfile: (data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }) => Promise<void>;
+  updateProfile: (data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -57,8 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
 
-  async function register(email: string, password: string, userType: string) {
-    const response = await apiRequest("POST", "/api/auth/register", { email, password, userType });
+  async function register(email: string, password: string, userType: string, preferredLanguage?: string) {
+    const response = await apiRequest("POST", "/api/auth/register", { email, password, userType, preferredLanguage });
     const data = await response.json();
     setUser(data);
     // Invalidate and refetch books after registration
@@ -74,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
 
-  async function updateProfile(data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string }) {
+  async function updateProfile(data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }) {
     const response = await apiRequest("PATCH", "/api/auth/profile", data);
     const updatedUser = await response.json();
     setUser(updatedUser);

@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   lastName: text("last_name"),
   pseudonym: text("pseudonym"),
   copyrightInfo: text("copyright_info"),
+  preferredLanguage: text("preferred_language").default("en"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -91,6 +92,7 @@ export const books = pgTable("books", {
   enableKindleExport: boolean("enable_kindle_export").notNull().default(false),
   category: text("category"), // Book category
   tags: text("tags").array(), // Searchable tags (2-word limit)
+  bookLanguage: text("book_language").default("en"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -232,6 +234,7 @@ export const userDisplayPreferences = pgTable("user_display_preferences", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
   visibleCategories: text("visible_categories").array(), // Array of category names to display on home page
+  preferredLanguageOnly: boolean("preferred_language_only").notNull().default(false),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 

@@ -5,9 +5,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload, X, Image as ImageIcon, Trash2, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { languages } from "@/lib/languages";
 import type { Book, Image } from "@shared/schema";
 
 const BOOK_CATEGORIES = [
@@ -37,6 +40,7 @@ interface CoverEditorProps {
     enableKindleExport?: boolean;
     category?: string | null;
     tags?: string[];
+    bookLanguage?: string | null;
   }) => void;
   onCancel: () => void;
 }
@@ -47,6 +51,7 @@ type PositionedImage = Image & {
 };
 
 export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
+  const { user } = useAuth();
   const [title, setTitle] = useState(book?.title || "");
   const [description, setDescription] = useState(book?.description || "");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
@@ -74,6 +79,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [tags, setTags] = useState<string[]>(book?.tags || []);
   const [tagInput, setTagInput] = useState("");
 
+  // Book language - default to user's preferred language for new books
+  const [bookLanguage, setBookLanguage] = useState<string>(book?.bookLanguage || user?.preferredLanguage || "en");
+
   // Fetch frequent tags for suggestions
   const { data: frequentTags = [] } = useQuery<{ tag: string; count: number }[]>({
     queryKey: ["/api/tags/frequent"],
@@ -93,6 +101,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setEnableKindleExport(book.enableKindleExport || false);
       setCategory(book.category || null);
       setTags(book.tags || []);
+      setBookLanguage(book.bookLanguage || user?.preferredLanguage || "en");
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
@@ -105,7 +114,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         setPositionedImages(positioned);
       }
     }
-  }, [book]);
+  }, [book, user]);
 
   useEffect(() => {
     return () => {
@@ -276,6 +285,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       enableKindleExport,
       category: category || null,
       tags,
+      bookLanguage: bookLanguage || null,
     });
   };
 
@@ -328,6 +338,25 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 <option key={cat} value={cat}>{cat}</option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <Label htmlFor="book-language">Book Language</Label>
+            <Select value={bookLanguage} onValueChange={setBookLanguage}>
+              <SelectTrigger id="book-language" data-testid="select-book-language">
+                <SelectValue placeholder="Select book language" />
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((lang) => (
+                  <SelectItem key={lang.code} value={lang.code}>
+                    <span className="flex items-center gap-2">
+                      <span>{lang.flag}</span>
+                      <span>{lang.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
