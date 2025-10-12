@@ -1648,6 +1648,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Translation audio proxy endpoint to bypass CORS
+  // SECURITY: Only allows Google Translate TTS URLs to prevent SSRF attacks
+  app.get("/api/translate/audio-proxy", async (req, res) => {
+    try {
+      const { url } = req.query;
+      
+      if (!url || typeof url !== 'string') {
+        return res.status(400).json({ error: "Missing or invalid URL parameter" });
+      }
+
+      // SECURITY: Validate URL is from Google Translate TTS only
+      const parsedUrl = new URL(url);
+      const allowedHost = 'translate.google.com';
+      const allowedPath = '/translate_tts';
+      
+      if (parsedUrl.protocol !== 'https:' || 
+          parsedUrl.hostname !== allowedHost || 
+          !parsedUrl.pathname.startsWith(allowedPath)) {
+        console.warn(`Rejected unauthorized proxy request to: ${url}`);
+        return res.status(403).json({ 
+          error: "Only HTTPS Google Translate TTS URLs are allowed" 
+        });
+      }
+
+      console.log(`Proxying audio request to: ${url}`);
+
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Audio fetch error: ${response.status}`);
+      }
+
+      const audioBuffer = await response.arrayBuffer();
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.send(Buffer.from(audioBuffer));
+    } catch (error) {
+      console.error("Failed to proxy audio:", error);
+      res.status(500).json({ error: "Failed to fetch audio" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

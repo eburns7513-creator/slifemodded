@@ -625,11 +625,12 @@ export default function Home() {
             
             console.log(`Translation result: "${translatedText}"`);
             
-            // Download and store audio as blob URL if available
+            // Download and store audio as blob URL if available using proxy to avoid CORS
             if (audioUrl) {
               try {
                 console.log(`Downloading audio from: ${audioUrl}`);
-                const audioResponse = await fetch(audioUrl);
+                const proxyUrl = `/api/translate/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
+                const audioResponse = await fetch(proxyUrl);
                 if (!audioResponse.ok) {
                   throw new Error(`Failed to download audio: ${audioResponse.status}`);
                 }
