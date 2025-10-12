@@ -620,10 +620,21 @@ export default function Home() {
             
             console.log(`Translation result: "${translatedText}"`);
             
-            // Store audio URL if available
+            // Download and store audio as blob URL if available
             if (audioUrl) {
-              translatedAudioMap.set(pageKey, audioUrl);
-              console.log(`Stored audio URL for ${pageKey}: ${audioUrl}`);
+              try {
+                console.log(`Downloading audio from: ${audioUrl}`);
+                const audioResponse = await fetch(audioUrl);
+                if (!audioResponse.ok) {
+                  throw new Error(`Failed to download audio: ${audioResponse.status}`);
+                }
+                const audioBlob = await audioResponse.blob();
+                const blobUrl = URL.createObjectURL(audioBlob);
+                translatedAudioMap.set(pageKey, blobUrl);
+                console.log(`Successfully downloaded and stored audio for ${pageKey} as blob URL`);
+              } catch (audioError) {
+                console.error(`Failed to download audio for ${pageKey}:`, audioError);
+              }
             }
             
             // Find character name if needed
@@ -693,8 +704,20 @@ export default function Home() {
   // Trigger translation when both languages are selected
   useEffect(() => {
     if (translateFrom && translateTo && selectedBook && pages.length > 0) {
+      // Clean up old blob URLs before re-translating
+      translatedAudioRef.current.forEach((blobUrl) => {
+        if (blobUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(blobUrl);
+        }
+      });
       translateDialogueBoxes();
     } else if (!translateFrom || !translateTo) {
+      // Clean up blob URLs before clearing
+      translatedAudioRef.current.forEach((blobUrl) => {
+        if (blobUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(blobUrl);
+        }
+      });
       // Clear translated images and audio if languages are cleared
       translatedImagesRef.current.clear();
       translatedAudioRef.current.clear();
@@ -713,6 +736,13 @@ export default function Home() {
     setIsReading(false);
     setSelectedBook(null);
     hasManuallyStartedRef.current = false; // Reset manual start flag when closing book
+    
+    // Clean up translated audio blob URLs to prevent memory leaks
+    translatedAudioRef.current.forEach((blobUrl) => {
+      if (blobUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(blobUrl);
+      }
+    });
     
     // Clean up translated images and audio
     translatedImagesRef.current.clear();
@@ -901,8 +931,24 @@ export default function Home() {
       console.log(`Using translated audio for ${audioKey}: ${translatedAudioUrl}`);
       const audio = new Audio(translatedAudioUrl);
       audioRef.current = audio;
+      
+      // Set up word highlighting for translated audio
+      const plainText = stripHTML(segment.text || "");
+      const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
+      
+      if (words.length > 0) {
+        wordHighlightCleanupRef.current = scheduleWordHighlights(
+          audio,
+          words,
+          (wordIdx) => setCurrentWordIndex(wordIdx)
+        );
+      }
 
       audio.onended = () => {
+        if (wordHighlightCleanupRef.current) {
+          wordHighlightCleanupRef.current();
+          wordHighlightCleanupRef.current = null;
+        }
         currentAudioIndexRef.current = index + 1;
         
         // Apply global page delay between dialogue boxes
@@ -916,12 +962,20 @@ export default function Home() {
 
       audio.onerror = (e) => {
         console.error("Translated audio playback error:", e);
+        if (wordHighlightCleanupRef.current) {
+          wordHighlightCleanupRef.current();
+          wordHighlightCleanupRef.current = null;
+        }
         currentAudioIndexRef.current = index + 1;
         playNextAudioSegment(index + 1);
       };
 
       audio.play().catch((err) => {
         console.error("Translated audio play failed:", err);
+        if (wordHighlightCleanupRef.current) {
+          wordHighlightCleanupRef.current();
+          wordHighlightCleanupRef.current = null;
+        }
         currentAudioIndexRef.current = index + 1;
         playNextAudioSegment(index + 1);
       });
