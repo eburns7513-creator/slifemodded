@@ -147,6 +147,11 @@ export default function Home() {
   const translationKeyRef = useRef<string>(""); // Track current translation key to prevent duplicate calls
   const [useTranslatedNarration, setUseTranslatedNarration] = useState(false);
   const translatedAudioRef = useRef<Map<string, string>>(new Map()); // Store translated audio URLs by key (pageNumber-index)
+  const [translatedModalText, setTranslatedModalText] = useState<{
+    title: string;
+    progressText: string;
+    subtitleText: string;
+  } | null>(null);
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -701,6 +706,29 @@ export default function Home() {
     }
   };
   
+  // Translate modal text when destination language changes
+  useEffect(() => {
+    const translateModalText = async () => {
+      if (translateTo) {
+        try {
+          const [title, progressText, subtitleText] = await Promise.all([
+            translateText("Translating Dialogue Boxes...", "en", translateTo),
+            translateText("dialogue boxes translated", "en", translateTo),
+            translateText("Generating translated images with word highlighting...", "en", translateTo)
+          ]);
+          setTranslatedModalText({ title, progressText, subtitleText });
+        } catch (error) {
+          console.error("Error translating modal text:", error);
+          setTranslatedModalText(null);
+        }
+      } else {
+        setTranslatedModalText(null);
+      }
+    };
+    
+    translateModalText();
+  }, [translateTo]);
+
   // Trigger translation when both languages are selected
   useEffect(() => {
     if (translateFrom && translateTo && selectedBook && pages.length > 0) {
@@ -1768,7 +1796,9 @@ export default function Home() {
       {isTranslating && (
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-[200]">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4">
-            <h3 className="font-heading text-xl mb-4 text-center">Translating Dialogue Boxes...</h3>
+            <h3 className="font-heading text-xl mb-4 text-center">
+              {translatedModalText?.title || "Translating Dialogue Boxes..."}
+            </h3>
             <div className="space-y-3">
               <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
                 <div 
@@ -1779,10 +1809,10 @@ export default function Home() {
                 />
               </div>
               <p className="text-sm text-muted-foreground text-center">
-                {translationProgress.current} / {translationProgress.total} dialogue boxes translated
+                {translationProgress.current} / {translationProgress.total} {translatedModalText?.progressText || "dialogue boxes translated"}
               </p>
               <p className="text-xs text-muted-foreground text-center">
-                Generating translated images with word highlighting...
+                {translatedModalText?.subtitleText || "Generating translated images with word highlighting..."}
               </p>
             </div>
           </div>
