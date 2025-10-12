@@ -5,13 +5,29 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, X, Image as ImageIcon, Trash2, Plus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, Maximize2, Play, Shapes } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { languages } from "@/lib/languages";
-import type { Book, Image } from "@shared/schema";
+import type { Book, Image, Character } from "@shared/schema";
 
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
@@ -22,6 +38,8 @@ const BOOK_CATEGORIES = [
   "Children's Books (Middle School)",
   "Faith Based Books",
 ];
+
+const GRID_SIZE_PX = 25;
 
 interface CoverEditorProps {
   book?: Book;
@@ -46,9 +64,363 @@ interface CoverEditorProps {
 }
 
 type PositionedImage = Image & {
+  x: number;
+  y: number;
   isNew?: boolean;
   file?: File;
+  fileName?: string;
 };
+
+interface SpeechifyVoice {
+  id: string;
+  name: string;
+  language?: string;
+  gender?: string;
+}
+
+interface VoiceSourceSelectorProps {
+  dialogueIndex: number;
+  actualIndex: number;
+  voiceSourceType: "audio_file" | "speechify_voice";
+  speechifyVoiceId: string | null | undefined;
+  onVoiceSourceChange: (updates: Partial<Image>) => void;
+}
+
+function VoiceSourceSelector({
+  dialogueIndex,
+  actualIndex,
+  voiceSourceType,
+  speechifyVoiceId,
+  onVoiceSourceChange,
+}: VoiceSourceSelectorProps) {
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [isVoiceListExpanded, setIsVoiceListExpanded] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const { data: voices, isLoading: isLoadingVoices } = useQuery<SpeechifyVoice[]>({
+    queryKey: ["/api/speechify/voices"],
+    enabled: voiceSourceType === "speechify_voice",
+  });
+
+  const handlePlaySample = async (voiceId: string) => {
+    try {
+      setPlayingVoiceId(voiceId);
+      
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+
+      const audio = new Audio(`/api/speechify/voices/${voiceId}/sample`);
+      audioRef.current = audio;
+      
+      audio.onended = () => {
+        setPlayingVoiceId(null);
+        audioRef.current = null;
+      };
+      
+      audio.onerror = () => {
+        setPlayingVoiceId(null);
+        audioRef.current = null;
+      };
+
+      await audio.play();
+    } catch (error) {
+      console.error("Failed to play voice sample:", error);
+      setPlayingVoiceId(null);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <Label>Voice Source</Label>
+        <RadioGroup
+          value={voiceSourceType}
+          onValueChange={(value: "audio_file" | "speechify_voice") => {
+            onVoiceSourceChange({
+              voiceSourceType: value,
+              speechifyVoiceId: value === "audio_file" ? null : speechifyVoiceId,
+            });
+          }}
+          className="flex flex-row gap-4"
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="audio_file" id={`audio-file-${dialogueIndex}`} data-testid={`radio-audio-file-${dialogueIndex}`} />
+            <Label htmlFor={`audio-file-${dialogueIndex}`} className="cursor-pointer">Use Audio File</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="speechify_voice" id={`speechify-voice-${dialogueIndex}`} data-testid={`radio-speechify-voice-${dialogueIndex}`} />
+            <Label htmlFor={`speechify-voice-${dialogueIndex}`} className="cursor-pointer">Choose Voice</Label>
+          </div>
+        </RadioGroup>
+      </div>
+
+      {voiceSourceType === "audio_file" && (
+        <div>
+          <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
+          <Input
+            id={`voice-upload-${dialogueIndex}`}
+            type="file"
+            accept="audio/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                const url = URL.createObjectURL(file);
+                onVoiceSourceChange({ 
+                  voiceSourceType: "audio_file",
+                  voiceFileUrl: url 
+                });
+              }
+            }}
+            data-testid={`input-voice-upload-${dialogueIndex}`}
+          />
+        </div>
+      )}
+
+      {voiceSourceType === "speechify_voice" && (
+        <div>
+          <div className="flex items-center justify-between">
+            <Label>Select Voice</Label>
+            {speechifyVoiceId && !isVoiceListExpanded && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsVoiceListExpanded(true)}
+                data-testid={`button-change-voice-${dialogueIndex}`}
+              >
+                Change Voice
+              </Button>
+            )}
+          </div>
+          {isLoadingVoices ? (
+            <p className="text-sm text-muted-foreground">Loading voices...</p>
+          ) : speechifyVoiceId && !isVoiceListExpanded ? (
+            <div className="border rounded-md p-3">
+              <p className="text-sm font-medium">
+                {voices?.find(v => v.id === speechifyVoiceId)?.name || "Selected Voice"}
+              </p>
+            </div>
+          ) : (
+            <div className="border rounded-md p-3 max-h-64 overflow-y-auto space-y-2">
+              <RadioGroup
+                value={speechifyVoiceId || ""}
+                onValueChange={(value) => {
+                  onVoiceSourceChange({ 
+                    voiceSourceType: "speechify_voice",
+                    speechifyVoiceId: value 
+                  });
+                  setIsVoiceListExpanded(false);
+                }}
+              >
+                {voices?.map((voice) => (
+                  <div
+                    key={voice.id}
+                    className="flex items-center justify-between gap-2 p-2 rounded-md hover-elevate"
+                    data-testid={`voice-option-${voice.id}`}
+                  >
+                    <div className="flex items-center gap-2 flex-1">
+                      <RadioGroupItem
+                        value={voice.id}
+                        id={`voice-${voice.id}-${dialogueIndex}`}
+                        data-testid={`radio-voice-${voice.id}`}
+                      />
+                      <Label
+                        htmlFor={`voice-${voice.id}-${dialogueIndex}`}
+                        className="cursor-pointer flex-1"
+                      >
+                        <span>{voice.name}</span>
+                        {voice.language && (
+                          <span className="text-xs text-muted-foreground ml-2">
+                            ({voice.language})
+                          </span>
+                        )}
+                      </Label>
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handlePlaySample(voice.id);
+                      }}
+                      disabled={playingVoiceId === voice.id}
+                      data-testid={`button-play-sample-${voice.id}`}
+                    >
+                      <Play className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const stripHTML = (html: string): string => {
+  const tmp = document.createElement("DIV");
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || "";
+};
+
+const getDialoguePreview = (text: string | undefined): string => {
+  if (!text) return "Empty dialogue";
+  const cleanText = stripHTML(text);
+  const words = cleanText.trim().split(/\s+/).filter(word => word.length > 0);
+  if (words.length === 0) return "Empty dialogue";
+  const preview = words.slice(0, 3).join(' ');
+  return words.length > 3 ? `${preview}...` : preview;
+};
+
+const snapToGrid = (percentX: number, percentY: number, containerWidth: number, containerHeight: number, gridSize: number) => {
+  const pixelX = (percentX / 100) * containerWidth;
+  const pixelY = (percentY / 100) * containerHeight;
+  
+  const snappedPixelX = Math.floor(pixelX / gridSize) * gridSize;
+  const snappedPixelY = Math.floor(pixelY / gridSize) * gridSize;
+  
+  const snappedPercentX = (snappedPixelX / containerWidth) * 100;
+  const snappedPercentY = (snappedPixelY / containerHeight) * 100;
+  
+  return {
+    x: Math.max(0, Math.min(100, snappedPercentX)),
+    y: Math.max(0, Math.min(100, snappedPercentY))
+  };
+};
+
+interface PositionedImageItemProps {
+  img: PositionedImage;
+  index: number;
+  selectedIndex: number | null;
+  onMouseDown: (index: number, type: 'image', e: React.MouseEvent) => void;
+  onRemoveImage: (index: number) => void;
+  onScaleStart: (index: number, e: React.MouseEvent) => void;
+  onRotateStart: (index: number, e: React.MouseEvent) => void;
+  totalImages: number;
+}
+
+function PositionedImageItem({
+  img,
+  index,
+  selectedIndex,
+  onMouseDown,
+  onRemoveImage,
+  onScaleStart,
+  onRotateStart,
+  totalImages,
+}: PositionedImageItemProps) {
+  const transformedDivRef = useRef<HTMLDivElement>(null);
+  const [transformedWidth, setTransformedWidth] = useState(0);
+  
+  useEffect(() => {
+    const updateWidth = () => {
+      if (transformedDivRef.current) {
+        const rect = transformedDivRef.current.getBoundingClientRect();
+        setTransformedWidth(rect.width);
+      }
+    };
+    
+    updateWidth();
+    const timeout = setTimeout(updateWidth, 100);
+    return () => clearTimeout(timeout);
+  }, [img.scale, img.rotate, img.url]);
+  
+  return (
+    <div
+      className="absolute"
+      style={{
+        left: `${img.x}%`,
+        top: `${img.y}%`,
+        zIndex: img.isDialogueBox ? 100 + (img.order || index) : 10 + index,
+      }}
+    >
+      <div className="relative inline-block">
+        <div
+          ref={transformedDivRef}
+          className={`relative cursor-move border-2 rounded inline-block ${
+            selectedIndex === index ? 'border-primary/80' : 'border-primary/30 hover-elevate'
+          }`}
+          style={{
+            transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
+            transformOrigin: 'top left',
+          }}
+          onMouseDown={(e) => onMouseDown(index, 'image', e)}
+          data-testid={`positioned-image-${index}`}
+        >
+          <img
+            src={img.url}
+            alt={`Image ${index + 1}`}
+            className="block rounded pointer-events-none"
+            style={{ maxHeight: '300px', maxWidth: '300px' }}
+            onLoad={() => {
+              if (transformedDivRef.current) {
+                const rect = transformedDivRef.current.getBoundingClientRect();
+                setTransformedWidth(rect.width);
+              }
+            }}
+          />
+        </div>
+        <div 
+          className="absolute top-0 flex flex-col gap-2 pointer-events-auto"
+          style={{
+            left: `${transformedWidth + 8}px`,
+          }}
+        >
+          <Button
+            type="button"
+            size="icon"
+            variant="destructive"
+            className="h-8 w-8"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemoveImage(index);
+            }}
+            data-testid={`button-close-${index}`}
+          >
+            <X className="w-4 h-4" />
+          </Button>
+          {selectedIndex === index && (
+            <>
+              <button
+                type="button"
+                className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+                onMouseDown={(e) => onScaleStart(index, e)}
+                title="Drag to scale"
+                data-testid={`button-scale-${index}`}
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
+                onMouseDown={(e) => onRotateStart(index, e)}
+                title="Drag to rotate"
+                data-testid={`button-rotate-${index}`}
+              >
+                ↻
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const { user } = useAuth();
@@ -58,6 +430,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [isPublic, setIsPublic] = useState(book?.isPublic || false);
   const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#ffffff");
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | null>(null);
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
@@ -82,10 +455,75 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   // Book language - default to user's preferred language for new books
   const [bookLanguage, setBookLanguage] = useState<string>(book?.bookLanguage || user?.preferredLanguage || "en");
 
+  // Dialogue box state
+  const [useNarration, setUseNarration] = useState(false);
+  const [hideOrderNumber, setHideOrderNumber] = useState(false);
+  const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
+  const [imagesCollapsed, setImagesCollapsed] = useState(true);
+  const [coverSettingsCollapsed, setCoverSettingsCollapsed] = useState(false);
+  const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
+  const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
+  const [gridSize, setGridSize] = useState(GRID_SIZE_PX);
+  const [shapeColor, setShapeColor] = useState("#3b82f6");
+  const [showGrid, setShowGrid] = useState(true);
+  const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+  const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
+
   // Fetch frequent tags for suggestions
   const { data: frequentTags = [] } = useQuery<{ tag: string; count: number }[]>({
     queryKey: ["/api/tags/frequent"],
   });
+
+  const { data: characters = [] } = useQuery<Character[]>({
+    queryKey: ["/api/characters"],
+  });
+
+  useEffect(() => {
+    positionedImagesRef.current = positionedImages;
+  }, [positionedImages]);
+
+  useEffect(() => {
+    if (!previewRef.current) return;
+    
+    let previousWidth = previewRef.current.getBoundingClientRect().width;
+    let previousHeight = previewRef.current.getBoundingClientRect().height;
+    
+    const calculateGridSize = () => {
+      if (!previewRef.current) return;
+      
+      const rect = previewRef.current.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      
+      const FIXED_COLS = 28;
+      const finalSize = width / FIXED_COLS;
+      
+      if (Math.abs(width - previousWidth) > 1 || Math.abs(height - previousHeight) > 1) {
+        setPositionedImages(prev => prev.map(img => {
+          const snapped = snapToGrid(img.x, img.y, width, height, finalSize);
+          return { ...img, x: snapped.x, y: snapped.y };
+        }));
+        previousWidth = width;
+        previousHeight = height;
+      }
+      
+      setGridSize(finalSize);
+    };
+    
+    calculateGridSize();
+    
+    const resizeObserver = new ResizeObserver(() => {
+      calculateGridSize();
+    });
+    
+    resizeObserver.observe(previewRef.current);
+    window.addEventListener('resize', calculateGridSize);
+    
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', calculateGridSize);
+    };
+  }, []);
 
   useEffect(() => {
     if (book) {
@@ -104,13 +542,21 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setBookLanguage(book.bookLanguage || user?.preferredLanguage || "en");
       
       if (book.coverImages) {
-        const positioned: PositionedImage[] = book.coverImages.map((img, idx) => ({
-          ...img,
-          x: img.x ?? 50,
-          y: img.y ?? 50,
-          scale: img.scale ?? 1,
-          rotate: img.rotate ?? 0,
-        }));
+        const positioned: PositionedImage[] = book.coverImages.map((img, idx) => {
+          let fileName = (img as any).fileName;
+          if (!fileName && img.url) {
+            const urlParts = img.url.split('/');
+            fileName = urlParts[urlParts.length - 1];
+          }
+          return {
+            ...img,
+            x: img.x ?? 50,
+            y: img.y ?? 50,
+            fileName,
+            voiceSourceType: img.voiceSourceType || "audio_file",
+            speechifyVoiceId: img.speechifyVoiceId || null,
+          };
+        });
         setPositionedImages(positioned);
       }
     }
@@ -121,6 +567,30 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       previewUrls.forEach(url => URL.revokeObjectURL(url));
     };
   }, []);
+
+  useEffect(() => {
+    setPositionedImages(prev => prev.map(img => {
+      if (img.isDialogueBox) {
+        return {
+          ...img,
+          useNarration: useNarration
+        };
+      }
+      return img;
+    }));
+  }, [useNarration]);
+
+  useEffect(() => {
+    setPositionedImages(prev => prev.map(img => {
+      if (img.isDialogueBox) {
+        return {
+          ...img,
+          hideOrderNumber: hideOrderNumber
+        };
+      }
+      return img;
+    }));
+  }, [hideOrderNumber]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -136,26 +606,274 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           y: 50 + (idx * 5),
           scale: 1,
           rotate: 0,
+          isDialogueBox: false,
+          useNarration: false,
+          voiceSourceType: "audio_file" as const,
+          speechifyVoiceId: null,
+          borderColor: "#000000",
+          fontFamily: "Arial",
+          fontColor: "#000000",
+          fontSize: 14,
+          hideOrderNumber: false,
+          delay: 0,
           isNew: true,
           file,
+          fileName: file.name,
         };
       });
       setPositionedImages(prev => [...prev, ...newImages]);
     }
   };
 
+  const createShape = async (shapeType: 'rectangle' | 'square' | 'circle' | 'oval') => {
+    const width = shapeType === 'square' ? 200 : 300;
+    const height = shapeType === 'square' || shapeType === 'circle' ? 200 : 150;
+    
+    const darkerStroke = shapeColor.replace('#', '');
+    const r = Math.max(0, parseInt(darkerStroke.substring(0, 2), 16) - 40);
+    const g = Math.max(0, parseInt(darkerStroke.substring(2, 4), 16) - 40);
+    const b = Math.max(0, parseInt(darkerStroke.substring(4, 6), 16) - 40);
+    const strokeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+    
+    ctx.fillStyle = shapeColor;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 3;
+    
+    if (shapeType === 'rectangle' || shapeType === 'square') {
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeRect(0, 0, width, height);
+    } else {
+      ctx.beginPath();
+      const radiusX = width / 2;
+      const radiusY = height / 2;
+      ctx.ellipse(radiusX, radiusY, radiusX - 2, radiusY - 2, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
+    
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const fileName = `shape-${Date.now()}.png`;
+        const file = new File([blob], fileName, { type: 'image/png' });
+        
+        setPreviewUrls(prev => new Map(prev).set(fileName, url));
+        
+        const newShapeImage: PositionedImage = {
+          url,
+          order: positionedImages.length,
+          x: 50,
+          y: 50,
+          scale: 1,
+          rotate: 0,
+          isDialogueBox: false,
+          useNarration: false,
+          voiceSourceType: "audio_file",
+          speechifyVoiceId: null,
+          borderColor: "#000000",
+          fontFamily: "Arial",
+          fontColor: "#000000",
+          fontSize: 14,
+          hideOrderNumber: false,
+          delay: 0,
+          isNew: true,
+          file,
+          fileName,
+        };
+        
+        setPositionedImages(prev => [...prev, newShapeImage]);
+      }
+    });
+  };
+
+  const handleAddDialogue = async () => {
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const orderNumber = dialogueBoxes.length;
+    
+    const rect = previewRef.current?.getBoundingClientRect();
+    if (!rect) {
+      return;
+    }
+    
+    const startPixelX = 60;
+    const startPixelY = 60;
+    const offsetPixelX = orderNumber * GRID_SIZE_PX;
+    const offsetPixelY = orderNumber * (GRID_SIZE_PX * 2);
+    
+    const finalPixelX = startPixelX + offsetPixelX;
+    const finalPixelY = startPixelY + offsetPixelY;
+    
+    const percentX = (finalPixelX / rect.width) * 100;
+    const percentY = (finalPixelY / rect.height) * 100;
+    
+    const dialogueConfig = {
+      text: "Click to edit text...",
+      characterId: null,
+      characterName: useNarration ? "Narrator" : undefined,
+      useNarration: useNarration,
+      borderColor: "#000000",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      width: 200,
+      height: 100,
+      orderNumber,
+      hideOrderNumber: hideOrderNumber,
+    };
+    
+    const height = calculateDialogueBoxHeight(dialogueConfig);
+    const blob = await renderDialogueBoxAsImage({ ...dialogueConfig, height });
+    const url = URL.createObjectURL(blob);
+    const fileName = `dialogue-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    
+    setPreviewUrls(prev => new Map(prev).set(fileName, url));
+    
+    const newDialogue: PositionedImage = {
+      url,
+      order: positionedImages.length,
+      x: percentX,
+      y: percentY,
+      scale: 1,
+      rotate: 0,
+      isDialogueBox: true,
+      dialogueText: "Click to edit text...",
+      characterId: null,
+      voiceFileUrl: null,
+      useNarration: useNarration,
+      voiceSourceType: lastVoiceSourceType,
+      speechifyVoiceId: lastSpeechifyVoiceId,
+      borderColor: "#000000",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      hideOrderNumber: hideOrderNumber,
+      delay: 0,
+      width: 200,
+      height,
+      isNew: true,
+      file,
+      fileName,
+    };
+    
+    setPositionedImages(prev => [...prev, newDialogue]);
+    const newIndex = positionedImages.length;
+    setExpandedDialogues(prev => new Set(prev).add(newIndex));
+  };
+
+  const handleRegenerateDialogueImage = async (index: number) => {
+    const img = positionedImagesRef.current[index];
+    if (!img.isDialogueBox) return;
+    
+    const dialogueBoxes = positionedImagesRef.current.filter(i => i.isDialogueBox);
+    const orderNumber = dialogueBoxes.findIndex(d => positionedImagesRef.current.indexOf(d) === index);
+    
+    const character = characters.find(c => c.id === img.characterId);
+    const characterName = character?.name || (img.useNarration ? "Narrator" : undefined);
+    
+    const dialogueConfig = {
+      text: img.dialogueText || "",
+      characterId: img.characterId || null,
+      characterName,
+      useNarration: img.useNarration || false,
+      borderColor: img.borderColor || "#000000",
+      fontFamily: img.fontFamily || "Arial",
+      fontColor: img.fontColor || "#000000",
+      fontSize: img.fontSize || 14,
+      width: img.width || 200,
+      height: img.height || 100,
+      orderNumber,
+      hideOrderNumber: img.hideOrderNumber || false,
+    };
+    
+    const height = calculateDialogueBoxHeight(dialogueConfig);
+    const blob = await renderDialogueBoxAsImage({ ...dialogueConfig, height });
+    const url = URL.createObjectURL(blob);
+    const fileName = `dialogue-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    
+    if (img.fileName && img.isNew) {
+      const oldUrl = previewUrls.get(img.fileName);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+      }
+    }
+    
+    setPreviewUrls(prev => {
+      const newMap = new Map(prev);
+      if (img.fileName) {
+        newMap.delete(img.fileName);
+      }
+      newMap.set(fileName, url);
+      return newMap;
+    });
+    
+    setPositionedImages(prev => {
+      const updated = [...prev];
+      updated[index] = {
+        ...updated[index],
+        url,
+        file,
+        fileName,
+        height,
+      };
+      return updated;
+    });
+  };
+
+  const handleDialoguePropertyChange = (index: number, updates: Partial<Image>) => {
+    setPositionedImages(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], ...updates };
+      return updated;
+    });
+    
+    const existingTimeout = regenerationTimeoutRef.current.get(index);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      handleRegenerateDialogueImage(index);
+      regenerationTimeoutRef.current.delete(index);
+    }, 500);
+    
+    regenerationTimeoutRef.current.set(index, timeout);
+  };
+
   const handleRemoveImage = (index: number) => {
     const img = positionedImages[index];
-    if (img.isNew && img.file) {
-      const url = previewUrls.get(img.file.name);
+    if (img.isNew && img.fileName) {
+      const url = previewUrls.get(img.fileName);
       if (url) {
         URL.revokeObjectURL(url);
         const newMap = new Map(previewUrls);
-        newMap.delete(img.file.name);
+        newMap.delete(img.fileName);
         setPreviewUrls(newMap);
       }
     }
     setPositionedImages(prev => prev.filter((_, i) => i !== index));
+    
+    if (expandedDialogues.has(index)) {
+      const newExpanded = new Set(expandedDialogues);
+      newExpanded.delete(index);
+      const adjustedExpanded = new Set<number>();
+      newExpanded.forEach(i => {
+        if (i > index) {
+          adjustedExpanded.add(i - 1);
+        } else {
+          adjustedExpanded.add(i);
+        }
+      });
+      setExpandedDialogues(adjustedExpanded);
+    }
   };
 
   const handleUpdateImage = (index: number, field: keyof PositionedImage, value: any) => {
@@ -185,11 +903,12 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     }
   };
 
-  const handleMouseDown = (index: number, e: React.MouseEvent) => {
+  const handleMouseDown = (index: number, type: 'image' | 'dialogue', e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setSelectedIndex(index);
     setDraggingIndex(index);
+    setDraggingType(type);
     setInteractionMode('move');
   };
 
@@ -228,11 +947,13 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       const x = ((e.clientX - rect.left) / rect.width) * 100;
       const y = ((e.clientY - rect.top) / rect.height) * 100;
 
+      const snapped = snapToGrid(x, y, rect.width, rect.height, gridSize);
+
       const updated = [...positionedImages];
       updated[draggingIndex] = {
         ...updated[draggingIndex],
-        x: Math.max(0, Math.min(100, x)),
-        y: Math.max(0, Math.min(100, y))
+        x: snapped.x,
+        y: snapped.y
       };
       setPositionedImages(updated);
     } else if (interactionMode === 'scale' && interactionStart) {
@@ -250,6 +971,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
   const handlePreviewMouseUp = () => {
     setDraggingIndex(null);
+    setDraggingType(null);
     setInteractionMode(null);
     setInteractionStart(null);
   };
@@ -264,6 +986,22 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       y: img.y,
       scale: img.scale,
       rotate: img.rotate,
+      isDialogueBox: img.isDialogueBox,
+      dialogueText: img.dialogueText,
+      characterId: img.characterId,
+      voiceFileUrl: img.voiceFileUrl,
+      useNarration: img.useNarration,
+      voiceSourceType: img.voiceSourceType,
+      speechifyVoiceId: img.speechifyVoiceId,
+      borderColor: img.borderColor,
+      fontFamily: img.fontFamily,
+      fontColor: img.fontColor,
+      fontSize: img.fontSize,
+      hideOrderNumber: img.hideOrderNumber,
+      delay: img.delay,
+      width: img.width,
+      height: img.height,
+      fileName: img.fileName,
     }));
 
     const coverFiles: File[] = positionedImages
@@ -292,7 +1030,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   return (
     <form onSubmit={handleSubmit} className="h-full flex flex-col lg:flex-row gap-6">
       {/* Left Column: Edit Options */}
-      <div className="lg:w-2/5 space-y-6">
+      <div className="lg:w-2/5 space-y-6 overflow-y-auto max-h-screen">
         <div>
           <h2 className="font-heading text-2xl mb-4">
             {book ? "Edit Book Cover" : "Create New Book"}
@@ -300,352 +1038,605 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         </div>
 
         <Card className="p-6 space-y-4">
-          <div>
-            <Label htmlFor="book-title">Book Title</Label>
-            <Input
-              id="book-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter book title..."
-              required
-              data-testid="input-book-title"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="book-description">Description</Label>
-            <Textarea
-              id="book-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter a short description of the book..."
-              rows={3}
-              data-testid="textarea-book-description"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="book-category">Category</Label>
-            <select
-              id="book-category"
-              value={category || ""}
-              onChange={(e) => setCategory(e.target.value || null)}
-              className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-              data-testid="select-book-category"
-            >
-              <option value="">No Category</option>
-              {BOOK_CATEGORIES.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <Label htmlFor="book-language">Book Language</Label>
-            <Select value={bookLanguage} onValueChange={setBookLanguage}>
-              <SelectTrigger id="book-language" data-testid="select-book-language">
-                <SelectValue placeholder="Select book language" />
-              </SelectTrigger>
-              <SelectContent>
-                {languages.map((lang) => (
-                  <SelectItem key={lang.code} value={lang.code}>
-                    <span className="flex items-center gap-2">
-                      <span>{lang.flag}</span>
-                      <span>{lang.name}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label htmlFor="book-tags">Tags (2 words max per tag)</Label>
-            <div className="flex gap-2 mt-1">
-              <Input
-                id="book-tags"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={handleTagInputKeyDown}
-                placeholder="Add a tag..."
-                data-testid="input-book-tag"
-              />
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                onClick={() => handleAddTag(tagInput)}
-                data-testid="button-add-tag"
-              >
-                <Plus className="w-4 h-4" />
-              </Button>
-            </div>
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {tags.map(tag => (
-                  <Badge
-                    key={tag}
-                    variant="secondary"
-                    className="gap-1"
-                    data-testid={`badge-tag-${tag}`}
-                  >
-                    {tag}
-                    <X
-                      className="w-3 h-3 cursor-pointer hover-elevate"
-                      onClick={() => handleRemoveTag(tag)}
-                      data-testid={`button-remove-tag-${tag}`}
-                    />
-                  </Badge>
-                ))}
-              </div>
-            )}
-            {frequentTags.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs text-muted-foreground mb-2">Suggested tags:</p>
-                <div className="flex flex-wrap gap-2">
-                  {frequentTags.slice(0, 10).map(({ tag }) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="cursor-pointer hover-elevate"
-                      onClick={() => handleAddTag(tag)}
-                      data-testid={`badge-suggested-tag-${tag}`}
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <Label htmlFor="cover-image-upload">Cover Images</Label>
-            <div className="mt-2">
-              <label
-                htmlFor="cover-image-upload"
-                className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-6 cursor-pointer hover-elevate transition-colors"
-              >
-                <Upload className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">
-                  Click to upload cover images
-                </span>
-              </label>
-              <input
-                id="cover-image-upload"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleFileSelect}
-                className="hidden"
-                data-testid="input-cover-image"
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="background-color">Background Color</Label>
-            <Input
-              id="background-color"
-              type="color"
-              value={backgroundColor}
-              onChange={(e) => setBackgroundColor(e.target.value)}
-              data-testid="input-background-color"
-            />
-          </div>
-
           <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="public-toggle">Make Public</Label>
-              <p className="text-sm text-muted-foreground">
-                Public books appear on the home page for everyone to read
-              </p>
-            </div>
-            <Switch
-              id="public-toggle"
-              checked={isPublic}
-              onCheckedChange={setIsPublic}
-              data-testid="switch-public"
-            />
+            <h3 className="font-heading text-lg">Cover Settings</h3>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              onClick={() => setCoverSettingsCollapsed(!coverSettingsCollapsed)}
+              data-testid="button-toggle-cover-settings"
+            >
+              {coverSettingsCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </Button>
           </div>
 
-          {/* Reading Limits - Only show when public */}
-          {isPublic && (
-            <div className="border-t pt-4 space-y-4">
+          {!coverSettingsCollapsed && (
+            <>
               <div>
-                <Label className="text-base font-semibold">Reading Limits</Label>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Control how readers can access this book
-                </p>
+                <Label htmlFor="book-title">Book Title</Label>
+                <Input
+                  id="book-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Enter book title..."
+                  required
+                  data-testid="input-book-title"
+                />
               </div>
 
               <div>
-                <Label htmlFor="limit-type">Limit Type</Label>
+                <Label htmlFor="book-description">Description</Label>
+                <Textarea
+                  id="book-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Enter a short description of the book..."
+                  rows={3}
+                  data-testid="textarea-book-description"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="book-category">Category</Label>
                 <select
-                  id="limit-type"
-                  value={readLimitType || "none"}
-                  onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
+                  id="book-category"
+                  value={category || ""}
+                  onChange={(e) => setCategory(e.target.value || null)}
                   className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  data-testid="select-limit-type"
+                  data-testid="select-book-category"
                 >
-                  <option value="none">Unlimited Access</option>
-                  <option value="reads">Limit Number of Reads</option>
-                  <option value="pages">Limit Number of Pages</option>
+                  <option value="">No Category</option>
+                  {BOOK_CATEGORIES.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
                 </select>
               </div>
 
-              {readLimitType === 'reads' && (
-                <div>
-                  <Label htmlFor="max-reads">Maximum Reads</Label>
-                  <Input
-                    id="max-reads"
-                    type="number"
-                    min="1"
-                    value={maxReads}
-                    onChange={(e) => setMaxReads(parseInt(e.target.value) || 1)}
-                    data-testid="input-max-reads"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Readers can open the book this many times
-                  </p>
-                </div>
-              )}
-
-              {readLimitType === 'pages' && (
-                <div>
-                  <Label htmlFor="max-pages">Maximum Pages</Label>
-                  <Input
-                    id="max-pages"
-                    type="number"
-                    min="1"
-                    value={maxPages}
-                    onChange={(e) => setMaxPages(parseInt(e.target.value) || 1)}
-                    data-testid="input-max-pages"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Readers can view up to this many pages
-                  </p>
-                </div>
-              )}
-
-              <div className="bg-muted/50 rounded-md p-3 text-xs text-muted-foreground">
-                <p className="font-medium mb-1">Note:</p>
-                <ul className="list-disc list-inside space-y-1">
-                  <li>Admins have unlimited access</li>
-                  <li>You (the creator) have unlimited access</li>
-                  <li>Other users are bound by these limits</li>
-                </ul>
+              <div>
+                <Label htmlFor="book-language">Book Language</Label>
+                <Select value={bookLanguage} onValueChange={setBookLanguage}>
+                  <SelectTrigger id="book-language" data-testid="select-book-language">
+                    <SelectValue placeholder="Select book language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {languages.map((lang) => (
+                      <SelectItem key={lang.code} value={lang.code}>
+                        <span className="flex items-center gap-2">
+                          <span>{lang.flag}</span>
+                          <span>{lang.name}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-            </div>
+
+              <div>
+                <Label htmlFor="book-tags">Tags (2 words max per tag)</Label>
+                <div className="flex gap-2 mt-1">
+                  <Input
+                    id="book-tags"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={handleTagInputKeyDown}
+                    placeholder="Add a tag..."
+                    data-testid="input-book-tag"
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    onClick={() => handleAddTag(tagInput)}
+                    data-testid="button-add-tag"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {tags.map(tag => (
+                      <Badge
+                        key={tag}
+                        variant="secondary"
+                        className="gap-1"
+                        data-testid={`badge-tag-${tag}`}
+                      >
+                        {tag}
+                        <X
+                          className="w-3 h-3 cursor-pointer hover-elevate"
+                          onClick={() => handleRemoveTag(tag)}
+                          data-testid={`button-remove-tag-${tag}`}
+                        />
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                {frequentTags.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs text-muted-foreground mb-2">Suggested tags:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {frequentTags.slice(0, 10).map(({ tag }) => (
+                        <Badge
+                          key={tag}
+                          variant="outline"
+                          className="cursor-pointer hover-elevate"
+                          onClick={() => handleAddTag(tag)}
+                          data-testid={`badge-suggested-tag-${tag}`}
+                        >
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <Label>Cover Images</Label>
+                <div className="mt-2 space-y-2">
+                  <div className="flex gap-2">
+                    <label
+                      htmlFor="cover-image-upload"
+                      className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                    >
+                      <Upload className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Upload</span>
+                    </label>
+                    <input
+                      id="cover-image-upload"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleFileSelect}
+                      className="hidden"
+                      data-testid="input-cover-image"
+                    />
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="flex-1 gap-2"
+                          data-testid="button-create-shape"
+                        >
+                          <Shapes className="w-4 h-4" />
+                          <span className="text-xs">Create Shape</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
+                          Rectangle
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
+                          Square
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
+                          Circle
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
+                          Oval
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="shape-color" className="text-xs whitespace-nowrap">Shape Color:</Label>
+                    <Input
+                      id="shape-color"
+                      type="color"
+                      value={shapeColor}
+                      onChange={(e) => setShapeColor(e.target.value)}
+                      className="w-20 h-8"
+                      data-testid="input-shape-color"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="background-color">Background Color</Label>
+                <Input
+                  id="background-color"
+                  type="color"
+                  value={backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  data-testid="input-background-color"
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="public-toggle">Make Public</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Public books appear on the home page for everyone to read
+                  </p>
+                </div>
+                <Switch
+                  id="public-toggle"
+                  checked={isPublic}
+                  onCheckedChange={setIsPublic}
+                  data-testid="switch-public"
+                />
+              </div>
+
+              {/* Reading Limits - Only show when public */}
+              {isPublic && (
+                <div className="border-t pt-4 space-y-4">
+                  <div>
+                    <Label className="text-base font-semibold">Reading Limits</Label>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Control how readers can access this book
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="limit-type">Limit Type</Label>
+                    <select
+                      id="limit-type"
+                      value={readLimitType || "none"}
+                      onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      data-testid="select-limit-type"
+                    >
+                      <option value="none">Unlimited Access</option>
+                      <option value="reads">Limit Number of Reads</option>
+                      <option value="pages">Limit Number of Pages</option>
+                    </select>
+                  </div>
+
+                  {readLimitType === 'reads' && (
+                    <div>
+                      <Label htmlFor="max-reads">Maximum Reads</Label>
+                      <Input
+                        id="max-reads"
+                        type="number"
+                        min="1"
+                        value={maxReads}
+                        onChange={(e) => setMaxReads(parseInt(e.target.value) || 1)}
+                        data-testid="input-max-reads"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Readers can open the book this many times
+                      </p>
+                    </div>
+                  )}
+
+                  {readLimitType === 'pages' && (
+                    <div>
+                      <Label htmlFor="max-pages">Maximum Pages</Label>
+                      <Input
+                        id="max-pages"
+                        type="number"
+                        min="1"
+                        value={maxPages}
+                        onChange={(e) => setMaxPages(parseInt(e.target.value) || 1)}
+                        data-testid="input-max-pages"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Readers can view up to this many pages
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="bg-muted/50 rounded-md p-3 text-xs text-muted-foreground">
+                    <p className="font-medium mb-1">Note:</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      <li>Admins have unlimited access</li>
+                      <li>You (the creator) have unlimited access</li>
+                      <li>Other users are bound by these limits</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {/* Export Options */}
+              <div className="border-t pt-4 space-y-4">
+                <div>
+                  <Label className="text-base font-semibold">Export Options</Label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Enable download options for readers
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="pdf-export-toggle">Enable PDF Export</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Allow readers to download this book as a PDF
+                    </p>
+                  </div>
+                  <Switch
+                    id="pdf-export-toggle"
+                    checked={enablePdfExport}
+                    onCheckedChange={setEnablePdfExport}
+                    data-testid="switch-pdf-export"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="ebook-export-toggle">Enable Ebook Export</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Allow readers to download this book as an EPUB ebook
+                    </p>
+                  </div>
+                  <Switch
+                    id="ebook-export-toggle"
+                    checked={enableEbookExport}
+                    onCheckedChange={setEnableEbookExport}
+                    data-testid="switch-ebook-export"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="kindle-export-toggle">Enable Kindle Export</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Allow readers to download this book in Kindle format
+                    </p>
+                  </div>
+                  <Switch
+                    id="kindle-export-toggle"
+                    checked={enableKindleExport}
+                    onCheckedChange={setEnableKindleExport}
+                    data-testid="switch-kindle-export"
+                  />
+                </div>
+              </div>
+            </>
           )}
-
-          {/* Export Options */}
-          <div className="border-t pt-4 space-y-4">
-            <div>
-              <Label className="text-base font-semibold">Export Options</Label>
-              <p className="text-sm text-muted-foreground mt-1">
-                Enable download options for readers
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="pdf-export-toggle">Enable PDF Export</Label>
-                <p className="text-sm text-muted-foreground">
-                  Allow readers to download this book as a PDF
-                </p>
-              </div>
-              <Switch
-                id="pdf-export-toggle"
-                checked={enablePdfExport}
-                onCheckedChange={setEnablePdfExport}
-                data-testid="switch-pdf-export"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="ebook-export-toggle">Enable Ebook Export</Label>
-                <p className="text-sm text-muted-foreground">
-                  Allow readers to download this book as an EPUB ebook
-                </p>
-              </div>
-              <Switch
-                id="ebook-export-toggle"
-                checked={enableEbookExport}
-                onCheckedChange={setEnableEbookExport}
-                data-testid="switch-ebook-export"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="kindle-export-toggle">Enable Kindle Export</Label>
-                <p className="text-sm text-muted-foreground">
-                  Allow readers to download this book in Kindle format
-                </p>
-              </div>
-              <Switch
-                id="kindle-export-toggle"
-                checked={enableKindleExport}
-                onCheckedChange={setEnableKindleExport}
-                data-testid="switch-kindle-export"
-              />
-            </div>
-          </div>
         </Card>
 
-        {positionedImages.length > 0 && (
+        {positionedImages.filter(img => !img.isDialogueBox).length > 0 && (
           <Card className="p-6">
-            <h3 className="font-heading text-lg mb-4">Images ({positionedImages.length})</h3>
-            <div className="space-y-3 max-h-96 overflow-y-auto">
-              {positionedImages.map((img, index) => (
-                <Card key={index} className="p-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                        <span className="text-sm truncate">Image {index + 1}</span>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-heading text-lg">Images ({positionedImages.filter(img => !img.isDialogueBox).length})</h3>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => setImagesCollapsed(!imagesCollapsed)}
+                data-testid="button-toggle-images"
+              >
+                {imagesCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </Button>
+            </div>
+            {!imagesCollapsed && (
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {positionedImages.filter(img => !img.isDialogueBox).map((img, filteredIndex) => {
+                  const actualIndex = positionedImages.indexOf(img);
+                  const displayName = img.fileName || `Image ${filteredIndex + 1}`;
+                  
+                  return (
+                    <Card key={actualIndex} className="p-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                            <span className="text-sm truncate" title={displayName}>{displayName}</span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleRemoveImage(actualIndex)}
+                            data-testid={`button-remove-image-${filteredIndex}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
+                            <Input
+                              type="range"
+                              min="0.5"
+                              max="3"
+                              step="0.1"
+                              value={img.scale || 1}
+                              onChange={(e) => handleUpdateImage(actualIndex, 'scale', parseFloat(e.target.value))}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
+                            <Input
+                              type="range"
+                              min="0"
+                              max="360"
+                              value={img.rotate || 0}
+                              onChange={(e) => handleUpdateImage(actualIndex, 'rotate', parseInt(e.target.value))}
+                            />
+                          </div>
+                        </div>
                       </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        )}
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
+            <Button
+              size="sm"
+              onClick={handleAddDialogue}
+              data-testid="button-add-dialogue"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Dialogue
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between mb-4 p-3 bg-muted rounded-md gap-6">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="use-narration" 
+                checked={useNarration}
+                onCheckedChange={(checked) => setUseNarration(checked as boolean)}
+                data-testid="checkbox-use-narration"
+              />
+              <Label htmlFor="use-narration" className="text-sm font-medium cursor-pointer">
+                Use Narration
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="hide-order-number" 
+                checked={hideOrderNumber}
+                onCheckedChange={(checked) => setHideOrderNumber(checked as boolean)}
+                data-testid="checkbox-hide-order-number"
+              />
+              <Label htmlFor="hide-order-number" className="text-sm font-medium cursor-pointer">
+                Hide Order Number
+              </Label>
+            </div>
+          </div>
+
+          <div className="space-y-4 max-h-96 overflow-y-auto">
+            {positionedImages.filter(img => img.isDialogueBox).map((dialogueImg, dialogueIndex) => {
+              const actualIndex = positionedImages.indexOf(dialogueImg);
+              const isExpanded = expandedDialogues.has(actualIndex);
+              return (
+              <Card key={actualIndex} className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-2 flex-1">
                       <Button
                         type="button"
                         size="icon"
                         variant="ghost"
-                        onClick={() => handleRemoveImage(index)}
-                        data-testid={`button-remove-image-${index}`}
+                        onClick={() => {
+                          const newExpanded = new Set(expandedDialogues);
+                          if (isExpanded) {
+                            newExpanded.delete(actualIndex);
+                          } else {
+                            newExpanded.add(actualIndex);
+                          }
+                          setExpandedDialogues(newExpanded);
+                        }}
+                        data-testid={`button-toggle-dialogue-${dialogueIndex}`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                       </Button>
+                      <span className="font-medium" title={dialogueImg.dialogueText}>{getDialoguePreview(dialogueImg.dialogueText)}</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
-                        <Input
-                          type="range"
-                          min="0.5"
-                          max="3"
-                          step="0.1"
-                          value={img.scale || 1}
-                          onChange={(e) => handleUpdateImage(index, 'scale', parseFloat(e.target.value))}
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
-                        <Input
-                          type="range"
-                          min="0"
-                          max="360"
-                          value={img.rotate || 0}
-                          onChange={(e) => handleUpdateImage(index, 'rotate', parseInt(e.target.value))}
-                        />
-                      </div>
-                    </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleRemoveImage(actualIndex)}
+                      data-testid={`button-remove-dialogue-${dialogueIndex}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
-                </Card>
-              ))}
-            </div>
-          </Card>
-        )}
+                  {isExpanded && (
+                    <div className="flex-1 space-y-3">
+                      {useNarration && (
+                        <>
+                          <div>
+                            <Label>Character</Label>
+                            <Select
+                              value={dialogueImg.characterId || "narrator"}
+                              onValueChange={(value) => {
+                                const char = characters.find(c => c.id === value);
+                                handleDialoguePropertyChange(actualIndex, {
+                                  characterId: value === "narrator" ? null : value,
+                                  voiceFileUrl: value === "narrator" ? null : char?.voiceFileUrl || null
+                                });
+                              }}
+                            >
+                              <SelectTrigger data-testid={`select-character-${dialogueIndex}`}>
+                                <SelectValue placeholder="Select character">
+                                  {dialogueImg.characterId 
+                                    ? characters.find(c => c.id === dialogueImg.characterId)?.name || "Narrator"
+                                    : "Narrator"}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="narrator">Narrator</SelectItem>
+                                {characters.map((char) => (
+                                  <SelectItem key={char.id} value={char.id}>
+                                    {char.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <VoiceSourceSelector
+                            dialogueIndex={dialogueIndex}
+                            actualIndex={actualIndex}
+                            voiceSourceType={dialogueImg.voiceSourceType || "audio_file"}
+                            speechifyVoiceId={dialogueImg.speechifyVoiceId}
+                            onVoiceSourceChange={(updates) => {
+                              handleDialoguePropertyChange(actualIndex, updates);
+                              if (updates.voiceSourceType !== undefined) {
+                                setLastVoiceSourceType(updates.voiceSourceType);
+                              }
+                              if (updates.speechifyVoiceId !== undefined) {
+                                setLastSpeechifyVoiceId(updates.speechifyVoiceId);
+                              }
+                            }}
+                          />
+                        </>
+                      )}
+
+                      <div>
+                        <Label>Dialogue/Text</Label>
+                        <RichTextEditor
+                          content={dialogueImg.dialogueText || ""}
+                          onChange={async (html) => {
+                            handleDialoguePropertyChange(actualIndex, { dialogueText: html });
+                          }}
+                          placeholder="What this character says..."
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label htmlFor={`border-color-${dialogueIndex}`} className="text-xs">Border Color</Label>
+                          <Input
+                            id={`border-color-${dialogueIndex}`}
+                            type="color"
+                            value={dialogueImg.borderColor || "#000000"}
+                            onChange={(e) => {
+                              handleDialoguePropertyChange(actualIndex, {
+                                borderColor: e.target.value
+                              });
+                            }}
+                            className="h-8"
+                            data-testid={`input-border-color-${dialogueIndex}`}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor={`font-color-${dialogueIndex}`} className="text-xs">Font Color</Label>
+                          <Input
+                            id={`font-color-${dialogueIndex}`}
+                            type="color"
+                            value={dialogueImg.fontColor || "#000000"}
+                            onChange={(e) => {
+                              handleDialoguePropertyChange(actualIndex, {
+                                fontColor: e.target.value
+                              });
+                            }}
+                            className="h-8"
+                            data-testid={`input-font-color-${dialogueIndex}`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Card>
+              );
+            })}
+          </div>
+        </Card>
 
         <div className="flex gap-2 justify-end">
           <Button
@@ -665,72 +1656,60 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       {/* Right Column: Preview */}
       <div className="lg:w-3/5 flex-1">
         <Card className="p-6 h-full flex flex-col">
-          <h3 className="font-heading text-lg mb-4">Cover Preview</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-heading text-lg">Cover Preview</h3>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setShowGrid(!showGrid)}
+              data-testid="button-toggle-grid"
+            >
+              {showGrid ? "Hide Grid" : "Show Grid"}
+            </Button>
+          </div>
           <div 
             ref={previewRef}
-            className="relative w-full flex-1 max-w-md mx-auto aspect-[3/4] rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            className="relative w-full flex-1 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
             style={{ backgroundColor }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
           >
-            {/* Positioned Images */}
-            {positionedImages.map((img, index) => (
-              <div
-                key={index}
-                className={`absolute cursor-move border-2 rounded ${
-                  selectedIndex === index ? 'border-primary/80' : 'border-white/50 hover-elevate'
-                }`}
+            {showGrid && (
+              <div 
+                className="absolute inset-0 pointer-events-none"
                 style={{
-                  left: `${img.x}%`,
-                  top: `${img.y}%`,
-                  transform: `translate(-50%, -50%) scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
-                  zIndex: positionedImages.length - index,
-                  maxWidth: '40%',
-                  maxHeight: '40%',
+                  backgroundImage: `
+                    linear-gradient(to right, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px)
+                  `,
+                  backgroundSize: `${gridSize}px ${gridSize}px`,
                 }}
-                onMouseDown={(e) => handleMouseDown(index, e)}
-                data-testid={`positioned-cover-image-${index}`}
-              >
-                <img
-                  src={img.url}
-                  alt={`Cover ${index + 1}`}
-                  className="w-auto h-auto max-w-full max-h-full object-contain rounded pointer-events-none"
-                  style={{ maxHeight: '300px', maxWidth: '300px' }}
-                />
-                {selectedIndex === index && (
-                  <>
-                    <button
-                      type="button"
-                      className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ns-resize hover-elevate"
-                      onMouseDown={(e) => handleScaleStart(index, e)}
-                      title="Drag to scale"
-                      data-testid={`button-scale-${index}`}
-                    >
-                      ⇕
-                    </button>
-                    <button
-                      type="button"
-                      className="absolute -right-8 top-1/2 -translate-y-1/2 bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-ew-resize hover-elevate"
-                      onMouseDown={(e) => handleRotateStart(index, e)}
-                      title="Drag to rotate"
-                      data-testid={`button-rotate-${index}`}
-                    >
-                      ↻
-                    </button>
-                  </>
-                )}
-              </div>
+              />
+            )}
+
+            {positionedImages.map((img, index) => (
+              <PositionedImageItem
+                key={index}
+                img={img}
+                index={index}
+                selectedIndex={selectedIndex}
+                onMouseDown={handleMouseDown}
+                onRemoveImage={handleRemoveImage}
+                onScaleStart={handleScaleStart}
+                onRotateStart={handleRotateStart}
+                totalImages={positionedImages.length}
+              />
             ))}
 
-            {/* Placeholder when no images */}
             {positionedImages.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center text-white">
+                <div className="text-center text-white/80">
                   <div className="text-4xl mb-2">📚</div>
-                  <p className="text-sm font-heading">Upload cover images</p>
-                  <p className="text-xs opacity-75 mt-2">Drag images to reposition</p>
-                  <p className="text-xs opacity-75 mt-1">Use sliders to scale/rotate</p>
+                  <p className="text-sm font-heading">Cover Preview</p>
+                  <p className="text-xs opacity-75 mt-2">Upload images to see preview</p>
+                  <p className="text-xs opacity-75 mt-1">Drag images to reposition them</p>
                 </div>
               </div>
             )}

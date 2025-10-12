@@ -443,6 +443,7 @@ export function SectionPageEditor({
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
+  const [pageSettingsCollapsed, setPageSettingsCollapsed] = useState(false);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
   const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
   const [gridSize, setGridSize] = useState(GRID_SIZE_PX);
@@ -817,8 +818,11 @@ export function SectionPageEditor({
       };
       
       setPositionedImages(prev => [...prev, newDialogueImage]);
-      // Collapse all expanded dialogue boxes when a new one is added
-      setExpandedDialogues(new Set());
+      // Expand the newly added dialogue box
+      const newIndex = positionedImages.length;
+      setExpandedDialogues(new Set([newIndex]));
+      // Collapse page settings when dialogue is added
+      setPageSettingsCollapsed(true);
     } catch (error) {
       console.error('Failed to create dialogue box image:', error);
     }
@@ -1129,125 +1133,142 @@ export function SectionPageEditor({
         </div>
 
         <Card className="p-6 space-y-4">
-          <div>
-            <Label htmlFor="page-number">Page Number (auto-assigned)</Label>
-            <Input
-              id="page-number"
-              type="number"
-              value={pageNumber}
-              onChange={(e) => setPageNumber(parseInt(e.target.value))}
-              min={1}
-              disabled
-              className="bg-muted"
-              data-testid="input-page-number"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Page numbers are automatically assigned based on section order
-            </p>
+          <div className="flex items-center justify-between">
+            <h3 className="font-heading text-lg">Page Settings</h3>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              onClick={() => setPageSettingsCollapsed(!pageSettingsCollapsed)}
+              data-testid="button-toggle-page-settings"
+            >
+              {pageSettingsCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </Button>
           </div>
 
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          {!pageSettingsCollapsed && (
+            <>
               <div>
-                <Label htmlFor="page-background-color">Background Color</Label>
+                <Label htmlFor="page-number">Page Number (auto-assigned)</Label>
                 <Input
-                  id="page-background-color"
-                  type="color"
-                  value={backgroundColor}
-                  onChange={(e) => setBackgroundColor(e.target.value)}
-                  data-testid="input-page-background-color"
-                />
-              </div>
-            </div>
-
-            {/* Global dialogue delay setting - only shown when any dialogue has narration */}
-            {positionedImages.some(img => img.isDialogueBox && img.useNarration) && (
-              <div>
-                <Label htmlFor="dialogue-delay" className="text-sm">Delay Between Dialogue Boxes (seconds)</Label>
-                <Input
-                  id="dialogue-delay"
+                  id="page-number"
                   type="number"
-                  min="0"
-                  max="10"
-                  step="0.1"
-                  value={dialogueDelay / 1000}
-                  onChange={(e) => {
-                    const seconds = parseFloat(e.target.value) || 0;
-                    setDialogueDelay(Math.round(seconds * 1000));
-                  }}
-                  className="h-9"
-                  data-testid="input-dialogue-delay"
+                  value={pageNumber}
+                  onChange={(e) => setPageNumber(parseInt(e.target.value))}
+                  min={1}
+                  disabled
+                  className="bg-muted"
+                  data-testid="input-page-number"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Controls the pause between reading dialogue boxes with narration enabled
+                  Page numbers are automatically assigned based on section order
                 </p>
               </div>
-            )}
 
-            <div>
-              <Label>Page Images</Label>
-              <div className="mt-2 space-y-2">
-                <div className="flex gap-2">
-                  <label
-                    htmlFor="page-image-upload"
-                    className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
-                  >
-                    <Upload className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">
-                      Upload
-                    </span>
-                  </label>
-                  <input
-                    id="page-image-upload"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    data-testid="input-page-image"
-                  />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="flex-1 gap-2"
-                        data-testid="button-create-shape"
-                      >
-                        <Shapes className="w-4 h-4" />
-                        <span className="text-xs">Create Shape</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
-                        Rectangle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
-                        Square
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
-                        Circle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
-                        Oval
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="page-background-color">Background Color</Label>
+                    <Input
+                      id="page-background-color"
+                      type="color"
+                      value={backgroundColor}
+                      onChange={(e) => setBackgroundColor(e.target.value)}
+                      data-testid="input-page-background-color"
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="shape-color" className="text-xs whitespace-nowrap">Shape Color:</Label>
-                  <Input
-                    id="shape-color"
-                    type="color"
-                    value={shapeColor}
-                    onChange={(e) => setShapeColor(e.target.value)}
-                    className="w-20 h-8"
-                    data-testid="input-shape-color"
-                  />
+
+                {/* Global dialogue delay setting - only shown when any dialogue has narration */}
+                {positionedImages.some(img => img.isDialogueBox && img.useNarration) && (
+                  <div>
+                    <Label htmlFor="dialogue-delay" className="text-sm">Delay Between Dialogue Boxes (seconds)</Label>
+                    <Input
+                      id="dialogue-delay"
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.1"
+                      value={dialogueDelay / 1000}
+                      onChange={(e) => {
+                        const seconds = parseFloat(e.target.value) || 0;
+                        setDialogueDelay(Math.round(seconds * 1000));
+                      }}
+                      className="h-9"
+                      data-testid="input-dialogue-delay"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Controls the pause between reading dialogue boxes with narration enabled
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <Label>Page Images</Label>
+                  <div className="mt-2 space-y-2">
+                    <div className="flex gap-2">
+                      <label
+                        htmlFor="page-image-upload"
+                        className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                      >
+                        <Upload className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">
+                          Upload
+                        </span>
+                      </label>
+                      <input
+                        id="page-image-upload"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFileSelect}
+                        className="hidden"
+                        data-testid="input-page-image"
+                      />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="flex-1 gap-2"
+                            data-testid="button-create-shape"
+                          >
+                            <Shapes className="w-4 h-4" />
+                            <span className="text-xs">Create Shape</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
+                            Rectangle
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
+                            Square
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
+                            Circle
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
+                            Oval
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="shape-color" className="text-xs whitespace-nowrap">Shape Color:</Label>
+                      <Input
+                        id="shape-color"
+                        type="color"
+                        value={shapeColor}
+                        onChange={(e) => setShapeColor(e.target.value)}
+                        className="w-20 h-8"
+                        data-testid="input-shape-color"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </>
+          )}
         </Card>
 
         {/* Images List */}
