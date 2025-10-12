@@ -1557,7 +1557,7 @@ export default function Home() {
       
       {/* Translation Loading Overlay */}
       {isTranslating && (
-        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-[200]">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4">
             <h3 className="font-heading text-xl mb-4 text-center">Translating Dialogue Boxes...</h3>
             <div className="space-y-3">

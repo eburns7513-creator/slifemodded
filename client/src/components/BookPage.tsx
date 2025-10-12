@@ -179,14 +179,17 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         
         // Render as image if it's a new dialogue box image
         if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
-          // Determine which image to display: highlighted version or default
+          // Determine which image to display: highlighted version, default highlighted, or original
           let imageUrl = dialogue.url;
           
-          if (isCurrentlyPlaying && highlightedDialogueImages && currentWordIndex >= 0) {
-            const highlightedImages = highlightedDialogueImages.get(idx);
-            if (highlightedImages && highlightedImages[currentWordIndex]) {
-              imageUrl = highlightedImages[currentWordIndex];
-            }
+          const highlightedImages = highlightedDialogueImages?.get(idx);
+          
+          if (isCurrentlyPlaying && currentWordIndex >= 0 && highlightedImages && highlightedImages[currentWordIndex]) {
+            // Show highlighted word during playback
+            imageUrl = highlightedImages[currentWordIndex];
+          } else if (highlightedImages && highlightedImages.length > 0) {
+            // Show first highlighted image (translated or original) when not playing
+            imageUrl = highlightedImages[0];
           }
           
           return (
