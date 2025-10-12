@@ -23,6 +23,11 @@ interface BookSidebarProps {
   translateTo?: string;
   onTranslateFromChange?: (lang: string) => void;
   onTranslateToChange?: (lang: string) => void;
+  narrationInfo?: {
+    type: 'none' | 'speechify' | 'audio_file';
+    voiceId: string | null;
+    isConsistent: boolean;
+  };
 }
 
 export function BookSidebar({
@@ -38,6 +43,7 @@ export function BookSidebar({
   translateTo = "",
   onTranslateFromChange,
   onTranslateToChange,
+  narrationInfo,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -208,6 +214,15 @@ export function BookSidebar({
 
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-2">
+          {/* Narration inconsistency warning */}
+          {!narrationInfo?.isConsistent && (
+            <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
+              <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
+                Narration options will be turned off for this book as at least one of your pages uses narration while others do not
+              </p>
+            </div>
+          )}
+          
           {sections
             .sort((a, b) => a.order - b.order)
             .map((section) => {
@@ -319,6 +334,20 @@ export function BookSidebar({
               </Select>
             </div>
           </div>
+          
+          {/* Narration Info Message */}
+          {translateFrom && translateTo && narrationInfo?.isConsistent && narrationInfo.type !== 'none' && (
+            <div className="mt-2 p-2 bg-muted/50 rounded-md">
+              <p className="text-xs text-muted-foreground">
+                {narrationInfo.type === 'speechify' && narrationInfo.voiceId && (
+                  <>This book offers narration and is read in the following voice: {narrationInfo.voiceId}</>
+                )}
+                {narrationInfo.type === 'audio_file' && (
+                  <>This book offers narration and is read in the author's chosen language</>
+                )}
+              </p>
+            </div>
+          )}
         </div>
 
         {(book.enablePdfExport || book.enableEbookExport || book.enableKindleExport) && (
@@ -380,22 +409,28 @@ export function BookSidebar({
               Narration Off
             </button>
             <button
-              onClick={() => onNarrationModeChange("full-auto")}
+              onClick={() => narrationInfo?.isConsistent && onNarrationModeChange("full-auto")}
+              disabled={!narrationInfo?.isConsistent}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "full-auto"
                   ? "bg-primary text-primary-foreground border-primary"
-                  : "hover-elevate active-elevate-2 border-border"
+                  : narrationInfo?.isConsistent
+                  ? "hover-elevate active-elevate-2 border-border"
+                  : "opacity-50 cursor-not-allowed border-border"
               }`}
               data-testid="button-narration-mode-full-auto"
             >
               Full Auto Play
             </button>
             <button
-              onClick={() => onNarrationModeChange("manual-page-turn")}
+              onClick={() => narrationInfo?.isConsistent && onNarrationModeChange("manual-page-turn")}
+              disabled={!narrationInfo?.isConsistent}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "manual-page-turn"
                   ? "bg-primary text-primary-foreground border-primary"
-                  : "hover-elevate active-elevate-2 border-border"
+                  : narrationInfo?.isConsistent
+                  ? "hover-elevate active-elevate-2 border-border"
+                  : "opacity-50 cursor-not-allowed border-border"
               }`}
               data-testid="button-narration-mode-manual-page-turn"
             >

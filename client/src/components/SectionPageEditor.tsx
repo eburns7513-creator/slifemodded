@@ -24,6 +24,7 @@ import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDo
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -440,6 +441,7 @@ export function SectionPageEditor({
   const [useNarration, setUseNarration] = useState(false);
   const [hideOrderNumber, setHideOrderNumber] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
+  const { toast } = useToast();
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
   const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
@@ -1046,6 +1048,32 @@ export function SectionPageEditor({
 
 
   const handleSave = () => {
+    // Validate narration settings if useNarration is enabled
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const hasUseNarration = dialogueBoxes.some(img => img.useNarration);
+    
+    if (hasUseNarration) {
+      // Check that ALL dialogue boxes have narration settings
+      const missingNarration = dialogueBoxes.some(img => {
+        if (!img.useNarration) return true; // If one box doesn't use narration, it's inconsistent
+        
+        // Check if it has either audio file or Speechify voice
+        const hasAudioFile = img.voiceSourceType === 'audio_file' && img.voiceFileUrl;
+        const hasSpeechifyVoice = img.voiceSourceType === 'speechify_voice' && img.speechifyVoiceId;
+        
+        return !hasAudioFile && !hasSpeechifyVoice;
+      });
+      
+      if (missingNarration) {
+        toast({
+          title: "Narration Settings Required",
+          description: "You have selected to use narration on this page, one of your dialogue boxes does not have narration settings",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    
     // Include ALL images with their positions (both existing and new)
     // New images will have blob URLs initially, backend will replace with real URLs
     const allImages: Image[] = positionedImages.map(img => ({

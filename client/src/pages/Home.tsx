@@ -123,7 +123,7 @@ export default function Home() {
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
   const wordHighlightCleanupRef = useRef<(() => void) | null>(null);
-  const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
+  const [narrationMode, setNarrationMode] = useState<NarrationMode>("off");
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastAutoStartPageRef = useRef<number | null>(null);
@@ -269,6 +269,82 @@ export default function Home() {
     },
     enabled: !!selectedBook,
   });
+
+  // Analyze narration across all pages
+  const narrationInfo = useMemo(() => {
+    if (pages.length === 0) return { type: 'none', voiceId: null, isConsistent: true };
+    
+    let hasSpeechify = false;
+    let hasAudioFile = false;
+    let speechifyVoiceId: string | null = null;
+    let totalDialogueBoxes = 0;
+    let dialogueBoxesWithNarration = 0;
+    let dialogueBoxesEnabledNarration = 0; // Track boxes with useNarration=true (even if missing assets)
+    
+    for (const page of pages) {
+      // Check both legacy audioSegments and new dialogue box images
+      const legacySegments = page.audioSegments || [];
+      const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
+      
+      // Process legacy audio segments
+      for (const segment of legacySegments) {
+        totalDialogueBoxes++;
+        
+        if (segment.useNarration) {
+          dialogueBoxesEnabledNarration++;
+          
+          if (segment.voiceFileUrl) {
+            hasAudioFile = true;
+            dialogueBoxesWithNarration++;
+          }
+        }
+      }
+      
+      // Process new dialogue box images
+      for (const img of dialogueImages) {
+        totalDialogueBoxes++;
+        
+        if (img.useNarration) {
+          dialogueBoxesEnabledNarration++;
+          
+          if (img.voiceSourceType === 'speechify_voice' && img.speechifyVoiceId) {
+            hasSpeechify = true;
+            dialogueBoxesWithNarration++;
+            if (!speechifyVoiceId) speechifyVoiceId = img.speechifyVoiceId;
+          } else if (img.voiceSourceType === 'audio_file' && img.voiceFileUrl) {
+            hasAudioFile = true;
+            dialogueBoxesWithNarration++;
+          }
+          // If useNarration is true but no assets, don't increment dialogueBoxesWithNarration
+        }
+      }
+    }
+    
+    // If no dialogue boxes exist, treat as consistent with type 'none'
+    if (totalDialogueBoxes === 0) {
+      return { type: 'none' as const, voiceId: null, isConsistent: true };
+    }
+    
+    // If no dialogue boxes have narration enabled (all useNarration=false), treat as consistent
+    if (dialogueBoxesEnabledNarration === 0) {
+      return { type: 'none' as const, voiceId: null, isConsistent: true };
+    }
+    
+    // Check for consistency: all boxes with narration must have assets, no mixing types,
+    // and either all boxes have narration or none do
+    const allEnabledHaveAssets = dialogueBoxesWithNarration === dialogueBoxesEnabledNarration;
+    const allBoxesHaveNarration = dialogueBoxesEnabledNarration === totalDialogueBoxes;
+    const noMixedTypes = !(hasSpeechify && hasAudioFile);
+    const isConsistent = allEnabledHaveAssets && allBoxesHaveNarration && noMixedTypes;
+    
+    if (isConsistent && hasSpeechify) {
+      return { type: 'speechify' as const, voiceId: speechifyVoiceId, isConsistent: true };
+    } else if (isConsistent && hasAudioFile) {
+      return { type: 'audio_file' as const, voiceId: null, isConsistent: true };
+    } else {
+      return { type: 'none' as const, voiceId: null, isConsistent: false };
+    }
+  }, [pages]);
 
   useEffect(() => {
     if (readingProgress?.currentPage) {
@@ -1496,6 +1572,7 @@ export default function Home() {
           translateTo={translateTo}
           onTranslateFromChange={setTranslateFrom}
           onTranslateToChange={setTranslateTo}
+          narrationInfo={narrationInfo}
         />
       </div>
 
