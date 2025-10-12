@@ -144,6 +144,7 @@ export default function Home() {
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
   const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
+  const translationKeyRef = useRef<string>(""); // Track current translation key to prevent duplicate calls
   
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
@@ -495,11 +496,12 @@ export default function Home() {
       for (const page of pages) {
         const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
         
-        dialogueImages.forEach(img => {
+        dialogueImages.forEach((img, index) => {
           allDialogueBoxes.push({
-            pageKey: `page-${page.pageNumber}`,
+            pageKey: `${page.pageNumber}-${index}`,
             pageNumber: page.pageNumber,
             image: img,
+            index,
           });
         });
       }
@@ -529,6 +531,7 @@ export default function Home() {
             // Calculate height for translated text
             const height = calculateDialogueBoxHeight({
               text: translatedText,
+              characterId: image.characterId || null,
               width: image.width || 300,
               height: image.height || 100,
               fontSize: image.fontSize || 14,
@@ -536,14 +539,15 @@ export default function Home() {
               borderColor: image.borderColor || '#000000',
               fontColor: image.fontColor || '#000000',
               orderNumber: image.order,
-              hideOrderNumber: image.hideOrderNumber,
-              useNarration: image.useNarration,
+              hideOrderNumber: image.hideOrderNumber || false,
+              useNarration: image.useNarration || false,
               characterName,
             });
             
             // Generate highlighted images with translated text
             const highlightedImages = await generateHighlightedDialogueBoxes({
               text: translatedText,
+              characterId: image.characterId || null,
               width: image.width || 300,
               height,
               fontSize: image.fontSize || 14,
@@ -551,14 +555,13 @@ export default function Home() {
               borderColor: image.borderColor || '#000000',
               fontColor: image.fontColor || '#000000',
               orderNumber: image.order,
-              hideOrderNumber: image.hideOrderNumber,
-              useNarration: image.useNarration,
+              hideOrderNumber: image.hideOrderNumber || false,
+              useNarration: image.useNarration || false,
               characterName,
             });
             
-            // Store translated images
-            const existingImages = translatedImages.get(pageKey) || [];
-            translatedImages.set(pageKey, [...existingImages, ...highlightedImages]);
+            // Store translated images with the same key format as original images (pageNumber-index)
+            translatedImages.set(pageKey, highlightedImages);
           } catch (error) {
             console.error("Translation error:", error);
           }
@@ -583,12 +586,12 @@ export default function Home() {
   useEffect(() => {
     if (translateFrom && translateTo && selectedBook && pages.length > 0) {
       translateDialogueBoxes();
-    } else {
-      // Clear translated images if languages are cleared
+    } else if (!translateFrom || !translateTo) {
+      // Clear translated images and reset to original images if languages are cleared
       translatedImagesRef.current.clear();
-      setHighlightedDialogueImages(new Map());
+      translationKeyRef.current = "";
     }
-  }, [translateFrom, translateTo, selectedBook, pages]);
+  }, [translateFrom, translateTo, selectedBook?.id, pages]);
 
   const handleCloseBook = () => {
     // Clean up all word highlighting images from memory
@@ -656,7 +659,7 @@ export default function Home() {
       return;
     }
     
-    // Load pre-generated highlighted images from allHighlightedImagesRef
+    // Load pre-generated highlighted images (translated or original)
     const newHighlightedImages = new Map<number, string[]>();
     
     const legacySegments = dialogueSegments;
@@ -673,17 +676,27 @@ export default function Home() {
     const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
     
     // Map preloaded images to current dialogue boxes
+    // Use translated images if available, otherwise use original images
     for (let index = 0; index < allSegments.length; index++) {
       const key = `${currentPage}-${index}`;
-      const highlightedUrls = allHighlightedImagesRef.current.get(key);
       
-      if (highlightedUrls) {
-        newHighlightedImages.set(index, highlightedUrls);
+      // Check if translated images exist for this specific dialogue box
+      const translatedImages = translatedImagesRef.current.get(key);
+      
+      if (translatedImages && translatedImages.length > 0) {
+        // Use translated images
+        newHighlightedImages.set(index, translatedImages);
+      } else {
+        // Use original pre-generated images
+        const highlightedUrls = allHighlightedImagesRef.current.get(key);
+        if (highlightedUrls) {
+          newHighlightedImages.set(index, highlightedUrls);
+        }
       }
     }
     
     setHighlightedDialogueImages(newHighlightedImages);
-  }, [currentPage, selectedBook, pages]);
+  }, [currentPage, selectedBook, pages, isTranslating]);
 
   // Auto-start playback in full-auto mode when user has manually started and page changes
   useEffect(() => {
