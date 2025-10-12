@@ -131,6 +131,12 @@ export default function Home() {
   const [highlightedDialogueImages, setHighlightedDialogueImages] = useState<Map<number, string[]>>(new Map());
   const lastGeneratedPageRef = useRef<string | null>(null); // Track which page we've generated images for
   
+  // Image preloading state
+  const [isPreloadingImages, setIsPreloadingImages] = useState(false);
+  const [preloadProgress, setPreloadProgress] = useState({ loaded: 0, total: 0 });
+  const [preloadError, setPreloadError] = useState<string | null>(null);
+  const allHighlightedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store all highlighted images for all pages
+  
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
   const [ratingsModalBook, setRatingsModalBook] = useState<Book | null>(null);
@@ -285,11 +291,138 @@ export default function Home() {
     }
   }, [selectedBook, currentPage, readingProgress]);
 
-  const handleOpenBook = (book: Book) => {
+  // Preload all images for the entire book
+  const preloadAllBookImages = async (book: Book) => {
+    try {
+      setIsPreloadingImages(true);
+      setPreloadProgress({ loaded: 0, total: 0 });
+      setPreloadError(null);
+      
+      // Get all pages for this book
+      const pagesResponse = await fetch(`/api/books/${book.id}/pages`);
+      if (!pagesResponse.ok) throw new Error("Failed to fetch pages");
+      const bookPages: SectionPage[] = await pagesResponse.json();
+      
+      // Collect all image URLs to preload
+      const imagesToPreload: string[] = [];
+      const highlightedImagesMap = new Map<string, string[]>();
+      
+      // For each page, collect regular images and generate dialogue box images
+      for (const page of bookPages) {
+        // Add regular images
+        const regularImages = (page.images || []).filter(img => !img.isDialogueBox);
+        regularImages.forEach(img => {
+          if (img.url) imagesToPreload.push(img.url);
+        });
+        
+        // Process dialogue boxes
+        const dialogueSegments = page.audioSegments || [];
+        const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
+        
+        if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
+          // Combine legacy and new dialogue boxes
+          const legacySegments = dialogueSegments;
+          const imageSegments = dialogueImages.map(img => ({
+            order: img.order,
+            voiceFileUrl: img.voiceFileUrl,
+            text: img.dialogueText,
+            characterId: img.characterId,
+            useNarration: img.useNarration,
+            voiceSourceType: img.voiceSourceType,
+            speechifyVoiceId: img.speechifyVoiceId,
+          }));
+          
+          const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+          
+          // Generate highlighted dialogue images for each segment in parallel
+          const generationPromises = allSegments.map(async (segment, index) => {
+            if ('voiceSourceType' in segment && segment.voiceSourceType === "speechify_voice" && 
+                'speechifyVoiceId' in segment && segment.speechifyVoiceId && 
+                'text' in segment && segment.text) {
+              
+              const dialogueBox = dialogueImages.find(img => img.order === segment.order);
+              
+              if (dialogueBox && dialogueBox.dialogueText) {
+                const characterName = characters.find(c => c.id === (segment.characterId || null))?.name || "";
+                
+                const highlightedUrls = await generateHighlightedDialogueBoxes({
+                  text: segment.text,
+                  characterId: segment.characterId || null,
+                  characterName: characterName,
+                  useNarration: segment.useNarration || false,
+                  borderColor: dialogueBox.borderColor || "#000000",
+                  fontFamily: dialogueBox.fontFamily || "Arial",
+                  fontColor: dialogueBox.fontColor || "#000000",
+                  fontSize: dialogueBox.fontSize || 16,
+                  width: dialogueBox.width || 300,
+                  height: dialogueBox.height || 100,
+                  orderNumber: dialogueBox.order,
+                  hideOrderNumber: dialogueBox.hideOrderNumber || false,
+                });
+                
+                return { pageNumber: page.pageNumber, index, highlightedUrls };
+              }
+            }
+            return null;
+          });
+          
+          const results = await Promise.all(generationPromises);
+          
+          // Store results and add to preload list
+          results.forEach(result => {
+            if (result) {
+              const key = `${result.pageNumber}-${result.index}`;
+              highlightedImagesMap.set(key, result.highlightedUrls);
+              imagesToPreload.push(...result.highlightedUrls);
+            }
+          });
+        }
+      }
+      
+      // Store all highlighted images for later use
+      allHighlightedImagesRef.current = highlightedImagesMap;
+      
+      // Preload all images
+      const totalImages = imagesToPreload.length;
+      setPreloadProgress({ loaded: 0, total: totalImages });
+      
+      let loadedCount = 0;
+      const preloadPromises = imagesToPreload.map((url) => {
+        return new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedCount++;
+            setPreloadProgress({ loaded: loadedCount, total: totalImages });
+            resolve();
+          };
+          img.onerror = () => {
+            loadedCount++;
+            setPreloadProgress({ loaded: loadedCount, total: totalImages });
+            resolve(); // Resolve even on error to not block
+          };
+          img.src = url;
+        });
+      });
+      
+      await Promise.all(preloadPromises);
+      setIsPreloadingImages(false);
+      
+    } catch (error) {
+      console.error("Error preloading images:", error);
+      setPreloadError(error instanceof Error ? error.message : "Failed to preload images");
+      setIsPreloadingImages(false);
+      // Still allow reading but with potential missing images
+      setTimeout(() => setPreloadError(null), 5000);
+    }
+  };
+
+  const handleOpenBook = async (book: Book) => {
     if (!user) {
       setLocation("/login");
       return;
     }
+    // Preload images BEFORE setting selectedBook to prevent reader from mounting prematurely
+    await preloadAllBookImages(book);
     setSelectedBook(book);
     setIsReading(true);
   };
@@ -305,10 +438,12 @@ export default function Home() {
     if (bookId) {
       const book = books.find(b => b.id === bookId);
       if (book && !isReading && !selectedBook) {
-        setSelectedBook(book);
-        setIsReading(true);
-        // Clear the query parameter
-        setLocation('/');
+        // Use async IIFE to properly await handleOpenBook
+        (async () => {
+          await handleOpenBook(book);
+          // Clear the query parameter after preloading completes
+          setLocation('/');
+        })();
       }
     }
   }, [books, user, isReading, selectedBook, setLocation]);
@@ -339,6 +474,12 @@ export default function Home() {
   }, [books]);
 
   const handleCloseBook = () => {
+    // Clean up all word highlighting images from memory
+    allHighlightedImagesRef.current.clear();
+    setHighlightedDialogueImages(new Map());
+    setIsPreloadingImages(false);
+    setPreloadProgress({ loaded: 0, total: 0 });
+    setPreloadError(null);
     setIsReading(false);
     setSelectedBook(null);
     hasManuallyStartedRef.current = false; // Reset manual start flag when closing book
@@ -375,93 +516,50 @@ export default function Home() {
     setHighlightedDialogueImages(new Map());
   };
 
-  // Pre-generate all highlighted dialogue images when page changes or data becomes available
+  // Load pre-generated highlighted dialogue images for current page
   useEffect(() => {
-    // Skip if no pages or characters data yet
-    if (pages.length === 0 || characters.length === 0) return;
+    if (!selectedBook) return;
     
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
     if (!currentPageData) return;
     
-    // Create a unique key for this page to track if we've already generated images for it
-    const pageKey = `${currentPage}-${currentPageData.id || 'no-id'}`;
+    // Support both legacy audioSegments and new dialogue box images
+    const dialogueSegments = currentPageData?.audioSegments || [];
+    const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
     
-    // Skip if we've already generated images for this exact page
-    if (lastGeneratedPageRef.current === pageKey) return;
+    if (dialogueSegments.length === 0 && dialogueImages.length === 0) {
+      setHighlightedDialogueImages(new Map());
+      return;
+    }
     
-    const generatePageHighlights = async () => {
-      // Support both legacy audioSegments and new dialogue box images
-      const dialogueSegments = currentPageData?.audioSegments || [];
-      const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+    // Load pre-generated highlighted images from allHighlightedImagesRef
+    const newHighlightedImages = new Map<number, string[]>();
+    
+    const legacySegments = dialogueSegments;
+    const imageSegments = dialogueImages.map(img => ({
+      order: img.order,
+      voiceFileUrl: img.voiceFileUrl,
+      text: img.dialogueText,
+      characterId: img.characterId,
+      useNarration: img.useNarration,
+      voiceSourceType: img.voiceSourceType,
+      speechifyVoiceId: img.speechifyVoiceId,
+    }));
+    
+    const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+    
+    // Map preloaded images to current dialogue boxes
+    for (let index = 0; index < allSegments.length; index++) {
+      const key = `${currentPage}-${index}`;
+      const highlightedUrls = allHighlightedImagesRef.current.get(key);
       
-      if (dialogueSegments.length === 0 && dialogueImages.length === 0) {
-        setHighlightedDialogueImages(new Map());
-        lastGeneratedPageRef.current = pageKey;
-        return;
+      if (highlightedUrls) {
+        newHighlightedImages.set(index, highlightedUrls);
       }
-      
-      // Combine legacy and new dialogue boxes
-      const legacySegments = dialogueSegments;
-      const imageSegments = dialogueImages.map(img => ({
-        order: img.order,
-        voiceFileUrl: img.voiceFileUrl,
-        text: img.dialogueText,
-        characterId: img.characterId,
-        useNarration: img.useNarration,
-        voiceSourceType: img.voiceSourceType,
-        speechifyVoiceId: img.speechifyVoiceId,
-        x: img.x,
-        y: img.y,
-      }));
-      
-      const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
-      const newHighlightedImages = new Map<number, string[]>();
-      
-      // Pre-generate highlighted images for all dialogue boxes on this page
-      for (let index = 0; index < allSegments.length; index++) {
-        const segment = allSegments[index];
-        
-        if ('voiceSourceType' in segment && segment.voiceSourceType === "speechify_voice" && 'speechifyVoiceId' in segment && segment.speechifyVoiceId && 'text' in segment && segment.text) {
-          const plainText = stripHTML(segment.text);
-          const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
-          
-          if (words.length > 0) {
-            const dialogueBox = dialogueImages.find(img => img.order === segment.order);
-            
-            if (dialogueBox && dialogueBox.dialogueText) {
-              try {
-                const characterName = characters.find(c => c.id === (segment.characterId || null))?.name || "";
-                
-                const highlightedUrls = await generateHighlightedDialogueBoxes({
-                  text: segment.text,
-                  characterId: segment.characterId || null,
-                  characterName: characterName,
-                  useNarration: segment.useNarration || false,
-                  borderColor: dialogueBox.borderColor || "#000000",
-                  fontFamily: dialogueBox.fontFamily || "Arial",
-                  fontColor: dialogueBox.fontColor || "#000000",
-                  fontSize: dialogueBox.fontSize || 16,
-                  width: dialogueBox.width || 300,
-                  height: dialogueBox.height || 100,
-                  orderNumber: dialogueBox.order,
-                  hideOrderNumber: dialogueBox.hideOrderNumber || false,
-                });
-                
-                newHighlightedImages.set(index, highlightedUrls);
-              } catch (err) {
-                console.error("Failed to generate highlighted dialogue boxes:", err);
-              }
-            }
-          }
-        }
-      }
-      
-      setHighlightedDialogueImages(newHighlightedImages);
-      lastGeneratedPageRef.current = pageKey;
-    };
+    }
     
-    generatePageHighlights();
-  }, [currentPage, pages, characters]);
+    setHighlightedDialogueImages(newHighlightedImages);
+  }, [currentPage, selectedBook, pages]);
 
   // Auto-start playback in full-auto mode when user has manually started and page changes
   useEffect(() => {
@@ -1246,7 +1344,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen overflow-hidden relative">
       <div className={isSidebarCollapsed ? "w-auto" : "w-full lg:w-2/5"}>
         <BookSidebar
           book={selectedBook}
@@ -1275,8 +1373,46 @@ export default function Home() {
           narrationMode={narrationMode}
           onDialogueBoxClick={handleDialogueBoxClick}
           highlightedDialogueImages={highlightedDialogueImages}
+          isPreloadingImages={isPreloadingImages}
         />
       </div>
+      
+      {/* Image Preloading Overlay */}
+      {(isPreloadingImages || preloadError) && (
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4">
+            {preloadError ? (
+              <>
+                <h3 className="font-heading text-xl mb-4 text-center text-destructive">Loading Error</h3>
+                <p className="text-sm text-muted-foreground text-center mb-4">{preloadError}</p>
+                <p className="text-xs text-muted-foreground text-center">
+                  The book may display with missing images. Close and reopen to retry.
+                </p>
+              </>
+            ) : (
+              <>
+                <h3 className="font-heading text-xl mb-4 text-center">Loading Book Content...</h3>
+                <div className="space-y-3">
+                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+                    <div 
+                      className="bg-primary h-full transition-all duration-300 ease-out"
+                      style={{ 
+                        width: `${preloadProgress.total > 0 ? (preloadProgress.loaded / preloadProgress.total) * 100 : 0}%` 
+                      }}
+                    />
+                  </div>
+                  <p className="text-sm text-muted-foreground text-center">
+                    {preloadProgress.loaded} / {preloadProgress.total} images loaded
+                  </p>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Pre-loading all book pages and dialogue boxes...
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

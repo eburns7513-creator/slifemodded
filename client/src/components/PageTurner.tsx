@@ -19,6 +19,7 @@ interface PageTurnerProps {
   narrationMode: NarrationMode;
   onDialogueBoxClick?: (index: number) => void;
   highlightedDialogueImages?: Map<number, string[]>;
+  isPreloadingImages?: boolean;
 }
 
 export function PageTurner({
@@ -35,6 +36,7 @@ export function PageTurner({
   narrationMode,
   onDialogueBoxClick,
   highlightedDialogueImages,
+  isPreloadingImages = false,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -69,14 +71,14 @@ export function PageTurner({
       {canGoBack && (
         <button
           onClick={() => handlePageTurn("back")}
-          className="fixed left-4 top-1/2 -translate-y-1/2 z-40 rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+          className="fixed left-4 top-1/2 -translate-y-1/2 z-40 rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
           style={{
             width: '48px',
             height: '48px',
             backgroundColor: 'hsl(42 15% 98%)',
             borderColor: 'hsl(42 15% 90%)'
           }}
-          disabled={isAnimating}
+          disabled={isAnimating || isPreloadingImages}
           data-testid="button-previous-page"
         >
           <ChevronLeft className="w-6 h-6 mx-auto" />
@@ -87,14 +89,14 @@ export function PageTurner({
       {canGoForward && (
         <button
           onClick={() => handlePageTurn("forward")}
-          className="fixed right-4 top-1/2 -translate-y-1/2 z-40 rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+          className="fixed right-4 top-1/2 -translate-y-1/2 z-40 rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
           style={{
             width: '48px',
             height: '48px',
             backgroundColor: 'hsl(42 15% 98%)',
             borderColor: 'hsl(42 15% 90%)'
           }}
-          disabled={isAnimating}
+          disabled={isAnimating || isPreloadingImages}
           data-testid="button-next-page"
         >
           <ChevronRight className="w-6 h-6 mx-auto" />
@@ -112,6 +114,7 @@ export function PageTurner({
             variant="default"
             onClick={onReadPage}
             className="w-12 h-12 rounded-full shadow-lg"
+            disabled={isPreloadingImages}
             data-testid="button-play-narration"
           >
             {isPlayingAudio ? (
