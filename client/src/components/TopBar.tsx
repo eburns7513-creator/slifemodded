@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search, ShoppingCart } from "lucide-react";
+import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -280,7 +280,22 @@ export function TopBar() {
                       onClick={() => setIsProfileModalOpen(true)}
                       data-testid="menu-item-profile"
                     >
+                      <User className="w-4 h-4 mr-2" />
                       Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setLocation("/favorites")}
+                      data-testid="menu-item-favorites"
+                    >
+                      <Heart className="w-4 h-4 mr-2" />
+                      Favorites
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setLocation("/orders")}
+                      data-testid="menu-item-orders"
+                    >
+                      <Package className="w-4 h-4 mr-2" />
+                      My Orders
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} data-testid="menu-item-logout">
