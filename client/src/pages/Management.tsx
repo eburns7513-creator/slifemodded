@@ -179,6 +179,7 @@ export default function Management() {
       enableKindleExport?: boolean;
       category?: string | null;
       tags?: string[];
+      price?: string | null;
     }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -206,6 +207,9 @@ export default function Management() {
       }
       if (data.enableKindleExport !== undefined) {
         formData.append("enableKindleExport", data.enableKindleExport.toString());
+      }
+      if (data.price) {
+        formData.append("price", data.price);
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
@@ -245,6 +249,7 @@ export default function Management() {
       enableKindleExport?: boolean;
       category?: string | null;
       tags?: string[];
+      price?: string | null;
     } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -274,6 +279,9 @@ export default function Management() {
       }
       if (data.enableKindleExport !== undefined) {
         formData.append("enableKindleExport", data.enableKindleExport.toString());
+      }
+      if (data.price) {
+        formData.append("price", data.price);
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);

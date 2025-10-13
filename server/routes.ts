@@ -345,6 +345,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         enableKindleExport: req.body.enableKindleExport === "true",
         category: req.body.category && req.body.category.trim() !== "" ? req.body.category : null,
         tags: req.body.tags ? JSON.parse(req.body.tags) : [],
+        price: req.body.price || null,
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -405,6 +406,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.tags !== undefined) {
         updates.tags = req.body.tags ? JSON.parse(req.body.tags) : [];
+      }
+      if (req.body.price !== undefined) {
+        updates.price = req.body.price || null;
       }
       
       // Handle image updates: merge existing images with new uploads

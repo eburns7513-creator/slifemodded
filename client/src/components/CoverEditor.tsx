@@ -59,6 +59,7 @@ interface CoverEditorProps {
     category?: string | null;
     tags?: string[];
     bookLanguage?: string | null;
+    price?: string | null;
   }) => void;
   onCancel: () => void;
 }
@@ -426,6 +427,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const { user } = useAuth();
   const [title, setTitle] = useState(book?.title || "");
   const [description, setDescription] = useState(book?.description || "");
+  const [price, setPrice] = useState(book?.price || "");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [isPublic, setIsPublic] = useState(book?.isPublic || false);
   const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#ffffff");
@@ -529,6 +531,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     if (book) {
       setTitle(book.title);
       setDescription(book.description || "");
+      setPrice(book.price || "");
       setIsPublic(book.isPublic || false);
       setBackgroundColor(book.backgroundColor || "#ffffff");
       setReadLimitType(book.readLimitType || null);
@@ -1024,6 +1027,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       category: category || null,
       tags,
       bookLanguage: bookLanguage || null,
+      price: price || null,
     });
   };
 
@@ -1074,6 +1078,20 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   placeholder="Enter a short description of the book..."
                   rows={3}
                   data-testid="textarea-book-description"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="book-price">Price ($)</Label>
+                <Input
+                  id="book-price"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-book-price"
                 />
               </div>
 
