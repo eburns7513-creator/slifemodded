@@ -1708,6 +1708,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cart routes
+  app.get("/api/cart", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const items = await storage.getCartItems(req.user!.id);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch cart items" });
+    }
+  });
+
+  app.post("/api/cart", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { bookId, quantity = 1 } = req.body;
+      const item = await storage.addToCart(req.user!.id, bookId, quantity);
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add to cart" });
+    }
+  });
+
+  app.patch("/api/cart/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { quantity } = req.body;
+      const item = await storage.updateCartItem(req.params.id, quantity);
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update cart item" });
+    }
+  });
+
+  app.delete("/api/cart/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      await storage.removeFromCart(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove from cart" });
+    }
+  });
+
+  app.delete("/api/cart", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      await storage.clearCart(req.user!.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to clear cart" });
+    }
+  });
+
+  // Order routes
+  app.post("/api/orders", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { totalAmount, items } = req.body;
+      const order = await storage.createOrder(req.user!.id, totalAmount, items);
+      await storage.clearCart(req.user!.id);
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create order" });
+    }
+  });
+
+  app.get("/api/orders", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const orders = await storage.getOrders(req.user!.id);
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch orders" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

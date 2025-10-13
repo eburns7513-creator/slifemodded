@@ -23,6 +23,12 @@ import {
   type InsertUserBookAccess,
   type UserDisplayPreferences,
   type InsertUserDisplayPreferences,
+  type CartItem,
+  type InsertCartItem,
+  type Order,
+  type InsertOrder,
+  type OrderItem,
+  type InsertOrderItem,
   books,
   characters,
   soundEffects,
@@ -35,6 +41,9 @@ import {
   bookComments,
   userBookAccess,
   userDisplayPreferences,
+  cartItems,
+  orders,
+  orderItems,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count } from "drizzle-orm";
@@ -116,6 +125,17 @@ export interface IStorage {
 
   // Tags
   getFrequentTags(limit?: number): Promise<{ tag: string; count: number }[]>;
+
+  // Cart
+  getCartItems(userId: string): Promise<(CartItem & { book?: Book })[]>;
+  addToCart(userId: string, bookId: string, quantity?: number): Promise<CartItem>;
+  updateCartItem(id: string, quantity: number): Promise<CartItem>;
+  removeFromCart(id: string): Promise<void>;
+  clearCart(userId: string): Promise<void>;
+
+  // Orders
+  createOrder(userId: string, totalAmount: string, items: { bookId: string; quantity: number; price: string }[]): Promise<Order>;
+  getOrders(userId: string): Promise<Order[]>;
 }
 
 export class PgStorage implements IStorage {
@@ -715,6 +735,100 @@ export class PgStorage implements IStorage {
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, limit);
+  }
+
+  // Cart
+  async getCartItems(userId: string): Promise<(CartItem & { book?: Book })[]> {
+    const items = await getDb()
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.userId, userId));
+    
+    // Fetch book details for each cart item
+    const itemsWithBooks = await Promise.all(
+      items.map(async (item) => {
+        const book = await this.getBook(item.bookId);
+        return { ...item, book };
+      })
+    );
+    
+    return itemsWithBooks;
+  }
+
+  async addToCart(userId: string, bookId: string, quantity = 1): Promise<CartItem> {
+    // Check if item already exists in cart
+    const [existing] = await getDb()
+      .select()
+      .from(cartItems)
+      .where(and(eq(cartItems.userId, userId), eq(cartItems.bookId, bookId)));
+    
+    if (existing) {
+      // Update quantity if already in cart
+      const [updated] = await getDb()
+        .update(cartItems)
+        .set({ quantity: existing.quantity + quantity })
+        .where(eq(cartItems.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      // Add new item
+      const [newItem] = await getDb()
+        .insert(cartItems)
+        .values({ userId, bookId, quantity })
+        .returning();
+      return newItem;
+    }
+  }
+
+  async updateCartItem(id: string, quantity: number): Promise<CartItem> {
+    const [updated] = await getDb()
+      .update(cartItems)
+      .set({ quantity })
+      .where(eq(cartItems.id, id))
+      .returning();
+    return updated;
+  }
+
+  async removeFromCart(id: string): Promise<void> {
+    await getDb().delete(cartItems).where(eq(cartItems.id, id));
+  }
+
+  async clearCart(userId: string): Promise<void> {
+    await getDb().delete(cartItems).where(eq(cartItems.userId, userId));
+  }
+
+  // Orders
+  async createOrder(userId: string, totalAmount: string, items: { bookId: string; quantity: number; price: string }[]): Promise<Order> {
+    const [order] = await getDb()
+      .insert(orders)
+      .values({
+        userId,
+        totalAmount,
+        status: "completed",
+      })
+      .returning();
+    
+    // Create order items
+    for (const item of items) {
+      await getDb()
+        .insert(orderItems)
+        .values({
+          orderId: order.id,
+          bookId: item.bookId,
+          quantity: item.quantity,
+          price: item.price,
+        });
+    }
+    
+    return order;
+  }
+
+  async getOrders(userId: string): Promise<Order[]> {
+    const userOrders = await getDb()
+      .select()
+      .from(orders)
+      .where(eq(orders.userId, userId));
+    return userOrders;
   }
 }
 

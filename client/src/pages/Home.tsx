@@ -4,7 +4,7 @@ import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema"
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
@@ -192,6 +192,31 @@ export default function Home() {
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
+
+  // Add to cart mutation
+  const addToCartMutation = useMutation({
+    mutationFn: async (bookId: string) => {
+      const res = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookId, quantity: 1 }),
+      });
+      if (!res.ok) throw new Error("Failed to add to cart");
+      return res.json();
+    },
+    onSuccess: () => {
+      // Show success message (you can add toast notification here)
+      console.log("Added to cart successfully");
+    },
+  });
+
+  const handleAddToCart = (book: Book) => {
+    if (!user) {
+      setLocation("/login");
+      return;
+    }
+    addToCartMutation.mutate(book.id);
+  };
 
   // Update selected categories when preferences are loaded
   useEffect(() => {
@@ -1455,23 +1480,40 @@ export default function Home() {
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
                 </h3>
-                <div 
-                  className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setRatingsModalBook(book);
-                  }}
-                  data-testid={`ratings-trigger-${book.id}`}
-                >
-                  <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
-                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                    <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
-                    <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div 
+                    className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRatingsModalBook(book);
+                    }}
+                    data-testid={`ratings-trigger-${book.id}`}
+                  >
+                    <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
+                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                      <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
+                      <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
+                    </div>
+                    <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
+                      <MessageSquare className="w-3 h-3" />
+                      <span>{bookCommentCounts[book.id] || 0}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
-                    <MessageSquare className="w-3 h-3" />
-                    <span>{bookCommentCounts[book.id] || 0}</span>
-                  </div>
+                  {book.price && (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="h-7 min-h-7"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAddToCart(book);
+                      }}
+                      data-testid={`button-add-to-cart-${book.id}`}
+                    >
+                      <ShoppingCart className="w-3 h-3 mr-1" />
+                      ${book.price}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
