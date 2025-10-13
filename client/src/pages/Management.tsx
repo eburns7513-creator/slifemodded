@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Character, SoundEffect, Section, SectionPage, Image, Page, SoundButton } from "@shared/schema";
 import { CoverEditor } from "@/components/CoverEditor";
@@ -97,6 +97,7 @@ export default function Management() {
   const [currentPlayingIndex, setCurrentPlayingIndex] = useState(-1);
   const [currentWordIndex, setCurrentWordIndex] = useState(-1);
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("manual-page-turn");
+  const [isPreviewSidebarCollapsed, setIsPreviewSidebarCollapsed] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioIndexRef = useRef(0);
   const sortedSegmentsRef = useRef<any[]>([]);
@@ -533,7 +534,7 @@ export default function Management() {
 
   // Preview mode: Fetch all pages for the selected or editing book
   const previewBookId = selectedBook?.id || editingBook?.id;
-  const { data: previewPages = [] } = useQuery<Page[]>({
+  const { data: previewPages = [] } = useQuery<SectionPage[]>({
     queryKey: ["/api/books", previewBookId, "pages"],
     queryFn: async () => {
       if (!previewBookId) return [];
@@ -542,6 +543,70 @@ export default function Management() {
     },
     enabled: !!previewBookId && isPreviewMode,
   });
+
+  // Analyze narration across all pages for preview mode
+  const previewNarrationInfo = useMemo(() => {
+    if (previewPages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
+    
+    let hasSpeechify = false;
+    let hasAudioFile = false;
+    let speechifyVoiceId: string | null = null;
+    let totalDialogueBoxes = 0;
+    let dialogueBoxesWithNarration = 0;
+    let dialogueBoxesEnabledNarration = 0;
+    
+    for (const page of previewPages) {
+      const legacySegments = page.audioSegments || [];
+      const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
+      
+      for (const segment of legacySegments) {
+        totalDialogueBoxes++;
+        if (segment.useNarration) {
+          dialogueBoxesEnabledNarration++;
+          if (segment.voiceFileUrl) {
+            hasAudioFile = true;
+            dialogueBoxesWithNarration++;
+          }
+        }
+      }
+      
+      for (const img of dialogueImages) {
+        totalDialogueBoxes++;
+        if (img.useNarration) {
+          dialogueBoxesEnabledNarration++;
+          if (img.voiceSourceType === 'speechify_voice' && img.speechifyVoiceId) {
+            hasSpeechify = true;
+            dialogueBoxesWithNarration++;
+            if (!speechifyVoiceId) speechifyVoiceId = img.speechifyVoiceId;
+          } else if (img.voiceSourceType === 'audio_file' && img.voiceFileUrl) {
+            hasAudioFile = true;
+            dialogueBoxesWithNarration++;
+          }
+        }
+      }
+    }
+    
+    if (totalDialogueBoxes === 0) {
+      return { type: 'none' as const, voiceId: null, isConsistent: true };
+    }
+    
+    if (dialogueBoxesEnabledNarration === 0) {
+      return { type: 'none' as const, voiceId: null, isConsistent: true };
+    }
+    
+    const allEnabledHaveAssets = dialogueBoxesWithNarration === dialogueBoxesEnabledNarration;
+    const allBoxesHaveNarration = dialogueBoxesEnabledNarration === totalDialogueBoxes;
+    const noMixedTypes = !(hasSpeechify && hasAudioFile);
+    const isConsistent = allEnabledHaveAssets && allBoxesHaveNarration && noMixedTypes;
+    
+    if (isConsistent && hasSpeechify) {
+      return { type: 'speechify' as const, voiceId: speechifyVoiceId, isConsistent: true };
+    } else if (isConsistent && hasAudioFile) {
+      return { type: 'audio_file' as const, voiceId: null, isConsistent: true };
+    } else {
+      return { type: 'none' as const, voiceId: null, isConsistent: false };
+    }
+  }, [previewPages]);
 
   // Audio playback functions for preview mode
   const handleReadPage = () => {
@@ -1128,6 +1193,7 @@ export default function Management() {
                   </div>
                 </div>
                 <SectionPageEditor
+                  key={editingPage?.id || 'new'}
                   page={editingPage || undefined}
                   sectionId={selectedSection.id}
                   nextPageNumber={isCreatingPage ? (allBookPages.length > 0 ? Math.max(...allBookPages.map(p => p.pageNumber)) + 1 : 1) : undefined}
@@ -1152,7 +1218,7 @@ export default function Management() {
             {/* Preview Mode - Book Reading View */}
             {isPreviewMode && (selectedBook || editingBook) && (
               <div className="fixed inset-0 z-50 bg-background flex">
-                <div className="w-80 flex-shrink-0">
+                <div className={isPreviewSidebarCollapsed ? "w-auto" : "w-full lg:w-2/5"}>
                   <BookSidebar
                     book={selectedBook || editingBook!}
                     pages={previewPages}
@@ -1161,6 +1227,7 @@ export default function Management() {
                     onClose={() => {
                       setIsPreviewMode(false);
                       setPreviewCurrentPage(1);
+                      setIsPreviewSidebarCollapsed(false);
                       handleStopNarration();
                       // If we came from cover editor, don't clear selectedBook
                       if (!editingBook) {
@@ -1172,6 +1239,8 @@ export default function Management() {
                     }}
                     narrationMode={narrationMode}
                     onNarrationModeChange={setNarrationMode}
+                    onCollapseChange={setIsPreviewSidebarCollapsed}
+                    narrationInfo={previewNarrationInfo}
                   />
                 </div>
                 <div className="flex-1">

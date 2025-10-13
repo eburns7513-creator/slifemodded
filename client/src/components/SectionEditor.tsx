@@ -978,7 +978,7 @@ export function SectionEditor({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="h-full flex flex-col lg:flex-row gap-6">
+    <form onSubmit={handleSubmit} className="min-h-screen flex flex-col lg:flex-row gap-6">
       <div className="lg:w-2/5 space-y-6 overflow-y-auto max-h-screen">
         <div>
           <h2 className="font-heading text-2xl mb-4">

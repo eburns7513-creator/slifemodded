@@ -1028,7 +1028,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="h-full flex flex-col lg:flex-row gap-6">
+    <form onSubmit={handleSubmit} className="min-h-screen flex flex-col lg:flex-row gap-6">
       {/* Left Column: Edit Options */}
       <div className="lg:w-2/5 space-y-6 overflow-y-auto max-h-screen">
         <div>
