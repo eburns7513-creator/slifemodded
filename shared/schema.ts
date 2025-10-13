@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, jsonb, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, jsonb, boolean, timestamp, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -84,12 +84,16 @@ export const books = pgTable("books", {
   authorId: varchar("author_id").references(() => users.id),
   isPublic: boolean("is_public").notNull().default(false),
   isDisabled: boolean("is_disabled").notNull().default(false),
+  accessType: text("access_type").notNull().default("unlimited"), // "unlimited" | "purchase_only"
   readLimitType: text("read_limit_type"), // "reads" | "pages" | null
   maxReads: integer("max_reads"), // For "reads" type limit
   maxPages: integer("max_pages"), // For "pages" type limit
   enablePdfExport: boolean("enable_pdf_export").notNull().default(false),
+  pdfExportRequiresPurchase: boolean("pdf_export_requires_purchase").notNull().default(false),
   enableEbookExport: boolean("enable_ebook_export").notNull().default(false),
+  ebookExportRequiresPurchase: boolean("ebook_export_requires_purchase").notNull().default(false),
   enableKindleExport: boolean("enable_kindle_export").notNull().default(false),
+  kindleExportRequiresPurchase: boolean("kindle_export_requires_purchase").notNull().default(false),
   category: text("category"), // Book category
   tags: text("tags").array(), // Searchable tags (2-word limit)
   bookLanguage: text("book_language").default("en"),
@@ -293,3 +297,17 @@ export const bookReadEvents = pgTable("book_read_events", {
 export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, readAt: true });
 export type InsertBookReadEvent = z.infer<typeof insertBookReadEventSchema>;
 export type BookReadEvent = typeof bookReadEvents.$inferSelect;
+
+// Favorites table - tracks user's favorite books
+export const favorites = pgTable("favorites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  uniqueUserBook: unique().on(table.userId, table.bookId),
+}));
+
+export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true, createdAt: true });
+export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
+export type Favorite = typeof favorites.$inferSelect;
