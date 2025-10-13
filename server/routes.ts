@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { getDb } from "../db";
 import multer from "multer";
 import path from "path";
 import { z } from "zod";
@@ -8,6 +9,7 @@ import bcrypt from "bcryptjs";
 import type { AuthRequest } from "./types";
 import PDFDocument from "pdfkit";
 import Epub from "epub-gen-memory";
+import { sql, and, eq, gte, lt } from "drizzle-orm";
 import {
   insertBookSchema,
   insertSectionSchema,
@@ -20,6 +22,10 @@ import {
   insertBookRatingSchema,
   insertBookCommentSchema,
   insertFavoriteSchema,
+  bookReadEvents,
+  cartItems,
+  orderItems,
+  orders,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -1888,6 +1894,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ isFavorite });
     } catch (error) {
       res.status(500).json({ error: "Failed to check favorite status" });
+    }
+  });
+
+  // Analytics routes
+  app.get("/api/analytics/books", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      // Only allow admin and content creators
+      if (!req.user!.isAdmin && req.user!.userType === "Reader") {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+
+      const startMonth = req.query.startMonth as string || "2025-10";
+      const endMonth = req.query.endMonth as string || new Date().toISOString().slice(0, 7);
+      
+      // Convert month strings to date ranges
+      const startDate = new Date(startMonth + "-01");
+      const endDate = new Date(endMonth + "-01");
+      endDate.setMonth(endDate.getMonth() + 1); // End of the month
+
+      // Get all public books
+      const allBooks = await storage.getBooks(undefined, true);
+      const publicBooks = allBooks.filter(book => book.isPublic);
+
+      const analytics = await Promise.all(publicBooks.map(async (book) => {
+        // Count reads
+        const readEvents = await getDb()
+          .select({ count: sql<number>`count(*)` })
+          .from(bookReadEvents)
+          .where(and(
+            eq(bookReadEvents.bookId, book.id),
+            gte(bookReadEvents.readAt, startDate),
+            lt(bookReadEvents.readAt, endDate)
+          ));
+        const reads = Number(readEvents[0]?.count || 0);
+
+        // Count cart additions
+        const cartAdditions = await getDb()
+          .select({ count: sql<number>`count(*)` })
+          .from(cartItems)
+          .where(and(
+            eq(cartItems.bookId, book.id),
+            gte(cartItems.createdAt, startDate),
+            lt(cartItems.createdAt, endDate)
+          ));
+        const cartAdds = Number(cartAdditions[0]?.count || 0);
+
+        // Count purchases and calculate revenue
+        const purchases = await getDb()
+          .select({ 
+            count: sql<number>`count(*)`,
+            revenue: sql<number>`sum(cast(${orderItems.price} as decimal))`
+          })
+          .from(orderItems)
+          .innerJoin(orders, eq(orderItems.orderId, orders.id))
+          .where(and(
+            eq(orderItems.bookId, book.id),
+            gte(orders.createdAt, startDate),
+            lt(orders.createdAt, endDate)
+          ));
+        
+        const purchaseCount = Number(purchases[0]?.count || 0);
+        const revenue = Number(purchases[0]?.revenue || 0);
+
+        return {
+          bookId: book.id,
+          bookTitle: book.title,
+          reads,
+          cartAdditions: cartAdds,
+          purchases: purchaseCount,
+          revenue
+        };
+      }));
+
+      res.json(analytics);
+    } catch (error) {
+      console.error("Analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 

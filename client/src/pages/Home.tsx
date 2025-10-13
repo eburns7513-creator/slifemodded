@@ -4,7 +4,7 @@ import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema"
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
@@ -229,6 +229,77 @@ export default function Home() {
       return;
     }
     addToCartMutation.mutate(book.id);
+  };
+
+  // Fetch user favorites
+  const { data: userFavorites = [] } = useQuery<Array<{ bookId: string }>>({
+    queryKey: ["/api/favorites"],
+    enabled: !!user,
+  });
+
+  // Add to favorites mutation
+  const addToFavoritesMutation = useMutation({
+    mutationFn: async (bookId: string) => {
+      const res = await fetch("/api/favorites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookId }),
+      });
+      if (!res.ok) throw new Error("Failed to add to favorites");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
+      toast({
+        title: "Added to favorites",
+        description: "Book has been added to your favorites",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add book to favorites",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Remove from favorites mutation
+  const removeFromFavoritesMutation = useMutation({
+    mutationFn: async (bookId: string) => {
+      const res = await fetch(`/api/favorites/${bookId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to remove from favorites");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
+      toast({
+        title: "Removed from favorites",
+        description: "Book has been removed from your favorites",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to remove book from favorites",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleToggleFavorite = (book: Book) => {
+    if (!user) {
+      setLocation("/login");
+      return;
+    }
+    const isFavorited = userFavorites.some(fav => fav.bookId === book.id);
+    if (isFavorited) {
+      removeFromFavoritesMutation.mutate(book.id);
+    } else {
+      addToFavoritesMutation.mutate(book.id);
+    }
   };
 
   // Update selected categories when preferences are loaded
@@ -1468,6 +1539,8 @@ export default function Home() {
     }
     // Helper component for book cards
     const BookCard = ({ book }: { book: Book }) => {
+      const isFavorited = userFavorites.some(fav => fav.bookId === book.id);
+      
       return (
         <div
           onClick={() => handleOpenBook(book)}
@@ -1512,21 +1585,37 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  {book.price && (
-                    <Button
-                      size="sm"
-                      variant="default"
-                      className="h-7 min-h-7"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleAddToCart(book);
-                      }}
-                      data-testid={`button-add-to-cart-${book.id}`}
-                    >
-                      <ShoppingCart className="w-3 h-3 mr-1" />
-                      ${book.price}
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {user && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 min-h-7"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleFavorite(book);
+                        }}
+                        data-testid={`button-favorite-${book.id}`}
+                      >
+                        <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+                      </Button>
+                    )}
+                    {book.price && (
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="h-7 min-h-7"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(book);
+                        }}
+                        data-testid={`button-add-to-cart-${book.id}`}
+                      >
+                        <ShoppingCart className="w-3 h-3 mr-1" />
+                        ${book.price}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1801,6 +1890,8 @@ export default function Home() {
           onUseTranslatedNarrationChange={setUseTranslatedNarration}
           narrationInfo={narrationInfo}
           onAddToCart={handleAddToCart}
+          onToggleFavorite={handleToggleFavorite}
+          isFavorited={userFavorites.some(fav => fav.bookId === selectedBook.id)}
         />
       </div>
 

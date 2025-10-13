@@ -453,11 +453,12 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   
   // Export options
   const [enablePdfExport, setEnablePdfExport] = useState(book?.enablePdfExport || false);
-  const [pdfExportRequiresPurchase, setPdfExportRequiresPurchase] = useState(book?.pdfExportRequiresPurchase || false);
   const [enableEbookExport, setEnableEbookExport] = useState(book?.enableEbookExport || false);
-  const [ebookExportRequiresPurchase, setEbookExportRequiresPurchase] = useState(book?.ebookExportRequiresPurchase || false);
   const [enableKindleExport, setEnableKindleExport] = useState(book?.enableKindleExport || false);
-  const [kindleExportRequiresPurchase, setKindleExportRequiresPurchase] = useState(book?.kindleExportRequiresPurchase || false);
+  // Global export purchase requirement (applies to all export types)
+  const [exportRequiresPurchase, setExportRequiresPurchase] = useState(
+    book?.pdfExportRequiresPurchase || book?.ebookExportRequiresPurchase || book?.kindleExportRequiresPurchase || false
+  );
 
   // Category and tags
   const [category, setCategory] = useState<string | null>(book?.category || null);
@@ -1037,11 +1038,11 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       maxReads: readLimitType === 'reads' ? maxReads : null,
       maxPages: readLimitType === 'pages' ? maxPages : null,
       enablePdfExport,
-      pdfExportRequiresPurchase,
+      pdfExportRequiresPurchase: exportRequiresPurchase,
       enableEbookExport,
-      ebookExportRequiresPurchase,
+      ebookExportRequiresPurchase: exportRequiresPurchase,
       enableKindleExport,
-      kindleExportRequiresPurchase,
+      kindleExportRequiresPurchase: exportRequiresPurchase,
       category: category || null,
       tags,
       bookLanguage: bookLanguage || null,
@@ -1316,27 +1317,29 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       data-testid="select-access-type"
                     >
                       <option value="unlimited">Unlimited Access</option>
+                      <option value="limited">Limited Access</option>
                       <option value="purchase_only">Purchase Only</option>
                     </select>
                     <p className="text-xs text-muted-foreground mt-1">
                       {accessType === "purchase_only" 
                         ? "Users must purchase to read or export this book"
+                        : accessType === "limited"
+                        ? "Users can read with limits (export options may require purchase)"
                         : "Users can read for free (export options may require purchase)"}
                     </p>
                   </div>
 
-                  {accessType === "unlimited" && (
+                  {accessType === "limited" && (
                     <>
                       <div>
                         <Label htmlFor="limit-type">Reading Limit Type</Label>
                         <select
                           id="limit-type"
-                          value={readLimitType || "none"}
-                          onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
+                          value={readLimitType || "reads"}
+                          onChange={(e) => setReadLimitType(e.target.value)}
                           className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                           data-testid="select-limit-type"
                         >
-                          <option value="none">No Reading Limits</option>
                           <option value="reads">Limit Number of Reads</option>
                           <option value="pages">Limit Number of Pages</option>
                         </select>
@@ -1396,6 +1399,18 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   </p>
                 </div>
 
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="export-require-purchase"
+                    checked={exportRequiresPurchase}
+                    onCheckedChange={(checked) => setExportRequiresPurchase(checked as boolean)}
+                    data-testid="checkbox-export-require-purchase"
+                  />
+                  <Label htmlFor="export-require-purchase" className="text-sm cursor-pointer">
+                    Require purchase to export (applies to all export formats)
+                  </Label>
+                </div>
+
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
@@ -1411,19 +1426,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       data-testid="switch-pdf-export"
                     />
                   </div>
-                  {enablePdfExport && (
-                    <div className="flex items-center space-x-2 ml-2">
-                      <Checkbox
-                        id="pdf-require-purchase"
-                        checked={pdfExportRequiresPurchase}
-                        onCheckedChange={(checked) => setPdfExportRequiresPurchase(checked as boolean)}
-                        data-testid="checkbox-pdf-require-purchase"
-                      />
-                      <Label htmlFor="pdf-require-purchase" className="text-sm cursor-pointer">
-                        Require purchase to export PDF
-                      </Label>
-                    </div>
-                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1441,19 +1443,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       data-testid="switch-ebook-export"
                     />
                   </div>
-                  {enableEbookExport && (
-                    <div className="flex items-center space-x-2 ml-2">
-                      <Checkbox
-                        id="ebook-require-purchase"
-                        checked={ebookExportRequiresPurchase}
-                        onCheckedChange={(checked) => setEbookExportRequiresPurchase(checked as boolean)}
-                        data-testid="checkbox-ebook-require-purchase"
-                      />
-                      <Label htmlFor="ebook-require-purchase" className="text-sm cursor-pointer">
-                        Require purchase to export Ebook
-                      </Label>
-                    </div>
-                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1471,19 +1460,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       data-testid="switch-kindle-export"
                     />
                   </div>
-                  {enableKindleExport && (
-                    <div className="flex items-center space-x-2 ml-2">
-                      <Checkbox
-                        id="kindle-require-purchase"
-                        checked={kindleExportRequiresPurchase}
-                        onCheckedChange={(checked) => setKindleExportRequiresPurchase(checked as boolean)}
-                        data-testid="checkbox-kindle-require-purchase"
-                      />
-                      <Label htmlFor="kindle-require-purchase" className="text-sm cursor-pointer">
-                        Require purchase to export Kindle
-                      </Label>
-                    </div>
-                  )}
                 </div>
                   </div>
                 </div>

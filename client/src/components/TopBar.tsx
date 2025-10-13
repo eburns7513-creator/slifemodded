@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package } from "lucide-react";
+import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -297,6 +297,15 @@ export function TopBar() {
                       <Package className="w-4 h-4 mr-2" />
                       My Orders
                     </DropdownMenuItem>
+                    {(user.isAdmin || user.userType !== "Reader") && (
+                      <DropdownMenuItem
+                        onClick={() => setLocation("/analytics")}
+                        data-testid="menu-item-analytics"
+                      >
+                        <BarChart3 className="w-4 h-4 mr-2" />
+                        Analytics
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} data-testid="menu-item-logout">
                       Logout
