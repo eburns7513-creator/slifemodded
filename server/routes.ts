@@ -19,6 +19,7 @@ import {
   insertUserSchema,
   insertBookRatingSchema,
   insertBookCommentSchema,
+  insertFavoriteSchema,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -1835,6 +1836,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(orders);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch orders" });
+    }
+  });
+
+  // Favorites routes
+  app.get("/api/favorites", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const favorites = await storage.getFavorites(req.user!.id);
+      res.json(favorites);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch favorites" });
+    }
+  });
+
+  app.post("/api/favorites", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { bookId } = insertFavoriteSchema.parse({ ...req.body, userId: req.user!.id });
+      
+      // Check if already favorited (for UX)
+      const alreadyFavorited = await storage.isFavorite(req.user!.id, bookId);
+      if (alreadyFavorited) {
+        return res.json({ success: true, message: "Already in favorites" });
+      }
+      
+      const favorite = await storage.addToFavorites(req.user!.id, bookId);
+      res.json(favorite);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      // Handle unique constraint violation (code 23505)
+      if ((error as any).code === '23505') {
+        return res.json({ success: true, message: "Already in favorites" });
+      }
+      res.status(500).json({ error: "Failed to add to favorites" });
+    }
+  });
+
+  app.delete("/api/favorites/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      await storage.removeFromFavorites(req.user!.id, req.params.bookId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove from favorites" });
+    }
+  });
+
+  app.get("/api/favorites/check/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const isFavorite = await storage.isFavorite(req.user!.id, req.params.bookId);
+      res.json({ isFavorite });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check favorite status" });
     }
   });
 

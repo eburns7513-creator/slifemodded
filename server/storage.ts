@@ -31,6 +31,8 @@ import {
   type InsertOrderItem,
   type BookReadEvent,
   type InsertBookReadEvent,
+  type Favorite,
+  type InsertFavorite,
   books,
   characters,
   soundEffects,
@@ -47,6 +49,7 @@ import {
   orders,
   orderItems,
   bookReadEvents,
+  favorites,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count } from "drizzle-orm";
@@ -139,6 +142,12 @@ export interface IStorage {
   // Orders
   createOrder(userId: string, totalAmount: string, items: { bookId: string; quantity: number; price: string }[]): Promise<Order>;
   getOrders(userId: string): Promise<Order[]>;
+
+  // Favorites
+  getFavorites(userId: string): Promise<(Favorite & { book?: Book })[]>;
+  addToFavorites(userId: string, bookId: string): Promise<Favorite>;
+  removeFromFavorites(userId: string, bookId: string): Promise<void>;
+  isFavorite(userId: string, bookId: string): Promise<boolean>;
 
   // Analytics - Book Read Events
   createBookReadEvent(userId: string, bookId: string): Promise<BookReadEvent>;
@@ -837,6 +846,45 @@ export class PgStorage implements IStorage {
       .from(orders)
       .where(eq(orders.userId, userId));
     return userOrders;
+  }
+
+  // Favorites
+  async getFavorites(userId: string): Promise<(Favorite & { book?: Book })[]> {
+    const result = await getDb()
+      .select({
+        id: favorites.id,
+        userId: favorites.userId,
+        bookId: favorites.bookId,
+        createdAt: favorites.createdAt,
+        book: books,
+      })
+      .from(favorites)
+      .leftJoin(books, eq(favorites.bookId, books.id))
+      .where(eq(favorites.userId, userId));
+    
+    return result as (Favorite & { book?: Book })[];
+  }
+
+  async addToFavorites(userId: string, bookId: string): Promise<Favorite> {
+    const [favorite] = await getDb()
+      .insert(favorites)
+      .values({ userId, bookId })
+      .returning();
+    return favorite;
+  }
+
+  async removeFromFavorites(userId: string, bookId: string): Promise<void> {
+    await getDb()
+      .delete(favorites)
+      .where(and(eq(favorites.userId, userId), eq(favorites.bookId, bookId)));
+  }
+
+  async isFavorite(userId: string, bookId: string): Promise<boolean> {
+    const result = await getDb()
+      .select()
+      .from(favorites)
+      .where(and(eq(favorites.userId, userId), eq(favorites.bookId, bookId)));
+    return result.length > 0;
   }
 
   // Analytics - Book Read Events
