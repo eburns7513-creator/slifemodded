@@ -111,11 +111,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     );
   };
 
-  // Combine both legacy audioSegments and new dialogue box images into unified array with global indexes
-  const legacySegments = (page.audioSegments || []).map(seg => ({
-    ...seg,
-    isLegacy: true,
-  }));
+  // Prioritize new dialogue box images over legacy audioSegments
+  // Only use legacy audioSegments if there are no dialogue box images
   const imageSegments = (page.images || [])
     .filter(img => img.isDialogueBox)
     .map(img => ({
@@ -134,6 +131,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       hideOrderNumber: img.hideOrderNumber,
       isLegacy: false,
     }));
+  
+  const legacySegments = imageSegments.length === 0 ? (page.audioSegments || []).map(seg => ({
+    ...seg,
+    isLegacy: true,
+  })) : [];
   
   // Combine and sort by order for consistent global indexing
   const allDialogueBoxes = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));

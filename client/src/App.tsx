@@ -9,6 +9,7 @@ import Management from "@/pages/Management";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import CategoryView from "@/pages/CategoryView";
+import Cart from "@/pages/Cart";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/register" component={Register} />
       <Route path="/manage" component={Management} />
       <Route path="/category/:category" component={CategoryView} />
+      <Route path="/cart" component={Cart} />
       <Route component={NotFound} />
     </Switch>
   );

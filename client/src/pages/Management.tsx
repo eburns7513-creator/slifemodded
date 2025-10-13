@@ -88,7 +88,6 @@ export default function Management() {
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
-  const [showGrid, setShowGrid] = useState(true);
   
   // Preview mode state
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -1183,15 +1182,6 @@ export default function Management() {
                     <h2 className="font-heading text-xl">{editingPage ? "Edit Page" : "Create Page"}</h2>
                   </div>
                   <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                      <Label htmlFor="grid-toggle" className="text-sm cursor-pointer">Show Grid</Label>
-                      <Switch
-                        id="grid-toggle"
-                        checked={showGrid}
-                        onCheckedChange={setShowGrid}
-                        data-testid="switch-show-grid"
-                      />
-                    </div>
                     <Button onClick={() => {
                       setIsPreviewMode(true);
                     }} variant="outline" data-testid={editingPage ? "button-preview-from-page-edit" : "button-preview-from-page-create"}>
@@ -1207,7 +1197,6 @@ export default function Management() {
                   nextPageNumber={isCreatingPage ? (allBookPages.length > 0 ? Math.max(...allBookPages.map(p => p.pageNumber)) + 1 : 1) : undefined}
                   characters={characters}
                   soundEffects={soundEffects}
-                  showGrid={showGrid}
                   onSave={(data) => {
                     if (editingPage) {
                       updatePageMutation.mutate({ id: editingPage.id, data });

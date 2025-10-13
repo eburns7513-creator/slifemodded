@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search } from "lucide-react";
+import { Settings, User, BookOpen, Search, ShoppingCart } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -53,6 +53,11 @@ export function TopBar() {
 
   const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null }>({
     queryKey: ["/api/user/display-preferences"],
+    enabled: !!user,
+  });
+
+  const { data: cartItems = [] } = useQuery<any[]>({
+    queryKey: ["/api/cart"],
     enabled: !!user,
   });
 
@@ -236,6 +241,21 @@ export function TopBar() {
                   data-testid="button-display-settings"
                 >
                   <Settings className="w-5 h-5" />
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setLocation("/cart")}
+                  data-testid="button-view-cart"
+                  className="relative"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {cartItems.length > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center">
+                      {cartItems.length}
+                    </span>
+                  )}
                 </Button>
 
                 {(user.isAdmin || user.userType !== "Reader") && (

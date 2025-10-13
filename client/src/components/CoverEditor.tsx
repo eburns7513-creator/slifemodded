@@ -1480,6 +1480,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
             <Button
+              type="button"
               size="sm"
               onClick={handleAddDialogue}
               data-testid="button-add-dialogue"

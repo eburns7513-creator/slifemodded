@@ -32,7 +32,6 @@ interface SectionPageEditorProps {
   nextPageNumber?: number;
   characters: Character[];
   soundEffects: SoundEffect[];
-  showGrid: boolean;
   onSave: (pageData: {
     sectionId: string;
     pageNumber: number;
@@ -420,7 +419,6 @@ export function SectionPageEditor({
   nextPageNumber,
   characters,
   soundEffects,
-  showGrid,
   onSave,
   onCancel,
 }: SectionPageEditorProps) {
@@ -448,6 +446,7 @@ export function SectionPageEditor({
   const [lastSpeechifyVoiceId, setLastSpeechifyVoiceId] = useState<string | null>(null);
   const [gridSize, setGridSize] = useState(GRID_SIZE_PX);
   const [shapeColor, setShapeColor] = useState("#3b82f6");
+  const [showGrid, setShowGrid] = useState(true);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -1371,6 +1370,7 @@ export function SectionPageEditor({
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
             <Button
+              type="button"
               size="sm"
               onClick={handleAddDialogue}
               data-testid="button-add-dialogue"
@@ -1609,18 +1609,33 @@ export function SectionPageEditor({
       </div>
 
       {/* Right Column: Preview */}
-      <div className="lg:w-3/5 flex-1 flex flex-col">
-        <div className="flex-1 flex items-center justify-center p-4">
-          <div
-            ref={previewRef}
-            className="relative max-w-4xl w-full rounded-lg overflow-hidden shadow-lg cursor-crosshair bg-card"
-            style={{ backgroundColor, aspectRatio: '4/3.45', maxHeight: '85vh' }}
-            onMouseMove={handlePreviewMouseMove}
-            onMouseUp={handlePreviewMouseUp}
-            onMouseLeave={handlePreviewMouseUp}
-          >
-            {/* Grid Overlay - dynamically sized squares to fit evenly */}
-            {showGrid && (
+      <div className="lg:w-3/5 flex-1">
+        <Card className="p-6 h-full flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-heading text-lg">Page Preview</h3>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="show-grid" className="text-sm cursor-pointer">
+                Show Grid
+              </Label>
+              <Switch
+                id="show-grid"
+                checked={showGrid}
+                onCheckedChange={setShowGrid}
+                data-testid="switch-show-grid"
+              />
+            </div>
+          </div>
+          <div className="flex-1 flex items-center justify-center">
+            <div
+              ref={previewRef}
+              className="relative max-w-4xl w-full rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+              style={{ backgroundColor, aspectRatio: '4/3.45', maxHeight: '85vh' }}
+              onMouseMove={handlePreviewMouseMove}
+              onMouseUp={handlePreviewMouseUp}
+              onMouseLeave={handlePreviewMouseUp}
+            >
+              {/* Grid Overlay - dynamically sized squares to fit evenly */}
+              {showGrid && (
               <div 
                 className="absolute inset-0 pointer-events-none"
                 style={{
@@ -1685,8 +1700,9 @@ export function SectionPageEditor({
                 </div>
               </div>
             )}
+            </div>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
