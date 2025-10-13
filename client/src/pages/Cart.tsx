@@ -155,7 +155,11 @@ export default function Cart() {
                     <span>Total</span>
                     <span data-testid="text-cart-total-amount">${totalAmount.toFixed(2)}</span>
                   </div>
-                  <Button className="w-full mt-4" data-testid="button-checkout">
+                  <Button 
+                    className="w-full mt-4" 
+                    onClick={() => setLocation("/checkout")}
+                    data-testid="button-checkout"
+                  >
                     Proceed to Checkout
                   </Button>
                   <Button variant="outline" className="w-full" onClick={() => setLocation("/")} data-testid="button-continue-shopping-summary">

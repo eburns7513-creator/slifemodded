@@ -1757,6 +1757,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Order routes
+  app.post("/api/orders/checkout", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      // Get cart items
+      const cartItems = await storage.getCartItems(req.user!.id);
+      
+      if (cartItems.length === 0) {
+        return res.status(400).json({ error: "Cart is empty" });
+      }
+
+      // Calculate total and prepare order items
+      const orderItems = cartItems.map(item => ({
+        bookId: item.bookId,
+        quantity: item.quantity,
+        price: item.book?.price || "0.00"
+      }));
+
+      const totalAmount = cartItems.reduce((sum, item) => {
+        const price = parseFloat(item.book?.price || "0");
+        return sum + (price * item.quantity);
+      }, 0).toFixed(2);
+
+      // Create order
+      const order = await storage.createOrder(req.user!.id, totalAmount, orderItems);
+      
+      // Clear cart
+      await storage.clearCart(req.user!.id);
+
+      res.json({ orderId: order.id, totalAmount: order.totalAmount });
+    } catch (error) {
+      console.error("Checkout error:", error);
+      res.status(500).json({ error: "Failed to complete checkout" });
+    }
+  });
+
   app.post("/api/orders", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { totalAmount, items } = req.body;
@@ -1765,6 +1799,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(order);
     } catch (error) {
       res.status(500).json({ error: "Failed to create order" });
+    }
+  });
+
+  app.get("/api/orders/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const orders = await storage.getOrders(req.user!.id);
+      const order = orders.find(o => o.id === req.params.id);
+      
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch order" });
     }
   });
 
