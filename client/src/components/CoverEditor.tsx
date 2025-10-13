@@ -50,12 +50,16 @@ interface CoverEditorProps {
     coverFiles: File[];
     isPublic: boolean;
     backgroundColor?: string;
+    accessType?: string;
     readLimitType?: string | null;
     maxReads?: number | null;
     maxPages?: number | null;
     enablePdfExport?: boolean;
+    pdfExportRequiresPurchase?: boolean;
     enableEbookExport?: boolean;
+    ebookExportRequiresPurchase?: boolean;
     enableKindleExport?: boolean;
+    kindleExportRequiresPurchase?: boolean;
     category?: string | null;
     tags?: string[];
     bookLanguage?: string | null;
@@ -439,6 +443,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
   
+  // Access type control
+  const [accessType, setAccessType] = useState<string>(book?.accessType || "unlimited");
+  
   // Reading limit controls
   const [readLimitType, setReadLimitType] = useState<string | null>(book?.readLimitType || null);
   const [maxReads, setMaxReads] = useState<number>(book?.maxReads || 3);
@@ -446,8 +453,11 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   
   // Export options
   const [enablePdfExport, setEnablePdfExport] = useState(book?.enablePdfExport || false);
+  const [pdfExportRequiresPurchase, setPdfExportRequiresPurchase] = useState(book?.pdfExportRequiresPurchase || false);
   const [enableEbookExport, setEnableEbookExport] = useState(book?.enableEbookExport || false);
+  const [ebookExportRequiresPurchase, setEbookExportRequiresPurchase] = useState(book?.ebookExportRequiresPurchase || false);
   const [enableKindleExport, setEnableKindleExport] = useState(book?.enableKindleExport || false);
+  const [kindleExportRequiresPurchase, setKindleExportRequiresPurchase] = useState(book?.kindleExportRequiresPurchase || false);
 
   // Category and tags
   const [category, setCategory] = useState<string | null>(book?.category || null);
@@ -534,12 +544,16 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setPrice(book.price || "");
       setIsPublic(book.isPublic || false);
       setBackgroundColor(book.backgroundColor || "#ffffff");
+      setAccessType(book.accessType || "unlimited");
       setReadLimitType(book.readLimitType || null);
       setMaxReads(book.maxReads || 3);
       setMaxPages(book.maxPages || 10);
       setEnablePdfExport(book.enablePdfExport || false);
+      setPdfExportRequiresPurchase(book.pdfExportRequiresPurchase || false);
       setEnableEbookExport(book.enableEbookExport || false);
+      setEbookExportRequiresPurchase(book.ebookExportRequiresPurchase || false);
       setEnableKindleExport(book.enableKindleExport || false);
+      setKindleExportRequiresPurchase(book.kindleExportRequiresPurchase || false);
       setCategory(book.category || null);
       setTags(book.tags || []);
       setBookLanguage(book.bookLanguage || user?.preferredLanguage || "en");
@@ -1018,12 +1032,16 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       coverFiles, 
       isPublic, 
       backgroundColor,
+      accessType,
       readLimitType,
       maxReads: readLimitType === 'reads' ? maxReads : null,
       maxPages: readLimitType === 'pages' ? maxPages : null,
       enablePdfExport,
+      pdfExportRequiresPurchase,
       enableEbookExport,
+      ebookExportRequiresPurchase,
       enableKindleExport,
+      kindleExportRequiresPurchase,
       category: category || null,
       tags,
       bookLanguage: bookLanguage || null,
@@ -1278,78 +1296,99 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 />
               </div>
 
-              {/* Reading Limits - Only show when public */}
+              {/* Access Control - Only show when public */}
               {isPublic && (
                 <div className="border-t pt-4 space-y-4">
                   <div>
-                    <Label className="text-base font-semibold">Reading Limits</Label>
+                    <Label className="text-base font-semibold">Access Control</Label>
                     <p className="text-sm text-muted-foreground mt-1">
                       Control how readers can access this book
                     </p>
                   </div>
 
                   <div>
-                    <Label htmlFor="limit-type">Limit Type</Label>
+                    <Label htmlFor="access-type">Access Type</Label>
                     <select
-                      id="limit-type"
-                      value={readLimitType || "none"}
-                      onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
+                      id="access-type"
+                      value={accessType}
+                      onChange={(e) => setAccessType(e.target.value)}
                       className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      data-testid="select-limit-type"
+                      data-testid="select-access-type"
                     >
-                      <option value="none">Unlimited Access</option>
-                      <option value="reads">Limit Number of Reads</option>
-                      <option value="pages">Limit Number of Pages</option>
+                      <option value="unlimited">Unlimited Access</option>
+                      <option value="purchase_only">Purchase Only</option>
                     </select>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {accessType === "purchase_only" 
+                        ? "Users must purchase to read or export this book"
+                        : "Users can read for free (export options may require purchase)"}
+                    </p>
                   </div>
 
-                  {readLimitType === 'reads' && (
-                    <div>
-                      <Label htmlFor="max-reads">Maximum Reads</Label>
-                      <Input
-                        id="max-reads"
-                        type="number"
-                        min="1"
-                        value={maxReads}
-                        onChange={(e) => setMaxReads(parseInt(e.target.value) || 1)}
-                        data-testid="input-max-reads"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Readers can open the book this many times
-                      </p>
-                    </div>
+                  {accessType === "unlimited" && (
+                    <>
+                      <div>
+                        <Label htmlFor="limit-type">Reading Limit Type</Label>
+                        <select
+                          id="limit-type"
+                          value={readLimitType || "none"}
+                          onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
+                          className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          data-testid="select-limit-type"
+                        >
+                          <option value="none">No Reading Limits</option>
+                          <option value="reads">Limit Number of Reads</option>
+                          <option value="pages">Limit Number of Pages</option>
+                        </select>
+                      </div>
+
+                      {readLimitType === 'reads' && (
+                        <div>
+                          <Label htmlFor="max-reads">Maximum Reads</Label>
+                          <Input
+                            id="max-reads"
+                            type="number"
+                            min="1"
+                            value={maxReads}
+                            onChange={(e) => setMaxReads(parseInt(e.target.value) || 1)}
+                            data-testid="input-max-reads"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Readers can open the book this many times
+                          </p>
+                        </div>
+                      )}
+
+                      {readLimitType === 'pages' && (
+                        <div>
+                          <Label htmlFor="max-pages">Maximum Pages</Label>
+                          <Input
+                            id="max-pages"
+                            type="number"
+                            min="1"
+                            value={maxPages}
+                            onChange={(e) => setMaxPages(parseInt(e.target.value) || 1)}
+                            data-testid="input-max-pages"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Readers can view up to this many pages
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="bg-muted/50 rounded-md p-3 text-xs text-muted-foreground">
+                        <p className="font-medium mb-1">Note:</p>
+                        <ul className="list-disc list-inside space-y-1">
+                          <li>Admins have unlimited access</li>
+                          <li>You (the creator) have unlimited access</li>
+                          <li>Other users are bound by these limits</li>
+                        </ul>
+                      </div>
+                    </>
                   )}
 
-                  {readLimitType === 'pages' && (
-                    <div>
-                      <Label htmlFor="max-pages">Maximum Pages</Label>
-                      <Input
-                        id="max-pages"
-                        type="number"
-                        min="1"
-                        value={maxPages}
-                        onChange={(e) => setMaxPages(parseInt(e.target.value) || 1)}
-                        data-testid="input-max-pages"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Readers can view up to this many pages
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="bg-muted/50 rounded-md p-3 text-xs text-muted-foreground">
-                    <p className="font-medium mb-1">Note:</p>
-                    <ul className="list-disc list-inside space-y-1">
-                      <li>Admins have unlimited access</li>
-                      <li>You (the creator) have unlimited access</li>
-                      <li>Other users are bound by these limits</li>
-                    </ul>
-                  </div>
-                </div>
-              )}
-
-              {/* Export Options */}
-              <div className="border-t pt-4 space-y-4">
+                  {/* Export Options */}
+                  <div className="border-t pt-4 space-y-4">
                 <div>
                   <Label className="text-base font-semibold">Export Options</Label>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -1357,51 +1396,98 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="pdf-export-toggle">Enable PDF Export</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Allow readers to download this book as a PDF
-                    </p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="pdf-export-toggle">Enable PDF Export</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow readers to download this book as a PDF
+                      </p>
+                    </div>
+                    <Switch
+                      id="pdf-export-toggle"
+                      checked={enablePdfExport}
+                      onCheckedChange={setEnablePdfExport}
+                      data-testid="switch-pdf-export"
+                    />
                   </div>
-                  <Switch
-                    id="pdf-export-toggle"
-                    checked={enablePdfExport}
-                    onCheckedChange={setEnablePdfExport}
-                    data-testid="switch-pdf-export"
-                  />
+                  {enablePdfExport && (
+                    <div className="flex items-center space-x-2 ml-2">
+                      <Checkbox
+                        id="pdf-require-purchase"
+                        checked={pdfExportRequiresPurchase}
+                        onCheckedChange={(checked) => setPdfExportRequiresPurchase(checked as boolean)}
+                        data-testid="checkbox-pdf-require-purchase"
+                      />
+                      <Label htmlFor="pdf-require-purchase" className="text-sm cursor-pointer">
+                        Require purchase to export PDF
+                      </Label>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="ebook-export-toggle">Enable Ebook Export</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Allow readers to download this book as an EPUB ebook
-                    </p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="ebook-export-toggle">Enable Ebook Export</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow readers to download this book as an EPUB ebook
+                      </p>
+                    </div>
+                    <Switch
+                      id="ebook-export-toggle"
+                      checked={enableEbookExport}
+                      onCheckedChange={setEnableEbookExport}
+                      data-testid="switch-ebook-export"
+                    />
                   </div>
-                  <Switch
-                    id="ebook-export-toggle"
-                    checked={enableEbookExport}
-                    onCheckedChange={setEnableEbookExport}
-                    data-testid="switch-ebook-export"
-                  />
+                  {enableEbookExport && (
+                    <div className="flex items-center space-x-2 ml-2">
+                      <Checkbox
+                        id="ebook-require-purchase"
+                        checked={ebookExportRequiresPurchase}
+                        onCheckedChange={(checked) => setEbookExportRequiresPurchase(checked as boolean)}
+                        data-testid="checkbox-ebook-require-purchase"
+                      />
+                      <Label htmlFor="ebook-require-purchase" className="text-sm cursor-pointer">
+                        Require purchase to export Ebook
+                      </Label>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="kindle-export-toggle">Enable Kindle Export</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Allow readers to download this book in Kindle format
-                    </p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="kindle-export-toggle">Enable Kindle Export</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow readers to download this book in Kindle format
+                      </p>
+                    </div>
+                    <Switch
+                      id="kindle-export-toggle"
+                      checked={enableKindleExport}
+                      onCheckedChange={setEnableKindleExport}
+                      data-testid="switch-kindle-export"
+                    />
                   </div>
-                  <Switch
-                    id="kindle-export-toggle"
-                    checked={enableKindleExport}
-                    onCheckedChange={setEnableKindleExport}
-                    data-testid="switch-kindle-export"
-                  />
+                  {enableKindleExport && (
+                    <div className="flex items-center space-x-2 ml-2">
+                      <Checkbox
+                        id="kindle-require-purchase"
+                        checked={kindleExportRequiresPurchase}
+                        onCheckedChange={(checked) => setKindleExportRequiresPurchase(checked as boolean)}
+                        data-testid="checkbox-kindle-require-purchase"
+                      />
+                      <Label htmlFor="kindle-require-purchase" className="text-sm cursor-pointer">
+                        Require purchase to export Kindle
+                      </Label>
+                    </div>
+                  )}
                 </div>
-              </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </Card>
