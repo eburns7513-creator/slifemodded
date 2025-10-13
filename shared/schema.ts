@@ -93,6 +93,7 @@ export const books = pgTable("books", {
   category: text("category"), // Book category
   tags: text("tags").array(), // Searchable tags (2-word limit)
   bookLanguage: text("book_language").default("en"),
+  price: text("price"), // Book price in dollars
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -241,3 +242,42 @@ export const userDisplayPreferences = pgTable("user_display_preferences", {
 export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true, updatedAt: true });
 export type InsertUserDisplayPreferences = z.infer<typeof insertUserDisplayPreferencesSchema>;
 export type UserDisplayPreferences = typeof userDisplayPreferences.$inferSelect;
+
+// Cart items table
+export const cartItems = pgTable("cart_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  quantity: integer("quantity").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, createdAt: true });
+export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
+export type CartItem = typeof cartItems.$inferSelect;
+
+// Orders table for completed purchases
+export const orders = pgTable("orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  totalAmount: text("total_amount").notNull(),
+  status: text("status").notNull().default("completed"), // completed, pending, failed
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true });
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type Order = typeof orders.$inferSelect;
+
+// Order items table
+export const orderItems = pgTable("order_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderId: varchar("order_id").notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id),
+  quantity: integer("quantity").notNull(),
+  price: text("price").notNull(), // Price at time of purchase
+});
+
+export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
+export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
+export type OrderItem = typeof orderItems.$inferSelect;
