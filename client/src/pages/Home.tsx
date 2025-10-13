@@ -8,6 +8,8 @@ import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart 
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 import { TopBar } from "@/components/TopBar";
 import { generateHighlightedDialogueBoxes, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { translateText, translateTextWithAudio } from "@/lib/translation";
@@ -113,6 +115,7 @@ const getTotalPages = (totalBooks: number) => {
 export default function Home() {
   const [location, setLocation] = useLocation();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
@@ -205,8 +208,18 @@ export default function Home() {
       return res.json();
     },
     onSuccess: () => {
-      // Show success message (you can add toast notification here)
-      console.log("Added to cart successfully");
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      toast({
+        title: "Added to cart",
+        description: "Book has been added to your cart",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add book to cart",
+        variant: "destructive",
+      });
     },
   });
 
@@ -1789,6 +1802,7 @@ export default function Home() {
           useTranslatedNarration={useTranslatedNarration}
           onUseTranslatedNarrationChange={setUseTranslatedNarration}
           narrationInfo={narrationInfo}
+          onAddToCart={handleAddToCart}
         />
       </div>
 

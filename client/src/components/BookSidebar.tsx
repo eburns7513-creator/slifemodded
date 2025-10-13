@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +32,7 @@ interface BookSidebarProps {
     voiceId: string | null;
     isConsistent: boolean;
   };
+  onAddToCart?: (book: Book) => void;
 }
 
 export function BookSidebar({
@@ -50,6 +51,7 @@ export function BookSidebar({
   useTranslatedNarration = false,
   onUseTranslatedNarrationChange,
   narrationInfo,
+  onAddToCart,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -258,6 +260,18 @@ export function BookSidebar({
               </span>
             ))}
           </div>
+        )}
+        {book.price && onAddToCart && (
+          <Button
+            variant="default"
+            size="sm"
+            className="w-full mt-3"
+            onClick={() => onAddToCart(book)}
+            data-testid="button-sidebar-add-to-cart"
+          >
+            <ShoppingCart className="w-4 h-4 mr-2" />
+            Add to Cart (${book.price})
+          </Button>
         )}
       </div>
 
