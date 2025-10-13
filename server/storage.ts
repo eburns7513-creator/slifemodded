@@ -29,6 +29,8 @@ import {
   type InsertOrder,
   type OrderItem,
   type InsertOrderItem,
+  type BookReadEvent,
+  type InsertBookReadEvent,
   books,
   characters,
   soundEffects,
@@ -44,6 +46,7 @@ import {
   cartItems,
   orders,
   orderItems,
+  bookReadEvents,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count } from "drizzle-orm";
@@ -136,6 +139,11 @@ export interface IStorage {
   // Orders
   createOrder(userId: string, totalAmount: string, items: { bookId: string; quantity: number; price: string }[]): Promise<Order>;
   getOrders(userId: string): Promise<Order[]>;
+
+  // Analytics - Book Read Events
+  createBookReadEvent(userId: string, bookId: string): Promise<BookReadEvent>;
+  getBookReadEvents(bookId: string): Promise<BookReadEvent[]>;
+  getBookReadCount(bookId: string): Promise<number>;
 }
 
 export class PgStorage implements IStorage {
@@ -829,6 +837,31 @@ export class PgStorage implements IStorage {
       .from(orders)
       .where(eq(orders.userId, userId));
     return userOrders;
+  }
+
+  // Analytics - Book Read Events
+  async createBookReadEvent(userId: string, bookId: string): Promise<BookReadEvent> {
+    const [event] = await getDb()
+      .insert(bookReadEvents)
+      .values({ userId, bookId })
+      .returning();
+    return event;
+  }
+
+  async getBookReadEvents(bookId: string): Promise<BookReadEvent[]> {
+    const events = await getDb()
+      .select()
+      .from(bookReadEvents)
+      .where(eq(bookReadEvents.bookId, bookId));
+    return events;
+  }
+
+  async getBookReadCount(bookId: string): Promise<number> {
+    const result = await getDb()
+      .select({ count: count() })
+      .from(bookReadEvents)
+      .where(eq(bookReadEvents.bookId, bookId));
+    return result[0]?.count || 0;
   }
 }
 

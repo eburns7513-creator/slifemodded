@@ -281,3 +281,15 @@ export const orderItems = pgTable("order_items", {
 export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
 export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type OrderItem = typeof orderItems.$inferSelect;
+
+// Book read events table - tracks each time a book is read/opened
+export const bookReadEvents = pgTable("book_read_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  readAt: timestamp("read_at").notNull().defaultNow(),
+});
+
+export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, readAt: true });
+export type InsertBookReadEvent = z.infer<typeof insertBookReadEventSchema>;
+export type BookReadEvent = typeof bookReadEvents.$inferSelect;

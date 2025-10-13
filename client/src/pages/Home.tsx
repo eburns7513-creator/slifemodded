@@ -1561,9 +1561,7 @@ export default function Home() {
         return (
           <Tooltip delayDuration={200}>
             <TooltipTrigger asChild>
-              <div>
-                <BookCard book={book} />
-              </div>
+              <BookCard book={book} />
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3">
               <div className="space-y-2">

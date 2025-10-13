@@ -1393,16 +1393,38 @@ export function SectionEditor({
             onMouseLeave={handlePreviewMouseUp}
           >
             {showGrid && (
-              <div 
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  backgroundImage: `
-                    linear-gradient(to right, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
-                    linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px)
-                  `,
-                  backgroundSize: `${gridSize}px ${gridSize}px`,
-                }}
-              />
+              <>
+                <div 
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    backgroundImage: `
+                      linear-gradient(to right, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px)
+                    `,
+                    backgroundSize: `${gridSize}px ${gridSize}px`,
+                  }}
+                />
+                {/* Horizontal center line */}
+                <div 
+                  className="absolute left-0 right-0 pointer-events-none"
+                  style={{
+                    top: '50%',
+                    height: '2px',
+                    backgroundColor: 'hsl(var(--primary) / 0.4)',
+                    transform: 'translateY(-50%)'
+                  }}
+                />
+                {/* Vertical center line */}
+                <div 
+                  className="absolute top-0 bottom-0 pointer-events-none"
+                  style={{
+                    left: '50%',
+                    width: '2px',
+                    backgroundColor: 'hsl(var(--primary) / 0.4)',
+                    transform: 'translateX(-50%)'
+                  }}
+                />
+              </>
             )}
 
             {positionedImages.map((img, index) => (

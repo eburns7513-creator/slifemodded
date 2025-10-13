@@ -1285,7 +1285,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      const book = await storage.getBook(req.params.bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+
+      // Track the read in userBookAccess (for read counts)
       const access = await storage.trackBookRead(req.user.id, req.params.bookId);
+      
+      // Track individual read event for analytics (only if user is not admin or author)
+      if (!req.user.isAdmin && req.user.id !== book.authorId) {
+        await storage.createBookReadEvent(req.user.id, req.params.bookId);
+      }
+      
       res.json(access);
     } catch (error) {
       if (error instanceof Error && error.message.includes("Access denied")) {
