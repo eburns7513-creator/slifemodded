@@ -550,11 +550,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setMaxReads(book.maxReads || 3);
       setMaxPages(book.maxPages || 10);
       setEnablePdfExport(book.enablePdfExport || false);
-      setPdfExportRequiresPurchase(book.pdfExportRequiresPurchase || false);
       setEnableEbookExport(book.enableEbookExport || false);
-      setEbookExportRequiresPurchase(book.ebookExportRequiresPurchase || false);
       setEnableKindleExport(book.enableKindleExport || false);
-      setKindleExportRequiresPurchase(book.kindleExportRequiresPurchase || false);
+      setExportRequiresPurchase(book.pdfExportRequiresPurchase || book.ebookExportRequiresPurchase || book.kindleExportRequiresPurchase || false);
       setCategory(book.category || null);
       setTags(book.tags || []);
       setBookLanguage(book.bookLanguage || user?.preferredLanguage || "en");

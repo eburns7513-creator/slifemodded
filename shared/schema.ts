@@ -298,6 +298,18 @@ export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit
 export type InsertBookReadEvent = z.infer<typeof insertBookReadEventSchema>;
 export type BookReadEvent = typeof bookReadEvents.$inferSelect;
 
+// Book cart events table - tracks each time a book is added to cart
+export const bookCartEvents = pgTable("book_cart_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  addedAt: timestamp("added_at").notNull().defaultNow(),
+});
+
+export const insertBookCartEventSchema = createInsertSchema(bookCartEvents).omit({ id: true, addedAt: true });
+export type InsertBookCartEvent = z.infer<typeof insertBookCartEventSchema>;
+export type BookCartEvent = typeof bookCartEvents.$inferSelect;
+
 // Favorites table - tracks user's favorite books
 export const favorites = pgTable("favorites", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

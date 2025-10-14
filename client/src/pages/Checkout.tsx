@@ -37,6 +37,7 @@ export default function Checkout() {
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
       setLocation(`/purchase-complete?orderId=${data.orderId}`);
     },
     onError: () => {

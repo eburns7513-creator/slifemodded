@@ -1613,17 +1613,15 @@ export function SectionPageEditor({
         <Card className="p-6 h-full flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-heading text-lg">Page Preview</h3>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="show-grid" className="text-sm cursor-pointer">
-                Show Grid
-              </Label>
-              <Switch
-                id="show-grid"
-                checked={showGrid}
-                onCheckedChange={setShowGrid}
-                data-testid="switch-show-grid"
-              />
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowGrid(!showGrid)}
+              data-testid="button-toggle-grid"
+            >
+              {showGrid ? "Hide Grid" : "Show Grid"}
+            </Button>
           </div>
           <div className="flex-1 flex items-center justify-center">
             <div

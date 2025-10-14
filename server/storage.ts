@@ -31,6 +31,8 @@ import {
   type InsertOrderItem,
   type BookReadEvent,
   type InsertBookReadEvent,
+  type BookCartEvent,
+  type InsertBookCartEvent,
   type Favorite,
   type InsertFavorite,
   books,
@@ -49,6 +51,7 @@ import {
   orders,
   orderItems,
   bookReadEvents,
+  bookCartEvents,
   favorites,
 } from "@shared/schema";
 import { getDb } from "../db";
@@ -773,6 +776,11 @@ export class PgStorage implements IStorage {
   }
 
   async addToCart(userId: string, bookId: string, quantity = 1): Promise<CartItem> {
+    // Track cart addition event
+    await getDb()
+      .insert(bookCartEvents)
+      .values({ userId, bookId });
+    
     // Check if item already exists in cart
     const [existing] = await getDb()
       .select()

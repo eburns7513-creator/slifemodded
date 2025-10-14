@@ -23,6 +23,7 @@ import {
   insertBookCommentSchema,
   insertFavoriteSchema,
   bookReadEvents,
+  bookCartEvents,
   cartItems,
   orderItems,
   orders,
@@ -1929,14 +1930,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ));
         const reads = Number(readEvents[0]?.count || 0);
 
-        // Count cart additions
+        // Count cart additions from cart events
         const cartAdditions = await getDb()
           .select({ count: sql<number>`count(*)` })
-          .from(cartItems)
+          .from(bookCartEvents)
           .where(and(
-            eq(cartItems.bookId, book.id),
-            gte(cartItems.createdAt, startDate),
-            lt(cartItems.createdAt, endDate)
+            eq(bookCartEvents.bookId, book.id),
+            gte(bookCartEvents.addedAt, startDate),
+            lt(bookCartEvents.addedAt, endDate)
           ));
         const cartAdds = Number(cartAdditions[0]?.count || 0);
 
