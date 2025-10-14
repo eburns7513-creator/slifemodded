@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -278,16 +278,35 @@ export function BookSidebar({
               <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
             </Button>
           )}
-          {book.price && onAddToCart && !isPurchased && (
+          {(() => {
+            const numericPrice = typeof book.price === 'string' 
+              ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
+              : typeof book.price === 'number' 
+              ? book.price 
+              : 0;
+            return numericPrice > 0 && onAddToCart && !isPurchased;
+          })() && (
             <Button
               variant="default"
               size="sm"
               className="flex-1"
-              onClick={() => onAddToCart(book)}
+              onClick={() => onAddToCart?.(book)}
               data-testid="button-sidebar-add-to-cart"
             >
               <ShoppingCart className="w-4 h-4 mr-2" />
               Add to Cart (${book.price})
+            </Button>
+          )}
+          {isPurchased && (
+            <Button
+              variant="default"
+              size="sm"
+              className="flex-1 bg-green-600 hover:bg-green-700 border-green-600"
+              disabled
+              data-testid="button-sidebar-purchased"
+            >
+              <Check className="w-4 h-4 mr-2" />
+              Purchased
             </Button>
           )}
         </div>
@@ -295,11 +314,18 @@ export function BookSidebar({
 
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-2">
-          {/* Narration inconsistency warning */}
-          {!narrationInfo?.isConsistent && (
+          {/* Narration warnings */}
+          {narrationInfo?.type === 'none' && (
             <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
               <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
-                Narration options will be turned off for this book as at least one of your pages uses narration while others do not
+                This book does not have narration enabled on any pages
+              </p>
+            </div>
+          )}
+          {narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent && (
+            <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
+              <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
+                Narration options are limited because narration is not consistent across all pages
               </p>
             </div>
           )}
@@ -526,12 +552,12 @@ export function BookSidebar({
               Narration Off
             </button>
             <button
-              onClick={() => narrationInfo?.isConsistent && onNarrationModeChange("full-auto")}
-              disabled={!narrationInfo?.isConsistent}
+              onClick={() => narrationInfo?.type !== 'none' && narrationInfo?.isConsistent && onNarrationModeChange("full-auto")}
+              disabled={narrationInfo?.type === 'none' || !narrationInfo?.isConsistent}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "full-auto"
                   ? "bg-primary text-primary-foreground border-primary"
-                  : narrationInfo?.isConsistent
+                  : narrationInfo?.type !== 'none' && narrationInfo?.isConsistent
                   ? "hover-elevate active-elevate-2 border-border"
                   : "opacity-50 cursor-not-allowed border-border"
               }`}
@@ -540,12 +566,12 @@ export function BookSidebar({
               Full Auto Play
             </button>
             <button
-              onClick={() => narrationInfo?.isConsistent && onNarrationModeChange("manual-page-turn")}
-              disabled={!narrationInfo?.isConsistent}
+              onClick={() => narrationInfo?.type !== 'none' && narrationInfo?.isConsistent && onNarrationModeChange("manual-page-turn")}
+              disabled={narrationInfo?.type === 'none' || !narrationInfo?.isConsistent}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "manual-page-turn"
                   ? "bg-primary text-primary-foreground border-primary"
-                  : narrationInfo?.isConsistent
+                  : narrationInfo?.type !== 'none' && narrationInfo?.isConsistent
                   ? "hover-elevate active-elevate-2 border-border"
                   : "opacity-50 cursor-not-allowed border-border"
               }`}

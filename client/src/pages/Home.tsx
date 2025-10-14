@@ -4,7 +4,7 @@ import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema"
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
@@ -1680,7 +1680,14 @@ export default function Home() {
                         <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
                       </Button>
                     )}
-                    {book.price && !purchasedBookIds.has(book.id) && (
+                    {(() => {
+                      const numericPrice = typeof book.price === 'string' 
+                        ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
+                        : typeof book.price === 'number' 
+                        ? book.price 
+                        : 0;
+                      return numericPrice > 0 && !purchasedBookIds.has(book.id);
+                    })() && (
                       <Button
                         size="sm"
                         variant="default"
@@ -1693,6 +1700,17 @@ export default function Home() {
                       >
                         <ShoppingCart className="w-3 h-3 mr-1" />
                         ${book.price}
+                      </Button>
+                    )}
+                    {purchasedBookIds.has(book.id) && (
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="h-7 min-h-7 bg-green-600 hover:bg-green-700 border-green-600"
+                        disabled
+                        data-testid={`button-purchased-${book.id}`}
+                      >
+                        <Check className="w-3 h-3" />
                       </Button>
                     )}
                   </div>
