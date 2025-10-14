@@ -1698,54 +1698,47 @@ export default function Home() {
       
       // Always show tooltip - access level and read count are always relevant
       return (
-        <Tooltip delayDuration={200}>
-          <TooltipTrigger asChild>
-            <div>
-              <BookCard book={book} />
-            </div>
-          </TooltipTrigger>
-          <TooltipContent 
-            side="top" 
-            align="center"
-            sideOffset={-180}
-            className="max-w-xs p-3 rounded-2xl"
-            data-testid={`tooltip-content-${book.id}`}
-          >
-            <div className="space-y-2">
-              {book.description && (
-                <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
-              )}
-              {book.category && (
-                <p className="text-xs text-muted-foreground" data-testid={`tooltip-category-${book.id}`}>
-                  Category: {book.category}
-                </p>
-              )}
-              {book.tags && book.tags.length > 0 && (
-                <div data-testid={`tooltip-tags-${book.id}`}>
-                  <p className="text-xs text-muted-foreground mb-1">Tags:</p>
-                  <div className="flex flex-wrap gap-1">
-                    {book.tags.map((tag, idx) => (
-                      <span 
-                        key={idx} 
-                        className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+        <div className="group relative">
+          <BookCard book={book} />
+          {/* Tooltip overlay - shows on hover */}
+          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none rounded-2xl overflow-hidden z-10">
+            <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 flex items-center justify-center">
+              <div className="space-y-2 text-center w-full text-popover-foreground">
+                {book.description && (
+                  <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+                )}
+                {book.category && (
+                  <p className="text-xs opacity-70" data-testid={`tooltip-category-${book.id}`}>
+                    Category: {book.category}
+                  </p>
+                )}
+                {book.tags && book.tags.length > 0 && (
+                  <div data-testid={`tooltip-tags-${book.id}`}>
+                    <p className="text-xs opacity-70 mb-1">Tags:</p>
+                    <div className="flex flex-wrap gap-1 justify-center">
+                      {book.tags.map((tag, idx) => (
+                        <span 
+                          key={idx} 
+                          className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground" data-testid={`tooltip-access-${book.id}`}>
-                Access: {getAccessLevel()}
-              </p>
-              {user && (
-                <p className="text-xs text-muted-foreground" data-testid={`tooltip-reads-${book.id}`}>
-                  Times Read: {readsCount}
+                )}
+                <p className="text-xs opacity-70" data-testid={`tooltip-access-${book.id}`}>
+                  Access: {getAccessLevel()}
                 </p>
-              )}
+                {user && (
+                  <p className="text-xs opacity-70" data-testid={`tooltip-reads-${book.id}`}>
+                    Times Read: {readsCount}
+                  </p>
+                )}
+              </div>
             </div>
-          </TooltipContent>
-        </Tooltip>
+          </div>
+        </div>
       );
     };
 

@@ -782,6 +782,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     setPositionedImages(prev => [...prev, newDialogue]);
     const newIndex = positionedImages.length;
     setExpandedDialogues(prev => new Set(prev).add(newIndex));
+    
+    // Auto-collapse cover settings when dialogue box is added
+    setCoverSettingsCollapsed(true);
   };
 
   const handleRegenerateDialogueImage = async (index: number) => {
