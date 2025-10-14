@@ -159,14 +159,30 @@ function VoiceSourceSelector({
               id={`voice-upload-${dialogueIndex}`}
               type="file"
               accept="audio/*"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (file) {
-                  const url = URL.createObjectURL(file);
-                  onVoiceSourceChange({ 
-                    voiceSourceType: "audio_file",
-                    voiceFileUrl: url 
-                  });
+                  try {
+                    const formData = new FormData();
+                    formData.append("voice", file);
+                    
+                    const response = await fetch("/api/dialogue-voice", {
+                      method: "POST",
+                      body: formData,
+                    });
+                    
+                    if (!response.ok) {
+                      throw new Error("Failed to upload voice file");
+                    }
+                    
+                    const data = await response.json();
+                    onVoiceSourceChange({ 
+                      voiceSourceType: "audio_file",
+                      voiceFileUrl: data.voiceFileUrl 
+                    });
+                  } catch (error) {
+                    console.error("Failed to upload voice file:", error);
+                  }
                 }
               }}
               data-testid={`input-voice-upload-${dialogueIndex}`}
@@ -185,10 +201,33 @@ function VoiceSourceSelector({
           <div>
             <Label>Record Audio</Label>
             <AudioRecorder
-              onSave={(audioBlob, audioUrl) => {
+              onSave={async (audioBlob, audioUrl) => {
+                try {
+                  const audioFile = new File([audioBlob], `recorded-audio-${Date.now()}.webm`, { type: audioBlob.type });
+                  const formData = new FormData();
+                  formData.append("voice", audioFile);
+                  
+                  const response = await fetch("/api/dialogue-voice", {
+                    method: "POST",
+                    body: formData,
+                  });
+                  
+                  if (!response.ok) {
+                    throw new Error("Failed to upload voice file");
+                  }
+                  
+                  const data = await response.json();
+                  onVoiceSourceChange({
+                    voiceSourceType: "audio_file",
+                    voiceFileUrl: data.voiceFileUrl,
+                  });
+                } catch (error) {
+                  console.error("Failed to upload recorded audio:", error);
+                }
+              }}
+              onDelete={() => {
                 onVoiceSourceChange({
-                  voiceSourceType: "audio_file",
-                  voiceFileUrl: audioUrl,
+                  voiceFileUrl: null,
                 });
               }}
             />

@@ -1006,6 +1006,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dialogue Voice Upload
+  app.post("/api/dialogue-voice", upload.single("voice"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "Voice file is required" });
+      }
+
+      const voiceUrl = `/uploads/${req.file.filename}`;
+      res.json({ voiceFileUrl: voiceUrl });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to upload voice file" });
+    }
+  });
+
   // Pages
   app.get("/api/books/:bookId/pages", async (req, res) => {
     try {
