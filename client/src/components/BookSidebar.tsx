@@ -379,13 +379,22 @@ export function BookSidebar({
                 onValueChange={(value) => onTranslateFromChange?.(value)}
               >
                 <SelectTrigger data-testid="select-translate-from" className="h-9">
-                  <SelectValue placeholder="Select language" />
+                  {translateFrom ? (
+                    <span className="flex items-center gap-2">
+                      <span title={languages.find(l => l.code === translateFrom)?.name}>
+                        {languages.find(l => l.code === translateFrom)?.flag}
+                      </span>
+                      <span>{languages.find(l => l.code === translateFrom)?.name}</span>
+                    </span>
+                  ) : (
+                    <SelectValue placeholder="Select language" />
+                  )}
                 </SelectTrigger>
                 <SelectContent>
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
                       <span className="flex items-center gap-2">
-                        <span>{lang.flag}</span>
+                        <span title={lang.name}>{lang.flag}</span>
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
@@ -400,13 +409,22 @@ export function BookSidebar({
                 onValueChange={(value) => onTranslateToChange?.(value)}
               >
                 <SelectTrigger data-testid="select-translate-to" className="h-9">
-                  <SelectValue placeholder="Select language" />
+                  {translateTo ? (
+                    <span className="flex items-center gap-2">
+                      <span title={languages.find(l => l.code === translateTo)?.name}>
+                        {languages.find(l => l.code === translateTo)?.flag}
+                      </span>
+                      <span>{languages.find(l => l.code === translateTo)?.name}</span>
+                    </span>
+                  ) : (
+                    <SelectValue placeholder="Select language" />
+                  )}
                 </SelectTrigger>
                 <SelectContent>
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
                       <span className="flex items-center gap-2">
-                        <span>{lang.flag}</span>
+                        <span title={lang.name}>{lang.flag}</span>
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
