@@ -323,3 +323,17 @@ export const favorites = pgTable("favorites", {
 export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true, createdAt: true });
 export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
 export type Favorite = typeof favorites.$inferSelect;
+
+// Recently viewed books table - tracks books a user has recently opened/viewed
+export const recentlyViewedBooks = pgTable("recently_viewed_books", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  viewedAt: timestamp("viewed_at").notNull().defaultNow(),
+}, (table) => ({
+  uniqueUserBook: unique().on(table.userId, table.bookId),
+}));
+
+export const insertRecentlyViewedBookSchema = createInsertSchema(recentlyViewedBooks).omit({ id: true, viewedAt: true });
+export type InsertRecentlyViewedBook = z.infer<typeof insertRecentlyViewedBookSchema>;
+export type RecentlyViewedBook = typeof recentlyViewedBooks.$inferSelect;

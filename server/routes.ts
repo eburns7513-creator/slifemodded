@@ -1916,6 +1916,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Recently Viewed routes
+  app.get("/api/recently-viewed", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      // Validate and clamp limit parameter (1-50)
+      let limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      if (isNaN(limit) || limit < 1) limit = 1;
+      if (limit > 50) limit = 50;
+      
+      const recentlyViewed = await storage.getRecentlyViewed(req.user!.id, limit);
+      res.json(recentlyViewed);
+    } catch (error) {
+      console.error("Error fetching recently viewed:", error);
+      res.status(500).json({ error: "Failed to fetch recently viewed books" });
+    }
+  });
+
+  app.post("/api/recently-viewed/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const bookId = req.params.bookId;
+      const userId = req.user!.id;
+      
+      // Validate that book exists
+      const book = await storage.getBook(bookId);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      // Check if user is authorized to view this book
+      const isOwner = book.authorId === userId;
+      const isPublic = book.accessType === "unlimited" || book.accessType === "limited";
+      
+      // Check if user has purchased the book (if not owner and not public)
+      let isPurchased = false;
+      if (!isOwner && !isPublic) {
+        const orders = await storage.getUserOrders(userId);
+        isPurchased = orders.some(order => 
+          order.items?.some(item => item.bookId === bookId)
+        );
+      }
+      
+      // User must either own the book, have it be public, or have purchased it
+      if (!isOwner && !isPublic && !isPurchased) {
+        return res.status(403).json({ error: "Not authorized to view this book" });
+      }
+      
+      // Record the view
+      const record = await storage.recordRecentlyViewed(userId, bookId);
+      if (!record) {
+        return res.status(500).json({ error: "Failed to save view record" });
+      }
+      
+      res.json(record);
+    } catch (error) {
+      console.error("Error recording view:", error);
+      res.status(500).json({ error: "Failed to record view" });
+    }
+  });
+
   // Analytics routes
   app.get("/api/analytics/books", requireAuth as any, async (req: AuthRequest, res) => {
     try {

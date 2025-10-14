@@ -35,6 +35,8 @@ import {
   type InsertBookCartEvent,
   type Favorite,
   type InsertFavorite,
+  type RecentlyViewedBook,
+  type InsertRecentlyViewedBook,
   books,
   characters,
   soundEffects,
@@ -53,9 +55,10 @@ import {
   bookReadEvents,
   bookCartEvents,
   favorites,
+  recentlyViewedBooks,
 } from "@shared/schema";
 import { getDb } from "../db";
-import { eq, and, or, avg, count } from "drizzle-orm";
+import { eq, and, or, avg, count, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -151,6 +154,10 @@ export interface IStorage {
   addToFavorites(userId: string, bookId: string): Promise<Favorite>;
   removeFromFavorites(userId: string, bookId: string): Promise<void>;
   isFavorite(userId: string, bookId: string): Promise<boolean>;
+
+  // Recently Viewed
+  getRecentlyViewed(userId: string, limit?: number): Promise<(RecentlyViewedBook & { book?: Book })[]>;
+  recordRecentlyViewed(userId: string, bookId: string): Promise<RecentlyViewedBook>;
 
   // Analytics - Book Read Events
   createBookReadEvent(userId: string, bookId: string): Promise<BookReadEvent>;
@@ -917,6 +924,50 @@ export class PgStorage implements IStorage {
       .from(favorites)
       .where(and(eq(favorites.userId, userId), eq(favorites.bookId, bookId)));
     return result.length > 0;
+  }
+
+  // Recently Viewed
+  async getRecentlyViewed(userId: string, limit: number = 10): Promise<(RecentlyViewedBook & { book?: Book })[]> {
+    const result = await getDb()
+      .select({
+        id: recentlyViewedBooks.id,
+        userId: recentlyViewedBooks.userId,
+        bookId: recentlyViewedBooks.bookId,
+        viewedAt: recentlyViewedBooks.viewedAt,
+        book: books,
+      })
+      .from(recentlyViewedBooks)
+      .leftJoin(books, eq(recentlyViewedBooks.bookId, books.id))
+      .where(eq(recentlyViewedBooks.userId, userId))
+      .orderBy(desc(recentlyViewedBooks.viewedAt))
+      .limit(limit);
+    
+    return result as (RecentlyViewedBook & { book?: Book })[];
+  }
+
+  async recordRecentlyViewed(userId: string, bookId: string): Promise<RecentlyViewedBook> {
+    // Check if this user-book combination already exists
+    const existing = await getDb()
+      .select()
+      .from(recentlyViewedBooks)
+      .where(and(eq(recentlyViewedBooks.userId, userId), eq(recentlyViewedBooks.bookId, bookId)));
+    
+    if (existing.length > 0) {
+      // Update the viewedAt timestamp
+      const [updated] = await getDb()
+        .update(recentlyViewedBooks)
+        .set({ viewedAt: new Date() })
+        .where(and(eq(recentlyViewedBooks.userId, userId), eq(recentlyViewedBooks.bookId, bookId)))
+        .returning();
+      return updated;
+    } else {
+      // Insert new record
+      const [record] = await getDb()
+        .insert(recentlyViewedBooks)
+        .values({ userId, bookId })
+        .returning();
+      return record;
+    }
   }
 
   // Analytics - Book Read Events

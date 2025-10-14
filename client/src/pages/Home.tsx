@@ -240,6 +240,21 @@ export default function Home() {
     enabled: !!user,
   });
 
+  // Fetch recently viewed books
+  const { data: recentlyViewed = [] } = useQuery<Array<{ book?: Book }>>({
+    queryKey: ["/api/recently-viewed"],
+    queryFn: async () => {
+      const res = await fetch("/api/recently-viewed");
+      if (!res.ok) throw new Error("Failed to fetch recently viewed");
+      return res.json();
+    },
+    enabled: !!user,
+  });
+
+  const recentlyViewedBooks = useMemo(() => {
+    return recentlyViewed.map(rv => rv.book).filter((book): book is Book => book !== undefined);
+  }, [recentlyViewed]);
+
   // Fetch user orders to determine purchased books
   const { data: userOrders = [] } = useQuery<Array<{ items?: Array<{ bookId: string }> }>>({
     queryKey: ["/api/orders"],
@@ -681,6 +696,19 @@ export default function Home() {
       });
     } catch (error) {
       console.error("Failed to track book read:", error);
+      // Don't block reading if tracking fails
+    }
+    
+    // Record recently viewed
+    try {
+      await fetch(`/api/recently-viewed/${book.id}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      // Invalidate cache to update recently viewed section
+      queryClient.invalidateQueries({ queryKey: ["/api/recently-viewed"] });
+    } catch (error) {
+      console.error("Failed to record recently viewed:", error);
       // Don't block reading if tracking fails
     }
     
@@ -1847,6 +1875,20 @@ export default function Home() {
                     <ChevronRight className="w-6 h-6" />
                   </Button>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* Recently Viewed Section */}
+          {user && recentlyViewedBooks.length > 0 && (
+            <div className="mb-12">
+              <div className="mb-4">
+                <h2 className="font-heading text-2xl">Recently Viewed</h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {recentlyViewedBooks.slice(0, BOOKS_PER_PAGE).map((book) => (
+                  <BookCardWithTooltip key={book.id} book={book} />
+                ))}
               </div>
             </div>
           )}
