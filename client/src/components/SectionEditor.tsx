@@ -714,6 +714,7 @@ export function SectionEditor({
       const newIndex = positionedImages.length;
       setExpandedDialogues(new Set([newIndex]));
       setSectionSettingsCollapsed(true);
+      setImagesCollapsed(true);
     } catch (error) {
       console.error('Failed to create dialogue box image:', error);
     }
