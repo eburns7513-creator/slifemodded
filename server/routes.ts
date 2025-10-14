@@ -1301,10 +1301,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Track the read in userBookAccess (for read counts)
       const access = await storage.trackBookRead(req.user.id, req.params.bookId);
       
-      // Track individual read event for analytics (only if user is not admin or author)
-      if (!req.user.isAdmin && req.user.id !== book.authorId) {
-        await storage.createBookReadEvent(req.user.id, req.params.bookId);
-      }
+      // Track individual read event for analytics
+      await storage.createBookReadEvent(req.user.id, req.params.bookId);
       
       res.json(access);
     } catch (error) {

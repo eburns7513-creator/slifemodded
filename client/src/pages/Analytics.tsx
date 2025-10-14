@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Book } from "@shared/schema";
 import { useLocation } from "wouter";
+import { RefreshCw } from "lucide-react";
 
 interface BookAnalytics {
   bookId: string;
@@ -30,7 +31,7 @@ export default function Analytics() {
     }
   }, [user, setLocation]);
 
-  const { data: analyticsData = [] } = useQuery<BookAnalytics[]>({
+  const { data: analyticsData = [], isFetching, refetch } = useQuery<BookAnalytics[]>({
     queryKey: ["/api/analytics/books", startMonth, endMonth],
     queryFn: async () => {
       const res = await fetch(`/api/analytics/books?startMonth=${startMonth}&endMonth=${endMonth}`);
@@ -39,6 +40,10 @@ export default function Analytics() {
     },
     enabled: !!user && (user.isAdmin || user.userType !== "Reader"),
   });
+
+  const handleRefresh = () => {
+    refetch();
+  };
 
   if (!user) {
     return null;
@@ -67,7 +72,19 @@ export default function Analytics() {
     <div className="min-h-screen bg-white">
       <TopBar />
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <h1 className="font-heading text-3xl mb-6" data-testid="text-analytics-title">Analytics Dashboard</h1>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="font-heading text-3xl" data-testid="text-analytics-title">Analytics Dashboard</h1>
+          <Button 
+            onClick={handleRefresh} 
+            variant="outline"
+            size="default"
+            disabled={isFetching}
+            data-testid="button-refresh-analytics"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
 
         <Card className="p-6 mb-6">
           <h2 className="font-heading text-xl mb-4">Date Range Filter</h2>

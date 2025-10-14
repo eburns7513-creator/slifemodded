@@ -1703,7 +1703,7 @@ export default function Home() {
           <BookCard book={book} />
           {/* Tooltip overlay - shows on hover, only covers the image area */}
           {hasTooltipContent && (
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none rounded-t-2xl overflow-hidden z-10" style={{ bottom: '95px' }}>
+            <div className="absolute top-0 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none rounded-t-2xl overflow-hidden z-10" style={{ bottom: '95px' }}>
               <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 overflow-y-auto">
                 <div className="space-y-2 text-left w-full text-popover-foreground">
                   {/* Book Title (bold) */}
@@ -1741,20 +1741,6 @@ export default function Home() {
                   <p className="text-xs opacity-70" data-testid={`tooltip-access-${book.id}`}>
                     Access Level: {getAccessLevel()} {user && `• Current Reads: ${readsCount}`}
                   </p>
-                  
-                  {/* Read Limit Message */}
-                  {book.readLimitType === 'reads' && book.maxReads && (
-                    <p className="text-xs opacity-70" data-testid={`tooltip-read-limit-${book.id}`}>
-                      This book is limited to being read {book.maxReads} {book.maxReads === 1 ? 'time' : 'times'} before purchase is required.
-                    </p>
-                  )}
-                  
-                  {/* Page Limit Message */}
-                  {book.readLimitType === 'pages' && book.maxPages && (
-                    <p className="text-xs opacity-70" data-testid={`tooltip-page-limit-${book.id}`}>
-                      This book is limited to reading {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} before purchase is required.
-                    </p>
-                  )}
                   
                   {/* Book Export */}
                   <p className="text-xs opacity-70" data-testid={`tooltip-export-${book.id}`}>
