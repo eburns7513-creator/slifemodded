@@ -210,23 +210,23 @@ export default function CategoryView() {
                       {/* Tooltip overlay - shows on hover, only covers the image area */}
                       {hasTooltipContent && (
                         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[5]">
-                          <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
-                            <div className="space-y-2 text-center w-full text-popover-foreground">
+                          <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 overflow-y-auto">
+                            <div className="space-y-2 text-left w-full text-popover-foreground">
                               {/* Book Title (bold) */}
-                              <h4 className="font-bold text-base" data-testid={`tooltip-title-${book.id}`}>
+                              <h4 className="font-bold text-sm" data-testid={`tooltip-title-${book.id}`}>
                                 {book.title}
                               </h4>
                               
                               {/* Book Language */}
                               {book.bookLanguage && (
                                 <p className="text-xs opacity-70" data-testid={`tooltip-language-${book.id}`}>
-                                  {book.bookLanguage}
+                                  Language: {book.bookLanguage}
                                 </p>
                               )}
                               
                               {/* Display Tags */}
                               {book.tags && book.tags.length > 0 && (
-                                <div className="flex flex-wrap gap-1 justify-center" data-testid={`tooltip-tags-${book.id}`}>
+                                <div className="flex flex-wrap gap-1" data-testid={`tooltip-tags-${book.id}`}>
                                   {book.tags.map((tag, idx) => (
                                     <span 
                                       key={idx} 
@@ -240,7 +240,7 @@ export default function CategoryView() {
                               
                               {/* Description */}
                               {book.description && (
-                                <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+                                <p className="text-xs" data-testid={`description-${book.id}`}>{book.description}</p>
                               )}
                               
                               {/* Access Level and Current Reads */}
