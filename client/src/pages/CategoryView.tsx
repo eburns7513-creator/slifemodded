@@ -217,6 +217,13 @@ export default function CategoryView() {
                                 {book.title}
                               </h4>
                               
+                              {/* Book Language */}
+                              {book.bookLanguage && (
+                                <p className="text-xs opacity-70" data-testid={`tooltip-language-${book.id}`}>
+                                  {book.bookLanguage}
+                                </p>
+                              )}
+                              
                               {/* Display Tags */}
                               {book.tags && book.tags.length > 0 && (
                                 <div className="flex flex-wrap gap-1 justify-center" data-testid={`tooltip-tags-${book.id}`}>
