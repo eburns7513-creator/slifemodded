@@ -170,14 +170,19 @@ export default function Management() {
       coverFiles: File[]; 
       isPublic: boolean;
       backgroundColor?: string;
+      accessType?: string;
       readLimitType?: string | null;
       maxReads?: number | null;
       maxPages?: number | null;
       enablePdfExport?: boolean;
+      pdfExportRequiresPurchase?: boolean;
       enableEbookExport?: boolean;
+      ebookExportRequiresPurchase?: boolean;
       enableKindleExport?: boolean;
+      kindleExportRequiresPurchase?: boolean;
       category?: string | null;
       tags?: string[];
+      bookLanguage?: string | null;
       price?: string | null;
     }) => {
       const formData = new FormData();
@@ -189,6 +194,9 @@ export default function Management() {
       }
       formData.append("category", data.category || "");
       formData.append("tags", JSON.stringify(data.tags || []));
+      if (data.accessType) {
+        formData.append("accessType", data.accessType);
+      }
       if (data.readLimitType) {
         formData.append("readLimitType", data.readLimitType);
       }
@@ -201,11 +209,23 @@ export default function Management() {
       if (data.enablePdfExport !== undefined) {
         formData.append("enablePdfExport", data.enablePdfExport.toString());
       }
+      if (data.pdfExportRequiresPurchase !== undefined) {
+        formData.append("pdfExportRequiresPurchase", data.pdfExportRequiresPurchase.toString());
+      }
       if (data.enableEbookExport !== undefined) {
         formData.append("enableEbookExport", data.enableEbookExport.toString());
       }
+      if (data.ebookExportRequiresPurchase !== undefined) {
+        formData.append("ebookExportRequiresPurchase", data.ebookExportRequiresPurchase.toString());
+      }
       if (data.enableKindleExport !== undefined) {
         formData.append("enableKindleExport", data.enableKindleExport.toString());
+      }
+      if (data.kindleExportRequiresPurchase !== undefined) {
+        formData.append("kindleExportRequiresPurchase", data.kindleExportRequiresPurchase.toString());
+      }
+      if (data.bookLanguage) {
+        formData.append("bookLanguage", data.bookLanguage);
       }
       if (data.price) {
         formData.append("price", data.price);
@@ -240,14 +260,19 @@ export default function Management() {
       coverFiles: File[]; 
       isPublic: boolean;
       backgroundColor?: string;
+      accessType?: string;
       readLimitType?: string | null;
       maxReads?: number | null;
       maxPages?: number | null;
       enablePdfExport?: boolean;
+      pdfExportRequiresPurchase?: boolean;
       enableEbookExport?: boolean;
+      ebookExportRequiresPurchase?: boolean;
       enableKindleExport?: boolean;
+      kindleExportRequiresPurchase?: boolean;
       category?: string | null;
       tags?: string[];
+      bookLanguage?: string | null;
       price?: string | null;
     } }) => {
       const formData = new FormData();
@@ -259,6 +284,9 @@ export default function Management() {
       }
       formData.append("category", data.category || "");
       formData.append("tags", JSON.stringify(data.tags || []));
+      if (data.accessType) {
+        formData.append("accessType", data.accessType);
+      }
       if (data.readLimitType) {
         formData.append("readLimitType", data.readLimitType);
       } else {
@@ -273,11 +301,23 @@ export default function Management() {
       if (data.enablePdfExport !== undefined) {
         formData.append("enablePdfExport", data.enablePdfExport.toString());
       }
+      if (data.pdfExportRequiresPurchase !== undefined) {
+        formData.append("pdfExportRequiresPurchase", data.pdfExportRequiresPurchase.toString());
+      }
       if (data.enableEbookExport !== undefined) {
         formData.append("enableEbookExport", data.enableEbookExport.toString());
       }
+      if (data.ebookExportRequiresPurchase !== undefined) {
+        formData.append("ebookExportRequiresPurchase", data.ebookExportRequiresPurchase.toString());
+      }
       if (data.enableKindleExport !== undefined) {
         formData.append("enableKindleExport", data.enableKindleExport.toString());
+      }
+      if (data.kindleExportRequiresPurchase !== undefined) {
+        formData.append("kindleExportRequiresPurchase", data.kindleExportRequiresPurchase.toString());
+      }
+      if (data.bookLanguage) {
+        formData.append("bookLanguage", data.bookLanguage);
       }
       if (data.price) {
         formData.append("price", data.price);
