@@ -255,7 +255,7 @@ export default function CategoryView() {
                                     const anyExportEnabled = book.enablePdfExport || book.enableEbookExport || book.enableKindleExport;
                                     
                                     if (!anyExportEnabled) {
-                                      return 'Disabled';
+                                      return 'Export Disabled';
                                     }
                                     
                                     const hasAllowedExport = 

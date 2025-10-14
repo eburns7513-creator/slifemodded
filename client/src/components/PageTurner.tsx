@@ -150,19 +150,8 @@ export function PageTurner({
       <div className="w-full h-full flex items-center justify-center p-4">
         {currentPageData ? (
           <>
-            <BookPage
-              page={currentPageData}
-              onSoundButtonClick={onSoundButtonClick}
-              characters={characters}
-              currentPlayingIndex={currentPlayingIndex}
-              currentWordIndex={currentWordIndex}
-              narrationMode={narrationMode}
-              onDialogueBoxClick={onDialogueBoxClick}
-              highlightedDialogueImages={highlightedDialogueImages}
-            />
-            
             {/* Read limit message - show on FIRST page when read limit is reached */}
-            {isAccessRestricted && book && book.readLimitType === "reads" && book.maxReads && currentPage === 1 && (
+            {isAccessRestricted && book && book.readLimitType === "reads" && book.maxReads && currentPage === 1 ? (
               <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
                 <div className="max-w-md text-center space-y-4">
                   <h3 className="font-heading text-2xl" data-testid="text-read-limit-title">
@@ -183,10 +172,8 @@ export function PageTurner({
                   )}
                 </div>
               </div>
-            )}
-            
-            {/* Page limit message - show AFTER the last accessible page */}
-            {book && book.readLimitType === "pages" && book.maxPages && currentPage > book.maxPages && (
+            ) : book && book.readLimitType === "pages" && book.maxPages && currentPage > book.maxPages ? (
+              /* Page limit message - show AFTER the last accessible page */
               <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
                 <div className="max-w-md text-center space-y-4">
                   <h3 className="font-heading text-2xl">Page Limit Reached</h3>
@@ -205,6 +192,17 @@ export function PageTurner({
                   )}
                 </div>
               </div>
+            ) : (
+              <BookPage
+                page={currentPageData}
+                onSoundButtonClick={onSoundButtonClick}
+                characters={characters}
+                currentPlayingIndex={currentPlayingIndex}
+                currentWordIndex={currentWordIndex}
+                narrationMode={narrationMode}
+                onDialogueBoxClick={onDialogueBoxClick}
+                highlightedDialogueImages={highlightedDialogueImages}
+              />
             )}
           </>
         ) : (

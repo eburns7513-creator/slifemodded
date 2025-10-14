@@ -447,7 +447,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [accessType, setAccessType] = useState<string>(book?.accessType || "unlimited");
   
   // Reading limit controls
-  const [readLimitType, setReadLimitType] = useState<string | null>(book?.readLimitType || null);
+  const [readLimitType, setReadLimitType] = useState<string | null>(book?.readLimitType || "reads");
   const [maxReads, setMaxReads] = useState<number>(book?.maxReads || 3);
   const [maxPages, setMaxPages] = useState<number>(book?.maxPages || 10);
   
