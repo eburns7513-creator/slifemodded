@@ -345,14 +345,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         authorId: req.user!.id,
         isPublic: req.body.isPublic === "true",
         isDisabled: false,
+        accessType: req.body.accessType || "unlimited",
         readLimitType: req.body.readLimitType || null,
         maxReads: req.body.maxReads ? parseInt(req.body.maxReads) : null,
         maxPages: req.body.maxPages ? parseInt(req.body.maxPages) : null,
         enablePdfExport: req.body.enablePdfExport === "true",
+        pdfExportRequiresPurchase: req.body.pdfExportRequiresPurchase === "true",
         enableEbookExport: req.body.enableEbookExport === "true",
+        ebookExportRequiresPurchase: req.body.ebookExportRequiresPurchase === "true",
         enableKindleExport: req.body.enableKindleExport === "true",
+        kindleExportRequiresPurchase: req.body.kindleExportRequiresPurchase === "true",
         category: req.body.category && req.body.category.trim() !== "" ? req.body.category : null,
         tags: req.body.tags ? JSON.parse(req.body.tags) : [],
+        bookLanguage: req.body.bookLanguage || null,
         price: req.body.price || null,
       };
 
@@ -400,20 +405,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body.maxPages !== undefined) {
         updates.maxPages = req.body.maxPages ? parseInt(req.body.maxPages) : null;
       }
+      if (req.body.accessType !== undefined) {
+        updates.accessType = req.body.accessType || "unlimited";
+      }
       if (req.body.enablePdfExport !== undefined) {
         updates.enablePdfExport = req.body.enablePdfExport === "true";
+      }
+      if (req.body.pdfExportRequiresPurchase !== undefined) {
+        updates.pdfExportRequiresPurchase = req.body.pdfExportRequiresPurchase === "true";
       }
       if (req.body.enableEbookExport !== undefined) {
         updates.enableEbookExport = req.body.enableEbookExport === "true";
       }
+      if (req.body.ebookExportRequiresPurchase !== undefined) {
+        updates.ebookExportRequiresPurchase = req.body.ebookExportRequiresPurchase === "true";
+      }
       if (req.body.enableKindleExport !== undefined) {
         updates.enableKindleExport = req.body.enableKindleExport === "true";
+      }
+      if (req.body.kindleExportRequiresPurchase !== undefined) {
+        updates.kindleExportRequiresPurchase = req.body.kindleExportRequiresPurchase === "true";
       }
       if (req.body.category !== undefined) {
         updates.category = req.body.category && req.body.category.trim() !== "" ? req.body.category : null;
       }
       if (req.body.tags !== undefined) {
         updates.tags = req.body.tags ? JSON.parse(req.body.tags) : [];
+      }
+      if (req.body.bookLanguage !== undefined) {
+        updates.bookLanguage = req.body.bookLanguage || null;
       }
       if (req.body.price !== undefined) {
         updates.price = req.body.price || null;
