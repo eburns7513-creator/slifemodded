@@ -23,6 +23,7 @@ interface PageTurnerProps {
   isAccessRestricted?: boolean;
   book?: Book;
   onAddToCart?: (book: Book) => void;
+  currentReadsCount?: number;
 }
 
 export function PageTurner({
@@ -43,6 +44,7 @@ export function PageTurner({
   isAccessRestricted = false,
   book,
   onAddToCart,
+  currentReadsCount = 0,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -158,9 +160,34 @@ export function PageTurner({
               onDialogueBoxClick={onDialogueBoxClick}
               highlightedDialogueImages={highlightedDialogueImages}
             />
+            
+            {/* Read limit message - show on FIRST page when read limit is reached */}
+            {isAccessRestricted && book && book.readLimitType === "reads" && book.maxReads && currentPage === 1 && (
+              <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
+                <div className="max-w-md text-center space-y-4">
+                  <h3 className="font-heading text-2xl" data-testid="text-read-limit-title">
+                    You have reached your maximum number of free reads for this book
+                  </h3>
+                  <p className="text-lg font-semibold" data-testid="text-read-count">
+                    Reads {currentReadsCount}/{book.maxReads}
+                  </p>
+                  {book.price && onAddToCart && (
+                    <Button
+                      onClick={() => onAddToCart(book)}
+                      size="lg"
+                      data-testid="button-add-to-cart-read-limit"
+                    >
+                      <ShoppingCart className="w-4 h-4 mr-2" />
+                      Add to Cart (${book.price})
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+            
             {/* Page limit message - show AFTER the last accessible page */}
             {book && book.readLimitType === "pages" && book.maxPages && currentPage > book.maxPages && (
-              <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8">
+              <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
                 <div className="max-w-md text-center space-y-4">
                   <h3 className="font-heading text-2xl">Page Limit Reached</h3>
                   <p className="text-muted-foreground">

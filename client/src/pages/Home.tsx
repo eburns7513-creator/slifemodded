@@ -1964,6 +1964,7 @@ export default function Home() {
           isPreloadingImages={isPreloadingImages}
           book={selectedBook}
           onAddToCart={handleAddToCart}
+          currentReadsCount={userBookAccess.find(access => access.bookId === selectedBook.id)?.readsCount || 0}
         />
       </div>
       
