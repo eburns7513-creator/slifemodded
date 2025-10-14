@@ -1773,11 +1773,20 @@ export default function Home() {
                   {/* Book Export */}
                   <p className="text-xs opacity-70" data-testid={`tooltip-export-${book.id}`}>
                     Book Export: {
-                      (book.enablePdfExport && !book.pdfExportRequiresPurchase) ||
-                      (book.enableEbookExport && !book.ebookExportRequiresPurchase) ||
-                      (book.enableKindleExport && !book.kindleExportRequiresPurchase)
-                        ? 'Allowed'
-                        : 'Purchase Required'
+                      (() => {
+                        const anyExportEnabled = book.enablePdfExport || book.enableEbookExport || book.enableKindleExport;
+                        
+                        if (!anyExportEnabled) {
+                          return 'Export Disabled';
+                        }
+                        
+                        const hasAllowedExport = 
+                          (book.enablePdfExport && !book.pdfExportRequiresPurchase) ||
+                          (book.enableEbookExport && !book.ebookExportRequiresPurchase) ||
+                          (book.enableKindleExport && !book.kindleExportRequiresPurchase);
+                        
+                        return hasAllowedExport ? 'Allowed' : 'Purchase Required';
+                      })()
                     }
                   </p>
                 </div>
