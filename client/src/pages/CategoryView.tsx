@@ -243,7 +243,13 @@ export default function CategoryView() {
                         {bookCard}
                       </div>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3">
+                    <TooltipContent 
+                      side="top" 
+                      align="center"
+                      sideOffset={-180}
+                      className="max-w-xs p-3 rounded-2xl"
+                      data-testid={`tooltip-content-${book.id}`}
+                    >
                       <div className="space-y-2">
                         {book.description && (
                           <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
