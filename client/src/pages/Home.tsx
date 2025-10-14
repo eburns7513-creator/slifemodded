@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema";
+import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
@@ -409,7 +409,7 @@ export default function Home() {
       });
   }, [filteredBooks]);
 
-  const { data: pages = [], isLoading: pagesLoading } = useQuery<SectionPage[]>({
+  const { data: pages = [], isLoading: pagesLoading } = useQuery<ReaderPage[]>({
     queryKey: ["/api/books", selectedBook?.id, "pages"],
     queryFn: async () => {
       if (!selectedBook) return [];

@@ -560,6 +560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: req.body.title,
         order: parseInt(req.body.order),
         images,
+        displaySectionPage: req.body.displaySectionPage === 'true',
       };
 
       const validatedData = insertSectionSchema.parse(sectionData);
@@ -595,6 +596,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.order) {
         updates.order = parseInt(req.body.order);
+      }
+      if (req.body.displaySectionPage !== undefined) {
+        updates.displaySectionPage = req.body.displaySectionPage === 'true';
       }
 
       // Handle image updates: merge existing images with new uploads
@@ -1037,14 +1041,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const sections = await storage.getSections(req.params.bookId);
-      const allPages = [];
+      const allPages: any[] = [];
+      let currentPageNumber = 1;
       
-      for (const section of sections) {
-        const sectionPages = await storage.getSectionPages(section.id);
-        allPages.push(...sectionPages);
+      // Add cover page as page 1
+      if (book.coverImages && book.coverImages.length > 0) {
+        allPages.push({
+          id: `cover-${book.id}`,
+          sectionId: '', // Empty string for cover page
+          pageNumber: currentPageNumber++,
+          images: book.coverImages,
+          audioSegments: [],
+          soundButtons: [],
+          backgroundColor: book.backgroundColor || "#ffffff",
+          content: "",
+          thumbnailUrl: book.coverImages[0]?.url || null,
+          dialogueDelay: 0,
+          isCoverPage: true,
+        });
       }
       
-      allPages.sort((a, b) => a.pageNumber - b.pageNumber);
+      // Sort sections by order
+      const sortedSections = sections.sort((a, b) => a.order - b.order);
+      
+      for (const section of sortedSections) {
+        // Add section page if displaySectionPage is true
+        if (section.displaySectionPage && section.images && section.images.length > 0) {
+          allPages.push({
+            id: `section-${section.id}`,
+            sectionId: section.id,
+            pageNumber: currentPageNumber++,
+            images: section.images,
+            audioSegments: [],
+            soundButtons: [],
+            backgroundColor: section.backgroundColor || "#ffffff",
+            content: section.title || "",
+            thumbnailUrl: section.images[0]?.url || null,
+            dialogueDelay: 0,
+            isSectionPage: true,
+          });
+        }
+        
+        // Add section pages with renumbered page numbers
+        const sectionPages = await storage.getSectionPages(section.id);
+        const sortedSectionPages = sectionPages.sort((a, b) => a.pageNumber - b.pageNumber);
+        
+        for (const page of sortedSectionPages) {
+          allPages.push({
+            ...page,
+            pageNumber: currentPageNumber++,
+          });
+        }
+      }
+      
       res.json(allPages);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch pages" });

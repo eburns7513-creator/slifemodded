@@ -330,6 +330,25 @@ export function BookSidebar({
             </div>
           )}
           
+          {/* Book Cover entry */}
+          {allSectionPages.some((p: any) => p.isCoverPage) && (
+            <button
+              onClick={() => {
+                const coverPage = allSectionPages.find((p: any) => p.isCoverPage);
+                if (coverPage) onPageSelect(coverPage.pageNumber);
+              }}
+              className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
+                allSectionPages.find((p: any) => p.isCoverPage)?.pageNumber === currentPage
+                  ? "bg-green-500 text-white"
+                  : "hover-elevate active-elevate-2 text-foreground"
+              }`}
+              data-testid="button-book-cover"
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span className="flex-1 text-left">Book Cover</span>
+            </button>
+          )}
+          
           {sections
             .sort((a, b) => a.order - b.order)
             .map((section) => {

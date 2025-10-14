@@ -113,6 +113,7 @@ export const sections = pgTable("sections", {
   order: integer("order").notNull(),
   images: jsonb("images").$type<Image[]>(),
   backgroundColor: text("background_color"),
+  displaySectionPage: boolean("display_section_page").notNull().default(false),
 });
 
 export const insertSectionSchema = createInsertSchema(sections).omit({ id: true });
@@ -166,6 +167,12 @@ export const sectionPages = pgTable("section_pages", {
 export const insertSectionPageSchema = createInsertSchema(sectionPages).omit({ id: true });
 export type InsertSectionPage = z.infer<typeof insertSectionPageSchema>;
 export type SectionPage = typeof sectionPages.$inferSelect;
+
+// Reader page type for display in reader mode (includes cover and section pages)
+export type ReaderPage = SectionPage & {
+  isCoverPage?: boolean;
+  isSectionPage?: boolean;
+};
 
 // Keep old pages table for backward compatibility during migration
 export const pages = pgTable("pages", {

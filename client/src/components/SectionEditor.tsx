@@ -35,6 +35,7 @@ interface SectionEditorProps {
     images: Image[];
     imageFiles: File[];
     backgroundColor?: string;
+    displaySectionPage?: boolean;
   }) => void;
   onCancel: () => void;
 }
@@ -410,6 +411,7 @@ export function SectionEditor({
   const [title, setTitle] = useState(section?.title || "");
   const [order, setOrder] = useState(section?.order || defaultOrder);
   const [backgroundColor, setBackgroundColor] = useState(section?.backgroundColor || "#ffffff");
+  const [displaySectionPage, setDisplaySectionPage] = useState(section?.displaySectionPage || false);
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
@@ -975,7 +977,7 @@ export function SectionEditor({
       .filter(img => img.isNew && img.file)
       .map(img => img.file!);
 
-    onSave({ bookId, title, order, images: allImages, imageFiles, backgroundColor });
+    onSave({ bookId, title, order, images: allImages, imageFiles, backgroundColor, displaySectionPage });
   };
 
   return (
@@ -1038,6 +1040,18 @@ export function SectionEditor({
                   onChange={(e) => setBackgroundColor(e.target.value)}
                   data-testid="input-section-background-color"
                 />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="display-section-page"
+                  checked={displaySectionPage}
+                  onCheckedChange={(checked) => setDisplaySectionPage(checked === true)}
+                  data-testid="checkbox-display-section-page"
+                />
+                <Label htmlFor="display-section-page" className="cursor-pointer">
+                  Display Section Page
+                </Label>
               </div>
 
               <div className="grid grid-cols-3 gap-4">

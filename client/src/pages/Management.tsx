@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Character, SoundEffect, Section, SectionPage, Image, Page, SoundButton } from "@shared/schema";
+import { Book, Character, SoundEffect, Section, SectionPage, ReaderPage, Image, Page, SoundButton } from "@shared/schema";
 import { CoverEditor } from "@/components/CoverEditor";
 import { SectionEditor } from "@/components/SectionEditor";
 import { SectionPageEditor } from "@/components/SectionPageEditor";
@@ -358,11 +358,14 @@ export default function Management() {
 
   // Section mutations
   const createSectionMutation = useMutation({
-    mutationFn: async (data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[] }) => {
+    mutationFn: async (data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[]; displaySectionPage?: boolean }) => {
       const formData = new FormData();
       formData.append("bookId", data.bookId);
       formData.append("title", data.title);
       formData.append("order", data.order.toString());
+      if (data.displaySectionPage !== undefined) {
+        formData.append("displaySectionPage", data.displaySectionPage.toString());
+      }
       data.imageFiles.forEach(file => {
         formData.append("images", file);
       });
@@ -390,10 +393,13 @@ export default function Management() {
   });
 
   const updateSectionMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[] } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[]; displaySectionPage?: boolean } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
       formData.append("order", data.order.toString());
+      if (data.displaySectionPage !== undefined) {
+        formData.append("displaySectionPage", data.displaySectionPage.toString());
+      }
       data.imageFiles.forEach(file => {
         formData.append("images", file);
       });
@@ -581,7 +587,7 @@ export default function Management() {
 
   // Preview mode: Fetch all pages for the selected or editing book
   const previewBookId = selectedBook?.id || editingBook?.id;
-  const { data: previewPages = [] } = useQuery<SectionPage[]>({
+  const { data: previewPages = [] } = useQuery<ReaderPage[]>({
     queryKey: ["/api/books", previewBookId, "pages"],
     queryFn: async () => {
       if (!previewBookId) return [];
