@@ -883,8 +883,8 @@ export default function Management() {
 
         <Tabs defaultValue="books" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="books" data-testid="tab-books">Books & Content</TabsTrigger>
-            <TabsTrigger value="voices" data-testid="tab-voices">Voice Library</TabsTrigger>
+            <TabsTrigger value="books" data-testid="tab-books">Books</TabsTrigger>
+            <TabsTrigger value="voices" data-testid="tab-voices">Characters</TabsTrigger>
             <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
           </TabsList>
 

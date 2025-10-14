@@ -297,7 +297,7 @@ export function TopBar() {
                       <Package className="w-4 h-4 mr-2" />
                       My Orders
                     </DropdownMenuItem>
-                    {user.userType !== "Reader" && (
+                    {(user.isAdmin || user.userType !== "Reader") && (
                       <DropdownMenuItem
                         onClick={() => setLocation("/analytics")}
                         data-testid="menu-item-analytics"

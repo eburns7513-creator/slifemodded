@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Page, SoundButton, Character } from "@shared/schema";
+import { Page, SoundButton, Character, Book } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface PageTurnerProps {
@@ -20,6 +20,9 @@ interface PageTurnerProps {
   onDialogueBoxClick?: (index: number) => void;
   highlightedDialogueImages?: Map<number, string[]>;
   isPreloadingImages?: boolean;
+  isAccessRestricted?: boolean;
+  book?: Book;
+  onAddToCart?: (book: Book) => void;
 }
 
 export function PageTurner({
@@ -37,6 +40,9 @@ export function PageTurner({
   onDialogueBoxClick,
   highlightedDialogueImages,
   isPreloadingImages = false,
+  isAccessRestricted = false,
+  book,
+  onAddToCart,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -78,7 +84,7 @@ export function PageTurner({
             backgroundColor: 'hsl(42 15% 98%)',
             borderColor: 'hsl(42 15% 90%)'
           }}
-          disabled={isAnimating || isPreloadingImages}
+          disabled={isAnimating || isPreloadingImages || isAccessRestricted}
           data-testid="button-previous-page"
         >
           <ChevronLeft className="w-6 h-6 mx-auto" />
@@ -96,7 +102,7 @@ export function PageTurner({
             backgroundColor: 'hsl(42 15% 98%)',
             borderColor: 'hsl(42 15% 90%)'
           }}
-          disabled={isAnimating || isPreloadingImages}
+          disabled={isAnimating || isPreloadingImages || isAccessRestricted}
           data-testid="button-next-page"
         >
           <ChevronRight className="w-6 h-6 mx-auto" />
@@ -114,7 +120,7 @@ export function PageTurner({
             variant="default"
             onClick={onReadPage}
             className="w-12 h-12 rounded-full shadow-lg"
-            disabled={isPreloadingImages}
+            disabled={isPreloadingImages || isAccessRestricted}
             data-testid="button-play-narration"
           >
             {isPlayingAudio ? (
@@ -129,6 +135,7 @@ export function PageTurner({
               variant="secondary"
               onClick={onStopNarration}
               className="w-12 h-12 rounded-full shadow-lg"
+              disabled={isAccessRestricted}
               data-testid="button-stop-narration"
             >
               <Square className="w-5 h-5" />
@@ -140,16 +147,39 @@ export function PageTurner({
       {/* Page Content */}
       <div className="w-full h-full flex items-center justify-center p-4">
         {currentPageData ? (
-          <BookPage
-            page={currentPageData}
-            onSoundButtonClick={onSoundButtonClick}
-            characters={characters}
-            currentPlayingIndex={currentPlayingIndex}
-            currentWordIndex={currentWordIndex}
-            narrationMode={narrationMode}
-            onDialogueBoxClick={onDialogueBoxClick}
-            highlightedDialogueImages={highlightedDialogueImages}
-          />
+          <>
+            <BookPage
+              page={currentPageData}
+              onSoundButtonClick={onSoundButtonClick}
+              characters={characters}
+              currentPlayingIndex={currentPlayingIndex}
+              currentWordIndex={currentWordIndex}
+              narrationMode={narrationMode}
+              onDialogueBoxClick={onDialogueBoxClick}
+              highlightedDialogueImages={highlightedDialogueImages}
+            />
+            {/* Page limit message - show AFTER the last accessible page */}
+            {book && book.readLimitType === "pages" && book.maxPages && currentPage > book.maxPages && (
+              <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8">
+                <div className="max-w-md text-center space-y-4">
+                  <h3 className="font-heading text-2xl">Page Limit Reached</h3>
+                  <p className="text-muted-foreground">
+                    This book is limited to {book.maxPages} pages. To continue reading, please add it to your cart.
+                  </p>
+                  {book.price && onAddToCart && (
+                    <Button
+                      onClick={() => onAddToCart(book)}
+                      size="lg"
+                      data-testid="button-add-to-cart-page-limit"
+                    >
+                      <ShoppingCart className="w-4 h-4 mr-2" />
+                      Add to Cart (${book.price})
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
             <p className="text-muted-foreground">No page found</p>

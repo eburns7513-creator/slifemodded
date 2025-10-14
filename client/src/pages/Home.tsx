@@ -162,6 +162,9 @@ export default function Home() {
   
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   
+  // Access control state - true if navigation/play should be disabled
+  const [isAccessRestricted, setIsAccessRestricted] = useState(false);
+  
   // Pagination state for book sections (5 books per page, max 25 books)
   const [popularPage, setPopularPage] = useState(0);
   const [recentPage, setRecentPage] = useState(0);
@@ -647,6 +650,26 @@ export default function Home() {
       setLocation("/login");
       return;
     }
+    
+    // Check if access is restricted (purchase-only not purchased, or read limit reached)
+    const isPurchased = purchasedBookIds.has(book.id);
+    const bookAccess = userBookAccess.find(access => access.bookId === book.id);
+    const readsCount = bookAccess?.readsCount || 0;
+    
+    let accessRestricted = false;
+    
+    // Check if book is purchase-only and not purchased
+    if (book.accessType === "purchase_only" && !isPurchased) {
+      accessRestricted = true;
+    }
+    
+    // Check if read limit is reached
+    if (book.readLimitType === "reads" && book.maxReads && readsCount >= book.maxReads) {
+      accessRestricted = true;
+    }
+    
+    setIsAccessRestricted(accessRestricted);
+    
     // Preload images BEFORE setting selectedBook to prevent reader from mounting prematurely
     await preloadAllBookImages(book);
     
@@ -1934,10 +1957,13 @@ export default function Home() {
           currentWordIndex={currentWordIndex}
           onSoundButtonClick={handleSoundButtonClick}
           characters={characters}
+          isAccessRestricted={isAccessRestricted}
           narrationMode={narrationMode}
           onDialogueBoxClick={handleDialogueBoxClick}
           highlightedDialogueImages={highlightedDialogueImages}
           isPreloadingImages={isPreloadingImages}
+          book={selectedBook}
+          onAddToCart={handleAddToCart}
         />
       </div>
       

@@ -1098,18 +1098,39 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="book-price">Price ($)</Label>
-                <Input
-                  id="book-price"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="0.00"
-                  data-testid="input-book-price"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="book-price">Price ($)</Label>
+                  <Input
+                    id="book-price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="input-book-price"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="book-language">Book Language</Label>
+                  <Select value={bookLanguage} onValueChange={setBookLanguage}>
+                    <SelectTrigger id="book-language" data-testid="select-book-language">
+                      <SelectValue placeholder="Select book language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {languages.map((lang) => (
+                        <SelectItem key={lang.code} value={lang.code}>
+                          <span className="flex items-center gap-2">
+                            <span>{lang.flag}</span>
+                            <span>{lang.name}</span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div>
@@ -1126,25 +1147,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <Label htmlFor="book-language">Book Language</Label>
-                <Select value={bookLanguage} onValueChange={setBookLanguage}>
-                  <SelectTrigger id="book-language" data-testid="select-book-language">
-                    <SelectValue placeholder="Select book language" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {languages.map((lang) => (
-                      <SelectItem key={lang.code} value={lang.code}>
-                        <span className="flex items-center gap-2">
-                          <span>{lang.flag}</span>
-                          <span>{lang.name}</span>
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
 
               <div>
@@ -1207,77 +1209,83 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 )}
               </div>
 
-              <div>
-                <Label>Cover Images</Label>
-                <div className="mt-2 space-y-2">
-                  <div className="flex gap-2">
-                    <label
-                      htmlFor="cover-image-upload"
-                      className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
-                    >
-                      <Upload className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-xs text-muted-foreground">Upload</span>
-                    </label>
-                    <input
-                      id="cover-image-upload"
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleFileSelect}
-                      className="hidden"
-                      data-testid="input-cover-image"
-                    />
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="flex-1 gap-2"
-                          data-testid="button-create-shape"
-                        >
-                          <Shapes className="w-4 h-4" />
-                          <span className="text-xs">Create Shape</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
-                          Rectangle
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
-                          Square
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
-                          Circle
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
-                          Oval
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Label htmlFor="shape-color" className="text-xs whitespace-nowrap">Shape Color:</Label>
-                    <Input
-                      id="shape-color"
-                      type="color"
-                      value={shapeColor}
-                      onChange={(e) => setShapeColor(e.target.value)}
-                      className="w-20 h-8"
-                      data-testid="input-shape-color"
-                    />
-                  </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Image Upload</Label>
+                  <label
+                    htmlFor="cover-image-upload"
+                    className="mt-2 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                  >
+                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Upload</span>
+                  </label>
+                  <input
+                    id="cover-image-upload"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    data-testid="input-cover-image"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="background-color">Background Color</Label>
+                  <Input
+                    id="background-color"
+                    type="color"
+                    value={backgroundColor}
+                    onChange={(e) => setBackgroundColor(e.target.value)}
+                    className="mt-2"
+                    data-testid="input-background-color"
+                  />
                 </div>
               </div>
 
-              <div>
-                <Label htmlFor="background-color">Background Color</Label>
-                <Input
-                  id="background-color"
-                  type="color"
-                  value={backgroundColor}
-                  onChange={(e) => setBackgroundColor(e.target.value)}
-                  data-testid="input-background-color"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Create Shape</Label>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2 w-full gap-2"
+                        data-testid="button-create-shape"
+                      >
+                        <Shapes className="w-4 h-4" />
+                        <span className="text-xs">Create Shape</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
+                        Rectangle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
+                        Square
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
+                        Circle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
+                        Oval
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                <div>
+                  <Label htmlFor="shape-color">Shape Color</Label>
+                  <Input
+                    id="shape-color"
+                    type="color"
+                    value={shapeColor}
+                    onChange={(e) => setShapeColor(e.target.value)}
+                    className="mt-2"
+                    data-testid="input-shape-color"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-between">

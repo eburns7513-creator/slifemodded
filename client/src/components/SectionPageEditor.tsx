@@ -1176,6 +1176,70 @@ export function SectionPageEditor({
                       data-testid="input-page-background-color"
                     />
                   </div>
+
+                  <div>
+                    <Label>Image Upload</Label>
+                    <label
+                      htmlFor="page-image-upload"
+                      className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                    >
+                      <Upload className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Upload</span>
+                    </label>
+                    <input
+                      id="page-image-upload"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleFileSelect}
+                      className="hidden"
+                      data-testid="input-page-image"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Create Shape</Label>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full gap-2"
+                          data-testid="button-create-shape"
+                        >
+                          <Shapes className="w-4 h-4" />
+                          <span className="text-xs">Create Shape</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
+                          Rectangle
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
+                          Square
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
+                          Circle
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
+                          Oval
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="shape-color">Shape Color</Label>
+                    <Input
+                      id="shape-color"
+                      type="color"
+                      value={shapeColor}
+                      onChange={(e) => setShapeColor(e.target.value)}
+                      data-testid="input-shape-color"
+                    />
+                  </div>
                 </div>
 
                 {/* Global dialogue delay setting - only shown when any dialogue has narration */}
@@ -1201,70 +1265,6 @@ export function SectionPageEditor({
                     </p>
                   </div>
                 )}
-
-                <div>
-                  <Label>Page Images</Label>
-                  <div className="mt-2 space-y-2">
-                    <div className="flex gap-2">
-                      <label
-                        htmlFor="page-image-upload"
-                        className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
-                      >
-                        <Upload className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">
-                          Upload
-                        </span>
-                      </label>
-                      <input
-                        id="page-image-upload"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={handleFileSelect}
-                        className="hidden"
-                        data-testid="input-page-image"
-                      />
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="flex-1 gap-2"
-                            data-testid="button-create-shape"
-                          >
-                            <Shapes className="w-4 h-4" />
-                            <span className="text-xs">Create Shape</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
-                            Rectangle
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
-                            Square
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
-                            Circle
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
-                            Oval
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Label htmlFor="shape-color" className="text-xs whitespace-nowrap">Shape Color:</Label>
-                      <Input
-                        id="shape-color"
-                        type="color"
-                        value={shapeColor}
-                        onChange={(e) => setShapeColor(e.target.value)}
-                        className="w-20 h-8"
-                        data-testid="input-shape-color"
-                      />
-                    </div>
-                  </div>
-                </div>
               </div>
             </>
           )}
