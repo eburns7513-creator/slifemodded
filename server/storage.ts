@@ -141,7 +141,7 @@ export interface IStorage {
 
   // Orders
   createOrder(userId: string, totalAmount: string, items: { bookId: string; quantity: number; price: string }[]): Promise<Order>;
-  getOrders(userId: string): Promise<Order[]>;
+  getOrders(userId: string): Promise<(Order & { items?: (OrderItem & { book?: Book })[] })[]>;
 
   // Favorites
   getFavorites(userId: string): Promise<(Favorite & { book?: Book })[]>;
@@ -840,12 +840,36 @@ export class PgStorage implements IStorage {
     return order;
   }
 
-  async getOrders(userId: string): Promise<Order[]> {
+  async getOrders(userId: string): Promise<(Order & { items?: (OrderItem & { book?: Book })[] })[]> {
     const userOrders = await getDb()
       .select()
       .from(orders)
       .where(eq(orders.userId, userId));
-    return userOrders;
+    
+    // Fetch order items with books for each order
+    const ordersWithItems = await Promise.all(
+      userOrders.map(async (order) => {
+        const items = await getDb()
+          .select({
+            id: orderItems.id,
+            orderId: orderItems.orderId,
+            bookId: orderItems.bookId,
+            quantity: orderItems.quantity,
+            price: orderItems.price,
+            book: books,
+          })
+          .from(orderItems)
+          .leftJoin(books, eq(orderItems.bookId, books.id))
+          .where(eq(orderItems.orderId, order.id));
+        
+        return {
+          ...order,
+          items: items as (OrderItem & { book?: Book })[],
+        };
+      })
+    );
+    
+    return ordersWithItems;
   }
 
   // Favorites

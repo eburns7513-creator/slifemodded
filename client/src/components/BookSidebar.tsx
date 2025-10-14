@@ -18,6 +18,7 @@ interface BookSidebarProps {
   currentPage: number;
   onPageSelect: (pageNumber: number) => void;
   onClose: () => void;
+  isPurchased?: boolean;
   narrationMode: NarrationMode;
   onNarrationModeChange: (mode: NarrationMode) => void;
   onCollapseChange?: (isCollapsed: boolean) => void;
@@ -43,6 +44,7 @@ export function BookSidebar({
   currentPage,
   onPageSelect,
   onClose,
+  isPurchased = false,
   narrationMode,
   onNarrationModeChange,
   onCollapseChange,
@@ -276,7 +278,7 @@ export function BookSidebar({
               <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
             </Button>
           )}
-          {book.price && onAddToCart && (
+          {book.price && onAddToCart && !isPurchased && (
             <Button
               variant="default"
               size="sm"

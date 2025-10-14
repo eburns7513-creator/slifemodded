@@ -130,9 +130,9 @@ export function BookManager({
           <Card key={book.id} className="p-4">
             <div className="flex items-center gap-4">
               <div className="w-16 h-20 rounded bg-gradient-to-br from-amber-800 to-amber-900 flex items-center justify-center overflow-hidden">
-                {book.coverImageUrl ? (
+                {book.coverImages && book.coverImages.length > 0 ? (
                   <img
-                    src={book.coverImageUrl}
+                    src={book.coverImages[0].url}
                     alt={book.title}
                     className="w-full h-full object-cover"
                   />

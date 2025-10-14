@@ -237,6 +237,23 @@ export default function Home() {
     enabled: !!user,
   });
 
+  // Fetch user orders to determine purchased books
+  const { data: userOrders = [] } = useQuery<Array<{ items?: Array<{ bookId: string }> }>>({
+    queryKey: ["/api/orders"],
+    enabled: !!user,
+  });
+
+  // Create a Set of purchased book IDs for quick lookup
+  const purchasedBookIds = useMemo(() => {
+    const ids = new Set<string>();
+    userOrders.forEach(order => {
+      order.items?.forEach(item => {
+        ids.add(item.bookId);
+      });
+    });
+    return ids;
+  }, [userOrders]);
+
   // Add to favorites mutation
   const addToFavoritesMutation = useMutation({
     mutationFn: async (bookId: string) => {
@@ -632,6 +649,18 @@ export default function Home() {
     }
     // Preload images BEFORE setting selectedBook to prevent reader from mounting prematurely
     await preloadAllBookImages(book);
+    
+    // Track book read for analytics
+    try {
+      await fetch(`/api/books/${book.id}/track-read`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (error) {
+      console.error("Failed to track book read:", error);
+      // Don't block reading if tracking fails
+    }
+    
     setSelectedBook(book);
     setIsReading(true);
     // Default translate from to book language, leave translate to null
@@ -1600,7 +1629,7 @@ export default function Home() {
                         <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
                       </Button>
                     )}
-                    {book.price && (
+                    {book.price && !purchasedBookIds.has(book.id) && (
                       <Button
                         size="sm"
                         variant="default"
@@ -1626,8 +1655,6 @@ export default function Home() {
 
     // Helper to wrap book card with tooltip
     const BookCardWithTooltip = ({ book }: { book: Book }) => {
-      const hasTooltipContent = book.description || book.category || (book.tags && book.tags.length > 0);
-      
       // Get read count for this book
       const bookAccess = userBookAccess.find(access => access.bookId === book.id);
       const readsCount = bookAccess?.readsCount || 0;
@@ -1646,52 +1673,51 @@ export default function Home() {
         return 'Unlimited Access';
       };
       
-      if (hasTooltipContent) {
-        return (
-          <Tooltip delayDuration={200}>
-            <TooltipTrigger asChild>
+      // Always show tooltip - access level and read count are always relevant
+      return (
+        <Tooltip delayDuration={200}>
+          <TooltipTrigger asChild>
+            <div>
               <BookCard book={book} />
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3">
-              <div className="space-y-2">
-                {book.description && (
-                  <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
-                )}
-                {book.category && (
-                  <p className="text-xs text-muted-foreground" data-testid={`tooltip-category-${book.id}`}>
-                    Category: {book.category}
-                  </p>
-                )}
-                {book.tags && book.tags.length > 0 && (
-                  <div data-testid={`tooltip-tags-${book.id}`}>
-                    <p className="text-xs text-muted-foreground mb-1">Tags:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {book.tags.map((tag, idx) => (
-                        <span 
-                          key={idx} 
-                          className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground" data-testid={`tooltip-access-${book.id}`}>
-                  Access: {getAccessLevel()}
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={5} className="max-w-xs p-3">
+            <div className="space-y-2">
+              {book.description && (
+                <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
+              )}
+              {book.category && (
+                <p className="text-xs text-muted-foreground" data-testid={`tooltip-category-${book.id}`}>
+                  Category: {book.category}
                 </p>
-                {user && (
-                  <p className="text-xs text-muted-foreground" data-testid={`tooltip-reads-${book.id}`}>
-                    Times Read: {readsCount}
-                  </p>
-                )}
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        );
-      }
-
-      return <BookCard book={book} />;
+              )}
+              {book.tags && book.tags.length > 0 && (
+                <div data-testid={`tooltip-tags-${book.id}`}>
+                  <p className="text-xs text-muted-foreground mb-1">Tags:</p>
+                  <div className="flex flex-wrap gap-1">
+                    {book.tags.map((tag, idx) => (
+                      <span 
+                        key={idx} 
+                        className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground" data-testid={`tooltip-access-${book.id}`}>
+                Access: {getAccessLevel()}
+              </p>
+              {user && (
+                <p className="text-xs text-muted-foreground" data-testid={`tooltip-reads-${book.id}`}>
+                  Times Read: {readsCount}
+                </p>
+              )}
+            </div>
+          </TooltipContent>
+        </Tooltip>
+      );
     };
 
     return (
@@ -1879,6 +1905,7 @@ export default function Home() {
           currentPage={currentPage}
           onPageSelect={handlePageChange}
           onClose={handleCloseBook}
+          isPurchased={purchasedBookIds.has(selectedBook.id)}
           narrationMode={narrationMode}
           onNarrationModeChange={setNarrationMode}
           onCollapseChange={setIsSidebarCollapsed}
