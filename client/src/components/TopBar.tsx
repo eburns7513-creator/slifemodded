@@ -240,7 +240,7 @@ export function TopBar() {
                   onClick={() => setIsSettingsOpen(true)}
                   data-testid="button-display-settings"
                 >
-                  <Settings className="w-5 h-5" />
+                  <Settings className="w-5.5 h-5.5" />
                 </Button>
 
                 <Button
@@ -250,7 +250,7 @@ export function TopBar() {
                   data-testid="button-view-cart"
                   className="relative"
                 >
-                  <ShoppingCart className="w-5 h-5" />
+                  <ShoppingCart className="w-5.5 h-5.5" />
                   {cartItems.length > 0 && (
                     <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center">
                       {cartItems.length}
@@ -272,7 +272,7 @@ export function TopBar() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" data-testid="button-user-menu">
-                      <User className="w-5 h-5" />
+                      <User className="w-5.5 h-5.5" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
