@@ -210,39 +210,61 @@ export default function CategoryView() {
                       {/* Tooltip overlay - shows on hover, only covers the image area */}
                       {hasTooltipContent && (
                         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[5]">
-                          <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 flex items-center justify-center">
+                          <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
                             <div className="space-y-2 text-center w-full text-popover-foreground">
+                              {/* Book Title (bold) */}
+                              <h4 className="font-bold text-base" data-testid={`tooltip-title-${book.id}`}>
+                                {book.title}
+                              </h4>
+                              
+                              {/* Display Tags */}
+                              {book.tags && book.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-1 justify-center" data-testid={`tooltip-tags-${book.id}`}>
+                                  {book.tags.map((tag, idx) => (
+                                    <span 
+                                      key={idx} 
+                                      className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              
+                              {/* Description */}
                               {book.description && (
                                 <p className="text-sm" data-testid={`description-${book.id}`}>{book.description}</p>
                               )}
-                              {book.category && (
-                                <p className="text-xs opacity-70" data-testid={`tooltip-category-${book.id}`}>
-                                  Category: {book.category}
-                                </p>
-                              )}
-                              {book.tags && book.tags.length > 0 && (
-                                <div data-testid={`tooltip-tags-${book.id}`}>
-                                  <p className="text-xs opacity-70 mb-1">Tags:</p>
-                                  <div className="flex flex-wrap gap-1 justify-center">
-                                    {book.tags.map((tag, idx) => (
-                                      <span 
-                                        key={idx} 
-                                        className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                                      >
-                                        {tag}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
+                              
+                              {/* Access Level and Current Reads */}
                               <p className="text-xs opacity-70" data-testid={`tooltip-access-${book.id}`}>
-                                Access: {getAccessLevel()}
+                                Access Level: {getAccessLevel()} {user && `• Current Reads: ${readsCount}`}
                               </p>
-                              {user && (
-                                <p className="text-xs opacity-70" data-testid={`tooltip-reads-${book.id}`}>
-                                  Times Read: {readsCount}
+                              
+                              {/* Read Limit Message */}
+                              {book.readLimitType === 'reads' && book.maxReads && (
+                                <p className="text-xs opacity-70" data-testid={`tooltip-read-limit-${book.id}`}>
+                                  This book is limited to being read {book.maxReads} {book.maxReads === 1 ? 'time' : 'times'} before purchase is required.
                                 </p>
                               )}
+                              
+                              {/* Page Limit Message */}
+                              {book.readLimitType === 'pages' && book.maxPages && (
+                                <p className="text-xs opacity-70" data-testid={`tooltip-page-limit-${book.id}`}>
+                                  This book is limited to reading {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} before purchase is required.
+                                </p>
+                              )}
+                              
+                              {/* Book Export */}
+                              <p className="text-xs opacity-70" data-testid={`tooltip-export-${book.id}`}>
+                                Book Export: {
+                                  (book.enablePdfExport && !book.pdfExportRequiresPurchase) ||
+                                  (book.enableEbookExport && !book.ebookExportRequiresPurchase) ||
+                                  (book.enableKindleExport && !book.kindleExportRequiresPurchase)
+                                    ? 'Allowed'
+                                    : 'Purchase Required'
+                                }
+                              </p>
                             </div>
                           </div>
                         </div>
