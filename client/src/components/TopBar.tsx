@@ -240,7 +240,7 @@ export function TopBar() {
                   onClick={() => setIsSettingsOpen(true)}
                   data-testid="button-display-settings"
                 >
-                  <Settings style={{ width: '24px', height: '24px' }} />
+                  <Settings className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
                 </Button>
 
                 <Button
@@ -250,7 +250,7 @@ export function TopBar() {
                   data-testid="button-view-cart"
                   className="relative"
                 >
-                  <ShoppingCart style={{ width: '24px', height: '24px' }} />
+                  <ShoppingCart className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
                   {cartItems.length > 0 && (
                     <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center">
                       {cartItems.length}
@@ -272,7 +272,7 @@ export function TopBar() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" data-testid="button-user-menu">
-                      <User style={{ width: '24px', height: '24px' }} />
+                      <User className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
