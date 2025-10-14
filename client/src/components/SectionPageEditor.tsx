@@ -25,6 +25,7 @@ import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { AudioRecorder } from "@/components/AudioRecorder";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -151,24 +152,47 @@ function VoiceSourceSelector({
       </div>
 
       {voiceSourceType === "audio_file" && (
-        <div>
-          <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
-          <Input
-            id={`voice-upload-${dialogueIndex}`}
-            type="file"
-            accept="audio/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                const url = URL.createObjectURL(file);
-                onVoiceSourceChange({ 
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
+            <Input
+              id={`voice-upload-${dialogueIndex}`}
+              type="file"
+              accept="audio/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  const url = URL.createObjectURL(file);
+                  onVoiceSourceChange({ 
+                    voiceSourceType: "audio_file",
+                    voiceFileUrl: url 
+                  });
+                }
+              }}
+              data-testid={`input-voice-upload-${dialogueIndex}`}
+            />
+          </div>
+          
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">Or</span>
+            </div>
+          </div>
+
+          <div>
+            <Label>Record Audio</Label>
+            <AudioRecorder
+              onSave={(audioBlob, audioUrl) => {
+                onVoiceSourceChange({
                   voiceSourceType: "audio_file",
-                  voiceFileUrl: url 
+                  voiceFileUrl: audioUrl,
                 });
-              }
-            }}
-            data-testid={`input-voice-upload-${dialogueIndex}`}
-          />
+              }}
+            />
+          </div>
         </div>
       )}
 
