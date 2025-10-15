@@ -384,7 +384,7 @@ export function BookSidebar({
                           }`}
                           data-testid={`button-section-page-${section.id}`}
                         >
-                          <p className="text-sm">Page {sectionPages[0].pageNumber}</p>
+                          <p className="text-sm">{section.title}</p>
                         </button>
                       )}
                       {sectionPages.map((page, index) => {
@@ -400,7 +400,7 @@ export function BookSidebar({
                             }`}
                             data-testid={`button-page-${page.pageNumber}`}
                           >
-                            <p className="text-sm">Page {page.pageNumber}</p>
+                            <p className="text-sm">Page {(page as any).contentPageNumber || page.pageNumber}</p>
                           </button>
                         );
                       })}

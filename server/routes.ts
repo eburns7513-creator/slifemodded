@@ -1042,14 +1042,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const sections = await storage.getSections(req.params.bookId);
       const allPages: any[] = [];
-      let currentPageNumber = 1;
+      let navPageNumber = 1; // For navigation only
+      let contentPageNumber = 1; // For actual content pages display
       
-      // Add cover page as page 1
+      // Add cover page (navigation number but no content page number)
       if (book.coverImages && book.coverImages.length > 0) {
         allPages.push({
           id: `cover-${book.id}`,
           sectionId: '', // Empty string for cover page
-          pageNumber: currentPageNumber++,
+          pageNumber: navPageNumber++, // For navigation
+          contentPageNumber: null, // No page number displayed
           images: book.coverImages,
           audioSegments: [],
           soundButtons: [],
@@ -1065,12 +1067,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sortedSections = sections.sort((a, b) => a.order - b.order);
       
       for (const section of sortedSections) {
-        // Add section page if displaySectionPage is true
+        // Add section page if displaySectionPage is true (navigation number but no content page number)
         if (section.displaySectionPage && section.images && section.images.length > 0) {
           allPages.push({
             id: `section-${section.id}`,
             sectionId: section.id,
-            pageNumber: currentPageNumber++,
+            pageNumber: navPageNumber++, // For navigation
+            contentPageNumber: null, // No page number displayed
             images: section.images,
             audioSegments: [],
             soundButtons: [],
@@ -1082,14 +1085,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
         
-        // Add section pages with renumbered page numbers
+        // Add section pages with both navigation and content page numbers
         const sectionPages = await storage.getSectionPages(section.id);
         const sortedSectionPages = sectionPages.sort((a, b) => a.pageNumber - b.pageNumber);
         
         for (const page of sortedSectionPages) {
           allPages.push({
             ...page,
-            pageNumber: currentPageNumber++,
+            pageNumber: navPageNumber++, // For navigation
+            contentPageNumber: contentPageNumber++, // For display
           });
         }
       }
