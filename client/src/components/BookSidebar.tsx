@@ -78,19 +78,8 @@ export function BookSidebar({
     enabled: !!book.id,
   });
 
-  const { data: allSectionPages = [] } = useQuery<SectionPage[]>({
-    queryKey: ["/api/books", book.id, "all-section-pages"],
-    queryFn: async () => {
-      const allPages: SectionPage[] = [];
-      for (const section of sections) {
-        const res = await fetch(`/api/sections/${section.id}/pages`);
-        const sectionPages = await res.json();
-        allPages.push(...sectionPages);
-      }
-      return allPages.sort((a, b) => a.pageNumber - b.pageNumber);
-    },
-    enabled: sections.length > 0,
-  });
+  // Use pages from the pages prop (already renumbered correctly) instead of fetching separately
+  const allSectionPages = pages.filter((p: any) => !p.isCoverPage && p.sectionId);
 
   // Auto-expand section containing current page
   useEffect(() => {
@@ -100,7 +89,7 @@ export function BookSidebar({
         setExpandedSections(new Set([currentPageData.sectionId]));
       }
     }
-  }, [currentPage, allSectionPages, sections]);
+  }, [currentPage, allSectionPages, sections, pages]);
 
   // Translate narration messages and checkbox label when languages are selected
   useEffect(() => {
