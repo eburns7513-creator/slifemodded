@@ -505,13 +505,12 @@ export default function Home() {
     }
   }, [pages]);
 
-  useEffect(() => {
-    if (readingProgress?.currentPage) {
-      setCurrentPage(readingProgress.currentPage);
-    } else if (selectedBook) {
-      setCurrentPage(1);
-    }
-  }, [readingProgress, selectedBook]);
+  // Reading progress restoration disabled - always start at cover page (page 1)
+  // useEffect(() => {
+  //   if (readingProgress?.currentPage) {
+  //     setCurrentPage(readingProgress.currentPage);
+  //   }
+  // }, [readingProgress]);
 
   useEffect(() => {
     if (selectedBook && currentPage && readingProgress?.currentPage !== currentPage) {
@@ -714,6 +713,7 @@ export default function Home() {
     
     setSelectedBook(book);
     setIsReading(true);
+    setCurrentPage(1); // Always start at page 1 (cover page)
     // Default translate from to book language, leave translate to null
     if (book.bookLanguage) {
       setTranslateFrom(book.bookLanguage);
