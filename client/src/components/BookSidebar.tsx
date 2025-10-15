@@ -354,8 +354,13 @@ export function BookSidebar({
             .map((section) => {
               const isExpanded = expandedSections.has(section.id);
               const sectionPages = allSectionPages.filter(p => p.sectionId === section.id);
-              const isSectionPageCurrent = section.displaySectionPage && sectionPages[0] && sectionPages[0].pageNumber === currentPage;
-              const isCurrentSection = sectionPages.some(p => p.pageNumber === currentPage) || isSectionPageCurrent;
+              
+              // Check if current page is a cover page
+              const isOnCoverPage = pages.some((p: any) => p.isCoverPage && p.pageNumber === currentPage);
+              
+              // Only highlight section/pages if we're NOT on the cover page
+              const isSectionPageCurrent = !isOnCoverPage && section.displaySectionPage && sectionPages[0] && sectionPages[0].pageNumber === currentPage;
+              const isCurrentSection = !isOnCoverPage && (sectionPages.some(p => p.pageNumber === currentPage) || isSectionPageCurrent);
               
               return (
                 <div key={section.id} className="space-y-1">
@@ -384,7 +389,7 @@ export function BookSidebar({
                         <button
                           onClick={() => onPageSelect(sectionPages[0].pageNumber)}
                           className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
-                            currentPage === sectionPages[0].pageNumber
+                            !isOnCoverPage && currentPage === sectionPages[0].pageNumber
                               ? "bg-green-500 text-white"
                               : "hover-elevate active-elevate-2"
                           }`}
@@ -400,7 +405,7 @@ export function BookSidebar({
                             key={page.id}
                             onClick={() => onPageSelect(page.pageNumber)}
                             className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
-                              currentPage === page.pageNumber
+                              !isOnCoverPage && currentPage === page.pageNumber
                                 ? "bg-green-500 text-white"
                                 : "hover-elevate active-elevate-2"
                             }`}
