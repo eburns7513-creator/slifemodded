@@ -662,6 +662,48 @@ export class PgStorage implements IStorage {
     }
   }
 
+  async getActualContentPageCount(bookId: string, upToPageNumber: number): Promise<number> {
+    // Calculate the number of actual content pages (excluding cover and section pages)
+    const book = await this.getBook(bookId);
+    if (!book) return 0;
+    
+    const sections = await this.getSections(bookId);
+    const sortedSections = sections.sort((a, b) => a.order - b.order);
+    
+    let pageCount = 0;
+    let currentPageNumber = 1;
+    
+    // Cover page doesn't count (page 1 if exists)
+    const hasCover = book.coverImages && book.coverImages.length > 0;
+    if (hasCover) {
+      currentPageNumber++;
+    }
+    
+    // Process each section
+    for (const section of sortedSections) {
+      // Section page doesn't count if displaySectionPage is true
+      if (section.displaySectionPage && section.images && section.images.length > 0) {
+        currentPageNumber++;
+      }
+      
+      // Count actual section pages
+      const sectionPages = await this.getSectionPages(section.id);
+      for (const page of sectionPages.sort((a, b) => a.pageNumber - b.pageNumber)) {
+        if (currentPageNumber > upToPageNumber) {
+          break;
+        }
+        pageCount++;
+        currentPageNumber++;
+      }
+      
+      if (currentPageNumber > upToPageNumber) {
+        break;
+      }
+    }
+    
+    return pageCount;
+  }
+
   async checkBookAccess(
     userId: string, 
     bookId: string, 
@@ -703,9 +745,11 @@ export class PgStorage implements IStorage {
     }
 
     if (book.readLimitType === "pages" && book.maxPages !== null) {
-      // If a specific page is requested, check against that page number
+      // Calculate actual content page count (excluding cover and section pages)
       const pageToCheck = requestedPage !== undefined ? requestedPage : (access?.maxPageReached || 0);
-      if (pageToCheck > book.maxPages) {
+      const actualContentPages = await this.getActualContentPageCount(bookId, pageToCheck);
+      
+      if (actualContentPages > book.maxPages) {
         return { hasAccess: false, reason: `Page limit reached (${book.maxPages} pages)` };
       }
     }

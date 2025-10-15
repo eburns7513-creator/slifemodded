@@ -354,9 +354,8 @@ export function BookSidebar({
             .map((section) => {
               const isExpanded = expandedSections.has(section.id);
               const sectionPages = allSectionPages.filter(p => p.sectionId === section.id);
-              const startPage = sectionPages[0]?.pageNumber || 0;
-              const endPage = sectionPages[sectionPages.length - 1]?.pageNumber || 0;
-              const isCurrentSection = sectionPages.some(p => p.pageNumber === currentPage);
+              const isSectionPageCurrent = section.displaySectionPage && sectionPages[0] && sectionPages[0].pageNumber === currentPage;
+              const isCurrentSection = sectionPages.some(p => p.pageNumber === currentPage) || isSectionPageCurrent;
               
               return (
                 <div key={section.id} className="space-y-1">
@@ -375,33 +374,42 @@ export function BookSidebar({
                       <ChevronRight className="w-4 h-4 shrink-0" />
                     )}
                     <span className="flex-1 text-left">
-                      {section.title} {sectionPages.length > 0 && `(Pages ${startPage}-${endPage})`}
+                      {section.title}
                     </span>
                   </button>
                   
                   {isExpanded && (
                     <div className="ml-4 space-y-1">
-                      {sectionPages.map((page) => (
+                      {section.displaySectionPage && sectionPages[0] && (
                         <button
-                          key={page.id}
-                          onClick={() => onPageSelect(page.pageNumber)}
+                          onClick={() => onPageSelect(sectionPages[0].pageNumber)}
                           className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
-                            currentPage === page.pageNumber
+                            currentPage === sectionPages[0].pageNumber
                               ? "bg-green-500 text-white"
                               : "hover-elevate active-elevate-2"
                           }`}
-                          data-testid={`button-page-${page.pageNumber}`}
+                          data-testid={`button-section-page-${section.id}`}
                         >
-                          <div className="flex items-start gap-2">
-                            <span className="font-semibold text-sm shrink-0">
-                              {page.pageNumber}
-                            </span>
-                            <p className="text-sm line-clamp-2 flex-1">
-                              {page.content || "Page " + page.pageNumber}
-                            </p>
-                          </div>
+                          <p className="text-sm">Section Page</p>
                         </button>
-                      ))}
+                      )}
+                      {sectionPages.map((page, index) => {
+                        if (section.displaySectionPage && index === 0) return null;
+                        return (
+                          <button
+                            key={page.id}
+                            onClick={() => onPageSelect(page.pageNumber)}
+                            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+                              currentPage === page.pageNumber
+                                ? "bg-green-500 text-white"
+                                : "hover-elevate active-elevate-2"
+                            }`}
+                            data-testid={`button-page-${page.pageNumber}`}
+                          >
+                            <p className="text-sm">Section Page</p>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

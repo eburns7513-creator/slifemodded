@@ -977,7 +977,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setPositionedImages(updated);
     } else if (interactionMode === 'scale' && interactionStart) {
       const deltaY = e.clientY - interactionStart.y;
-      const scaleDelta = deltaY * -0.01;
+      const scaleDelta = deltaY * 0.01;
       const newScale = Math.max(0.5, Math.min(3, interactionStart.value + scaleDelta));
       handleUpdateImage(draggingIndex, 'scale', newScale);
     } else if (interactionMode === 'rotate' && interactionStart) {

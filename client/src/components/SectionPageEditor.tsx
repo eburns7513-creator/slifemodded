@@ -1139,16 +1139,7 @@ export function SectionPageEditor({
       // Snap the top-left corner to grid
       const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height, gridSize);
 
-      // Constrain to grid bounds - prevent moving out of bounds
-      const imgElement = document.querySelector(`[data-testid="positioned-image-${draggingIndex}"]`);
-      if (imgElement) {
-        const imgRect = imgElement.getBoundingClientRect();
-        const imgWidthPercent = (imgRect.width / rect.width) * 100;
-        const imgHeightPercent = (imgRect.height / rect.height) * 100;
-        
-        snapped.x = Math.max(0, Math.min(100 - imgWidthPercent, snapped.x));
-        snapped.y = Math.max(0, Math.min(100 - imgHeightPercent, snapped.y));
-      }
+      // Bounds restriction removed - images can now be positioned outside the grid
 
       if (draggingType === 'image') {
         // Use functional update to ensure we're always working with latest state
@@ -1164,7 +1155,7 @@ export function SectionPageEditor({
       }
     } else if (interactionMode === 'scale' && interactionStart && draggingType === 'image') {
       const deltaY = e.clientY - interactionStart.y;
-      const scaleDelta = deltaY * -0.01;
+      const scaleDelta = deltaY * 0.01;
       const newScale = Math.max(0.5, Math.min(3, interactionStart.value + scaleDelta));
       handleUpdateImage(draggingIndex, 'scale', newScale);
     } else if (interactionMode === 'rotate' && interactionStart && draggingType === 'image') {
