@@ -331,14 +331,14 @@ export function BookSidebar({
           )}
           
           {/* Book Cover entry */}
-          {allSectionPages.some((p: any) => p.isCoverPage) && (
+          {pages.some((p: any) => p.isCoverPage) && (
             <button
               onClick={() => {
-                const coverPage = allSectionPages.find((p: any) => p.isCoverPage);
+                const coverPage = pages.find((p: any) => p.isCoverPage);
                 if (coverPage) onPageSelect(coverPage.pageNumber);
               }}
               className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
-                allSectionPages.find((p: any) => p.isCoverPage)?.pageNumber === currentPage
+                pages.find((p: any) => p.isCoverPage)?.pageNumber === currentPage
                   ? "bg-green-500 text-white"
                   : "hover-elevate active-elevate-2 text-foreground"
               }`}
