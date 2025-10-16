@@ -353,40 +353,41 @@ export function BookSidebar({
               
               return (
                 <div key={section.id} className="space-y-1">
-                  <button
-                    onClick={() => toggleSection(section.id)}
-                    className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
+                  <div className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
                       isCurrentSection
                         ? "bg-green-500 text-white"
                         : "hover-elevate active-elevate-2 text-foreground"
-                    }`}
-                    data-testid={`button-section-${section.id}`}
-                  >
-                    {isExpanded ? (
-                      <ChevronDown className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 shrink-0" />
-                    )}
-                    <span className="flex-1 text-left">
-                      {section.title}
-                    </span>
-                  </button>
+                    }`}>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSection(section.id);
+                      }}
+                      className="shrink-0"
+                      data-testid={`button-toggle-section-${section.id}`}
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="w-4 h-4" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4" />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (section.displaySectionPage && sectionPages[0]) {
+                          onPageSelect(sectionPages[0].pageNumber);
+                        }
+                        toggleSection(section.id);
+                      }}
+                      className="flex-1 text-left"
+                      data-testid={`button-section-${section.id}`}
+                    >
+                      <span>{section.title}</span>
+                    </button>
+                  </div>
                   
                   {isExpanded && (
                     <div className="ml-4 space-y-1">
-                      {section.displaySectionPage && sectionPages[0] && (
-                        <button
-                          onClick={() => onPageSelect(sectionPages[0].pageNumber)}
-                          className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
-                            !isOnCoverPage && currentPage === sectionPages[0].pageNumber
-                              ? "bg-green-500 text-white"
-                              : "hover-elevate active-elevate-2"
-                          }`}
-                          data-testid={`button-section-page-${section.id}`}
-                        >
-                          <p className="text-sm">{section.title}</p>
-                        </button>
-                      )}
                       {sectionPages.map((page, index) => {
                         if (section.displaySectionPage && index === 0) return null;
                         return (
