@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, Maximize2, Play, Shapes, Clock } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, Maximize2, Play, Shapes, Clock, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
@@ -1301,19 +1301,27 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   <p className="text-sm text-muted-foreground">
                     Public books appear on the home page for everyone to read
                   </p>
+                </div>
+                <div className="flex items-center gap-3">
                   {book?.approvalStatus === "pending_approval" && (
                     <p className="text-sm text-orange-600 dark:text-orange-400 font-medium flex items-center gap-1" data-testid="text-pending-approval">
                       <Clock className="w-4 h-4" />
                       Pending Approval
                     </p>
                   )}
+                  {book?.approvalStatus === "approved" && (
+                    <p className="text-sm text-green-600 dark:text-green-400 font-medium flex items-center gap-1" data-testid="text-approved">
+                      <CheckCircle className="w-4 h-4" />
+                      Approved
+                    </p>
+                  )}
+                  <Switch
+                    id="public-toggle"
+                    checked={isPublic}
+                    onCheckedChange={setIsPublic}
+                    data-testid="switch-public"
+                  />
                 </div>
-                <Switch
-                  id="public-toggle"
-                  checked={isPublic}
-                  onCheckedChange={setIsPublic}
-                  data-testid="switch-public"
-                />
               </div>
 
               {/* Access Control - Only show when public */}
