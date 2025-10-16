@@ -63,6 +63,7 @@ export const imageSchema = z.object({
   voiceSourceType: z.enum(["audio_file", "speechify_voice"]).optional().default("audio_file"),
   speechifyVoiceId: z.string().nullable().optional(),
   borderColor: z.string().optional().default("#000000"),
+  backgroundColor: z.string().optional().default("rgba(255, 255, 255, 0.9)"),
   fontFamily: z.string().optional().default("Arial"),
   fontColor: z.string().optional().default("#000000"),
   fontSize: z.number().optional().default(14),

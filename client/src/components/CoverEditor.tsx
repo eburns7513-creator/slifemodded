@@ -735,6 +735,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       characterName: useNarration ? "Narrator" : undefined,
       useNarration: useNarration,
       borderColor: "#000000",
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
       fontFamily: "Arial",
       fontColor: "#000000",
       fontSize: 14,
@@ -767,6 +768,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       voiceSourceType: lastVoiceSourceType,
       speechifyVoiceId: lastSpeechifyVoiceId,
       borderColor: "#000000",
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
       fontFamily: "Arial",
       fontColor: "#000000",
       fontSize: 14,
@@ -803,6 +805,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       characterName,
       useNarration: img.useNarration || false,
       borderColor: img.borderColor || "#000000",
+      backgroundColor: img.backgroundColor || "rgba(255, 255, 255, 0.9)",
       fontFamily: img.fontFamily || "Arial",
       fontColor: img.fontColor || "#000000",
       fontSize: img.fontSize || 14,
@@ -1013,6 +1016,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       voiceSourceType: img.voiceSourceType,
       speechifyVoiceId: img.speechifyVoiceId,
       borderColor: img.borderColor,
+      backgroundColor: img.backgroundColor || "rgba(255, 255, 255, 0.9)",
       fontFamily: img.fontFamily,
       fontColor: img.fontColor,
       fontSize: img.fontSize,
@@ -1703,6 +1707,28 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                             data-testid={`input-border-color-${dialogueIndex}`}
                           />
                         </div>
+                        <div>
+                          <Label htmlFor={`background-color-${dialogueIndex}`} className="text-xs">Background Color</Label>
+                          <Input
+                            id={`background-color-${dialogueIndex}`}
+                            type="color"
+                            value={dialogueImg.backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff"}
+                            onChange={(e) => {
+                              const hex = e.target.value;
+                              const r = parseInt(hex.slice(1, 3), 16);
+                              const g = parseInt(hex.slice(3, 5), 16);
+                              const b = parseInt(hex.slice(5, 7), 16);
+                              handleDialoguePropertyChange(actualIndex, {
+                                backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)`
+                              });
+                            }}
+                            className="h-8"
+                            data-testid={`input-background-color-${dialogueIndex}`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
                         <div>
                           <Label htmlFor={`font-color-${dialogueIndex}`} className="text-xs">Font Color</Label>
                           <Input

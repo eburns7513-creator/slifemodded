@@ -6,6 +6,7 @@ export interface DialogueBoxConfig {
   characterName?: string;
   useNarration: boolean;
   borderColor: string;
+  backgroundColor: string;
   fontFamily: string;
   fontColor: string;
   fontSize: number;
@@ -94,8 +95,8 @@ export async function renderDialogueBoxAsImage(
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    // Draw backdrop blur effect (simulate with semi-transparent background)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    // Draw background color
+    ctx.fillStyle = config.backgroundColor;
     ctx.fillRect(
       0,
       0,
