@@ -16,9 +16,7 @@ export default function BookApproval() {
 
   const approveMutation = useMutation({
     mutationFn: async (bookId: string) => {
-      return apiRequest(`/api/books/${bookId}/approve`, {
-        method: "POST",
-      });
+      return apiRequest("POST", `/api/books/${bookId}/approve`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books/pending-approval"] });
