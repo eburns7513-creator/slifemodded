@@ -10,7 +10,7 @@ import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff } from "lucide-react";
@@ -1037,11 +1037,24 @@ export default function Management() {
                     <Eye className="w-4 h-4 mr-2" />
                     Preview Book
                   </Button>
-                  <Button onClick={() => setIsCreatingSection(true)} data-testid="button-create-section">
+                  <Button 
+                    onClick={() => setIsCreatingSection(true)} 
+                    disabled={selectedBook.approvalStatus === "approved"}
+                    data-testid="button-create-section"
+                  >
                     <Plus className="w-4 h-4 mr-2" />
                     Create Section
                   </Button>
                 </div>
+                {selectedBook.approvalStatus === "approved" && (
+                  <Card className="mb-4 bg-muted/50">
+                    <CardContent className="p-4">
+                      <p className="text-sm text-muted-foreground">
+                        This book is locked for editing as it has been approved for public display.
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {sections.sort((a, b) => a.order - b.order).map((section) => (
                     <Card key={section.id} className="p-4 space-y-3">
@@ -1072,6 +1085,7 @@ export default function Management() {
                           size="sm"
                           variant="outline"
                           onClick={() => setEditingSection(section)}
+                          disabled={selectedBook.approvalStatus === "approved"}
                           data-testid={`button-edit-section-${section.id}`}
                         >
                           <Edit className="w-4 h-4" />
@@ -1080,6 +1094,7 @@ export default function Management() {
                           size="sm"
                           variant="destructive"
                           onClick={() => deleteSectionMutation.mutate(section.id)}
+                          disabled={selectedBook.approvalStatus === "approved"}
                           data-testid={`button-delete-section-${section.id}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1165,11 +1180,24 @@ export default function Management() {
                   <h2 className="font-heading text-xl">{selectedSection.title} - Pages</h2>
                 </div>
                 <div className="flex justify-end mb-4">
-                  <Button onClick={() => setIsCreatingPage(true)} data-testid="button-create-page">
+                  <Button 
+                    onClick={() => setIsCreatingPage(true)} 
+                    disabled={selectedBook?.approvalStatus === "approved"}
+                    data-testid="button-create-page"
+                  >
                     <Plus className="w-4 h-4 mr-2" />
                     Create Page
                   </Button>
                 </div>
+                {selectedBook?.approvalStatus === "approved" && (
+                  <Card className="mb-4 bg-muted/50">
+                    <CardContent className="p-4">
+                      <p className="text-sm text-muted-foreground">
+                        This book is locked for editing as it has been approved for public display.
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {sectionPages.sort((a, b) => a.pageNumber - b.pageNumber).map((page) => (
                     <Card key={page.id} className="p-4 space-y-3">
@@ -1191,6 +1219,7 @@ export default function Management() {
                           size="sm"
                           variant="outline"
                           onClick={() => setEditingPage(page)}
+                          disabled={selectedBook?.approvalStatus === "approved"}
                           data-testid={`button-edit-page-${page.id}`}
                         >
                           <Edit className="w-4 h-4" />
@@ -1199,6 +1228,7 @@ export default function Management() {
                           size="sm"
                           variant="destructive"
                           onClick={() => deletePageMutation.mutate(page.id)}
+                          disabled={selectedBook?.approvalStatus === "approved"}
                           data-testid={`button-delete-page-${page.id}`}
                         >
                           <Trash2 className="w-4 h-4" />
