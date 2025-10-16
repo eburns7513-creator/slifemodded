@@ -672,14 +672,17 @@ export default function Home() {
     
     let accessRestricted = false;
     
-    // Check if book is purchase-only and not purchased
-    if (book.accessType === "purchase_only" && !isPurchased) {
-      accessRestricted = true;
-    }
-    
-    // Check if read limit is reached
-    if (book.readLimitType === "reads" && book.maxReads && readsCount >= book.maxReads) {
-      accessRestricted = true;
+    // Admin users bypass all read limitations
+    if (!user?.isAdmin) {
+      // Check if book is purchase-only and not purchased
+      if (book.accessType === "purchase_only" && !isPurchased) {
+        accessRestricted = true;
+      }
+      
+      // Check if read limit is reached
+      if (book.readLimitType === "reads" && book.maxReads && readsCount >= book.maxReads) {
+        accessRestricted = true;
+      }
     }
     
     setIsAccessRestricted(accessRestricted);

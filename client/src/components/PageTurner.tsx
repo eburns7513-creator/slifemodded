@@ -153,8 +153,8 @@ export function PageTurner({
       <div className="w-full h-full flex items-center justify-center p-4">
         {currentPageData ? (
           <>
-            {/* Read limit message - show on FIRST page when read limit is reached */}
-            {isAccessRestricted && book && book.readLimitType === "reads" && book.maxReads && currentPage === 1 ? (
+            {/* Read limit message - show on ALL pages when read limit is reached */}
+            {isAccessRestricted && book && book.readLimitType === "reads" && book.maxReads ? (
               <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
                 <div className="max-w-md text-center space-y-4">
                   <h3 className="font-heading text-2xl" data-testid="text-read-limit-title">

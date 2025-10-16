@@ -1,4 +1,4 @@
-import { Book, Page, Section, SectionPage } from "@shared/schema";
+import { Book, Page, Section, SectionPage, ReaderPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,7 +14,7 @@ export type NarrationMode = "off" | "full-auto" | "manual-page-turn";
 
 interface BookSidebarProps {
   book: Book;
-  pages: Page[];
+  pages: ReaderPage[];
   currentPage: number;
   onPageSelect: (pageNumber: number) => void;
   onClose: () => void;

@@ -177,7 +177,7 @@ export type ReaderPage = SectionPage & {
 // Keep old pages table for backward compatibility during migration
 export const pages = pgTable("pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  bookId: varchar("book_id").notNull().references(() => books.id),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   pageNumber: integer("page_number").notNull(),
   content: text("content").notNull(),
   imageUrl: text("image_url"),
@@ -193,7 +193,7 @@ export type Page = typeof pages.$inferSelect;
 // Reading progress table
 export const readingProgress = pgTable("reading_progress", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  bookId: varchar("book_id").notNull().references(() => books.id),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   currentPage: integer("current_page").notNull().default(0),
 });
 
@@ -284,7 +284,7 @@ export type Order = typeof orders.$inferSelect;
 export const orderItems = pgTable("order_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   orderId: varchar("order_id").notNull().references(() => orders.id, { onDelete: 'cascade' }),
-  bookId: varchar("book_id").notNull().references(() => books.id),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   quantity: integer("quantity").notNull(),
   price: text("price").notNull(), // Price at time of purchase
 });
