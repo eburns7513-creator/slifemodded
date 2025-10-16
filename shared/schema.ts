@@ -361,3 +361,18 @@ export const recentlyViewedBooks = pgTable("recently_viewed_books", {
 export const insertRecentlyViewedBookSchema = createInsertSchema(recentlyViewedBooks).omit({ id: true, viewedAt: true });
 export type InsertRecentlyViewedBook = z.infer<typeof insertRecentlyViewedBookSchema>;
 export type RecentlyViewedBook = typeof recentlyViewedBooks.$inferSelect;
+
+// Downloaded images table - stores images downloaded from image search (Pixabay)
+export const downloadedImages = pgTable("downloaded_images", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pixabayId: integer("pixabay_id").notNull(),
+  url: text("url").notNull(),
+  tags: text("tags").notNull(),
+  user: text("user").notNull(),
+  downloadedUrl: text("downloaded_url").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertDownloadedImageSchema = createInsertSchema(downloadedImages).omit({ id: true, createdAt: true });
+export type InsertDownloadedImage = z.infer<typeof insertDownloadedImageSchema>;
+export type DownloadedImage = typeof downloadedImages.$inferSelect;

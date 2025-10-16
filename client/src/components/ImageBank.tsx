@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Download, Loader2 } from "lucide-react";
+import { Search, Download, Loader2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface PixabayImage {
   id: number;
@@ -25,27 +25,47 @@ interface PixabayResponse {
 }
 
 interface DownloadedImage {
-  id: number;
+  id: string;
+  pixabayId: number;
   url: string;
   tags: string;
   user: string;
   downloadedUrl: string;
+  createdAt: string;
 }
+
+const ITEMS_PER_PAGE = 20;
 
 export function ImageBank() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [imageType, setImageType] = useState<string>("photo");
   const [activeSearch, setActiveSearch] = useState<{ q: string; type: string } | null>(null);
-  const [downloadedImages, setDownloadedImages] = useState<DownloadedImage[]>([]);
+  const [searchPage, setSearchPage] = useState(1);
+  const [downloadedPage, setDownloadedPage] = useState(1);
 
   const searchUrl = activeSearch 
-    ? `/api/pixabay/search?${new URLSearchParams({ q: activeSearch.q, image_type: activeSearch.type }).toString()}`
+    ? `/api/pixabay/search?${new URLSearchParams({ 
+        q: activeSearch.q, 
+        image_type: activeSearch.type,
+        page: searchPage.toString(),
+        per_page: ITEMS_PER_PAGE.toString()
+      }).toString()}`
     : null;
 
   const { data: searchResults, isLoading: isSearching } = useQuery<PixabayResponse>({
-    queryKey: [searchUrl],
+    queryKey: ['/api/pixabay/search', activeSearch?.q, activeSearch?.type, searchPage],
+    queryFn: async () => {
+      if (!searchUrl) return null;
+      const res = await fetch(searchUrl);
+      if (!res.ok) throw new Error('Failed to fetch search results');
+      return res.json();
+    },
     enabled: !!searchUrl,
+  });
+
+  const { data: downloadedImages = [], isLoading: isLoadingDownloaded } = useQuery<DownloadedImage[]>({
+    queryKey: ['/api/downloaded-images'],
   });
 
   const downloadMutation = useMutation({
@@ -53,22 +73,16 @@ export function ImageBank() {
       const fileName = `pixabay-${image.id}.jpg`;
       const res = await apiRequest("POST", "/api/pixabay/download", { 
         imageUrl: image.largeImageURL, 
-        fileName 
+        fileName,
+        pixabayId: image.id,
+        url: image.webformatURL,
+        tags: image.tags,
+        user: image.user,
       });
       return await res.json() as { url: string; filename: string };
     },
-    onSuccess: (data, variables) => {
-      const { image } = variables;
-      setDownloadedImages(prev => [
-        ...prev,
-        {
-          id: image.id,
-          url: image.webformatURL,
-          tags: image.tags,
-          user: image.user,
-          downloadedUrl: data.url,
-        }
-      ]);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/downloaded-images'] });
       toast({
         title: "Success",
         description: "Image downloaded successfully",
@@ -93,12 +107,35 @@ export function ImageBank() {
       return;
     }
 
+    setSearchPage(1);
     setActiveSearch({ q: searchQuery.trim(), type: imageType });
   };
 
   const handleDownload = (image: PixabayImage) => {
+    const alreadyDownloaded = downloadedImages.some(img => img.pixabayId === image.id);
+    if (alreadyDownloaded) {
+      toast({
+        title: "Already Downloaded",
+        description: "This image has already been downloaded",
+      });
+      return;
+    }
     downloadMutation.mutate({ image });
   };
+
+  const handleCloseSearch = () => {
+    setActiveSearch(null);
+    setSearchPage(1);
+    setSearchQuery("");
+  };
+
+  const totalSearchPages = searchResults ? Math.ceil(searchResults.totalHits / ITEMS_PER_PAGE) : 0;
+  const totalDownloadedPages = Math.ceil(downloadedImages.length / ITEMS_PER_PAGE);
+  
+  const paginatedDownloadedImages = downloadedImages.slice(
+    (downloadedPage - 1) * ITEMS_PER_PAGE,
+    downloadedPage * ITEMS_PER_PAGE
+  );
 
   return (
     <div className="space-y-6">
@@ -149,39 +186,80 @@ export function ImageBank() {
 
       {searchResults && searchResults.hits && searchResults.hits.length > 0 && (
         <div>
-          <p className="text-sm text-muted-foreground mb-4">
-            Found {searchResults.totalHits} images
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {searchResults.hits.map((image) => (
-              <Card key={image.id} className="p-2 space-y-2">
-                <img
-                  src={image.webformatURL}
-                  alt={image.tags}
-                  className="w-full h-40 object-cover rounded"
-                  data-testid={`img-result-${image.id}`}
-                />
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground truncate">
-                    by {image.user}
-                  </p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {image.tags}
-                  </p>
-                  <Button
-                    size="sm"
-                    className="w-full"
-                    onClick={() => handleDownload(image)}
-                    disabled={downloadMutation.isPending}
-                    data-testid={`button-download-${image.id}`}
-                  >
-                    <Download className="w-3 h-3 mr-2" />
-                    Download
-                  </Button>
-                </div>
-              </Card>
-            ))}
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-muted-foreground">
+              Found {searchResults.totalHits} images
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleCloseSearch}
+              data-testid="button-close-search"
+            >
+              <X className="w-4 h-4 mr-2" />
+              Close Search
+            </Button>
           </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {searchResults.hits.map((image) => {
+              const isDownloaded = downloadedImages.some(img => img.pixabayId === image.id);
+              return (
+                <Card key={image.id} className="p-2 space-y-2">
+                  <img
+                    src={image.webformatURL}
+                    alt={image.tags}
+                    className="w-full h-40 object-cover rounded"
+                    data-testid={`img-result-${image.id}`}
+                  />
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground truncate">
+                      by {image.user}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {image.tags}
+                    </p>
+                    <Button
+                      size="sm"
+                      className="w-full"
+                      onClick={() => handleDownload(image)}
+                      disabled={downloadMutation.isPending || isDownloaded}
+                      data-testid={`button-download-${image.id}`}
+                    >
+                      <Download className="w-3 h-3 mr-2" />
+                      {isDownloaded ? "Downloaded" : "Download"}
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {totalSearchPages > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-6">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSearchPage(p => Math.max(1, p - 1))}
+                disabled={searchPage === 1 || isSearching}
+                data-testid="button-search-prev-page"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {searchPage} of {totalSearchPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSearchPage(p => Math.min(totalSearchPages, p + 1))}
+                disabled={searchPage === totalSearchPages || isSearching}
+                data-testid="button-search-next-page"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -199,7 +277,7 @@ export function ImageBank() {
         </div>
       )}
 
-      {!activeSearch && (
+      {!activeSearch && !isLoadingDownloaded && downloadedImages.length === 0 && (
         <div className="text-center py-12">
           <p className="text-muted-foreground">
             Search for images using the search bar above
@@ -207,34 +285,70 @@ export function ImageBank() {
         </div>
       )}
 
-      {downloadedImages.length > 0 && (
-        <div className="border-t pt-6">
-          <h3 className="font-heading text-lg mb-4">Downloaded Images</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {downloadedImages.map((image) => (
-              <Card key={image.id} className="p-2 space-y-2">
-                <img
-                  src={image.downloadedUrl}
-                  alt={image.tags}
-                  className="w-full h-40 object-cover rounded"
-                  data-testid={`img-downloaded-${image.id}`}
-                />
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground truncate">
-                    by {image.user}
-                  </p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {image.tags}
-                  </p>
-                  <p className="text-xs font-mono text-muted-foreground truncate">
-                    {image.downloadedUrl}
-                  </p>
-                </div>
-              </Card>
-            ))}
+      <div className="border-t pt-6">
+        <h3 className="font-heading text-lg mb-4">Downloaded Images</h3>
+        {isLoadingDownloaded ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
-        </div>
-      )}
+        ) : paginatedDownloadedImages.length > 0 ? (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {paginatedDownloadedImages.map((image) => (
+                <Card key={image.id} className="p-2 space-y-2">
+                  <img
+                    src={image.downloadedUrl}
+                    alt={image.tags}
+                    className="w-full h-40 object-cover rounded"
+                    data-testid={`img-downloaded-${image.pixabayId}`}
+                  />
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground truncate">
+                      by {image.user}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {image.tags}
+                    </p>
+                    <p className="text-xs font-mono text-muted-foreground truncate">
+                      {image.downloadedUrl}
+                    </p>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {totalDownloadedPages > 1 && (
+              <div className="flex items-center justify-center gap-2 mt-6">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDownloadedPage(p => Math.max(1, p - 1))}
+                  disabled={downloadedPage === 1}
+                  data-testid="button-downloaded-prev-page"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Page {downloadedPage} of {totalDownloadedPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDownloadedPage(p => Math.min(totalDownloadedPages, p + 1))}
+                  disabled={downloadedPage === totalDownloadedPages}
+                  data-testid="button-downloaded-next-page"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground text-center py-8">
+            No downloaded images yet. Search and download images to see them here.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

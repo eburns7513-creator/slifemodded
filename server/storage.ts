@@ -39,6 +39,8 @@ import {
   type InsertRecentlyViewedBook,
   type Notification,
   type InsertNotification,
+  type DownloadedImage,
+  type InsertDownloadedImage,
   books,
   characters,
   soundEffects,
@@ -59,6 +61,7 @@ import {
   favorites,
   recentlyViewedBooks,
   notifications,
+  downloadedImages,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
@@ -176,6 +179,10 @@ export interface IStorage {
   createNotification(userId: string, bookId: string | null, type: string, message: string): Promise<any>;
   markNotificationAsRead(notificationId: string): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
+
+  // Downloaded Images
+  getDownloadedImages(): Promise<DownloadedImage[]>;
+  addDownloadedImage(image: InsertDownloadedImage): Promise<DownloadedImage>;
 }
 
 export class PgStorage implements IStorage {
@@ -1136,6 +1143,18 @@ export class PgStorage implements IStorage {
       .update(notifications)
       .set({ isRead: true })
       .where(eq(notifications.userId, userId));
+  }
+
+  async getDownloadedImages(): Promise<DownloadedImage[]> {
+    return await getDb().select().from(downloadedImages).orderBy(desc(downloadedImages.createdAt));
+  }
+
+  async addDownloadedImage(image: InsertDownloadedImage): Promise<DownloadedImage> {
+    const [newImage] = await getDb()
+      .insert(downloadedImages)
+      .values(image)
+      .returning();
+    return newImage;
   }
 }
 

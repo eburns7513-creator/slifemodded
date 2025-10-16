@@ -1097,7 +1097,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Pixabay Image Search and Download
   app.get("/api/pixabay/search", async (req, res) => {
     try {
-      const { q, image_type } = req.query;
+      const { q, image_type, page = "1", per_page = "20" } = req.query;
       
       if (!q) {
         return res.status(400).json({ error: "Search query is required" });
@@ -1111,7 +1111,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const searchParams = new URLSearchParams({
         key: apiKey,
         q: String(q),
-        per_page: "20",
+        per_page: String(per_page),
+        page: String(page),
       });
 
       if (image_type) {
@@ -1140,15 +1141,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/pixabay/download", async (req, res) => {
     try {
-      const { imageUrl, fileName } = req.body;
+      const { imageUrl, fileName, pixabayId, tags, user, url } = req.body;
 
       if (!imageUrl || !fileName) {
         return res.status(400).json({ error: "Image URL and file name are required" });
       }
 
       // Validate that the URL is from Pixabay to prevent SSRF attacks
-      const url = new URL(imageUrl);
-      if (!url.hostname.endsWith('pixabay.com')) {
+      const imageUrlObj = new URL(imageUrl);
+      if (!imageUrlObj.hostname.endsWith('pixabay.com')) {
         return res.status(400).json({ error: "Invalid image URL - must be from Pixabay" });
       }
 
@@ -1169,14 +1170,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await import("fs/promises").then(fs => fs.writeFile(filepath, buffer));
 
+      const downloadedUrl = `/uploads/${filename}`;
+
+      // Save to database if metadata is provided
+      if (pixabayId && tags && user && url) {
+        await storage.addDownloadedImage({
+          pixabayId,
+          url,
+          tags,
+          user,
+          downloadedUrl
+        });
+      }
+
       res.json({ 
         success: true, 
-        url: `/uploads/${filename}`,
+        url: downloadedUrl,
         filename 
       });
     } catch (error) {
       console.error("Pixabay download error:", error);
       res.status(500).json({ error: "Failed to download image from Pixabay" });
+    }
+  });
+
+  // Get all downloaded images
+  app.get("/api/downloaded-images", async (req, res) => {
+    try {
+      const images = await storage.getDownloadedImages();
+      res.json(images);
+    } catch (error) {
+      console.error("Error fetching downloaded images:", error);
+      res.status(500).json({ error: "Failed to fetch downloaded images" });
     }
   });
 
