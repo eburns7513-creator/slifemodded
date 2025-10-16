@@ -75,41 +75,44 @@ export function PageTurner({
         />
       </div>
 
-      {/* Previous Page Button */}
-      {canGoBack && (
-        <button
-          onClick={() => handlePageTurn("back")}
-          className="fixed left-4 top-1/2 -translate-y-1/2 z-40 rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-          style={{
-            width: '48px',
-            height: '48px',
-            backgroundColor: 'hsl(42 15% 98%)',
-            borderColor: 'hsl(42 15% 90%)'
-          }}
-          disabled={isAnimating || isPreloadingImages || isAccessRestricted}
-          data-testid="button-previous-page"
-        >
-          <ChevronLeft className="w-6 h-6 mx-auto" />
-        </button>
-      )}
+      {/* Page Navigation Buttons - Both on the right side */}
+      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex gap-2">
+        {/* Previous Page Button */}
+        {canGoBack && (
+          <button
+            onClick={() => handlePageTurn("back")}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(42 15% 98%)',
+              borderColor: 'hsl(42 15% 90%)'
+            }}
+            disabled={isAnimating || isPreloadingImages || isAccessRestricted}
+            data-testid="button-previous-page"
+          >
+            <ChevronLeft className="w-6 h-6 mx-auto" />
+          </button>
+        )}
 
-      {/* Next Page Button */}
-      {canGoForward && (
-        <button
-          onClick={() => handlePageTurn("forward")}
-          className="fixed right-4 top-1/2 -translate-y-1/2 z-40 rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-          style={{
-            width: '48px',
-            height: '48px',
-            backgroundColor: 'hsl(42 15% 98%)',
-            borderColor: 'hsl(42 15% 90%)'
-          }}
-          disabled={isAnimating || isPreloadingImages || isAccessRestricted}
-          data-testid="button-next-page"
-        >
-          <ChevronRight className="w-6 h-6 mx-auto" />
-        </button>
-      )}
+        {/* Next Page Button */}
+        {canGoForward && (
+          <button
+            onClick={() => handlePageTurn("forward")}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(42 15% 98%)',
+              borderColor: 'hsl(42 15% 90%)'
+            }}
+            disabled={isAnimating || isPreloadingImages || isAccessRestricted}
+            data-testid="button-next-page"
+          >
+            <ChevronRight className="w-6 h-6 mx-auto" />
+          </button>
+        )}
+      </div>
 
       {/* Narration Controls */}
       {narrationMode !== "off" && (
