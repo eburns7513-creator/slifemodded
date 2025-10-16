@@ -6,6 +6,7 @@ import { SectionEditor } from "@/components/SectionEditor";
 import { SectionPageEditor } from "@/components/SectionPageEditor";
 import { VoiceLibrary } from "@/components/VoiceLibrary";
 import { SoundEffectsLibrary } from "@/components/SoundEffectsLibrary";
+import { ImageBank } from "@/components/ImageBank";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -951,6 +952,7 @@ export default function Management() {
             <TabsTrigger value="books" data-testid="tab-books">Books</TabsTrigger>
             <TabsTrigger value="voices" data-testid="tab-voices">Characters</TabsTrigger>
             <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
+            <TabsTrigger value="images" data-testid="tab-images">Image Bank</TabsTrigger>
           </TabsList>
 
           <TabsContent value="books" className="space-y-6">
@@ -1408,6 +1410,10 @@ export default function Management() {
                 audio.play();
               }}
             />
+          </TabsContent>
+
+          <TabsContent value="images">
+            <ImageBank />
           </TabsContent>
         </Tabs>
       </div>

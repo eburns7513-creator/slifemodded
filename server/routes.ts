@@ -1094,6 +1094,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pixabay Image Search and Download
+  app.get("/api/pixabay/search", async (req, res) => {
+    try {
+      const { q, image_type } = req.query;
+      
+      if (!q) {
+        return res.status(400).json({ error: "Search query is required" });
+      }
+
+      const apiKey = process.env.PIXABAY_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Pixabay API key not configured" });
+      }
+
+      const searchParams = new URLSearchParams({
+        key: apiKey,
+        q: String(q),
+        per_page: "20",
+      });
+
+      if (image_type) {
+        searchParams.append("image_type", String(image_type));
+      }
+
+      const response = await fetch(`https://pixabay.com/api/?${searchParams.toString()}`);
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: "Pixabay API request failed" });
+      }
+
+      const data = await response.json();
+
+      // Validate Pixabay response structure
+      if (!data.hits || !Array.isArray(data.hits)) {
+        return res.status(500).json({ error: "Invalid response from Pixabay API" });
+      }
+
+      res.json(data);
+    } catch (error) {
+      console.error("Pixabay search error:", error);
+      res.status(500).json({ error: "Failed to search Pixabay" });
+    }
+  });
+
+  app.post("/api/pixabay/download", async (req, res) => {
+    try {
+      const { imageUrl, fileName } = req.body;
+
+      if (!imageUrl || !fileName) {
+        return res.status(400).json({ error: "Image URL and file name are required" });
+      }
+
+      // Validate that the URL is from Pixabay to prevent SSRF attacks
+      const url = new URL(imageUrl);
+      if (!url.hostname.endsWith('pixabay.com')) {
+        return res.status(400).json({ error: "Invalid image URL - must be from Pixabay" });
+      }
+
+      // Fetch the image from Pixabay
+      const response = await fetch(imageUrl);
+      if (!response.ok) {
+        throw new Error("Failed to fetch image from Pixabay");
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+
+      // Save to uploads directory with unique filename
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      const ext = path.extname(fileName) || ".jpg";
+      const filename = `pixabay-${uniqueSuffix}${ext}`;
+      const filepath = path.join("uploads", filename);
+
+      await import("fs/promises").then(fs => fs.writeFile(filepath, buffer));
+
+      res.json({ 
+        success: true, 
+        url: `/uploads/${filename}`,
+        filename 
+      });
+    } catch (error) {
+      console.error("Pixabay download error:", error);
+      res.status(500).json({ error: "Failed to download image from Pixabay" });
+    }
+  });
+
   // Dialogue Voice Upload
   app.post("/api/dialogue-voice", upload.single("voice"), async (req, res) => {
     try {
