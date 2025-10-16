@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff, Unlock } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
@@ -353,6 +353,25 @@ export default function Management() {
       if (selectedBook?.id === editingBook?.id) {
         setSelectedBook(null);
       }
+    },
+  });
+
+  const unlockBookMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const formData = new FormData();
+      formData.append("isPublic", "false");
+      return fetch(`/api/books/${id}`, {
+        method: "PATCH",
+        body: formData,
+      }).then((res) => res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+      toast({ title: "Book unlocked for editing!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to unlock book", variant: "destructive" });
     },
   });
 
@@ -1049,9 +1068,21 @@ export default function Management() {
                 {selectedBook.approvalStatus === "approved" && (
                   <Card className="mb-4 bg-muted/50">
                     <CardContent className="p-4">
-                      <p className="text-sm text-muted-foreground">
-                        This book is locked for editing as it has been approved for public display.
-                      </p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-muted-foreground">
+                          This book is locked for editing as it has been approved for public display.
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => unlockBookMutation.mutate(selectedBook.id)}
+                          disabled={unlockBookMutation.isPending}
+                          data-testid="button-unlock-book"
+                        >
+                          <Unlock className="w-4 h-4 mr-2" />
+                          Unlock Book
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 )}
@@ -1192,9 +1223,21 @@ export default function Management() {
                 {selectedBook?.approvalStatus === "approved" && (
                   <Card className="mb-4 bg-muted/50">
                     <CardContent className="p-4">
-                      <p className="text-sm text-muted-foreground">
-                        This book is locked for editing as it has been approved for public display.
-                      </p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-muted-foreground">
+                          This book is locked for editing as it has been approved for public display.
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => unlockBookMutation.mutate(selectedBook.id)}
+                          disabled={unlockBookMutation.isPending}
+                          data-testid="button-unlock-book-pages"
+                        >
+                          <Unlock className="w-4 h-4 mr-2" />
+                          Unlock Book
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 )}
