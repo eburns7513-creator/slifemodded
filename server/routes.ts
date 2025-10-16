@@ -308,6 +308,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Book approval routes - must come before :id route
+  app.get("/api/books/pending-approval", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const books = await storage.getPendingApprovalBooks();
+      res.json(books);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch pending approval books" });
+    }
+  });
+
   app.get("/api/books/:id", async (req, res) => {
     try {
       const book = await storage.getBook(req.params.id);
@@ -495,16 +505,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(book);
     } catch (error) {
       res.status(500).json({ error: "Failed to disable book" });
-    }
-  });
-
-  // Book approval routes
-  app.get("/api/books/pending-approval", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
-    try {
-      const books = await storage.getPendingApprovalBooks();
-      res.json(books);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch pending approval books" });
     }
   });
 
