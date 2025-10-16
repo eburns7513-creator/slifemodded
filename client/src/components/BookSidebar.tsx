@@ -307,7 +307,7 @@ export function BookSidebar({
           {narrationInfo?.type === 'none' && (
             <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
               <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
-                This book does not have narration enabled on any pages
+                This book does not have narration available.
               </p>
             </div>
           )}
