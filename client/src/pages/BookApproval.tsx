@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Check } from "lucide-react";
+import { Check, BookOpen } from "lucide-react";
+import { Link } from "wouter";
 
 export default function BookApproval() {
   const { toast } = useToast();
@@ -40,7 +41,15 @@ export default function BookApproval() {
 
   return (
     <div className="container mx-auto p-6">
-      <h1 className="font-heading text-3xl mb-6" data-testid="heading-book-approval">Book Approval</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="font-heading text-3xl" data-testid="heading-book-approval">Book Approval</h1>
+        <Link href="/">
+          <Button variant="outline" data-testid="button-browse-books">
+            <BookOpen className="w-4 h-4 mr-2" />
+            Browse Books
+          </Button>
+        </Link>
+      </div>
       
       {pendingBooks.length === 0 ? (
         <Card>
