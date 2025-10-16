@@ -74,6 +74,8 @@ export interface IStorage {
   createBook(book: InsertBook): Promise<Book>;
   updateBook(id: string, book: Partial<Book>): Promise<Book>;
   deleteBook(id: string): Promise<void>;
+  getPendingApprovalBooks(): Promise<Book[]>;
+  approveBook(id: string): Promise<Book>;
 
   // Sections
   getSections(bookId?: string): Promise<Section[]>;
@@ -287,6 +289,28 @@ export class PgStorage implements IStorage {
 
   async deleteBook(id: string): Promise<void> {
     await getDb().delete(books).where(eq(books.id, id));
+  }
+
+  async getPendingApprovalBooks(): Promise<Book[]> {
+    return getDb().select().from(books).where(
+      and(
+        eq(books.approvalStatus, "pending_approval"),
+        eq(books.isDisabled, false)
+      )
+    );
+  }
+
+  async approveBook(id: string): Promise<Book> {
+    const [book] = await getDb()
+      .update(books)
+      .set({ 
+        approvalStatus: "approved",
+        isPublic: true 
+      })
+      .where(eq(books.id, id))
+      .returning();
+    if (!book) throw new Error("Book not found");
+    return book;
   }
 
   // Sections

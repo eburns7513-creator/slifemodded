@@ -15,6 +15,7 @@ import PurchaseComplete from "@/pages/PurchaseComplete";
 import OrderHistory from "@/pages/OrderHistory";
 import Favorites from "@/pages/Favorites";
 import Analytics from "@/pages/Analytics";
+import BookApproval from "@/pages/BookApproval";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/orders" component={OrderHistory} />
       <Route path="/favorites" component={Favorites} />
       <Route path="/analytics" component={Analytics} />
+      <Route path="/book-approval" component={BookApproval} />
       <Route component={NotFound} />
     </Switch>
   );

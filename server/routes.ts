@@ -337,13 +337,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order: index
       })) : [];
 
+      const isPublic = req.body.isPublic === "true";
       const bookData = {
         title: req.body.title,
         description: req.body.description || null,
         coverImages,
         backgroundColor: req.body.backgroundColor || null,
         authorId: req.user!.id,
-        isPublic: req.body.isPublic === "true",
+        isPublic: false,
+        approvalStatus: isPublic ? "pending_approval" : "draft",
         isDisabled: false,
         accessType: req.body.accessType || "unlimited",
         readLimitType: req.body.readLimitType || null,
@@ -391,7 +393,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.description = req.body.description || null;
       }
       if (req.body.isPublic !== undefined) {
-        updates.isPublic = req.body.isPublic === "true";
+        const isPublicRequested = req.body.isPublic === "true";
+        if (isPublicRequested && !book.isPublic) {
+          updates.isPublic = false;
+          updates.approvalStatus = "pending_approval";
+        } else if (!isPublicRequested) {
+          updates.isPublic = false;
+          updates.approvalStatus = "draft";
+        }
       }
       if (req.body.backgroundColor !== undefined) {
         updates.backgroundColor = req.body.backgroundColor || null;
@@ -486,6 +495,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(book);
     } catch (error) {
       res.status(500).json({ error: "Failed to disable book" });
+    }
+  });
+
+  // Book approval routes
+  app.get("/api/books/pending-approval", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const books = await storage.getPendingApprovalBooks();
+      res.json(books);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch pending approval books" });
+    }
+  });
+
+  app.post("/api/books/:id/approve", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const book = await storage.approveBook(req.params.id);
+      res.json(book);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to approve book" });
     }
   });
 

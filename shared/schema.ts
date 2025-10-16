@@ -84,6 +84,7 @@ export const books = pgTable("books", {
   backgroundColor: text("background_color"),
   authorId: varchar("author_id").references(() => users.id),
   isPublic: boolean("is_public").notNull().default(false),
+  approvalStatus: text("approval_status").notNull().default("draft"), // "draft" | "pending_approval" | "approved"
   isDisabled: boolean("is_disabled").notNull().default(false),
   accessType: text("access_type").notNull().default("unlimited"), // "unlimited" | "purchase_only"
   readLimitType: text("read_limit_type"), // "reads" | "pages" | null
