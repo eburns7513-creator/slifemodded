@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check } from "lucide-react";
+import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -59,6 +59,12 @@ export function TopBar() {
   const { data: cartItems = [] } = useQuery<any[]>({
     queryKey: ["/api/cart"],
     enabled: !!user,
+  });
+
+  const { data: unreadNotifications } = useQuery<{ count: number }>({
+    queryKey: ["/api/notifications/unread-count"],
+    enabled: !!user,
+    refetchInterval: 30000,
   });
 
   useEffect(() => {
@@ -241,6 +247,21 @@ export function TopBar() {
                   data-testid="button-display-settings"
                 >
                   <Settings className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setLocation("/notifications")}
+                  data-testid="button-view-notifications"
+                  className="relative"
+                >
+                  <Bell className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                  {unreadNotifications && unreadNotifications.count > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center">
+                      {unreadNotifications.count}
+                    </span>
+                  )}
                 </Button>
 
                 <Button

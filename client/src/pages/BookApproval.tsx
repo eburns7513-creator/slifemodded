@@ -1,14 +1,28 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Check, BookOpen } from "lucide-react";
+import { Check, BookOpen, X } from "lucide-react";
 import { Link } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 export default function BookApproval() {
   const { toast } = useToast();
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const { data: pendingBooks = [], isLoading } = useQuery<Book[]>({
     queryKey: ["/api/books/pending-approval"],
@@ -21,12 +35,44 @@ export default function BookApproval() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books/pending-approval"] });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
       toast({ title: "Book approved successfully" });
     },
     onError: () => {
       toast({ title: "Failed to approve book", variant: "destructive" });
     },
   });
+
+  const rejectMutation = useMutation({
+    mutationFn: async ({ bookId, rejectionReason }: { bookId: string; rejectionReason: string }) => {
+      return apiRequest("POST", `/api/books/${bookId}/reject`, { rejectionReason });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books/pending-approval"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+      toast({ title: "Book rejected successfully" });
+      setRejectDialogOpen(false);
+      setSelectedBookId(null);
+      setRejectionReason("");
+    },
+    onError: () => {
+      toast({ title: "Failed to reject book", variant: "destructive" });
+    },
+  });
+
+  const handleRejectClick = (bookId: string) => {
+    setSelectedBookId(bookId);
+    setRejectDialogOpen(true);
+  };
+
+  const handleRejectConfirm = () => {
+    if (!selectedBookId || !rejectionReason.trim()) {
+      toast({ title: "Please provide a rejection reason", variant: "destructive" });
+      return;
+    }
+    rejectMutation.mutate({ bookId: selectedBookId, rejectionReason });
+  };
 
   if (isLoading) {
     return (
@@ -71,14 +117,25 @@ export default function BookApproval() {
                       </p>
                     )}
                   </div>
-                  <Button
-                    onClick={() => approveMutation.mutate(book.id)}
-                    disabled={approveMutation.isPending}
-                    data-testid={`button-approve-${book.id}`}
-                  >
-                    <Check className="w-4 h-4 mr-2" />
-                    Approve
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => approveMutation.mutate(book.id)}
+                      disabled={approveMutation.isPending || rejectMutation.isPending}
+                      data-testid={`button-approve-${book.id}`}
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      Approve
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      onClick={() => handleRejectClick(book.id)}
+                      disabled={approveMutation.isPending || rejectMutation.isPending}
+                      data-testid={`button-reject-${book.id}`}
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      Reject
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
@@ -111,6 +168,51 @@ export default function BookApproval() {
           ))}
         </div>
       )}
+
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent data-testid="dialog-reject-book">
+          <DialogHeader>
+            <DialogTitle>Reject Book</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for rejecting this book. This will be sent to the author.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="rejection-reason">Rejection Reason</Label>
+              <Textarea
+                id="rejection-reason"
+                placeholder="Enter the reason for rejection..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                className="mt-2"
+                rows={4}
+                data-testid="textarea-rejection-reason"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setRejectDialogOpen(false);
+                setRejectionReason("");
+              }}
+              data-testid="button-cancel-reject"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleRejectConfirm}
+              disabled={rejectMutation.isPending || !rejectionReason.trim()}
+              data-testid="button-confirm-reject"
+            >
+              {rejectMutation.isPending ? "Rejecting..." : "Reject Book"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

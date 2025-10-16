@@ -402,11 +402,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body.description !== undefined) {
         updates.description = req.body.description || null;
       }
+      let statusChangedToPending = false;
       if (req.body.isPublic !== undefined) {
         const isPublicRequested = req.body.isPublic === "true";
-        if (isPublicRequested && !book.isPublic) {
+        if (isPublicRequested && !book.isPublic && book.approvalStatus !== "pending_approval") {
           updates.isPublic = false;
           updates.approvalStatus = "pending_approval";
+          statusChangedToPending = true;
         } else if (!isPublicRequested) {
           updates.isPublic = false;
           updates.approvalStatus = "draft";
@@ -475,6 +477,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updatedBook = await storage.updateBook(req.params.id, updates);
+      
+      if (statusChangedToPending && book.authorId) {
+        await storage.createNotification(
+          book.authorId,
+          book.id,
+          "book_submitted",
+          `Your book "${book.title}" has been submitted for approval.`
+        );
+      }
+      
       res.json(updatedBook);
     } catch (error) {
       res.status(500).json({ error: "Failed to update book" });
@@ -510,10 +522,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/books/:id/approve", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
     try {
-      const book = await storage.approveBook(req.params.id);
-      res.json(book);
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const approvedBook = await storage.approveBook(req.params.id);
+      
+      if (book.authorId) {
+        await storage.createNotification(
+          book.authorId,
+          book.id,
+          "book_approved",
+          `Your book "${book.title}" has been approved and is now public.`
+        );
+      }
+      
+      res.json(approvedBook);
     } catch (error) {
       res.status(500).json({ error: "Failed to approve book" });
+    }
+  });
+
+  app.post("/api/books/:id/reject", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const { rejectionReason } = req.body;
+      if (!rejectionReason) {
+        return res.status(400).json({ error: "Rejection reason is required" });
+      }
+
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      const rejectedBook = await storage.rejectBook(req.params.id, rejectionReason);
+      
+      if (book.authorId) {
+        await storage.createNotification(
+          book.authorId,
+          book.id,
+          "book_rejected",
+          `Your book "${book.title}" was rejected. Reason: ${rejectionReason}`
+        );
+      }
+      
+      res.json(rejectedBook);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reject book" });
     }
   });
 
@@ -1506,6 +1562,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(preferences);
     } catch (error) {
       res.status(500).json({ error: "Failed to save display preferences" });
+    }
+  });
+
+  // Notification routes
+  app.get("/api/notifications", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const notifications = await storage.getNotifications(req.user.id);
+      res.json(notifications);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get notifications" });
+    }
+  });
+
+  app.get("/api/notifications/unread-count", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const count = await storage.getUnreadNotificationsCount(req.user.id);
+      res.json({ count });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get unread count" });
+    }
+  });
+
+  app.post("/api/notifications/:id/mark-read", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      await storage.markNotificationAsRead(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark notification as read" });
+    }
+  });
+
+  app.post("/api/notifications/mark-all-read", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      await storage.markAllNotificationsAsRead(req.user.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark all notifications as read" });
     }
   });
 

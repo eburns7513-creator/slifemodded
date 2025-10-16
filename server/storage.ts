@@ -37,6 +37,8 @@ import {
   type InsertFavorite,
   type RecentlyViewedBook,
   type InsertRecentlyViewedBook,
+  type Notification,
+  type InsertNotification,
   books,
   characters,
   soundEffects,
@@ -56,6 +58,7 @@ import {
   bookCartEvents,
   favorites,
   recentlyViewedBooks,
+  notifications,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
@@ -76,6 +79,7 @@ export interface IStorage {
   deleteBook(id: string): Promise<void>;
   getPendingApprovalBooks(): Promise<Book[]>;
   approveBook(id: string): Promise<Book>;
+  rejectBook(id: string, rejectionReason: string): Promise<Book>;
 
   // Sections
   getSections(bookId?: string): Promise<Section[]>;
@@ -165,6 +169,13 @@ export interface IStorage {
   createBookReadEvent(userId: string, bookId: string): Promise<BookReadEvent>;
   getBookReadEvents(bookId: string): Promise<BookReadEvent[]>;
   getBookReadCount(bookId: string): Promise<number>;
+
+  // Notifications
+  getNotifications(userId: string): Promise<any[]>;
+  getUnreadNotificationsCount(userId: string): Promise<number>;
+  createNotification(userId: string, bookId: string | null, type: string, message: string): Promise<any>;
+  markNotificationAsRead(notificationId: string): Promise<void>;
+  markAllNotificationsAsRead(userId: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -306,6 +317,19 @@ export class PgStorage implements IStorage {
       .set({ 
         approvalStatus: "approved",
         isPublic: true 
+      })
+      .where(eq(books.id, id))
+      .returning();
+    if (!book) throw new Error("Book not found");
+    return book;
+  }
+
+  async rejectBook(id: string, rejectionReason: string): Promise<Book> {
+    const [book] = await getDb()
+      .update(books)
+      .set({ 
+        approvalStatus: "rejected",
+        isPublic: false 
       })
       .where(eq(books.id, id))
       .returning();
@@ -1061,6 +1085,57 @@ export class PgStorage implements IStorage {
       .from(bookReadEvents)
       .where(eq(bookReadEvents.bookId, bookId));
     return result[0]?.count || 0;
+  }
+
+  // Notifications
+  async getNotifications(userId: string): Promise<Notification[]> {
+    const result = await getDb()
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt));
+    return result;
+  }
+
+  async getUnreadNotificationsCount(userId: string): Promise<number> {
+    const result = await getDb()
+      .select({ count: count() })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.isRead, false)
+        )
+      );
+    return result[0]?.count || 0;
+  }
+
+  async createNotification(userId: string, bookId: string | null, type: string, message: string): Promise<Notification> {
+    const [notification] = await getDb()
+      .insert(notifications)
+      .values({
+        userId,
+        bookId,
+        type,
+        message,
+        isRead: false,
+      })
+      .returning();
+    return notification;
+  }
+
+  async markNotificationAsRead(notificationId: string): Promise<void> {
+    await getDb()
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, notificationId));
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await getDb()
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.userId, userId));
   }
 }
 
