@@ -992,6 +992,7 @@ export default function Management() {
                           size="sm"
                           variant="outline"
                           onClick={() => setEditingBook(book)}
+                          disabled={book.approvalStatus === "approved"}
                           data-testid={`button-edit-book-${book.id}`}
                         >
                           <Edit className="w-4 h-4" />
@@ -1005,6 +1006,21 @@ export default function Management() {
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
+                      {book.approvalStatus === "approved" && (
+                        <div className="pt-2 border-t">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => unlockBookMutation.mutate(book.id)}
+                            disabled={unlockBookMutation.isPending}
+                            data-testid={`button-unlock-book-${book.id}`}
+                          >
+                            <Unlock className="w-4 h-4 mr-2" />
+                            Unlock Book
+                          </Button>
+                        </div>
+                      )}
                     </Card>
                   ))}
                 </div>

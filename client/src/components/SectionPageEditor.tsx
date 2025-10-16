@@ -1035,12 +1035,12 @@ export function SectionPageEditor({
         if (!current) return images;
         
         const updated = [...images];
-        // Preserve ALL current properties, only update url, file, and isNew
+        // Preserve ALL current properties, only update url, file, and fileName
         updated[index] = {
           ...current,
           url: imageUrl,
-          isNew: true,
           file,
+          fileName,
         };
         return updated;
       });
