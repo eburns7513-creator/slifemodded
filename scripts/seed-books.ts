@@ -126,37 +126,88 @@ const comments = [
   "A must-have for any children's book collection!"
 ];
 
-async function fetchCartoonImage(title: string): Promise<string> {
-  const apiKey = process.env.PIXABAY_API_KEY;
-  if (!apiKey) {
-    console.log('No Pixabay API key found');
-    return `https://placehold.co/400x600/FFE4E1/FF69B4?text=${encodeURIComponent(title.substring(0, 25))}`;
-  }
+// Map of themed stock images for different book types
+const bookImageThemes: { [key: string]: string } = {
+  'rainbow': 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?w=400&h=600&fit=crop',
+  'bunny': 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=400&h=600&fit=crop',
+  'garden': 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=600&fit=crop',
+  'pirate': 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=600&fit=crop',
+  'moon': 'https://images.unsplash.com/photo-1509773896068-7fd415d91e2e?w=400&h=600&fit=crop',
+  'dinosaur': 'https://images.unsplash.com/photo-1551396482-e9d9f33589be?w=400&h=600&fit=crop',
+  'castle': 'https://images.unsplash.com/photo-1518717758536-85ae29035b6d?w=400&h=600&fit=crop',
+  'tree': 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=600&fit=crop',
+  'squirrel': 'https://images.unsplash.com/photo-1603907087107-ff2a8b0b0fd2?w=400&h=600&fit=crop',
+  'lemonade': 'https://images.unsplash.com/photo-1523677011781-c91d1bbe2f9d?w=400&h=600&fit=crop',
+  'giraffe': 'https://images.unsplash.com/photo-1564760055775-d63b17a55c44?w=400&h=600&fit=crop',
+  'flying': 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=400&h=600&fit=crop',
+  'forest': 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=400&h=600&fit=crop',
+  'balloon': 'https://images.unsplash.com/photo-1526256262350-7da7584cf5eb?w=400&h=600&fit=crop',
+  'underwater': 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=600&fit=crop',
+  'paint': 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=400&h=600&fit=crop',
+  'dragon': 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=400&h=600&fit=crop',
+  'polka': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=600&fit=crop',
+  'teddy': 'https://images.unsplash.com/photo-1579906095146-7c6fadf5a713?w=400&h=600&fit=crop',
+  'chocolate': 'https://images.unsplash.com/photo-1511381939415-e44015466834?w=400&h=600&fit=crop',
+  'seahorse': 'https://images.unsplash.com/photo-1535591273668-578e31182c4f?w=400&h=600&fit=crop',
+  'robot': 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=400&h=600&fit=crop',
+  'monster': 'https://images.unsplash.com/photo-1509670811615-d5e52e9d5e8f?w=400&h=600&fit=crop',
+  'ocean': 'https://images.unsplash.com/photo-1505142468610-359e7d316be0?w=400&h=600&fit=crop',
+  'star': 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&h=600&fit=crop',
+  'zoo': 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=400&h=600&fit=crop',
+  'butterfly': 'https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=400&h=600&fit=crop',
+  'homework': 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=600&fit=crop',
+  'bridge': 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=400&h=600&fit=crop',
+  'mirror': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=600&fit=crop',
+  'cloud': 'https://images.unsplash.com/photo-1513002749550-c59d786b8e6c?w=400&h=600&fit=crop',
+  'space': 'https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?w=400&h=600&fit=crop',
+  'fairy': 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=400&h=600&fit=crop',
+  'jungle': 'https://images.unsplash.com/photo-1516298773066-c48f8e9bd92b?w=400&h=600&fit=crop',
+  'mermaid': 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=600&fit=crop',
+  'dream': 'https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?w=400&h=600&fit=crop',
+  'bakery': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&h=600&fit=crop',
+  'elephant': 'https://images.unsplash.com/photo-1564760055775-d63b17a55c44?w=400&h=600&fit=crop',
+  'wizard': 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=400&h=600&fit=crop',
+  'superhero': 'https://images.unsplash.com/photo-1531907700752-62799b2a3e84?w=400&h=600&fit=crop',
+  'jellybean': 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400&h=600&fit=crop',
+  'moonbeam': 'https://images.unsplash.com/photo-1509773896068-7fd415d91e2e?w=400&h=600&fit=crop',
+  'penguin': 'https://images.unsplash.com/photo-1551423959-67f5f80f08ce?w=400&h=600&fit=crop',
+  'alphabet': 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=600&fit=crop',
+  'carousel': 'https://images.unsplash.com/photo-1527224538127-2104bb04c874?w=400&h=600&fit=crop',
+  'bedtime': 'https://images.unsplash.com/photo-1526256262350-7da7584cf5eb?w=400&h=600&fit=crop',
+  'cave': 'https://images.unsplash.com/photo-1494500764479-0c8f2919a3d8?w=400&h=600&fit=crop',
+  'nature': 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=600&fit=crop',
+  'lighthouse': 'https://images.unsplash.com/photo-1548919973-5cef591cdbc9?w=400&h=600&fit=crop',
+  'music': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=600&fit=crop',
+  'sunflower': 'https://images.unsplash.com/photo-1470509037663-253afd7f0f51?w=400&h=600&fit=crop',
+  'willow': 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=600&fit=crop',
+  'enchanted': 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=400&h=600&fit=crop',
+  'puzzle': 'https://images.unsplash.com/photo-1495364141860-b0d03eccd065?w=400&h=600&fit=crop',
+  'lantern': 'https://images.unsplash.com/photo-1556316384-12c35d30afa4?w=400&h=600&fit=crop',
+  'ball': 'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=400&h=600&fit=crop',
+  'kite': 'https://images.unsplash.com/photo-1509006074258-46369a26cc07?w=400&h=600&fit=crop',
+  'snowflake': 'https://images.unsplash.com/photo-1491002052546-bf38f186af56?w=400&h=600&fit=crop',
+  'treasure': 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=400&h=600&fit=crop',
+  'meadow': 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=400&h=600&fit=crop',
+  'boat': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=600&fit=crop',
+  'nighttime': 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&h=600&fit=crop',
+  'candy': 'https://images.unsplash.com/photo-1514517521153-1be72277b32f?w=400&h=600&fit=crop',
+  'party': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=600&fit=crop',
+  'wheel': 'https://images.unsplash.com/photo-1527224538127-2104bb04c874?w=400&h=600&fit=crop',
+  'eagle': 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=600&fit=crop',
+};
 
-  // Extract key words from title for better search
-  const searchTerms = title
-    .toLowerCase()
-    .replace(/the |a |an |and |of |'s /g, '')
-    .split(' ')
-    .slice(0, 3)
-    .join(' ');
+function getCartoonImage(title: string): string {
+  const lowerTitle = title.toLowerCase();
   
-  const cartoonKeywords = `${searchTerms} cartoon illustration children`;
-
-  try {
-    const url = `https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(cartoonKeywords)}&image_type=illustration&category=backgrounds&per_page=20&safesearch=true`;
-    const response = await fetch(url);
-    const data = await response.json();
-    
-    if (data.hits && data.hits.length > 0) {
-      const randomIndex = Math.floor(Math.random() * Math.min(5, data.hits.length));
-      return data.hits[randomIndex].webformatURL;
+  // Find matching theme
+  for (const [key, url] of Object.entries(bookImageThemes)) {
+    if (lowerTitle.includes(key)) {
+      return url;
     }
-  } catch (error) {
-    console.error(`Error fetching image for "${title}":`, error);
   }
   
-  return `https://placehold.co/400x600/FFE4E1/FF69B4?text=${encodeURIComponent(title.substring(0, 25))}`;
+  // Default colorful image
+  return 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=600&fit=crop';
 }
 
 function randomPrice(): string | null {
@@ -258,12 +309,7 @@ async function main() {
     
     console.log(`Creating book ${i + 1}/70: ${title}...`);
     
-    const imageUrl = await fetchCartoonImage(title);
-    
-    // Small delay to avoid hitting rate limits
-    if (i > 0 && i % 5 === 0) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
+    const imageUrl = getCartoonImage(title);
     
     // Create book
     const [book] = await db.insert(books).values({
