@@ -542,8 +542,8 @@ const snapToGrid = (percentX: number, percentY: number, containerWidth: number, 
   const snappedPercentY = (snappedPixelY / containerHeight) * 100;
   
   return {
-    x: Math.max(0, Math.min(100, snappedPercentX)),
-    y: Math.max(0, Math.min(100, snappedPercentY))
+    x: snappedPercentX,
+    y: snappedPercentY
   };
 };
 
