@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { languages } from "@/lib/languages";
+import { FlagIcon } from "@/components/FlagIcon";
 
 const profileSchema = z.object({
   firstName: z.string().optional(),
@@ -184,7 +185,7 @@ export function UserProfileModal({ open, onOpenChange }: UserProfileModalProps) 
                           {languages.map((lang) => (
                             <SelectItem key={lang.code} value={lang.code}>
                               <span className="flex items-center gap-2">
-                                <span>{lang.flag}</span>
+                                <FlagIcon countryCode={lang.countryCode} />
                                 <span>{lang.name}</span>
                               </span>
                             </SelectItem>

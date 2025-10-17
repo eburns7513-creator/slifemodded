@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { languages } from "@/lib/languages";
 import { translateText } from "@/lib/translation";
+import { FlagIcon } from "@/components/FlagIcon";
 
 export type NarrationMode = "off" | "full-auto" | "manual-page-turn";
 
@@ -429,9 +430,10 @@ export function BookSidebar({
                 <SelectTrigger data-testid="select-translate-from" className="h-9">
                   {translateFrom ? (
                     <span className="flex items-center gap-2">
-                      <span title={languages.find(l => l.code === translateFrom)?.name}>
-                        {languages.find(l => l.code === translateFrom)?.flag}
-                      </span>
+                      {(() => {
+                        const lang = languages.find(l => l.code === translateFrom);
+                        return lang ? <FlagIcon countryCode={lang.countryCode} /> : null;
+                      })()}
                       <span>{languages.find(l => l.code === translateFrom)?.name}</span>
                     </span>
                   ) : (
@@ -442,7 +444,7 @@ export function BookSidebar({
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
                       <span className="flex items-center gap-2">
-                        <span title={lang.name}>{lang.flag}</span>
+                        <FlagIcon countryCode={lang.countryCode} />
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
@@ -459,9 +461,10 @@ export function BookSidebar({
                 <SelectTrigger data-testid="select-translate-to" className="h-9">
                   {translateTo ? (
                     <span className="flex items-center gap-2">
-                      <span title={languages.find(l => l.code === translateTo)?.name}>
-                        {languages.find(l => l.code === translateTo)?.flag}
-                      </span>
+                      {(() => {
+                        const lang = languages.find(l => l.code === translateTo);
+                        return lang ? <FlagIcon countryCode={lang.countryCode} /> : null;
+                      })()}
                       <span>{languages.find(l => l.code === translateTo)?.name}</span>
                     </span>
                   ) : (
@@ -472,7 +475,7 @@ export function BookSidebar({
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
                       <span className="flex items-center gap-2">
-                        <span title={lang.name}>{lang.flag}</span>
+                        <FlagIcon countryCode={lang.countryCode} />
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>

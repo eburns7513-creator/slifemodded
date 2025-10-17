@@ -29,6 +29,7 @@ import { useAuth } from "@/lib/auth";
 import { languages } from "@/lib/languages";
 import type { Book, Image, Character } from "@shared/schema";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
+import { FlagIcon } from "@/components/FlagIcon";
 
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
@@ -1176,7 +1177,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       {languages.map((lang) => (
                         <SelectItem key={lang.code} value={lang.code}>
                           <span className="flex items-center gap-2">
-                            <span>{lang.flag}</span>
+                            <FlagIcon countryCode={lang.countryCode} />
                             <span>{lang.name}</span>
                           </span>
                         </SelectItem>
