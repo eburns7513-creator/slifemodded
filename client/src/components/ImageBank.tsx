@@ -150,7 +150,7 @@ export function ImageBank() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-heading text-xl mb-4">Image Bank</h2>
+        <h2 className="font-heading text-xl mb-4">My Images</h2>
         
         <div className="flex gap-3 mb-6">
           <Select value={imageType} onValueChange={setImageType}>

@@ -952,7 +952,7 @@ export default function Management() {
             <TabsTrigger value="books" data-testid="tab-books">Books</TabsTrigger>
             <TabsTrigger value="voices" data-testid="tab-voices">Characters</TabsTrigger>
             <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
-            <TabsTrigger value="images" data-testid="tab-images">Image Bank</TabsTrigger>
+            <TabsTrigger value="images" data-testid="tab-images">My Images</TabsTrigger>
           </TabsList>
 
           <TabsContent value="books" className="space-y-6">
