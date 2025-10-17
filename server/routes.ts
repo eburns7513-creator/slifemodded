@@ -347,10 +347,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order: index
       })) : [];
 
-      // Track uploaded images (exclude dialogue boxes)
+      // Track uploaded images (exclude dialogue boxes by checking original filename)
       if (files) {
         for (const file of files) {
-          if (!file.filename.startsWith('dialogue-')) {
+          // Skip dialogue boxes (identified by original filename prefix)
+          if (!file.originalname.startsWith('dialogue-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -479,9 +480,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingImages = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
       
       if (files && files.length > 0) {
-        // Track uploaded images (exclude dialogue boxes)
+        // Track uploaded images (exclude dialogue boxes by checking original filename)
         for (const file of files) {
-          if (!file.filename.startsWith('dialogue-')) {
+          // Skip dialogue boxes (identified by original filename prefix)
+          if (!file.originalname.startsWith('dialogue-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -665,10 +667,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order: index
       })) : [];
 
-      // Track uploaded images (exclude dialogue boxes)
+      // Track uploaded images (exclude dialogue boxes by checking original filename)
       if (files) {
         for (const file of files) {
-          if (!file.filename.startsWith('dialogue-')) {
+          // Skip dialogue boxes (identified by original filename prefix)
+          if (!file.originalname.startsWith('dialogue-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -730,9 +733,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingImages = req.body.images ? JSON.parse(req.body.images) : [];
       
       if (files && files.length > 0) {
-        // Track uploaded images (exclude dialogue boxes)
+        // Track uploaded images (exclude dialogue boxes by checking original filename)
         for (const file of files) {
-          if (!file.filename.startsWith('dialogue-')) {
+          // Skip dialogue boxes (identified by original filename prefix)
+          if (!file.originalname.startsWith('dialogue-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -894,13 +898,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       }) : [];
       
-      // Track uploaded images (exclude dialogue boxes)
+      // Track uploaded images (exclude dialogue boxes by checking metadata and original filename)
       if (files) {
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
           const blobImg = blobImages[i] || {};
-          // Only track if it's NOT a dialogue box
-          if (!blobImg.isDialogueBox && !file.filename.startsWith('dialogue-')) {
+          // Only track if it's NOT a dialogue box (check both metadata and original filename)
+          if (!blobImg.isDialogueBox && !file.originalname.startsWith('dialogue-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -979,12 +983,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const blobImages = imagesMetadata.filter((img: any) => img.url.startsWith('blob:'));
       
       if (files && files.length > 0) {
-        // Track uploaded images (exclude dialogue boxes)
+        // Track uploaded images (exclude dialogue boxes by checking metadata and original filename)
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
           const blobImg = blobImages[i] || {};
-          // Only track if it's NOT a dialogue box
-          if (!blobImg.isDialogueBox && !file.filename.startsWith('dialogue-')) {
+          // Only track if it's NOT a dialogue box (check both metadata and original filename)
+          if (!blobImg.isDialogueBox && !file.originalname.startsWith('dialogue-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
