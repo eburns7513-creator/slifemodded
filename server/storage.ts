@@ -41,6 +41,8 @@ import {
   type InsertNotification,
   type DownloadedImage,
   type InsertDownloadedImage,
+  type UploadedImage,
+  type InsertUploadedImage,
   books,
   characters,
   soundEffects,
@@ -62,6 +64,7 @@ import {
   recentlyViewedBooks,
   notifications,
   downloadedImages,
+  uploadedImages,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
@@ -183,6 +186,9 @@ export interface IStorage {
   // Downloaded Images
   getDownloadedImages(): Promise<DownloadedImage[]>;
   addDownloadedImage(image: InsertDownloadedImage): Promise<DownloadedImage>;
+  
+  getUploadedImages(userId: string): Promise<UploadedImage[]>;
+  addUploadedImage(image: InsertUploadedImage): Promise<UploadedImage>;
 }
 
 export class PgStorage implements IStorage {
@@ -1152,6 +1158,22 @@ export class PgStorage implements IStorage {
   async addDownloadedImage(image: InsertDownloadedImage): Promise<DownloadedImage> {
     const [newImage] = await getDb()
       .insert(downloadedImages)
+      .values(image)
+      .returning();
+    return newImage;
+  }
+
+  async getUploadedImages(userId: string): Promise<UploadedImage[]> {
+    return await getDb()
+      .select()
+      .from(uploadedImages)
+      .where(eq(uploadedImages.userId, userId))
+      .orderBy(desc(uploadedImages.createdAt));
+  }
+
+  async addUploadedImage(image: InsertUploadedImage): Promise<UploadedImage> {
+    const [newImage] = await getDb()
+      .insert(uploadedImages)
       .values(image)
       .returning();
     return newImage;

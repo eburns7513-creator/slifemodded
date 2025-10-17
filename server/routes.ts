@@ -347,6 +347,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order: index
       })) : [];
 
+      // Track uploaded images (exclude dialogue boxes)
+      if (files) {
+        for (const file of files) {
+          if (!file.filename.startsWith('dialogue-')) {
+            await storage.addUploadedImage({
+              userId: req.user!.id,
+              url: `/uploads/${file.filename}`,
+              filename: file.filename,
+              uploadSource: 'cover'
+            });
+          }
+        }
+      }
+
       const isPublic = req.body.isPublic === "true";
       const bookData = {
         title: req.body.title,
@@ -465,6 +479,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingImages = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
       
       if (files && files.length > 0) {
+        // Track uploaded images (exclude dialogue boxes)
+        for (const file of files) {
+          if (!file.filename.startsWith('dialogue-')) {
+            await storage.addUploadedImage({
+              userId: req.user!.id,
+              url: `/uploads/${file.filename}`,
+              filename: file.filename,
+              uploadSource: 'cover'
+            });
+          }
+        }
+        
         // Add new uploaded images to the existing ones
         const newImages = files.map((file, index) => ({
           url: `/uploads/${file.filename}`,
@@ -639,6 +665,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order: index
       })) : [];
 
+      // Track uploaded images (exclude dialogue boxes)
+      if (files) {
+        for (const file of files) {
+          if (!file.filename.startsWith('dialogue-')) {
+            await storage.addUploadedImage({
+              userId: req.user!.id,
+              url: `/uploads/${file.filename}`,
+              filename: file.filename,
+              uploadSource: 'section'
+            });
+          }
+        }
+      }
+
       const sectionData = {
         bookId: req.body.bookId,
         title: req.body.title,
@@ -690,6 +730,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingImages = req.body.images ? JSON.parse(req.body.images) : [];
       
       if (files && files.length > 0) {
+        // Track uploaded images (exclude dialogue boxes)
+        for (const file of files) {
+          if (!file.filename.startsWith('dialogue-')) {
+            await storage.addUploadedImage({
+              userId: req.user!.id,
+              url: `/uploads/${file.filename}`,
+              filename: file.filename,
+              uploadSource: 'section'
+            });
+          }
+        }
+        
         // Add new uploaded images to the existing ones
         const newImages = files.map((file, index) => ({
           url: `/uploads/${file.filename}`,
@@ -842,6 +894,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       }) : [];
       
+      // Track uploaded images (exclude dialogue boxes)
+      if (files) {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const blobImg = blobImages[i] || {};
+          // Only track if it's NOT a dialogue box
+          if (!blobImg.isDialogueBox && !file.filename.startsWith('dialogue-')) {
+            await storage.addUploadedImage({
+              userId: req.user!.id,
+              url: `/uploads/${file.filename}`,
+              filename: file.filename,
+              uploadSource: 'page'
+            });
+          }
+        }
+      }
+
       // Combine existing and new images
       const allImages = [...existingImages, ...newImages];
 
@@ -910,6 +979,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const blobImages = imagesMetadata.filter((img: any) => img.url.startsWith('blob:'));
       
       if (files && files.length > 0) {
+        // Track uploaded images (exclude dialogue boxes)
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const blobImg = blobImages[i] || {};
+          // Only track if it's NOT a dialogue box
+          if (!blobImg.isDialogueBox && !file.filename.startsWith('dialogue-')) {
+            await storage.addUploadedImage({
+              userId: req.user!.id,
+              url: `/uploads/${file.filename}`,
+              filename: file.filename,
+              uploadSource: 'page'
+            });
+          }
+        }
+        
         // Create new image objects with uploaded file URLs and ALL metadata from blob images
         const newImages = files.map((file, index) => {
           const blobImg = blobImages[index] || {};
@@ -1202,6 +1286,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching downloaded images:", error);
       res.status(500).json({ error: "Failed to fetch downloaded images" });
+    }
+  });
+
+  // Get uploaded images for current user
+  app.get("/api/uploaded-images", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const images = await storage.getUploadedImages(req.user!.id);
+      res.json(images);
+    } catch (error) {
+      console.error("Error fetching uploaded images:", error);
+      res.status(500).json({ error: "Failed to fetch uploaded images" });
     }
   });
 
