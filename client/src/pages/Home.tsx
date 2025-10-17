@@ -1725,6 +1725,26 @@ export default function Home() {
       );
     };
 
+    // Helper to get full language name from ISO code
+    const getLanguageName = (code: string | null | undefined): string => {
+      if (!code) return 'English';
+      const languages: { [key: string]: string } = {
+        'en': 'English',
+        'es': 'Spanish',
+        'fr': 'French',
+        'de': 'German',
+        'it': 'Italian',
+        'pt': 'Portuguese',
+        'ru': 'Russian',
+        'ja': 'Japanese',
+        'ko': 'Korean',
+        'zh': 'Chinese',
+        'ar': 'Arabic',
+        'hi': 'Hindi'
+      };
+      return languages[code] || code;
+    };
+
     // Helper to wrap book card with tooltip
     const BookCardWithTooltip = ({ book }: { book: Book }) => {
       // Get read count for this book
@@ -1755,15 +1775,10 @@ export default function Home() {
             <div className="absolute top-0 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none rounded-t-2xl overflow-hidden z-10" style={{ bottom: '95px' }}>
               <div className="absolute inset-0 bg-popover/95 backdrop-blur-sm p-4 overflow-y-auto">
                 <div className="space-y-2 text-left w-full text-popover-foreground">
-                  {/* Book Title (bold) */}
-                  <h4 className="font-bold text-sm" data-testid={`tooltip-title-${book.id}`}>
-                    {book.title}
-                  </h4>
-                  
                   {/* Book Language */}
                   {book.bookLanguage && (
                     <p className="text-xs opacity-70" data-testid={`tooltip-language-${book.id}`}>
-                      Language: {book.bookLanguage}
+                      Language: {getLanguageName(book.bookLanguage)}
                     </p>
                   )}
                   
