@@ -1694,7 +1694,7 @@ export default function Home() {
                       <Button
                         size="sm"
                         variant="default"
-                        className="h-7 min-h-7"
+                        className="h-7 min-h-7 px-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleAddToCart(book);
