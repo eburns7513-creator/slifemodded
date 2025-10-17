@@ -126,23 +126,37 @@ const comments = [
   "A must-have for any children's book collection!"
 ];
 
-const colorPalettes = [
-  { bg: 'FFE4E1', fg: 'FF69B4' }, // Pink
-  { bg: 'E0F2F7', fg: '0288D1' }, // Blue
-  { bg: 'F1F8E9', fg: '558B2F' }, // Green
-  { bg: 'FFF9C4', fg: 'F9A825' }, // Yellow
-  { bg: 'F3E5F5', fg: '7B1FA2' }, // Purple
-  { bg: 'FFE0B2', fg: 'E65100' }, // Orange
-  { bg: 'FFEBEE', fg: 'C62828' }, // Red
-  { bg: 'E1F5FE', fg: '01579B' }, // Light Blue
-  { bg: 'FCE4EC', fg: 'AD1457' }, // Rose
-  { bg: 'E8F5E9', fg: '2E7D32' }, // Mint
-];
+async function fetchCartoonImage(title: string): Promise<string> {
+  const apiKey = process.env.PIXABAY_API_KEY;
+  if (!apiKey) {
+    console.log('No Pixabay API key found');
+    return `https://placehold.co/400x600/FFE4E1/FF69B4?text=${encodeURIComponent(title.substring(0, 25))}`;
+  }
 
-function getBookCoverImage(title: string, index: number): string {
-  const palette = colorPalettes[index % colorPalettes.length];
-  const encodedTitle = encodeURIComponent(title.substring(0, 30));
-  return `https://placehold.co/400x600/${palette.bg}/${palette.fg}?text=${encodedTitle}`;
+  // Extract key words from title for better search
+  const searchTerms = title
+    .toLowerCase()
+    .replace(/the |a |an |and |of |'s /g, '')
+    .split(' ')
+    .slice(0, 3)
+    .join(' ');
+  
+  const cartoonKeywords = `${searchTerms} cartoon illustration children`;
+
+  try {
+    const url = `https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(cartoonKeywords)}&image_type=illustration&category=backgrounds&per_page=20&safesearch=true`;
+    const response = await fetch(url);
+    const data = await response.json();
+    
+    if (data.hits && data.hits.length > 0) {
+      const randomIndex = Math.floor(Math.random() * Math.min(5, data.hits.length));
+      return data.hits[randomIndex].webformatURL;
+    }
+  } catch (error) {
+    console.error(`Error fetching image for "${title}":`, error);
+  }
+  
+  return `https://placehold.co/400x600/FFE4E1/FF69B4?text=${encodeURIComponent(title.substring(0, 25))}`;
 }
 
 function randomPrice(): string | null {
@@ -165,7 +179,7 @@ function randomRating(): number {
 }
 
 async function main() {
-  console.log('Creating demo users...');
+  console.log('Getting or creating demo users...');
   
   // Create demo users for ratings and comments
   const hashedPassword = await bcrypt.hash('demo123', 10);
@@ -197,29 +211,44 @@ async function main() {
 
   const createdUsers = [];
   for (let i = 0; i < userEmails.length; i++) {
-    const [user] = await db.insert(users).values({
-      email: userEmails[i],
-      password: hashedPassword,
-      firstName: userNames[i][0],
-      lastName: userNames[i][1],
-      userType: 'Reader',
-      isAdmin: false
-    }).returning();
-    createdUsers.push(user);
+    const existingUser = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.email, userEmails[i])
+    });
+    
+    if (existingUser) {
+      createdUsers.push(existingUser);
+    } else {
+      const [user] = await db.insert(users).values({
+        email: userEmails[i],
+        password: hashedPassword,
+        firstName: userNames[i][0],
+        lastName: userNames[i][1],
+        userType: 'Reader',
+        isAdmin: false
+      }).returning();
+      createdUsers.push(user);
+    }
   }
 
-  // Create one author user
-  const [authorUser] = await db.insert(users).values({
-    email: 'author@storybooks.com',
-    password: hashedPassword,
-    firstName: 'Story',
-    lastName: 'Author',
-    pseudonym: 'The Story Teller',
-    userType: 'Author',
-    isAdmin: false
-  }).returning();
+  // Get or create author user
+  let authorUser = await db.query.users.findFirst({
+    where: (users, { eq }) => eq(users.email, 'author@storybooks.com')
+  });
+  
+  if (!authorUser) {
+    const [newAuthor] = await db.insert(users).values({
+      email: 'author@storybooks.com',
+      password: hashedPassword,
+      firstName: 'Story',
+      lastName: 'Author',
+      pseudonym: 'The Story Teller',
+      userType: 'Author',
+      isAdmin: false
+    }).returning();
+    authorUser = newAuthor;
+  }
 
-  console.log('Creating 70 books with images from Pixabay...');
+  console.log('Creating 70 books with cartoonish images from Pixabay...');
 
   for (let i = 0; i < 70; i++) {
     const title = bookTitles[i];
@@ -229,7 +258,12 @@ async function main() {
     
     console.log(`Creating book ${i + 1}/70: ${title}...`);
     
-    const imageUrl = getBookCoverImage(title, i);
+    const imageUrl = await fetchCartoonImage(title);
+    
+    // Small delay to avoid hitting rate limits
+    if (i > 0 && i % 5 === 0) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
     
     // Create book
     const [book] = await db.insert(books).values({
