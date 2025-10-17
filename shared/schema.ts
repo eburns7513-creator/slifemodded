@@ -376,3 +376,17 @@ export const downloadedImages = pgTable("downloaded_images", {
 export const insertDownloadedImageSchema = createInsertSchema(downloadedImages).omit({ id: true, createdAt: true });
 export type InsertDownloadedImage = z.infer<typeof insertDownloadedImageSchema>;
 export type DownloadedImage = typeof downloadedImages.$inferSelect;
+
+// Uploaded images table - stores images uploaded by users (excluding dialogue boxes)
+export const uploadedImages = pgTable("uploaded_images", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  url: text("url").notNull(),
+  filename: text("filename").notNull(),
+  uploadSource: text("upload_source").notNull(), // "cover", "section", "page"
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertUploadedImageSchema = createInsertSchema(uploadedImages).omit({ id: true, createdAt: true });
+export type InsertUploadedImage = z.infer<typeof insertUploadedImageSchema>;
+export type UploadedImage = typeof uploadedImages.$inferSelect;
