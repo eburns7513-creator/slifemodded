@@ -958,6 +958,22 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     setDraggingIndex(index);
     setDraggingType(type);
     setInteractionMode('move');
+    
+    // Calculate and store the offset between mouse position and image position
+    if (previewRef.current) {
+      const rect = previewRef.current.getBoundingClientRect();
+      const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
+      const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
+      
+      const img = positionedImages[index];
+      if (img) {
+        setInteractionStart({
+          x: mouseXPercent - img.x,
+          y: mouseYPercent - img.y,
+          value: 0
+        });
+      }
+    }
   };
 
   const handleScaleStart = (index: number, e: React.MouseEvent) => {
@@ -990,12 +1006,16 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (draggingIndex === null || !previewRef.current || interactionMode === null) return;
 
-    if (interactionMode === 'move') {
+    if (interactionMode === 'move' && interactionStart) {
       const rect = previewRef.current.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      const mouseXPercent = ((e.clientX - rect.left) / rect.width) * 100;
+      const mouseYPercent = ((e.clientY - rect.top) / rect.height) * 100;
 
-      const snapped = snapToGrid(x, y, rect.width, rect.height, gridSize);
+      // Calculate position by subtracting the drag offset
+      const topLeftX = mouseXPercent - interactionStart.x;
+      const topLeftY = mouseYPercent - interactionStart.y;
+
+      const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height, gridSize);
 
       const updated = [...positionedImages];
       updated[draggingIndex] = {
