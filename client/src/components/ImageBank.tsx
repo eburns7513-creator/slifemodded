@@ -69,10 +69,10 @@ export function ImageBank() {
   });
 
   const downloadMutation = useMutation({
-    mutationFn: async ({ image }: { image: PixabayImage }) => {
-      const fileName = `pixabay-${image.id}.jpg`;
+    mutationFn: async ({ image, imageUrl, size }: { image: PixabayImage; imageUrl: string; size: string }) => {
+      const fileName = `pixabay-${image.id}-${size}.jpg`;
       const res = await apiRequest("POST", "/api/pixabay/download", { 
-        imageUrl: image.largeImageURL, 
+        imageUrl, 
         fileName,
         pixabayId: image.id,
         url: image.webformatURL,
@@ -111,7 +111,7 @@ export function ImageBank() {
     setActiveSearch({ q: searchQuery.trim(), type: imageType });
   };
 
-  const handleDownload = (image: PixabayImage) => {
+  const handleDownload = (image: PixabayImage, size: 'small' | 'medium' | 'large') => {
     const alreadyDownloaded = downloadedImages.some(img => img.pixabayId === image.id);
     if (alreadyDownloaded) {
       toast({
@@ -120,7 +120,17 @@ export function ImageBank() {
       });
       return;
     }
-    downloadMutation.mutate({ image });
+    
+    let imageUrl: string;
+    if (size === 'small') {
+      imageUrl = image.webformatURL;
+    } else if (size === 'medium') {
+      imageUrl = image.webformatURL.replace('_640.', '_960.');
+    } else {
+      imageUrl = image.largeImageURL;
+    }
+    
+    downloadMutation.mutate({ image, imageUrl, size });
   };
 
   const handleCloseSearch = () => {
@@ -219,16 +229,50 @@ export function ImageBank() {
                     <p className="text-xs text-muted-foreground truncate">
                       {image.tags}
                     </p>
-                    <Button
-                      size="sm"
-                      className="w-full"
-                      onClick={() => handleDownload(image)}
-                      disabled={downloadMutation.isPending || isDownloaded}
-                      data-testid={`button-download-${image.id}`}
-                    >
-                      <Download className="w-3 h-3 mr-2" />
-                      {isDownloaded ? "Downloaded" : "Download"}
-                    </Button>
+                    {isDownloaded ? (
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        disabled
+                        data-testid={`button-downloaded-${image.id}`}
+                      >
+                        <Download className="w-3 h-3 mr-2" />
+                        Downloaded
+                      </Button>
+                    ) : (
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleDownload(image, 'small')}
+                          disabled={downloadMutation.isPending}
+                          data-testid={`button-download-small-${image.id}`}
+                        >
+                          <Download className="w-3 h-3 mr-1" />
+                          Small
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleDownload(image, 'medium')}
+                          disabled={downloadMutation.isPending}
+                          data-testid={`button-download-medium-${image.id}`}
+                        >
+                          <Download className="w-3 h-3 mr-1" />
+                          Medium
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleDownload(image, 'large')}
+                          disabled={downloadMutation.isPending}
+                          data-testid={`button-download-large-${image.id}`}
+                        >
+                          <Download className="w-3 h-3 mr-1" />
+                          Large
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </Card>
               );
