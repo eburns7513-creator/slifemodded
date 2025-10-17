@@ -20,12 +20,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { AudioRecorder } from "@/components/AudioRecorder";
+import { ImageBankSelector } from "@/components/ImageBankSelector";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -580,6 +581,7 @@ export function SectionPageEditor({
   const [gridSize, setGridSize] = useState(GRID_SIZE_PX);
   const [shapeColor, setShapeColor] = useState("#3b82f6");
   const [showGrid, setShowGrid] = useState(true);
+  const [imageBankSelectorOpen, setImageBankSelectorOpen] = useState(false);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -771,6 +773,30 @@ export function SectionPageEditor({
       });
       setPositionedImages(prev => [...prev, ...newImages]);
     }
+  };
+
+  const handleImageBankSelect = async (imageUrl: string) => {
+    const newImage: PositionedImage = {
+      url: imageUrl,
+      order: positionedImages.length,
+      x: 50,
+      y: 50,
+      scale: 1,
+      rotate: 0,
+      isDialogueBox: false,
+      useNarration: false,
+      voiceSourceType: "audio_file" as const,
+      speechifyVoiceId: null,
+      borderColor: "#000000",
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      hideOrderNumber: false,
+      delay: 0,
+      isNew: false,
+    };
+    setPositionedImages(prev => [...prev, newImage]);
   };
 
   const createShape = async (shapeType: 'rectangle' | 'square' | 'circle' | 'oval') => {
@@ -1310,13 +1336,26 @@ export function SectionPageEditor({
 
                   <div>
                     <Label>Image Upload</Label>
-                    <label
-                      htmlFor="page-image-upload"
-                      className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
-                    >
-                      <Upload className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-xs text-muted-foreground">Upload</span>
-                    </label>
+                    <div className="flex gap-2">
+                      <label
+                        htmlFor="page-image-upload"
+                        className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
+                      >
+                        <Upload className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">Upload</span>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setImageBankSelectorOpen(true)}
+                        className="gap-1"
+                        data-testid="button-my-images"
+                      >
+                        <Images className="w-4 h-4" />
+                        <span className="text-xs">My Images</span>
+                      </Button>
+                    </div>
                     <input
                       id="page-image-upload"
                       type="file"
@@ -1856,6 +1895,12 @@ export function SectionPageEditor({
           </div>
         </Card>
       </div>
+
+      <ImageBankSelector
+        open={imageBankSelectorOpen}
+        onOpenChange={setImageBankSelectorOpen}
+        onSelectImage={handleImageBankSelect}
+      />
     </div>
   );
 }

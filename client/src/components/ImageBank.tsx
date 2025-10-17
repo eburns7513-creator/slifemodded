@@ -75,7 +75,7 @@ export function ImageBank() {
         imageUrl, 
         fileName,
         pixabayId: image.id,
-        url: image.webformatURL,
+        url: imageUrl,
         tags: image.tags,
         user: image.user,
       });
@@ -111,7 +111,7 @@ export function ImageBank() {
     setActiveSearch({ q: searchQuery.trim(), type: imageType });
   };
 
-  const handleDownload = (image: PixabayImage, size: 'small' | 'medium' | 'large') => {
+  const handleDownload = (image: PixabayImage, size: 'small' | 'large') => {
     const alreadyDownloaded = downloadedImages.some(img => img.pixabayId === image.id);
     if (alreadyDownloaded) {
       toast({
@@ -124,8 +124,6 @@ export function ImageBank() {
     let imageUrl: string;
     if (size === 'small') {
       imageUrl = image.webformatURL;
-    } else if (size === 'medium') {
-      imageUrl = image.webformatURL.replace('_640.', '_960.');
     } else {
       imageUrl = image.largeImageURL;
     }
@@ -250,16 +248,6 @@ export function ImageBank() {
                         >
                           <Download className="w-3 h-3 mr-1" />
                           Small
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => handleDownload(image, 'medium')}
-                          disabled={downloadMutation.isPending}
-                          data-testid={`button-download-medium-${image.id}`}
-                        >
-                          <Download className="w-3 h-3 mr-1" />
-                          Medium
                         </Button>
                         <Button
                           size="sm"
