@@ -25,6 +25,7 @@ import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight,
 import { Badge } from "@/components/ui/badge";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
+import { renderShapeAsImage } from "@/lib/shapeRenderer";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { languages } from "@/lib/languages";
@@ -371,7 +372,7 @@ function PositionedImageItem({
           }}
           onMouseDown={(e) => onMouseDown(index, 'image', e)}
           onDoubleClick={(e) => {
-            if (img.isTextField && onDoubleClick) {
+            if ((img.isTextField || img.isDialogueBox) && onDoubleClick) {
               e.stopPropagation();
               onDoubleClick(index);
             }
@@ -498,9 +499,13 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [expandedTexts, setExpandedTexts] = useState<Set<number>>(new Set());
   const [editingTextIndex, setEditingTextIndex] = useState<number | null>(null);
   const [editingTextValue, setEditingTextValue] = useState("");
+  const [editingDialogueIndex, setEditingDialogueIndex] = useState<number | null>(null);
+  const [editingDialogueValue, setEditingDialogueValue] = useState("");
+  const [expandedShapes, setExpandedShapes] = useState<Set<number>>(new Set());
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
   const editInputRef = useRef<HTMLInputElement>(null);
+  const dialogueEditInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch frequent tags for suggestions
   const { data: frequentTags = [] } = useQuery<{ tag: string; count: number }[]>({
@@ -522,6 +527,13 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       editInputRef.current.select();
     }
   }, [editingTextIndex]);
+
+  useEffect(() => {
+    if (editingDialogueIndex !== null && dialogueEditInputRef.current) {
+      dialogueEditInputRef.current.focus();
+      dialogueEditInputRef.current.select();
+    }
+  }, [editingDialogueIndex]);
 
   useEffect(() => {
     if (!previewRef.current) return;
@@ -751,6 +763,11 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           rotate: 0,
           isDialogueBox: false,
           isTextField: false,
+          isShape: true,
+          shapeType,
+          shapeColor,
+          width,
+          height,
           useNarration: false,
           voiceSourceType: "audio_file",
           speechifyVoiceId: null,
@@ -767,6 +784,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         };
         
         setPositionedImages(prev => [...prev, newShapeImage]);
+        const newIndex = positionedImages.length;
+        setExpandedShapes(prev => new Set(prev).add(newIndex));
       }
     });
   };
@@ -915,6 +934,90 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const handleCancelInlineTextEdit = () => {
     setEditingTextIndex(null);
     setEditingTextValue("");
+  };
+
+  const handleRegenerateShape = async (index: number) => {
+    const img = positionedImagesRef.current[index];
+    if (!img.isShape) return;
+
+    const shapeConfig = {
+      shapeType: img.shapeType as 'rectangle' | 'square' | 'circle' | 'oval',
+      width: img.width || 300,
+      height: img.height || 150,
+      color: img.shapeColor || shapeColor,
+    };
+
+    const blob = await renderShapeAsImage(shapeConfig);
+    const url = URL.createObjectURL(blob);
+    const fileName = `shape-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+
+    if (img.fileName && img.isNew) {
+      const oldUrl = previewUrls.get(img.fileName);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+      }
+    }
+
+    setPreviewUrls(prev => {
+      const newMap = new Map(prev);
+      if (img.fileName) {
+        newMap.delete(img.fileName);
+      }
+      newMap.set(fileName, url);
+      return newMap;
+    });
+
+    setPositionedImages(prev => {
+      const updated = [...prev];
+      updated[index] = {
+        ...updated[index],
+        url,
+        file,
+        fileName,
+      };
+      return updated;
+    });
+  };
+
+  const handleShapePropertyChange = (index: number, updates: Partial<Image>) => {
+    setPositionedImages(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], ...updates };
+      return updated;
+    });
+
+    const existingTimeout = regenerationTimeoutRef.current.get(index);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+    }
+
+    const timeout = setTimeout(() => {
+      handleRegenerateShape(index);
+      regenerationTimeoutRef.current.delete(index);
+    }, 500);
+
+    regenerationTimeoutRef.current.set(index, timeout);
+  };
+
+  const handleDialogueDoubleClick = (index: number) => {
+    const img = positionedImages[index];
+    if (!img.isDialogueBox) return;
+    setEditingDialogueIndex(index);
+    setEditingDialogueValue(stripHTML(img.dialogueText || ""));
+  };
+
+  const handleSaveInlineDialogueEdit = async () => {
+    if (editingDialogueIndex === null) return;
+
+    handleDialoguePropertyChange(editingDialogueIndex, { dialogueText: editingDialogueValue });
+    setEditingDialogueIndex(null);
+    setEditingDialogueValue("");
+  };
+
+  const handleCancelInlineDialogueEdit = () => {
+    setEditingDialogueIndex(null);
+    setEditingDialogueValue("");
   };
 
   const handleAddDialogue = async () => {
@@ -2193,6 +2296,63 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           </Card>
         )}
 
+        {positionedImages.filter(img => img.isShape).length > 0 && (
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-heading text-lg">Shapes ({positionedImages.filter(img => img.isShape).length})</h3>
+            </div>
+            <div className="space-y-2">
+              {positionedImages.map((img, index) => {
+                if (!img.isShape) return null;
+                const shapes = positionedImages.filter(i => i.isShape);
+                const shapeIndex = shapes.indexOf(img);
+                const isExpanded = expandedShapes.has(index);
+                
+                return (
+                  <Card key={index} className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium">Shape {shapeIndex + 1} ({img.shapeType})</span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => {
+                            const newExpanded = new Set(expandedShapes);
+                            if (isExpanded) {
+                              newExpanded.delete(index);
+                            } else {
+                              newExpanded.add(index);
+                            }
+                            setExpandedShapes(newExpanded);
+                          }}
+                          data-testid={`button-toggle-shape-${shapeIndex}`}
+                        >
+                          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                        </Button>
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <div className="space-y-3 pt-3">
+                        <div>
+                          <Label htmlFor={`shape-color-${shapeIndex}`}>Shape Color</Label>
+                          <Input
+                            id={`shape-color-${shapeIndex}`}
+                            type="color"
+                            value={img.shapeColor || "#3b82f6"}
+                            onChange={(e) => handleShapePropertyChange(index, { shapeColor: e.target.value })}
+                            data-testid={`input-shape-color-${shapeIndex}`}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+
         <div className="flex gap-2 justify-end">
           <Button
             type="button"
@@ -2276,7 +2436,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 onRemoveImage={handleRemoveImage}
                 onScaleStart={handleScaleStart}
                 onRotateStart={handleRotateStart}
-                onDoubleClick={handleTextFieldDoubleClick}
+                onDoubleClick={(index: number) => {
+                  const img = positionedImages[index];
+                  if (img.isTextField) {
+                    handleTextFieldDoubleClick(index);
+                  } else if (img.isDialogueBox) {
+                    handleDialogueDoubleClick(index);
+                  }
+                }}
                 totalImages={positionedImages.length}
               />
             ))}
@@ -2322,6 +2489,54 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     size="sm"
                     onClick={handleSaveInlineTextEdit}
                     data-testid="button-save-inline-edit"
+                  >
+                    Save
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Inline dialogue editing overlay */}
+            {editingDialogueIndex !== null && positionedImages[editingDialogueIndex]?.isDialogueBox && (
+              <div
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-2 z-[1000]"
+                style={{
+                  left: `${positionedImages[editingDialogueIndex].x}%`,
+                  top: `${positionedImages[editingDialogueIndex].y}%`,
+                  minWidth: '200px',
+                }}
+              >
+                <Input
+                  ref={dialogueEditInputRef}
+                  value={editingDialogueValue}
+                  onChange={(e) => setEditingDialogueValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleSaveInlineDialogueEdit();
+                    } else if (e.key === 'Escape') {
+                      handleCancelInlineDialogueEdit();
+                    }
+                  }}
+                  onBlur={handleSaveInlineDialogueEdit}
+                  placeholder="Enter dialogue text..."
+                  className="mb-2"
+                  data-testid="input-inline-dialogue-edit"
+                />
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleCancelInlineDialogueEdit}
+                    data-testid="button-cancel-inline-dialogue-edit"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSaveInlineDialogueEdit}
+                    data-testid="button-save-inline-dialogue-edit"
                   >
                     Save
                   </Button>

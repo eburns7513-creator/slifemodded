@@ -64,6 +64,10 @@ export const imageSchema = z.object({
   // Text field metadata (when image represents a text field)
   isTextField: z.boolean().optional().default(false),
   textContent: z.string().optional(),
+  // Shape metadata (when image represents a shape)
+  isShape: z.boolean().optional().default(false),
+  shapeType: z.enum(["rectangle", "square", "circle", "oval"]).optional(),
+  shapeColor: z.string().optional(),
   // Voice source selection
   voiceSourceType: z.enum(["audio_file", "speechify_voice"]).optional().default("audio_file"),
   speechifyVoiceId: z.string().nullable().optional(),

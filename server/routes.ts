@@ -150,11 +150,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy((err) => {
+    req.logout((err) => {
       if (err) {
-        return res.status(500).json({ error: "Failed to logout" });
+        console.error("Logout error:", err);
       }
-      res.json({ success: true });
+      req.session.destroy((err) => {
+        if (err) {
+          return res.status(500).json({ error: "Failed to logout" });
+        }
+        res.json({ success: true });
+      });
     });
   });
 
@@ -167,9 +172,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     (req, res) => {
       // Set session userId from the authenticated user
       if (req.user) {
-        req.session.userId = (req.user as any).id;
+        const user = req.user as any;
+        req.session.userId = user.id;
+        req.session.save((err) => {
+          if (err) {
+            console.error("Session save error:", err);
+          }
+          res.redirect("/");
+        });
+      } else {
+        res.redirect("/login");
       }
-      res.redirect("/");
     }
   );
 
