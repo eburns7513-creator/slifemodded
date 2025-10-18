@@ -74,7 +74,10 @@ export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  createUserFromGoogle(data: { googleId: string; email: string; firstName: string | null; lastName: string | null; profileImageUrl: string | null; userType: string; preferredLanguage: string }): Promise<User>;
+  linkGoogleAccount(userId: string, googleId: string, profileImageUrl?: string | null): Promise<User>;
   updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }): Promise<User | undefined>;
   
   // Books
@@ -236,11 +239,43 @@ export class PgStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    const hashedPassword = insertUser.password ? await bcrypt.hash(insertUser.password, 10) : null;
     const [user] = await getDb().insert(users).values({
       ...insertUser,
       password: hashedPassword,
     }).returning();
+    return user;
+  }
+
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    const [user] = await getDb().select().from(users).where(eq(users.googleId, googleId));
+    return user;
+  }
+
+  async createUserFromGoogle(data: { googleId: string; email: string; firstName: string | null; lastName: string | null; profileImageUrl: string | null; userType: string; preferredLanguage: string }): Promise<User> {
+    const [user] = await getDb().insert(users).values({
+      googleId: data.googleId,
+      email: data.email,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      profileImageUrl: data.profileImageUrl,
+      userType: data.userType,
+      preferredLanguage: data.preferredLanguage,
+      password: null,
+      isAdmin: false,
+    }).returning();
+    return user;
+  }
+
+  async linkGoogleAccount(userId: string, googleId: string, profileImageUrl?: string | null): Promise<User> {
+    const [user] = await getDb()
+      .update(users)
+      .set({ 
+        googleId,
+        ...(profileImageUrl ? { profileImageUrl } : {})
+      })
+      .where(eq(users.id, userId))
+      .returning();
     return user;
   }
 

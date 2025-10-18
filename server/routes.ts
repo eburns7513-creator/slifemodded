@@ -1,5 +1,6 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
+import passport from "./passport";
 import { storage } from "./storage";
 import { getDb } from "../db";
 import multer from "multer";
@@ -122,6 +123,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid credentials" });
       }
       
+      if (!user.password) {
+        return res.status(401).json({ error: "Please use Google login for this account" });
+      }
+      
       const valid = await bcrypt.compare(password, user.password);
       if (!valid) {
         return res.status(401).json({ error: "Invalid credentials" });
@@ -152,6 +157,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     });
   });
+
+  // Google OAuth routes
+  app.get("/api/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
+
+  app.get(
+    "/api/auth/google/callback",
+    passport.authenticate("google", { failureRedirect: "/login" }),
+    (req, res) => {
+      // Set session userId from the authenticated user
+      if (req.user) {
+        req.session.userId = (req.user as any).id;
+      }
+      res.redirect("/");
+    }
+  );
 
   app.get("/api/auth/me", async (req, res) => {
     if (!req.session.userId) {
