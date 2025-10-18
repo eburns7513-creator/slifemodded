@@ -279,12 +279,12 @@ export function BookSidebar({
             <Button
               variant="default"
               size="sm"
-              className="flex-1"
+              className="flex-1 min-w-0"
               onClick={() => onAddToCart?.(book)}
               data-testid="button-sidebar-add-to-cart"
             >
-              <ShoppingCart className="w-4 h-4 mr-2" />
-              Add to Cart (${book.price})
+              <ShoppingCart className="w-4 h-4 mr-2 shrink-0" />
+              <span className="truncate">Add to Cart (${book.price})</span>
             </Button>
           )}
           {isPurchased && (
