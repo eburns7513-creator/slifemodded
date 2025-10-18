@@ -165,9 +165,12 @@ export async function renderDialogueBoxAsImage(
     // Remove HTML tags for canvas rendering
     const plainText = config.text.replace(/<[^>]*>/g, '');
     
+    // Set font BEFORE measuring text for word wrapping
+    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+    
     // Word wrap text with proper line break support and spacing
     const lineHeight = config.fontSize * 1.4;
-    const maxWidth = config.width - 17; // 12px left + 5px right padding
+    const maxWidth = config.width - 24; // 12px left + 12px right padding
     const maxHeight = config.height - textY - 5; // 5px bottom padding
     
     // Build word positions array for highlighting support
@@ -232,8 +235,7 @@ export async function renderDialogueBoxAsImage(
       }
     });
 
-    // Draw dialogue text
-    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+    // Draw dialogue text (font already set above for word wrapping)
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
