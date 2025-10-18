@@ -319,6 +319,7 @@ interface PositionedImageItemProps {
   onRemoveImage: (index: number) => void;
   onScaleStart: (index: number, e: React.MouseEvent) => void;
   onRotateStart: (index: number, e: React.MouseEvent) => void;
+  onDoubleClick?: (index: number) => void;
   totalImages: number;
 }
 
@@ -330,6 +331,7 @@ function PositionedImageItem({
   onRemoveImage,
   onScaleStart,
   onRotateStart,
+  onDoubleClick,
   totalImages,
 }: PositionedImageItemProps) {
   const transformedDivRef = useRef<HTMLDivElement>(null);
@@ -368,6 +370,12 @@ function PositionedImageItem({
             transformOrigin: 'top left',
           }}
           onMouseDown={(e) => onMouseDown(index, 'image', e)}
+          onDoubleClick={(e) => {
+            if (img.isTextField && onDoubleClick) {
+              e.stopPropagation();
+              onDoubleClick(index);
+            }
+          }}
           data-testid={`positioned-image-${index}`}
         >
           <img
@@ -488,8 +496,11 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [textFieldColor, setTextFieldColor] = useState("#000000");
   const [textFieldBackgroundColor, setTextFieldBackgroundColor] = useState("transparent");
   const [expandedTexts, setExpandedTexts] = useState<Set<number>>(new Set());
+  const [editingTextIndex, setEditingTextIndex] = useState<number | null>(null);
+  const [editingTextValue, setEditingTextValue] = useState("");
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
+  const editInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch frequent tags for suggestions
   const { data: frequentTags = [] } = useQuery<{ tag: string; count: number }[]>({
@@ -503,6 +514,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   useEffect(() => {
     positionedImagesRef.current = positionedImages;
   }, [positionedImages]);
+
+  // Focus input when editing starts
+  useEffect(() => {
+    if (editingTextIndex !== null && editInputRef.current) {
+      editInputRef.current.focus();
+      editInputRef.current.select();
+    }
+  }, [editingTextIndex]);
 
   useEffect(() => {
     if (!previewRef.current) return;
@@ -876,6 +895,26 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     }, 500);
     
     regenerationTimeoutRef.current.set(index, timeout);
+  };
+
+  const handleTextFieldDoubleClick = (index: number) => {
+    const img = positionedImages[index];
+    if (!img.isTextField) return;
+    setEditingTextIndex(index);
+    setEditingTextValue(img.textContent || "");
+  };
+
+  const handleSaveInlineTextEdit = async () => {
+    if (editingTextIndex === null) return;
+    
+    handleTextFieldPropertyChange(editingTextIndex, { textContent: editingTextValue });
+    setEditingTextIndex(null);
+    setEditingTextValue("");
+  };
+
+  const handleCancelInlineTextEdit = () => {
+    setEditingTextIndex(null);
+    setEditingTextValue("");
   };
 
   const handleAddDialogue = async () => {
@@ -2237,9 +2276,58 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 onRemoveImage={handleRemoveImage}
                 onScaleStart={handleScaleStart}
                 onRotateStart={handleRotateStart}
+                onDoubleClick={handleTextFieldDoubleClick}
                 totalImages={positionedImages.length}
               />
             ))}
+
+            {/* Inline text editing overlay */}
+            {editingTextIndex !== null && positionedImages[editingTextIndex]?.isTextField && (
+              <div
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-2 z-[1000]"
+                style={{
+                  left: `${positionedImages[editingTextIndex].x}%`,
+                  top: `${positionedImages[editingTextIndex].y}%`,
+                  minWidth: '200px',
+                }}
+              >
+                <Input
+                  ref={editInputRef}
+                  value={editingTextValue}
+                  onChange={(e) => setEditingTextValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleSaveInlineTextEdit();
+                    } else if (e.key === 'Escape') {
+                      handleCancelInlineTextEdit();
+                    }
+                  }}
+                  onBlur={handleSaveInlineTextEdit}
+                  placeholder="Enter text..."
+                  className="mb-2"
+                  data-testid="input-inline-text-edit"
+                />
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleCancelInlineTextEdit}
+                    data-testid="button-cancel-inline-edit"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSaveInlineTextEdit}
+                    data-testid="button-save-inline-edit"
+                  >
+                    Save
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {positionedImages.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center">
