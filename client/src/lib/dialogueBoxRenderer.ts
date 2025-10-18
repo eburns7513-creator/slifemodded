@@ -44,14 +44,44 @@ export function calculateDialogueBoxHeight(config: DialogueBoxConfig): number {
   const maxWidth = config.width - leftPadding - rightPadding; // Even padding on both sides
   
   words.forEach(word => {
-    const testLine = currentLine + (currentLine ? ' ' : '') + word;
-    const metrics = ctx.measureText(testLine);
+    // Check if the word itself is too long to fit on one line
+    const wordWidth = ctx.measureText(word).width;
     
-    if (metrics.width > maxWidth && currentLine) {
-      lines.push(currentLine);
-      currentLine = word;
+    if (wordWidth > maxWidth) {
+      // Word is too long, need to break it up by characters
+      if (currentLine) {
+        lines.push(currentLine);
+        currentLine = '';
+      }
+      
+      // Break the long word character by character
+      let charLine = '';
+      for (let i = 0; i < word.length; i++) {
+        const testChar = charLine + word[i];
+        const charMetrics = ctx.measureText(testChar);
+        
+        if (charMetrics.width > maxWidth && charLine) {
+          lines.push(charLine);
+          charLine = word[i];
+        } else {
+          charLine = testChar;
+        }
+      }
+      
+      if (charLine) {
+        currentLine = charLine;
+      }
     } else {
-      currentLine = testLine;
+      // Normal word wrapping
+      const testLine = currentLine + (currentLine ? ' ' : '') + word;
+      const metrics = ctx.measureText(testLine);
+      
+      if (metrics.width > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        currentLine = testLine;
+      }
     }
   });
   if (currentLine) {
@@ -198,24 +228,65 @@ export async function renderDialogueBoxAsImage(
       let wordsInCurrentLine: string[] = [];
       
       words.forEach(word => {
-        const testLine = currentLine + (currentLine ? ' ' : '') + word;
-        const metrics = ctx.measureText(testLine);
+        // Check if the word itself is too long to fit on one line
+        const wordWidth = ctx.measureText(word).width;
         
-        if (metrics.width > maxWidth && currentLine) {
-          lines.push(currentLine);
-          // Store word positions for this line
-          wordsInCurrentLine.forEach((w, widx) => {
-            wordPositions.push({
-              word: w,
-              lineIndex: lines.length - 1,
-              wordIndexInLine: widx
+        if (wordWidth > maxWidth) {
+          // Word is too long, need to break it up by characters
+          // First, finish current line if there's content
+          if (currentLine) {
+            lines.push(currentLine);
+            wordsInCurrentLine.forEach((w, widx) => {
+              wordPositions.push({
+                word: w,
+                lineIndex: lines.length - 1,
+                wordIndexInLine: widx
+              });
             });
-          });
-          currentLine = word;
-          wordsInCurrentLine = [word];
+            currentLine = '';
+            wordsInCurrentLine = [];
+          }
+          
+          // Break the long word character by character
+          let charLine = '';
+          for (let i = 0; i < word.length; i++) {
+            const testChar = charLine + word[i];
+            const charMetrics = ctx.measureText(testChar);
+            
+            if (charMetrics.width > maxWidth && charLine) {
+              lines.push(charLine);
+              charLine = word[i];
+            } else {
+              charLine = testChar;
+            }
+          }
+          
+          // Start new line with remaining characters
+          if (charLine) {
+            currentLine = charLine;
+            wordsInCurrentLine = [charLine];
+          }
         } else {
-          currentLine = testLine;
-          wordsInCurrentLine.push(word);
+          // Normal word wrapping
+          const testLine = currentLine + (currentLine ? ' ' : '') + word;
+          const metrics = ctx.measureText(testLine);
+          
+          if (metrics.width > maxWidth && currentLine) {
+            lines.push(currentLine);
+            // Store word positions for this line
+            wordsInCurrentLine.forEach((w, widx) => {
+              wordPositions.push({
+                word: w,
+                lineIndex: lines.length - 1,
+                wordIndexInLine: widx
+              });
+            });
+            currentLine = word;
+            wordsInCurrentLine = [word];
+          } else {
+            currentLine = testLine;
+            wordsInCurrentLine.push(word);
+          }
         }
       });
       
