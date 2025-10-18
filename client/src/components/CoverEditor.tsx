@@ -501,7 +501,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [editingTextValue, setEditingTextValue] = useState("");
   const [editingDialogueIndex, setEditingDialogueIndex] = useState<number | null>(null);
   const [editingDialogueValue, setEditingDialogueValue] = useState("");
-  const [expandedShapes, setExpandedShapes] = useState<Set<number>>(new Set());
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
   const editInputRef = useRef<HTMLInputElement>(null);
@@ -543,6 +542,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setTextFieldFontSize(selectedTextField.fontSize || 24);
       setTextFieldColor(selectedTextField.fontColor || "#000000");
       setTextFieldBackgroundColor(selectedTextField.backgroundColor || "transparent");
+    }
+  }, [selectedIndex, positionedImages]);
+
+  // Sync shape color with selected shape's properties
+  useEffect(() => {
+    if (selectedIndex !== null && positionedImages[selectedIndex]?.isShape) {
+      const selectedShape = positionedImages[selectedIndex];
+      setShapeColor(selectedShape.shapeColor || "#3b82f6");
     }
   }, [selectedIndex, positionedImages]);
 
@@ -797,8 +804,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         };
         
         setPositionedImages(prev => [...prev, newShapeImage]);
-        const newIndex = positionedImages.length;
-        setExpandedShapes(prev => new Set(prev).add(newIndex));
       }
     });
   };
@@ -1651,7 +1656,13 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     id="shape-color"
                     type="color"
                     value={shapeColor}
-                    onChange={(e) => setShapeColor(e.target.value)}
+                    onChange={(e) => {
+                      const newColor = e.target.value;
+                      setShapeColor(newColor);
+                      if (selectedIndex !== null && positionedImages[selectedIndex]?.isShape) {
+                        handleShapePropertyChange(selectedIndex, { shapeColor: newColor });
+                      }
+                    }}
                     className="mt-2"
                     data-testid="input-shape-color"
                   />
@@ -2326,63 +2337,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                               <SelectItem value="Impact">Impact</SelectItem>
                             </SelectContent>
                           </Select>
-                        </div>
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
-          </Card>
-        )}
-
-        {positionedImages.filter(img => img.isShape).length > 0 && (
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-lg">Shapes ({positionedImages.filter(img => img.isShape).length})</h3>
-            </div>
-            <div className="space-y-2">
-              {positionedImages.map((img, index) => {
-                if (!img.isShape) return null;
-                const shapes = positionedImages.filter(i => i.isShape);
-                const shapeIndex = shapes.indexOf(img);
-                const isExpanded = expandedShapes.has(index);
-                
-                return (
-                  <Card key={index} className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-medium">Shape {shapeIndex + 1} ({img.shapeType})</span>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => {
-                            const newExpanded = new Set(expandedShapes);
-                            if (isExpanded) {
-                              newExpanded.delete(index);
-                            } else {
-                              newExpanded.add(index);
-                            }
-                            setExpandedShapes(newExpanded);
-                          }}
-                          data-testid={`button-toggle-shape-${shapeIndex}`}
-                        >
-                          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                        </Button>
-                      </div>
-                    </div>
-                    {isExpanded && (
-                      <div className="space-y-3 pt-3">
-                        <div>
-                          <Label htmlFor={`shape-color-${shapeIndex}`}>Shape Color</Label>
-                          <Input
-                            id={`shape-color-${shapeIndex}`}
-                            type="color"
-                            value={img.shapeColor || "#3b82f6"}
-                            onChange={(e) => handleShapePropertyChange(index, { shapeColor: e.target.value })}
-                            data-testid={`input-shape-color-${shapeIndex}`}
-                          />
                         </div>
                       </div>
                     )}
