@@ -1350,22 +1350,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Clipdrop API key not configured" });
       }
 
-      // Get image buffer from either uploaded file or URL
-      let imageBuffer: Buffer;
+      // Get image buffer and prepare for Clipdrop
+      const FormData = (await import('form-data')).default;
+      const formData = new FormData();
+      const fs = await import("fs");
       
       if (uploadedFile) {
-        // Direct file upload from FormData
+        // Direct file upload from FormData - use file stream
         console.log("[Remove BG] Using uploaded file:", uploadedFile.path);
-        const fs = await import("fs/promises");
-        imageBuffer = await fs.readFile(uploadedFile.path);
+        const fileStream = fs.createReadStream(uploadedFile.path);
+        formData.append('image_file', fileStream, {
+          filename: uploadedFile.originalname || 'image.png',
+          contentType: uploadedFile.mimetype || 'image/png',
+        });
       } else if (imageUrl) {
         // Fetch from URL
         console.log("[Remove BG] Using imageUrl:", imageUrl);
+        let imageBuffer: Buffer;
+        const fsPromises = await import("fs/promises");
+        
         if (imageUrl.startsWith('/uploads/')) {
           // Local file
           const filepath = path.join(process.cwd(), imageUrl.replace(/^\//, ''));
-          const fs = await import("fs/promises");
-          imageBuffer = await fs.readFile(filepath);
+          imageBuffer = await fsPromises.readFile(filepath);
         } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
           // Remote URL
           const response = await fetch(imageUrl);
@@ -1377,18 +1384,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else {
           return res.status(400).json({ error: "Invalid image URL" });
         }
+        
+        formData.append('image_file', imageBuffer, {
+          filename: 'image.png',
+          contentType: 'image/png',
+        });
       } else {
         console.log("[Remove BG] Error: No file or URL provided");
         return res.status(400).json({ error: "Image URL or file is required" });
       }
-
-      // Prepare FormData for Clipdrop API
-      const FormData = (await import('form-data')).default;
-      const formData = new FormData();
-      formData.append('image_file', imageBuffer, {
-        filename: 'image.png',
-        contentType: 'image/png',
-      });
 
       // Call Clipdrop API
       const clipdropResponse = await fetch('https://clipdrop-api.co/remove-background/v1', {
