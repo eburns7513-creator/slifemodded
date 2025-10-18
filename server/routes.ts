@@ -1398,14 +1398,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contentType,
       });
 
-      // Call Clipdrop API
-      const clipdropResponse = await fetch('https://clipdrop-api.co/remove-background/v1', {
-        method: 'POST',
-        headers: {
-          'x-api-key': apiKey,
-          ...formData.getHeaders(),
-        },
-        body: formData,
+      // Call Clipdrop API using node-fetch compatible approach
+      const https = await import('https');
+      const http = await import('http');
+      
+      const clipdropResponse = await new Promise<{ok: boolean, status: number, arrayBuffer: () => Promise<ArrayBuffer>, text: () => Promise<string>}>((resolve, reject) => {
+        const options = {
+          method: 'POST',
+          hostname: 'clipdrop-api.co',
+          path: '/remove-background/v1',
+          headers: {
+            'x-api-key': apiKey,
+            ...formData.getHeaders(),
+          },
+        };
+
+        const req = https.request(options, (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () => {
+            const buffer = Buffer.concat(chunks);
+            resolve({
+              ok: res.statusCode === 200,
+              status: res.statusCode || 500,
+              arrayBuffer: async () => buffer,
+              text: async () => buffer.toString(),
+            });
+          });
+        });
+
+        req.on('error', reject);
+        formData.pipe(req);
       });
 
       if (!clipdropResponse.ok) {
@@ -1420,26 +1443,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Save to uploads directory with unique filename
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-      const filename = `nobg-${uniqueSuffix}.png`;
-      const filepath = path.join("uploads", filename);
+      const outputFilename = `nobg-${uniqueSuffix}.png`;
+      const filepath = path.join("uploads", outputFilename);
 
-      const fsPromises = await import("fs/promises");
       await fsPromises.writeFile(filepath, resultBuffer);
 
-      const newImageUrl = `/uploads/${filename}`;
+      const newImageUrl = `/uploads/${outputFilename}`;
 
       // Track as uploaded image
       await storage.addUploadedImage({
         userId: req.user!.id,
         url: newImageUrl,
-        filename: filename,
+        filename: outputFilename,
         uploadSource: 'background_removed'
       });
 
       res.json({ 
         success: true, 
         url: newImageUrl,
-        filename 
+        filename: outputFilename 
       });
     } catch (error) {
       console.error("Remove background error:", error);
