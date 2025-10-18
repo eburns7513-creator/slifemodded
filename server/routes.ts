@@ -1353,21 +1353,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get image buffer and prepare for Clipdrop
       const FormData = (await import('form-data')).default;
       const formData = new FormData();
-      const fs = await import("fs");
+      const fsPromises = await import("fs/promises");
+      
+      let imageBuffer: Buffer;
+      let filename: string;
+      let contentType: string;
       
       if (uploadedFile) {
-        // Direct file upload from FormData - use file stream
+        // Direct file upload from FormData - read as buffer
         console.log("[Remove BG] Using uploaded file:", uploadedFile.path);
-        const fileStream = fs.createReadStream(uploadedFile.path);
-        formData.append('image_file', fileStream, {
-          filename: uploadedFile.originalname || 'image.png',
-          contentType: uploadedFile.mimetype || 'image/png',
-        });
+        imageBuffer = await fsPromises.readFile(uploadedFile.path);
+        filename = uploadedFile.originalname || 'image.png';
+        contentType = uploadedFile.mimetype || 'image/png';
       } else if (imageUrl) {
         // Fetch from URL
         console.log("[Remove BG] Using imageUrl:", imageUrl);
-        let imageBuffer: Buffer;
-        const fsPromises = await import("fs/promises");
         
         if (imageUrl.startsWith('/uploads/')) {
           // Local file
@@ -1385,14 +1385,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ error: "Invalid image URL" });
         }
         
-        formData.append('image_file', imageBuffer, {
-          filename: 'image.png',
-          contentType: 'image/png',
-        });
+        filename = 'image.png';
+        contentType = 'image/png';
       } else {
         console.log("[Remove BG] Error: No file or URL provided");
         return res.status(400).json({ error: "Image URL or file is required" });
       }
+      
+      // Append image to form data
+      formData.append('image_file', imageBuffer, {
+        filename,
+        contentType,
+      });
 
       // Call Clipdrop API
       const clipdropResponse = await fetch('https://clipdrop-api.co/remove-background/v1', {
