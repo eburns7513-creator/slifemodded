@@ -377,7 +377,7 @@ function PositionedImageItem({
           }}
           onMouseDown={(e) => onMouseDown(index, 'image', e)}
           onDoubleClick={(e) => {
-            if ((img.isTextField || img.isDialogueBox) && onDoubleClick) {
+            if ((img.isTextField || img.isDialogueBox || img.isShape) && onDoubleClick) {
               e.stopPropagation();
               onDoubleClick(index);
             }
@@ -525,6 +525,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [editingTextValue, setEditingTextValue] = useState("");
   const [editingDialogueIndex, setEditingDialogueIndex] = useState<number | null>(null);
   const [editingDialogueValue, setEditingDialogueValue] = useState("");
+  const [contextMenu, setContextMenu] = useState<{x: number, y: number, show: boolean}>({x: 0, y: 0, show: false});
+  const [editingShapeIndex, setEditingShapeIndex] = useState<number | null>(null);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
   const editInputRef = useRef<HTMLInputElement>(null);
@@ -1061,6 +1063,23 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const handleCancelInlineDialogueEdit = () => {
     setEditingDialogueIndex(null);
     setEditingDialogueValue("");
+  };
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const rect = previewRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    setContextMenu({ x, y, show: true });
+  };
+
+  const handleShapeDoubleClick = (index: number) => {
+    const img = positionedImages[index];
+    if (!img.isShape) return;
+    setEditingShapeIndex(index);
   };
 
   const handleAddDialogue = async () => {
@@ -1659,196 +1678,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     </div>
                   </div>
                 )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Image Upload</Label>
-                  <div className="mt-2 flex gap-2">
-                    <label
-                      htmlFor="cover-image-upload"
-                      className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
-                    >
-                      <Upload className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-xs text-muted-foreground">Upload</span>
-                    </label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setImageBankSelectorOpen(true)}
-                      className="gap-1"
-                      data-testid="button-my-images"
-                    >
-                      <Images className="w-4 h-4" />
-                      <span className="text-xs">My Images</span>
-                    </Button>
-                  </div>
-                  <input
-                    id="cover-image-upload"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    data-testid="input-cover-image"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="background-color">Background Color</Label>
-                  <Input
-                    id="background-color"
-                    type="color"
-                    value={backgroundColor}
-                    onChange={(e) => setBackgroundColor(e.target.value)}
-                    className="mt-2"
-                    data-testid="input-background-color"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Create Shape</Label>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="mt-2 w-full gap-2"
-                        data-testid="button-create-shape"
-                      >
-                        <Shapes className="w-4 h-4" />
-                        <span className="text-xs">Create Shape</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
-                        Rectangle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
-                        Square
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
-                        Circle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
-                        Oval
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-
-                <div>
-                  <Label htmlFor="shape-color">Shape Color</Label>
-                  <Input
-                    id="shape-color"
-                    type="color"
-                    value={shapeColor}
-                    onChange={(e) => {
-                      const newColor = e.target.value;
-                      setShapeColor(newColor);
-                      if (selectedIndex !== null && positionedImages[selectedIndex]?.isShape) {
-                        handleShapePropertyChange(selectedIndex, { shapeColor: newColor });
-                      }
-                    }}
-                    className="mt-2"
-                    data-testid="input-shape-color"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Add Text Field</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={createTextField}
-                  className="w-full gap-2"
-                  data-testid="button-add-text"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span className="text-xs">Add Text</span>
-                </Button>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <Label htmlFor="text-font-size" className="text-xs">Font Size</Label>
-                    <Input
-                      id="text-font-size"
-                      type="number"
-                      value={textFieldFontSize}
-                      onChange={(e) => {
-                        const newSize = parseInt(e.target.value);
-                        setTextFieldFontSize(newSize);
-                        if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                          handleTextFieldPropertyChange(selectedIndex, { fontSize: newSize });
-                        }
-                      }}
-                      min={8}
-                      max={72}
-                      className="h-8"
-                      data-testid="input-text-font-size"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="text-color" className="text-xs">Text Color</Label>
-                    <Input
-                      id="text-color"
-                      type="color"
-                      value={textFieldColor}
-                      onChange={(e) => {
-                        const newColor = e.target.value;
-                        setTextFieldColor(newColor);
-                        if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                          handleTextFieldPropertyChange(selectedIndex, { fontColor: newColor });
-                        }
-                      }}
-                      className="h-8"
-                      data-testid="input-text-color"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="text-bg-color" className="text-xs">BG Color</Label>
-                    <Input
-                      id="text-bg-color"
-                      type="color"
-                      value={textFieldBackgroundColor}
-                      onChange={(e) => {
-                        const newBgColor = e.target.value;
-                        setTextFieldBackgroundColor(newBgColor);
-                        if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                          handleTextFieldPropertyChange(selectedIndex, { backgroundColor: newBgColor });
-                        }
-                      }}
-                      className="h-8"
-                      data-testid="input-text-bg-color"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="text-font" className="text-xs">Font Family</Label>
-                  <Select value={textFieldFont} onValueChange={(newFont) => {
-                    setTextFieldFont(newFont);
-                    if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                      handleTextFieldPropertyChange(selectedIndex, { fontFamily: newFont });
-                    }
-                  }}>
-                    <SelectTrigger className="h-8" data-testid="select-text-font">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Arial">Arial</SelectItem>
-                      <SelectItem value="Helvetica">Helvetica</SelectItem>
-                      <SelectItem value="Times New Roman">Times New Roman</SelectItem>
-                      <SelectItem value="Georgia">Georgia</SelectItem>
-                      <SelectItem value="Courier New">Courier New</SelectItem>
-                      <SelectItem value="Verdana">Verdana</SelectItem>
-                      <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
-                      <SelectItem value="Impact">Impact</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
 
               <div className="flex items-center justify-between">
@@ -2455,17 +2284,57 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       {/* Right Column: Preview */}
       <div className="lg:w-3/5 flex-1">
         <Card className="p-6 h-full flex flex-col">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
             <h3 className="font-heading text-lg">Cover Preview</h3>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setShowGrid(!showGrid)}
-              data-testid="button-toggle-grid"
-            >
-              {showGrid ? "Hide Grid" : "Show Grid"}
-            </Button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <label
+                htmlFor="cover-image-upload"
+                className="flex items-center justify-center gap-1 border-2 border-dashed border-border rounded-md px-2 py-1 cursor-pointer hover-elevate transition-colors"
+              >
+                <Upload className="w-3 h-3 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Upload</span>
+              </label>
+              <input
+                id="cover-image-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                data-testid="input-cover-image"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setImageBankSelectorOpen(true)}
+                className="gap-1 h-8"
+                data-testid="button-my-images"
+              >
+                <Images className="w-3 h-3" />
+                <span className="text-xs">My Images</span>
+              </Button>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="background-color" className="text-xs">BG:</Label>
+                <Input
+                  id="background-color"
+                  type="color"
+                  value={backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  className="h-8 w-16"
+                  data-testid="input-background-color"
+                />
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowGrid(!showGrid)}
+                data-testid="button-toggle-grid"
+              >
+                {showGrid ? "Hide Grid" : "Show Grid"}
+              </Button>
+            </div>
           </div>
           <div 
             ref={previewRef}
@@ -2474,6 +2343,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
             onMouseLeave={handlePreviewMouseUp}
+            onContextMenu={handleContextMenu}
+            onClick={() => setContextMenu({x: 0, y: 0, show: false})}
           >
             {showGrid && (
               <>
@@ -2527,6 +2398,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     handleTextFieldDoubleClick(index);
                   } else if (img.isDialogueBox) {
                     handleDialogueDoubleClick(index);
+                  } else if (img.isShape) {
+                    handleShapeDoubleClick(index);
                   }
                 }}
                 totalImages={positionedImages.length}
@@ -2534,49 +2407,114 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               />
             ))}
 
-            {/* Inline text editing overlay */}
+            {/* Enhanced text editing popup */}
             {editingTextIndex !== null && positionedImages[editingTextIndex]?.isTextField && (
               <div
-                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-2 z-[1000]"
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
                 style={{
                   left: `${positionedImages[editingTextIndex].x}%`,
                   top: `${positionedImages[editingTextIndex].y}%`,
-                  minWidth: '200px',
+                  minWidth: '300px',
                 }}
+                onClick={(e) => e.stopPropagation()}
               >
-                <Input
-                  ref={editInputRef}
-                  value={editingTextValue}
-                  onChange={(e) => setEditingTextValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleSaveInlineTextEdit();
-                    } else if (e.key === 'Escape') {
-                      handleCancelInlineTextEdit();
-                    }
-                  }}
-                  onBlur={handleSaveInlineTextEdit}
-                  placeholder="Enter text..."
-                  className="mb-2"
-                  data-testid="input-inline-text-edit"
-                />
-                <div className="flex gap-2 justify-end">
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="edit-text-content" className="text-xs">Text Content</Label>
+                    <Input
+                      id="edit-text-content"
+                      ref={editInputRef}
+                      value={editingTextValue}
+                      onChange={(e) => {
+                        setEditingTextValue(e.target.value);
+                        handleTextFieldPropertyChange(editingTextIndex, { textContent: e.target.value });
+                      }}
+                      placeholder="Enter text..."
+                      className="mt-1"
+                      data-testid="input-inline-text-edit"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-font-size" className="text-xs">Font Size</Label>
+                      <Input
+                        id="edit-font-size"
+                        type="number"
+                        value={positionedImages[editingTextIndex].fontSize || 24}
+                        onChange={(e) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { fontSize: parseInt(e.target.value) });
+                        }}
+                        min={8}
+                        max={72}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-font-size"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-font-family" className="text-xs">Font</Label>
+                      <Select
+                        value={positionedImages[editingTextIndex].fontFamily || "Arial"}
+                        onValueChange={(value) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { fontFamily: value });
+                        }}
+                      >
+                        <SelectTrigger className="mt-1 h-8" id="edit-font-family" data-testid="select-edit-font">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Arial">Arial</SelectItem>
+                          <SelectItem value="Helvetica">Helvetica</SelectItem>
+                          <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                          <SelectItem value="Georgia">Georgia</SelectItem>
+                          <SelectItem value="Courier New">Courier New</SelectItem>
+                          <SelectItem value="Verdana">Verdana</SelectItem>
+                          <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                          <SelectItem value="Impact">Impact</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-text-color" className="text-xs">Text Color</Label>
+                      <Input
+                        id="edit-text-color"
+                        type="color"
+                        value={positionedImages[editingTextIndex].fontColor || "#000000"}
+                        onChange={(e) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { fontColor: e.target.value });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-text-color"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-bg-color" className="text-xs">BG Color</Label>
+                      <Input
+                        id="edit-bg-color"
+                        type="color"
+                        value={positionedImages[editingTextIndex].backgroundColor || "transparent"}
+                        onChange={(e) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { backgroundColor: e.target.value });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-bg-color"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end mt-3">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={handleCancelInlineTextEdit}
+                    onClick={() => {
+                      setEditingTextIndex(null);
+                      setEditingTextValue("");
+                    }}
                     data-testid="button-cancel-inline-edit"
                   >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleSaveInlineTextEdit}
-                    data-testid="button-save-inline-edit"
-                  >
-                    Save
+                    Close
                   </Button>
                 </div>
               </div>
@@ -2591,6 +2529,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   top: `${positionedImages[editingDialogueIndex].y}%`,
                   minWidth: '200px',
                 }}
+                onClick={(e) => e.stopPropagation()}
               >
                 <Input
                   ref={dialogueEditInputRef}
@@ -2626,6 +2565,123 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   >
                     Save
                   </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Shape editing popup */}
+            {editingShapeIndex !== null && positionedImages[editingShapeIndex]?.isShape && (
+              <div
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
+                style={{
+                  left: `${positionedImages[editingShapeIndex].x}%`,
+                  top: `${positionedImages[editingShapeIndex].y}%`,
+                  minWidth: '200px',
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="edit-shape-color" className="text-xs">Shape Color</Label>
+                    <Input
+                      id="edit-shape-color"
+                      type="color"
+                      value={positionedImages[editingShapeIndex].shapeColor || "#3b82f6"}
+                      onChange={(e) => {
+                        handleShapePropertyChange(editingShapeIndex, { shapeColor: e.target.value });
+                      }}
+                      className="mt-1 h-8"
+                      data-testid="input-edit-shape-color"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end mt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingShapeIndex(null)}
+                    data-testid="button-close-shape-edit"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Context menu */}
+            {contextMenu.show && (
+              <div
+                className="absolute bg-background border-2 border-border rounded-md shadow-lg z-[1001] overflow-hidden"
+                style={{
+                  left: `${contextMenu.x}px`,
+                  top: `${contextMenu.y}px`,
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="py-1">
+                  <button
+                    type="button"
+                    className="w-full text-left px-4 py-2 text-sm hover-elevate flex items-center gap-2"
+                    onClick={() => {
+                      createTextField();
+                      setContextMenu({x: 0, y: 0, show: false});
+                    }}
+                    data-testid="context-menu-add-text"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Text
+                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="w-full text-left px-4 py-2 text-sm hover-elevate flex items-center gap-2"
+                        data-testid="context-menu-create-shape"
+                      >
+                        <Shapes className="w-4 h-4" />
+                        Create Shape
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="right">
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('rectangle');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-rectangle"
+                      >
+                        Rectangle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('square');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-square"
+                      >
+                        Square
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('circle');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-circle"
+                      >
+                        Circle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('oval');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-oval"
+                      >
+                        Oval
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             )}
