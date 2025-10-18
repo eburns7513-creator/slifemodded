@@ -1708,62 +1708,7 @@ export function SectionPageEditor({
                 </p>
               </div>
 
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="page-background-color">Background Color</Label>
-                    <Input
-                      id="page-background-color"
-                      type="color"
-                      value={backgroundColor}
-                      onChange={(e) => setBackgroundColor(e.target.value)}
-                      data-testid="input-page-background-color"
-                    />
-                  </div>
-
-                  <div>
-                    <Label>Image Upload</Label>
-                    <div className="flex gap-2">
-                      <label
-                        htmlFor="page-image-upload"
-                        className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-md p-2 cursor-pointer hover-elevate transition-colors"
-                      >
-                        <Upload className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">Upload</span>
-                      </label>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setImageBankSelectorOpen(true)}
-                        className="gap-1"
-                        data-testid="button-my-images"
-                      >
-                        <Images className="w-4 h-4" />
-                        <span className="text-xs">My Images</span>
-                      </Button>
-                    </div>
-                    <input
-                      id="page-image-upload"
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleFileSelect}
-                      className="hidden"
-                      data-testid="input-page-image"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Create Shape</Label>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full gap-2"
+="w-full gap-2"
                           data-testid="button-create-shape"
                         >
                           <Shapes className="w-4 h-4" />
@@ -2402,17 +2347,57 @@ export function SectionPageEditor({
       {/* Right Column: Preview */}
       <div className="lg:w-3/5 flex-1">
         <Card className="p-6 h-full flex flex-col">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 gap-2">
             <h3 className="font-heading text-lg">Page Preview</h3>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowGrid(!showGrid)}
-              data-testid="button-toggle-grid"
-            >
-              {showGrid ? "Hide Grid" : "Show Grid"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="page-image-upload-header"
+                className="flex items-center justify-center gap-1 border border-border rounded-md px-2 py-1 cursor-pointer hover-elevate transition-colors h-8"
+              >
+                <Upload className="w-3 h-3" />
+                <span className="text-xs">Upload</span>
+              </label>
+              <input
+                id="page-image-upload-header"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                data-testid="input-page-image-header"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setImageBankSelectorOpen(true)}
+                className="gap-1 h-8"
+                data-testid="button-my-images-header"
+              >
+                <Images className="w-3 h-3" />
+                <span className="text-xs">My Images</span>
+              </Button>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="page-background-color-header" className="text-xs whitespace-nowrap">BG:</Label>
+                <Input
+                  id="page-background-color-header"
+                  type="color"
+                  value={backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  className="w-12 h-8 p-1"
+                  data-testid="input-page-background-color-header"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowGrid(!showGrid)}
+                data-testid="button-toggle-grid"
+              >
+                {showGrid ? "Hide Grid" : "Show Grid"}
+              </Button>
+            </div>
           </div>
           <div className="flex-1 flex items-center justify-center">
             <div
