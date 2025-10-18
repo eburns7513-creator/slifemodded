@@ -361,6 +361,7 @@ export default function Management() {
     mutationFn: async (id: string) => {
       const formData = new FormData();
       formData.append("isPublic", "false");
+      formData.append("approvalStatus", "draft");
       return fetch(`/api/books/${id}`, {
         method: "PATCH",
         body: formData,
