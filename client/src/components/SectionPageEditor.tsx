@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images, Sparkles } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
@@ -407,8 +407,10 @@ interface PositionedImageItemProps {
   onRemoveImage: (index: number) => void;
   onScaleStart: (index: number, e: React.MouseEvent) => void;
   onRotateStart: (index: number, e: React.MouseEvent) => void;
+  onRemoveBackground?: (index: number) => void;
   onDoubleClick?: (index: number) => void;
   totalImages: number;
+  isRemovingBackground?: boolean;
 }
 
 function PositionedImageItem({
@@ -419,8 +421,10 @@ function PositionedImageItem({
   onRemoveImage,
   onScaleStart,
   onRotateStart,
+  onRemoveBackground,
   onDoubleClick,
   totalImages,
+  isRemovingBackground,
 }: PositionedImageItemProps) {
   const transformedDivRef = useRef<HTMLDivElement>(null);
   const [transformedWidth, setTransformedWidth] = useState(0);
@@ -524,6 +528,23 @@ function PositionedImageItem({
               >
                 ↻
               </button>
+              {!img.isDialogueBox && !img.isTextField && !img.isShape && onRemoveBackground && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="default"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveBackground(index);
+                  }}
+                  title="Remove background"
+                  disabled={isRemovingBackground}
+                  data-testid={`button-remove-bg-${index}`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                </Button>
+              )}
             </>
           )}
         </div>
@@ -592,6 +613,7 @@ export function SectionPageEditor({
   const [shapeColor, setShapeColor] = useState("#3b82f6");
   const [showGrid, setShowGrid] = useState(true);
   const [imageBankSelectorOpen, setImageBankSelectorOpen] = useState(false);
+  const [removingBackgroundIndex, setRemovingBackgroundIndex] = useState<number | null>(null);
   const [textFieldFont, setTextFieldFont] = useState("Arial");
   const [textFieldFontSize, setTextFieldFontSize] = useState(24);
   const [textFieldColor, setTextFieldColor] = useState("#000000");
@@ -1439,6 +1461,54 @@ export function SectionPageEditor({
       y: e.clientY,
       value: positionedImagesRef.current[index]?.scale || 1
     });
+  };
+
+  const handleRemoveBackground = async (index: number) => {
+    const img = positionedImages[index];
+    if (!img || !img.url) return;
+
+    setRemovingBackgroundIndex(index);
+
+    try {
+      const response = await fetch('/api/remove-background', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ imageUrl: img.url }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to remove background');
+      }
+
+      const data = await response.json();
+
+      // Update the image with the new URL
+      setPositionedImages(prev => {
+        const updated = [...prev];
+        updated[index] = {
+          ...updated[index],
+          url: data.url,
+          isNew: true, // Mark as new so it doesn't get uploaded again
+        };
+        return updated;
+      });
+
+      toast({
+        title: "Background removed",
+        description: "The background has been successfully removed from the image.",
+      });
+    } catch (error) {
+      console.error('Error removing background:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove background. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRemovingBackgroundIndex(null);
+    }
   };
 
   const handleRotateStart = (index: number, e: React.MouseEvent) => {
@@ -2390,6 +2460,7 @@ export function SectionPageEditor({
                 onRemoveImage={handleRemoveImage}
                 onScaleStart={handleScaleStart}
                 onRotateStart={handleRotateStart}
+                onRemoveBackground={handleRemoveBackground}
                 onDoubleClick={(index: number) => {
                   const img = positionedImages[index];
                   if (img.isTextField) {
@@ -2399,6 +2470,7 @@ export function SectionPageEditor({
                   }
                 }}
                 totalImages={positionedImages.length}
+                isRemovingBackground={removingBackgroundIndex === index}
               />
             ))}
             
