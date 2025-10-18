@@ -375,16 +375,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/books", requireAuth as any, upload.array("coverImages", 10), async (req: AuthRequest, res) => {
     try {
       const files = req.files as Express.Multer.File[] | undefined;
-      const coverImages = files ? files.map((file, index) => ({
-        url: `/uploads/${file.filename}`,
-        order: index
-      })) : [];
+      
+      // Parse the coverImages metadata from the request body
+      let coverImagesMetadata = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
+      
+      // Create a map of uploaded files by their original filename
+      const fileMap = new Map<string, Express.Multer.File>();
+      if (files) {
+        files.forEach(file => {
+          fileMap.set(file.originalname, file);
+        });
+      }
+      
+      // Merge file URLs with metadata
+      const coverImages = coverImagesMetadata.map((imgMetadata: any) => {
+        // If this image has a fileName and a matching uploaded file, use the new file URL
+        if (imgMetadata.fileName && fileMap.has(imgMetadata.fileName)) {
+          const uploadedFile = fileMap.get(imgMetadata.fileName)!;
+          return {
+            ...imgMetadata,
+            url: `/uploads/${uploadedFile.filename}`,
+          };
+        }
+        // Otherwise keep the existing metadata (for images that weren't re-uploaded)
+        return imgMetadata;
+      });
 
       // Track uploaded images (exclude dialogue boxes by checking original filename)
       if (files) {
         for (const file of files) {
-          // Skip dialogue boxes (identified by original filename prefix)
-          if (!file.originalname.startsWith('dialogue-')) {
+          // Skip dialogue boxes and text fields (identified by original filename prefix)
+          if (!file.originalname.startsWith('dialogue-') && 
+              !file.originalname.startsWith('text-') &&
+              !file.originalname.startsWith('shape-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -510,13 +533,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
-      const existingImages = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
+      const coverImagesMetadata = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
       
-      if (files && files.length > 0) {
-        // Track uploaded images (exclude dialogue boxes by checking original filename)
+      // Create a map of uploaded files by their original filename
+      const fileMap = new Map<string, Express.Multer.File>();
+      if (files) {
+        files.forEach(file => {
+          fileMap.set(file.originalname, file);
+        });
+        
+        // Track uploaded images (exclude dialogue boxes, text fields, and shapes by checking original filename)
         for (const file of files) {
-          // Skip dialogue boxes (identified by original filename prefix)
-          if (!file.originalname.startsWith('dialogue-')) {
+          if (!file.originalname.startsWith('dialogue-') && 
+              !file.originalname.startsWith('text-') &&
+              !file.originalname.startsWith('shape-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -525,16 +555,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
             });
           }
         }
-        
-        // Add new uploaded images to the existing ones
-        const newImages = files.map((file, index) => ({
-          url: `/uploads/${file.filename}`,
-          order: existingImages.length + index
-        }));
-        updates.coverImages = [...existingImages, ...newImages];
-      } else if (req.body.coverImages) {
-        // Only update ordering/removal of existing images
-        updates.coverImages = existingImages;
+      }
+      
+      // Merge file URLs with metadata, preserving all properties
+      if (req.body.coverImages) {
+        updates.coverImages = coverImagesMetadata.map((imgMetadata: any) => {
+          // If this image has a fileName and a matching uploaded file, use the new file URL
+          if (imgMetadata.fileName && fileMap.has(imgMetadata.fileName)) {
+            const uploadedFile = fileMap.get(imgMetadata.fileName)!;
+            return {
+              ...imgMetadata,
+              url: `/uploads/${uploadedFile.filename}`,
+            };
+          }
+          // Otherwise keep the existing metadata (for images that weren't re-uploaded)
+          return imgMetadata;
+        });
       }
 
       const updatedBook = await storage.updateBook(req.params.id, updates);
