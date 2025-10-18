@@ -2154,7 +2154,7 @@ export function SectionPageEditor({
                       <div>
                         <Label>Dialogue/Text</Label>
                         <RichTextEditor
-                          key={`dialogue-${actualIndex}-${dialogueImg.dialogueText?.length || 0}`}
+                          key={`dialogue-${actualIndex}`}
                           content={dialogueImg.dialogueText || ""}
                           onChange={async (html) => {
                             handleDialoguePropertyChange(actualIndex, { dialogueText: html });
