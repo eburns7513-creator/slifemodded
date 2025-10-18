@@ -1337,6 +1337,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Clipdrop Remove Background
+  app.post("/api/remove-background", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { imageUrl } = req.body;
+
+      if (!imageUrl) {
+        return res.status(400).json({ error: "Image URL is required" });
+      }
+
+      const apiKey = process.env.CLIPDROP_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Clipdrop API key not configured" });
+      }
+
+      // Fetch the image from the provided URL (local upload)
+      let imageBuffer: Buffer;
+      
+      if (imageUrl.startsWith('/uploads/')) {
+        // Local file
+        const filepath = path.join(process.cwd(), imageUrl.replace(/^\//, ''));
+        const fs = await import("fs/promises");
+        imageBuffer = await fs.readFile(filepath);
+      } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        // Remote URL
+        const response = await fetch(imageUrl);
+        if (!response.ok) {
+          throw new Error("Failed to fetch image");
+        }
+        const arrayBuffer = await response.arrayBuffer();
+        imageBuffer = Buffer.from(arrayBuffer);
+      } else {
+        return res.status(400).json({ error: "Invalid image URL" });
+      }
+
+      // Prepare FormData for Clipdrop API
+      const FormData = (await import('form-data')).default;
+      const formData = new FormData();
+      formData.append('image_file', imageBuffer, {
+        filename: 'image.png',
+        contentType: 'image/png',
+      });
+
+      // Call Clipdrop API
+      const clipdropResponse = await fetch('https://clipdrop-api.co/remove-background/v1', {
+        method: 'POST',
+        headers: {
+          'x-api-key': apiKey,
+          ...formData.getHeaders(),
+        },
+        body: formData,
+      });
+
+      if (!clipdropResponse.ok) {
+        const errorText = await clipdropResponse.text();
+        console.error("Clipdrop API error:", errorText);
+        throw new Error(`Clipdrop API error: ${clipdropResponse.status}`);
+      }
+
+      // Get the image buffer from response
+      const resultArrayBuffer = await clipdropResponse.arrayBuffer();
+      const resultBuffer = Buffer.from(resultArrayBuffer);
+
+      // Save to uploads directory with unique filename
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      const filename = `nobg-${uniqueSuffix}.png`;
+      const filepath = path.join("uploads", filename);
+
+      const fs = await import("fs/promises");
+      await fs.writeFile(filepath, resultBuffer);
+
+      const newImageUrl = `/uploads/${filename}`;
+
+      // Track as uploaded image
+      await storage.addUploadedImage({
+        userId: req.user!.id,
+        url: newImageUrl,
+        filename: filename,
+        uploadSource: 'background_removed'
+      });
+
+      res.json({ 
+        success: true, 
+        url: newImageUrl,
+        filename 
+      });
+    } catch (error) {
+      console.error("Remove background error:", error);
+      res.status(500).json({ error: "Failed to remove background" });
+    }
+  });
+
   // Dialogue Voice Upload
   app.post("/api/dialogue-voice", upload.single("voice"), async (req, res) => {
     try {
