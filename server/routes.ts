@@ -1337,38 +1337,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Clipdrop Remove Background
-  app.post("/api/remove-background", requireAuth as any, async (req: AuthRequest, res) => {
+  // Clipdrop Remove Background - now accepts both imageUrl and direct file upload
+  app.post("/api/remove-background", requireAuth as any, upload.single("imageFile"), async (req: AuthRequest, res) => {
     try {
       const { imageUrl } = req.body;
-
-      if (!imageUrl) {
-        return res.status(400).json({ error: "Image URL is required" });
-      }
+      const uploadedFile = req.file;
 
       const apiKey = process.env.CLIPDROP_API_KEY;
       if (!apiKey) {
         return res.status(500).json({ error: "Clipdrop API key not configured" });
       }
 
-      // Fetch the image from the provided URL (local upload)
+      // Get image buffer from either uploaded file or URL
       let imageBuffer: Buffer;
       
-      if (imageUrl.startsWith('/uploads/')) {
-        // Local file
-        const filepath = path.join(process.cwd(), imageUrl.replace(/^\//, ''));
+      if (uploadedFile) {
+        // Direct file upload from FormData
         const fs = await import("fs/promises");
-        imageBuffer = await fs.readFile(filepath);
-      } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-        // Remote URL
-        const response = await fetch(imageUrl);
-        if (!response.ok) {
-          throw new Error("Failed to fetch image");
+        imageBuffer = await fs.readFile(uploadedFile.path);
+      } else if (imageUrl) {
+        // Fetch from URL
+        if (imageUrl.startsWith('/uploads/')) {
+          // Local file
+          const filepath = path.join(process.cwd(), imageUrl.replace(/^\//, ''));
+          const fs = await import("fs/promises");
+          imageBuffer = await fs.readFile(filepath);
+        } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+          // Remote URL
+          const response = await fetch(imageUrl);
+          if (!response.ok) {
+            throw new Error("Failed to fetch image");
+          }
+          const arrayBuffer = await response.arrayBuffer();
+          imageBuffer = Buffer.from(arrayBuffer);
+        } else {
+          return res.status(400).json({ error: "Invalid image URL" });
         }
-        const arrayBuffer = await response.arrayBuffer();
-        imageBuffer = Buffer.from(arrayBuffer);
       } else {
-        return res.status(400).json({ error: "Invalid image URL" });
+        return res.status(400).json({ error: "Image URL or file is required" });
       }
 
       // Prepare FormData for Clipdrop API

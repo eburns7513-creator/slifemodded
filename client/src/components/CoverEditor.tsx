@@ -1326,13 +1326,27 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     setRemovingBackgroundIndex(index);
 
     try {
-      const response = await fetch('/api/remove-background', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ imageUrl: img.url }),
-      });
+      let response: Response;
+
+      // If image is a blob URL (newly uploaded), send the file directly
+      if (img.url.startsWith('blob:') && img.file) {
+        const formData = new FormData();
+        formData.append('imageFile', img.file);
+        
+        response = await fetch('/api/remove-background', {
+          method: 'POST',
+          body: formData,
+        });
+      } else {
+        // Otherwise send the image URL
+        response = await fetch('/api/remove-background', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ imageUrl: img.url }),
+        });
+      }
 
       if (!response.ok) {
         throw new Error('Failed to remove background');
