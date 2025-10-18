@@ -1343,6 +1343,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { imageUrl } = req.body;
       const uploadedFile = req.file;
 
+      console.log("[Remove BG] Received request - imageUrl:", imageUrl, "file:", uploadedFile?.filename);
+
       const apiKey = process.env.CLIPDROP_API_KEY;
       if (!apiKey) {
         return res.status(500).json({ error: "Clipdrop API key not configured" });
@@ -1353,10 +1355,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (uploadedFile) {
         // Direct file upload from FormData
+        console.log("[Remove BG] Using uploaded file:", uploadedFile.path);
         const fs = await import("fs/promises");
         imageBuffer = await fs.readFile(uploadedFile.path);
       } else if (imageUrl) {
         // Fetch from URL
+        console.log("[Remove BG] Using imageUrl:", imageUrl);
         if (imageUrl.startsWith('/uploads/')) {
           // Local file
           const filepath = path.join(process.cwd(), imageUrl.replace(/^\//, ''));
@@ -1374,6 +1378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ error: "Invalid image URL" });
         }
       } else {
+        console.log("[Remove BG] Error: No file or URL provided");
         return res.status(400).json({ error: "Image URL or file is required" });
       }
 

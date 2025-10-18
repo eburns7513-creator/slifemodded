@@ -1323,6 +1323,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     const img = positionedImages[index];
     if (!img || !img.url) return;
 
+    console.log('[Remove BG] Image:', { url: img.url, hasFile: !!img.file, isBlobUrl: img.url.startsWith('blob:') });
+
     setRemovingBackgroundIndex(index);
 
     try {
@@ -1330,6 +1332,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
       // If image is a blob URL (newly uploaded), send the file directly
       if (img.url.startsWith('blob:') && img.file) {
+        console.log('[Remove BG] Sending file via FormData');
         const formData = new FormData();
         formData.append('imageFile', img.file);
         
@@ -1339,6 +1342,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         });
       } else {
         // Otherwise send the image URL
+        console.log('[Remove BG] Sending image URL:', img.url);
         response = await fetch('/api/remove-background', {
           method: 'POST',
           headers: {
