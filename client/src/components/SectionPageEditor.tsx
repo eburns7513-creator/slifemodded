@@ -620,6 +620,17 @@ export function SectionPageEditor({
     }
   }, [editingTextIndex]);
 
+  // Sync text field controls with selected text field's properties
+  useEffect(() => {
+    if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
+      const selectedTextField = positionedImages[selectedIndex];
+      setTextFieldFont(selectedTextField.fontFamily || "Arial");
+      setTextFieldFontSize(selectedTextField.fontSize || 24);
+      setTextFieldColor(selectedTextField.fontColor || "#000000");
+      setTextFieldBackgroundColor(selectedTextField.backgroundColor || "transparent");
+    }
+  }, [selectedIndex, positionedImages]);
+
   // Calculate grid size to fit full squares and re-snap positions when preview resizes
   useEffect(() => {
     if (!previewRef.current) return;
@@ -787,6 +798,7 @@ export function SectionPageEditor({
           rotate: 0,
           isDialogueBox: false,
           isTextField: false,
+          isShape: false,
           useNarration: false,
           voiceSourceType: "audio_file" as const,
           speechifyVoiceId: null,
@@ -816,6 +828,7 @@ export function SectionPageEditor({
       rotate: 0,
       isDialogueBox: false,
       isTextField: false,
+      isShape: false,
       useNarration: false,
       voiceSourceType: "audio_file" as const,
       speechifyVoiceId: null,
@@ -940,6 +953,7 @@ export function SectionPageEditor({
       rotate: 0,
       isDialogueBox: false,
       isTextField: true,
+      isShape: false,
       textContent: text,
       useNarration: false,
       voiceSourceType: "audio_file",
@@ -1238,6 +1252,7 @@ export function SectionPageEditor({
         rotate: 0,
         isDialogueBox: true,
         isTextField: false,
+        isShape: false,
         dialogueText: dialogueConfig.text,
         characterId: null,
         voiceFileUrl: null,
@@ -1522,6 +1537,7 @@ export function SectionPageEditor({
       rotate: img.rotate,
       isDialogueBox: img.isDialogueBox || false,
       isTextField: img.isTextField || false,
+      isShape: img.isShape || false,
       textContent: img.textContent,
       dialogueText: img.dialogueText,
       characterId: img.characterId,
@@ -1711,7 +1727,13 @@ export function SectionPageEditor({
                         id="text-font-size"
                         type="number"
                         value={textFieldFontSize}
-                        onChange={(e) => setTextFieldFontSize(parseInt(e.target.value))}
+                        onChange={(e) => {
+                          const newSize = parseInt(e.target.value);
+                          setTextFieldFontSize(newSize);
+                          if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
+                            handleTextFieldPropertyChange(selectedIndex, { fontSize: newSize });
+                          }
+                        }}
                         min={8}
                         max={72}
                         className="h-8"
@@ -1724,7 +1746,13 @@ export function SectionPageEditor({
                         id="text-color"
                         type="color"
                         value={textFieldColor}
-                        onChange={(e) => setTextFieldColor(e.target.value)}
+                        onChange={(e) => {
+                          const newColor = e.target.value;
+                          setTextFieldColor(newColor);
+                          if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
+                            handleTextFieldPropertyChange(selectedIndex, { fontColor: newColor });
+                          }
+                        }}
                         className="h-8"
                         data-testid="input-text-color"
                       />
@@ -1735,7 +1763,13 @@ export function SectionPageEditor({
                         id="text-bg-color"
                         type="color"
                         value={textFieldBackgroundColor}
-                        onChange={(e) => setTextFieldBackgroundColor(e.target.value)}
+                        onChange={(e) => {
+                          const newBgColor = e.target.value;
+                          setTextFieldBackgroundColor(newBgColor);
+                          if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
+                            handleTextFieldPropertyChange(selectedIndex, { backgroundColor: newBgColor });
+                          }
+                        }}
                         className="h-8"
                         data-testid="input-text-bg-color"
                       />
@@ -1743,7 +1777,12 @@ export function SectionPageEditor({
                   </div>
                   <div>
                     <Label htmlFor="text-font" className="text-xs">Font Family</Label>
-                    <Select value={textFieldFont} onValueChange={setTextFieldFont}>
+                    <Select value={textFieldFont} onValueChange={(newFont) => {
+                      setTextFieldFont(newFont);
+                      if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
+                        handleTextFieldPropertyChange(selectedIndex, { fontFamily: newFont });
+                      }
+                    }}>
                       <SelectTrigger className="h-8" data-testid="select-text-font">
                         <SelectValue />
                       </SelectTrigger>
@@ -2018,6 +2057,7 @@ export function SectionPageEditor({
                       <div>
                         <Label>Dialogue/Text</Label>
                         <RichTextEditor
+                          key={`dialogue-${actualIndex}-${dialogueImg.dialogueText?.length || 0}`}
                           content={dialogueImg.dialogueText || ""}
                           onChange={async (html) => {
                             handleDialoguePropertyChange(actualIndex, { dialogueText: html });
