@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, Maximize2, Play, Shapes, Clock, CheckCircle, Images, Sparkles } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, ChevronUp, Maximize2, Play, Shapes, Clock, CheckCircle, Images, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
@@ -1279,6 +1279,20 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     setPositionedImages(updated);
   };
 
+  const handleMoveImageUp = (index: number) => {
+    if (index === 0) return; // Can't move first image up
+    const updated = [...positionedImages];
+    [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
+    setPositionedImages(updated);
+  };
+
+  const handleMoveImageDown = (index: number) => {
+    if (index === positionedImages.length - 1) return; // Can't move last image down
+    const updated = [...positionedImages];
+    [updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
+    setPositionedImages(updated);
+  };
+
   const handleAddTag = (tag: string) => {
     const trimmedTag = tag.trim();
     const wordCount = trimmedTag.split(/\s+/).length;
@@ -1908,37 +1922,37 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                             <ImageIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                             <span className="text-sm truncate" title={displayName}>{displayName}</span>
                           </div>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleRemoveImage(actualIndex)}
-                            data-testid={`button-remove-image-${filteredIndex}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <Label className="text-xs">Scale: {img.scale?.toFixed(1)}x</Label>
-                            <Input
-                              type="range"
-                              min="0.5"
-                              max="3"
-                              step="0.1"
-                              value={img.scale || 1}
-                              onChange={(e) => handleUpdateImage(actualIndex, 'scale', parseFloat(e.target.value))}
-                            />
-                          </div>
-                          <div>
-                            <Label className="text-xs">Rotate: {img.rotate?.toFixed(0)}°</Label>
-                            <Input
-                              type="range"
-                              min="0"
-                              max="360"
-                              value={img.rotate || 0}
-                              onChange={(e) => handleUpdateImage(actualIndex, 'rotate', parseInt(e.target.value))}
-                            />
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleMoveImageUp(actualIndex)}
+                              disabled={actualIndex === 0}
+                              data-testid={`button-move-up-image-${filteredIndex}`}
+                              className="h-8 w-8"
+                            >
+                              <ChevronUp className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleMoveImageDown(actualIndex)}
+                              disabled={actualIndex === positionedImages.length - 1}
+                              data-testid={`button-move-down-image-${filteredIndex}`}
+                              className="h-8 w-8"
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleRemoveImage(actualIndex)}
+                              data-testid={`button-remove-image-${filteredIndex}`}
+                              className="h-8 w-8"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
                           </div>
                         </div>
                       </div>
