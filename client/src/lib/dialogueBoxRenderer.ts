@@ -39,7 +39,9 @@ export function calculateDialogueBoxHeight(config: DialogueBoxConfig): number {
   const words = plainText.split(' ');
   const lines: string[] = [];
   let currentLine = '';
-  const maxWidth = config.width - 24; // padding on both sides
+  const leftPadding = 8;
+  const rightPadding = 8;
+  const maxWidth = config.width - leftPadding - rightPadding; // Even padding on both sides
   
   words.forEach(word => {
     const testLine = currentLine + (currentLine ? ' ' : '') + word;
@@ -147,6 +149,10 @@ export async function renderDialogueBoxAsImage(
       );
     }
 
+    // Define padding constants first
+    const leftPadding = 8;
+    const rightPadding = 8;
+    
     // Draw character name if narration is enabled
     let textY = 12;
     if (config.useNarration && config.characterName) {
@@ -156,7 +162,7 @@ export async function renderDialogueBoxAsImage(
       ctx.textBaseline = 'top';
       ctx.fillText(
         config.characterName,
-        12,
+        leftPadding,
         textY
       );
       textY += 20;
@@ -170,7 +176,7 @@ export async function renderDialogueBoxAsImage(
     
     // Word wrap text with proper line break support and spacing
     const lineHeight = config.fontSize * 1.4;
-    const maxWidth = config.width - 24; // 12px left + 12px right padding
+    const maxWidth = config.width - leftPadding - rightPadding; // Even padding on both sides
     const maxHeight = config.height - textY - 5; // 5px bottom padding
     
     // Build word positions array for highlighting support
@@ -248,7 +254,7 @@ export async function renderDialogueBoxAsImage(
         if (config.highlightWordIndex !== undefined && config.highlightWordIndex >= 0) {
           // Find which word should be highlighted
           const wordsInLine = line.trim().split(/\s+/);
-          let currentX = 12;
+          let currentX = leftPadding;
           
           wordsInLine.forEach((word, wordIdxInLine) => {
             // Find the global word index for this word
@@ -273,7 +279,7 @@ export async function renderDialogueBoxAsImage(
         } else {
           // No highlighting - draw entire line normally
           ctx.fillStyle = config.fontColor;
-          ctx.fillText(line, 12, lineY);
+          ctx.fillText(line, leftPadding, lineY);
         }
       }
     });
