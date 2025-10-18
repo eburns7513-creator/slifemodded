@@ -1419,8 +1419,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filename = `nobg-${uniqueSuffix}.png`;
       const filepath = path.join("uploads", filename);
 
-      const fs = await import("fs/promises");
-      await fs.writeFile(filepath, resultBuffer);
+      const fsPromises = await import("fs/promises");
+      await fsPromises.writeFile(filepath, resultBuffer);
 
       const newImageUrl = `/uploads/${filename}`;
 
