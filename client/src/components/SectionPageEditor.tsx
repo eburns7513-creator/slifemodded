@@ -1708,29 +1708,36 @@ export function SectionPageEditor({
                 </p>
               </div>
 
-="w-full gap-2"
-                          data-testid="button-create-shape"
-                        >
-                          <Shapes className="w-4 h-4" />
-                          <span className="text-xs">Create Shape</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
-                          Rectangle
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
-                          Square
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
-                          Circle
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
-                          Oval
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+              <div className="space-y-2">
+                <Label>Add Shape</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full gap-2"
+                        data-testid="button-create-shape"
+                      >
+                        <Shapes className="w-4 h-4" />
+                        <span className="text-xs">Create Shape</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
+                        Rectangle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
+                        Square
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
+                        Circle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
+                        Oval
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
                   <div>
                     <Label htmlFor="shape-color">Shape Color</Label>
