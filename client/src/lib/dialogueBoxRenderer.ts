@@ -78,6 +78,7 @@ export async function renderDialogueBoxAsImage(
   config: DialogueBoxConfig
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
+    const SCALE_FACTOR = 3;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     
@@ -86,14 +87,16 @@ export async function renderDialogueBoxAsImage(
       return;
     }
 
-    // Set canvas dimensions to exact size (no padding)
-    const padding = 0;
-    canvas.width = config.width;
-    canvas.height = config.height;
+    // Set canvas dimensions with scale factor for high resolution
+    canvas.width = config.width * SCALE_FACTOR;
+    canvas.height = config.height * SCALE_FACTOR;
 
     // Enable text rendering options
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    
+    // Scale the context
+    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
 
     // Draw background color
     ctx.fillStyle = config.backgroundColor;

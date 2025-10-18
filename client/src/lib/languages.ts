@@ -24,7 +24,7 @@ export const languages: Language[] = [
   { code: "cs", name: "Czech", flag: "🇨🇿", countryCode: "cz" },
   { code: "da", name: "Danish", flag: "🇩🇰", countryCode: "dk" },
   { code: "nl", name: "Dutch", flag: "🇳🇱", countryCode: "nl" },
-  { code: "en", name: "English", flag: "🇬🇧", countryCode: "gb" },
+  { code: "en", name: "English", flag: "🇺🇸", countryCode: "us" },
   { code: "et", name: "Estonian", flag: "🇪🇪", countryCode: "ee" },
   { code: "fi", name: "Finnish", flag: "🇫🇮", countryCode: "fi" },
   { code: "fr", name: "French", flag: "🇫🇷", countryCode: "fr" },

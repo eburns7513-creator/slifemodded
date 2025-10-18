@@ -23,6 +23,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
+import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { AudioRecorder } from "@/components/AudioRecorder";
@@ -582,6 +583,11 @@ export function SectionPageEditor({
   const [shapeColor, setShapeColor] = useState("#3b82f6");
   const [showGrid, setShowGrid] = useState(true);
   const [imageBankSelectorOpen, setImageBankSelectorOpen] = useState(false);
+  const [textFieldFont, setTextFieldFont] = useState("Arial");
+  const [textFieldFontSize, setTextFieldFontSize] = useState(24);
+  const [textFieldColor, setTextFieldColor] = useState("#000000");
+  const [textFieldBackgroundColor, setTextFieldBackgroundColor] = useState("transparent");
+  const [expandedTexts, setExpandedTexts] = useState<Set<number>>(new Set());
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
 
@@ -756,6 +762,7 @@ export function SectionPageEditor({
           scale: 1,
           rotate: 0,
           isDialogueBox: false,
+          isTextField: false,
           useNarration: false,
           voiceSourceType: "audio_file" as const,
           speechifyVoiceId: null,
@@ -784,6 +791,7 @@ export function SectionPageEditor({
       scale: 1,
       rotate: 0,
       isDialogueBox: false,
+      isTextField: false,
       useNarration: false,
       voiceSourceType: "audio_file" as const,
       speechifyVoiceId: null,
@@ -800,73 +808,204 @@ export function SectionPageEditor({
   };
 
   const createShape = async (shapeType: 'rectangle' | 'square' | 'circle' | 'oval') => {
-    // Define shape dimensions
+    const SCALE_FACTOR = 3;
     const width = shapeType === 'square' ? 200 : 300;
     const height = shapeType === 'square' || shapeType === 'circle' ? 200 : 150;
     
-    // Calculate darker stroke color from fill color
     const darkerStroke = shapeColor.replace('#', '');
     const r = Math.max(0, parseInt(darkerStroke.substring(0, 2), 16) - 40);
     const g = Math.max(0, parseInt(darkerStroke.substring(2, 4), 16) - 40);
     const b = Math.max(0, parseInt(darkerStroke.substring(4, 6), 16) - 40);
     const strokeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
     
-    // Create SVG based on shape type
-    let svgContent = '';
+    const canvas = document.createElement('canvas');
+    canvas.width = width * SCALE_FACTOR;
+    canvas.height = height * SCALE_FACTOR;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+    
+    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    
+    ctx.fillStyle = shapeColor;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 3;
+    
     if (shapeType === 'rectangle' || shapeType === 'square') {
-      svgContent = `
-        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-          <rect width="${width}" height="${height}" fill="${shapeColor}" stroke="${strokeColor}" stroke-width="2"/>
-        </svg>
-      `;
-    } else if (shapeType === 'circle') {
-      const radius = width / 2;
-      svgContent = `
-        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="${radius}" cy="${radius}" r="${radius - 2}" fill="${shapeColor}" stroke="${strokeColor}" stroke-width="2"/>
-        </svg>
-      `;
-    } else if (shapeType === 'oval') {
-      svgContent = `
-        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="${width / 2}" cy="${height / 2}" rx="${width / 2 - 2}" ry="${height / 2 - 2}" fill="${shapeColor}" stroke="${strokeColor}" stroke-width="2"/>
-        </svg>
-      `;
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeRect(0, 0, width, height);
+    } else {
+      ctx.beginPath();
+      const radiusX = width / 2;
+      const radiusY = height / 2;
+      ctx.ellipse(radiusX, radiusY, radiusX - 2, radiusY - 2, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
     }
     
-    // Convert SVG to blob
-    const blob = new Blob([svgContent], { type: 'image/svg+xml' });
-    const file = new File([blob], `${shapeType}.svg`, { type: 'image/svg+xml' });
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const fileName = `shape-${Date.now()}.png`;
+        const file = new File([blob], fileName, { type: 'image/png' });
+    
+        setPreviewUrls(prev => new Map(prev).set(fileName, url));
+        
+        const newShapeImage: PositionedImage = {
+          url,
+          order: positionedImages.length,
+          x: 50,
+          y: 50,
+          scale: 1,
+          rotate: 0,
+          isDialogueBox: false,
+          isTextField: false,
+          useNarration: false,
+          voiceSourceType: "audio_file",
+          speechifyVoiceId: null,
+          borderColor: "#000000",
+          backgroundColor: "rgba(255, 255, 255, 0.9)",
+          fontFamily: "Arial",
+          fontColor: "#000000",
+          fontSize: 14,
+          hideOrderNumber: false,
+          delay: 0,
+          isNew: true,
+          file,
+          fileName,
+        };
+        
+        setPositionedImages(prev => [...prev, newShapeImage]);
+      }
+    });
+  };
+
+  const createTextField = async () => {
+    const width = 300;
+    const text = "Text";
+    const height = calculateTextFieldHeight(text, textFieldFontSize, textFieldFont, width);
+    
+    const textConfig = {
+      text,
+      fontFamily: textFieldFont,
+      fontColor: textFieldColor,
+      fontSize: textFieldFontSize,
+      width,
+      height,
+      backgroundColor: textFieldBackgroundColor !== "transparent" ? textFieldBackgroundColor : undefined,
+    };
+    
+    const blob = await renderTextFieldAsImage(textConfig);
     const url = URL.createObjectURL(blob);
+    const fileName = `text-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
     
-    // Add to preview URLs
-    setPreviewUrls(prev => new Map(prev).set(file.name, url));
+    setPreviewUrls(prev => new Map(prev).set(fileName, url));
     
-    // Add as positioned image
-    const newImage: PositionedImage = {
-      url: url,
+    const newTextField: PositionedImage = {
+      url,
       order: positionedImages.length,
       x: 50,
       y: 50,
       scale: 1,
       rotate: 0,
       isDialogueBox: false,
+      isTextField: true,
+      textContent: text,
       useNarration: false,
-      voiceSourceType: "audio_file" as const,
+      voiceSourceType: "audio_file",
       speechifyVoiceId: null,
       borderColor: "#000000",
-      backgroundColor: "rgba(255, 255, 255, 0.9)",
-      fontFamily: "Arial",
-      fontColor: "#000000",
-      fontSize: 14,
+      backgroundColor: textFieldBackgroundColor,
+      fontFamily: textFieldFont,
+      fontColor: textFieldColor,
+      fontSize: textFieldFontSize,
       hideOrderNumber: false,
       delay: 0,
+      width,
+      height,
       isNew: true,
       file,
-      fileName: `${shapeType}.svg`,
+      fileName,
     };
     
-    setPositionedImages(prev => [...prev, newImage]);
+    setPositionedImages(prev => [...prev, newTextField]);
+    const newIndex = positionedImages.length;
+    setExpandedTexts(prev => new Set(prev).add(newIndex));
+  };
+
+  const handleRegenerateTextField = async (index: number) => {
+    const img = positionedImagesRef.current[index];
+    if (!img.isTextField) return;
+    
+    const width = img.width || 300;
+    const text = img.textContent || "Text";
+    const height = calculateTextFieldHeight(text, img.fontSize || textFieldFontSize, img.fontFamily || textFieldFont, width);
+    
+    const textConfig = {
+      text,
+      fontFamily: img.fontFamily || textFieldFont,
+      fontColor: img.fontColor || textFieldColor,
+      fontSize: img.fontSize || textFieldFontSize,
+      width,
+      height,
+      backgroundColor: img.backgroundColor && img.backgroundColor !== "transparent" ? img.backgroundColor : undefined,
+    };
+    
+    const blob = await renderTextFieldAsImage(textConfig);
+    const url = URL.createObjectURL(blob);
+    const fileName = `text-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    
+    if (img.fileName && img.isNew) {
+      const oldUrl = previewUrls.get(img.fileName);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+      }
+    }
+    
+    setPreviewUrls(prev => {
+      const newMap = new Map(prev);
+      if (img.fileName) {
+        newMap.delete(img.fileName);
+      }
+      newMap.set(fileName, url);
+      return newMap;
+    });
+    
+    setPositionedImages(prev => {
+      const updated = [...prev];
+      updated[index] = {
+        ...updated[index],
+        url,
+        file,
+        fileName,
+        height,
+      };
+      return updated;
+    });
+  };
+
+  const handleTextFieldPropertyChange = (index: number, updates: Partial<Image>) => {
+    setPositionedImages(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], ...updates };
+      return updated;
+    });
+    
+    const existingTimeout = regenerationTimeoutRef.current.get(index);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      handleRegenerateTextField(index);
+      regenerationTimeoutRef.current.delete(index);
+    }, 500);
+    
+    regenerationTimeoutRef.current.set(index, timeout);
   };
 
   const handleRemoveImage = (index: number) => {
@@ -960,6 +1099,7 @@ export function SectionPageEditor({
         scale: 1,
         rotate: 0,
         isDialogueBox: true,
+        isTextField: false,
         dialogueText: dialogueConfig.text,
         characterId: null,
         voiceFileUrl: null,
@@ -1243,6 +1383,8 @@ export function SectionPageEditor({
       scale: img.scale,
       rotate: img.rotate,
       isDialogueBox: img.isDialogueBox || false,
+      isTextField: img.isTextField || false,
+      textContent: img.textContent,
       dialogueText: img.dialogueText,
       characterId: img.characterId,
       voiceFileUrl: img.voiceFileUrl,
@@ -1409,6 +1551,75 @@ export function SectionPageEditor({
                       onChange={(e) => setShapeColor(e.target.value)}
                       data-testid="input-shape-color"
                     />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Add Text Field</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={createTextField}
+                    className="w-full gap-2"
+                    data-testid="button-add-text"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span className="text-xs">Add Text</span>
+                  </Button>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <Label htmlFor="text-font-size" className="text-xs">Font Size</Label>
+                      <Input
+                        id="text-font-size"
+                        type="number"
+                        value={textFieldFontSize}
+                        onChange={(e) => setTextFieldFontSize(parseInt(e.target.value))}
+                        min={8}
+                        max={72}
+                        className="h-8"
+                        data-testid="input-text-font-size"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="text-color" className="text-xs">Text Color</Label>
+                      <Input
+                        id="text-color"
+                        type="color"
+                        value={textFieldColor}
+                        onChange={(e) => setTextFieldColor(e.target.value)}
+                        className="h-8"
+                        data-testid="input-text-color"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="text-bg-color" className="text-xs">BG Color</Label>
+                      <Input
+                        id="text-bg-color"
+                        type="color"
+                        value={textFieldBackgroundColor}
+                        onChange={(e) => setTextFieldBackgroundColor(e.target.value)}
+                        className="h-8"
+                        data-testid="input-text-bg-color"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="text-font" className="text-xs">Font Family</Label>
+                    <Select value={textFieldFont} onValueChange={setTextFieldFont}>
+                      <SelectTrigger className="h-8" data-testid="select-text-font">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Arial">Arial</SelectItem>
+                        <SelectItem value="Helvetica">Helvetica</SelectItem>
+                        <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                        <SelectItem value="Georgia">Georgia</SelectItem>
+                        <SelectItem value="Courier New">Courier New</SelectItem>
+                        <SelectItem value="Verdana">Verdana</SelectItem>
+                        <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                        <SelectItem value="Impact">Impact</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
@@ -1784,6 +1995,118 @@ export function SectionPageEditor({
             )}
           </div>
         </Card>
+
+        {positionedImages.filter(img => img.isTextField).length > 0 && (
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-heading text-lg">Text Fields ({positionedImages.filter(img => img.isTextField).length})</h3>
+            </div>
+            <div className="space-y-2">
+              {positionedImages.map((img, index) => {
+                if (!img.isTextField) return null;
+                const textFields = positionedImages.filter(i => i.isTextField);
+                const textIndex = textFields.indexOf(img);
+                const isExpanded = expandedTexts.has(index);
+                
+                return (
+                  <Card key={index} className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium">Text {textIndex + 1}</span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => {
+                            const newExpanded = new Set(expandedTexts);
+                            if (isExpanded) {
+                              newExpanded.delete(index);
+                            } else {
+                              newExpanded.add(index);
+                            }
+                            setExpandedTexts(newExpanded);
+                          }}
+                          data-testid={`button-toggle-text-${textIndex}`}
+                        >
+                          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                        </Button>
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <div className="space-y-3 pt-3">
+                        <div>
+                          <Label htmlFor={`text-content-${textIndex}`}>Text Content</Label>
+                          <Input
+                            id={`text-content-${textIndex}`}
+                            value={img.textContent || ""}
+                            onChange={(e) => handleTextFieldPropertyChange(index, { textContent: e.target.value })}
+                            placeholder="Enter text..."
+                            data-testid={`input-text-content-${textIndex}`}
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <Label htmlFor={`text-font-size-${textIndex}`} className="text-xs">Font Size</Label>
+                            <Input
+                              id={`text-font-size-${textIndex}`}
+                              type="number"
+                              value={img.fontSize || 24}
+                              onChange={(e) => handleTextFieldPropertyChange(index, { fontSize: parseInt(e.target.value) })}
+                              min={8}
+                              max={72}
+                              className="h-8"
+                              data-testid={`input-text-font-size-edit-${textIndex}`}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor={`text-color-edit-${textIndex}`} className="text-xs">Text Color</Label>
+                            <Input
+                              id={`text-color-edit-${textIndex}`}
+                              type="color"
+                              value={img.fontColor || "#000000"}
+                              onChange={(e) => handleTextFieldPropertyChange(index, { fontColor: e.target.value })}
+                              className="h-8"
+                              data-testid={`input-text-color-edit-${textIndex}`}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor={`text-bg-edit-${textIndex}`} className="text-xs">BG Color</Label>
+                            <Input
+                              id={`text-bg-edit-${textIndex}`}
+                              type="color"
+                              value={img.backgroundColor || "#ffffff"}
+                              onChange={(e) => handleTextFieldPropertyChange(index, { backgroundColor: e.target.value })}
+                              className="h-8"
+                              data-testid={`input-text-bg-edit-${textIndex}`}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label htmlFor={`text-font-edit-${textIndex}`} className="text-xs">Font Family</Label>
+                          <Select value={img.fontFamily || "Arial"} onValueChange={(val) => handleTextFieldPropertyChange(index, { fontFamily: val })}>
+                            <SelectTrigger className="h-8" data-testid={`select-text-font-edit-${textIndex}`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Arial">Arial</SelectItem>
+                              <SelectItem value="Helvetica">Helvetica</SelectItem>
+                              <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                              <SelectItem value="Georgia">Georgia</SelectItem>
+                              <SelectItem value="Courier New">Courier New</SelectItem>
+                              <SelectItem value="Verdana">Verdana</SelectItem>
+                              <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                              <SelectItem value="Impact">Impact</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          </Card>
+        )}
 
         <div className="flex gap-2 justify-end pb-4">
           <Button

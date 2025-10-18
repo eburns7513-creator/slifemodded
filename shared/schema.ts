@@ -59,6 +59,9 @@ export const imageSchema = z.object({
   characterId: z.string().nullable().optional(),
   voiceFileUrl: z.string().nullable().optional(),
   useNarration: z.boolean().optional().default(false),
+  // Text field metadata (when image represents a text field)
+  isTextField: z.boolean().optional().default(false),
+  textContent: z.string().optional(),
   // Voice source selection
   voiceSourceType: z.enum(["audio_file", "speechify_voice"]).optional().default("audio_file"),
   speechifyVoiceId: z.string().nullable().optional(),
