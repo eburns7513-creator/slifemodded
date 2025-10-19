@@ -28,6 +28,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
+  const currentRequestTokenRef = useRef<string | null>(null);
 
   // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
   useEffect(() => {
@@ -76,15 +77,56 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     e.stopPropagation(); // Prevent dialogue box click
     if (!text) return;
     
-    // Use translation if both languages are set
-    const hasTranslation = translateFrom && translateTo;
-    const words = hasTranslation 
-      ? await extractWordsWithTranslation(text, 4, translateFrom, translateTo)
-      : extractWords(text, 4).map(word => ({ english: word }));
+    // Extract words immediately and show the dropdown
+    const extractedWords = extractWords(text, 4);
+    const initialWords = extractedWords.map(word => ({ english: word }));
     
-    setWordListWords(words);
+    // Generate a unique token for this request to prevent race conditions
+    const requestToken = `${Date.now()}-${Math.random()}`;
+    currentRequestTokenRef.current = requestToken;
+    
+    // Show the word list immediately
+    setWordListWords(initialWords);
     setWordListPosition({ x: e.clientX, y: e.clientY });
     setWordListOpen(true);
+    
+    // Fetch translations in the background if both languages are set
+    if (translateFrom && translateTo) {
+      // Translate words in parallel and update as they complete
+      extractedWords.forEach(async (word, index) => {
+        try {
+          const response = await fetch('/api/translate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              text: word,
+              sourceLanguage: translateFrom,
+              targetLanguage: translateTo,
+            }),
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            // Only update if this request is still current (prevents race conditions)
+            if (currentRequestTokenRef.current === requestToken) {
+              setWordListWords(prev => {
+                // Double-check the word still matches at this index
+                if (prev[index]?.english === word) {
+                  const updated = [...prev];
+                  updated[index] = { english: word, translated: data.translatedText };
+                  return updated;
+                }
+                return prev;
+              });
+            }
+          }
+        } catch (error) {
+          console.error(`Failed to translate word: ${word}`, error);
+        }
+      });
+    }
   };
 
   const handleWordSelect = (word: string) => {
