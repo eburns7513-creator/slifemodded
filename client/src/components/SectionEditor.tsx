@@ -26,6 +26,7 @@ import { renderShapeAsImage } from "@/lib/shapeRenderer";
 import { useQuery } from "@tanstack/react-query";
 import type { Section, Image, Character } from "@shared/schema";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
+import { AudioRecorder } from "@/components/AudioRecorder";
 
 interface SectionEditorProps {
   section?: Section;
@@ -148,18 +149,60 @@ function VoiceSourceSelector({
       </div>
 
       {voiceSourceType === "audio_file" && (
-        <div>
-          <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
-          <Input
-            id={`voice-upload-${dialogueIndex}`}
-            type="file"
-            accept="audio/*"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (file) {
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
+            <Input
+              id={`voice-upload-${dialogueIndex}`}
+              type="file"
+              accept="audio/*"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  try {
+                    const formData = new FormData();
+                    formData.append("voice", file);
+                    
+                    const response = await fetch("/api/dialogue-voice", {
+                      method: "POST",
+                      body: formData,
+                    });
+                    
+                    if (!response.ok) {
+                      throw new Error("Failed to upload voice file");
+                    }
+                    
+                    const data = await response.json();
+                    onVoiceSourceChange({ 
+                      voiceSourceType: "audio_file",
+                      voiceFileUrl: data.voiceFileUrl 
+                    });
+                  } catch (error) {
+                    console.error("Failed to upload voice file:", error);
+                  }
+                }
+              }}
+              data-testid={`input-voice-upload-${dialogueIndex}`}
+            />
+          </div>
+          
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">Or</span>
+            </div>
+          </div>
+
+          <div>
+            <Label>Record Audio</Label>
+            <AudioRecorder
+              onSave={async (audioBlob, audioUrl) => {
                 try {
+                  const audioFile = new File([audioBlob], `recorded-audio-${Date.now()}.webm`, { type: audioBlob.type });
                   const formData = new FormData();
-                  formData.append("voice", file);
+                  formData.append("voice", audioFile);
                   
                   const response = await fetch("/api/dialogue-voice", {
                     method: "POST",
@@ -171,17 +214,21 @@ function VoiceSourceSelector({
                   }
                   
                   const data = await response.json();
-                  onVoiceSourceChange({ 
+                  onVoiceSourceChange({
                     voiceSourceType: "audio_file",
-                    voiceFileUrl: data.voiceFileUrl 
+                    voiceFileUrl: data.voiceFileUrl,
                   });
                 } catch (error) {
-                  console.error("Failed to upload voice file:", error);
+                  console.error("Failed to upload recorded audio:", error);
                 }
-              }
-            }}
-            data-testid={`input-voice-upload-${dialogueIndex}`}
-          />
+              }}
+              onDelete={() => {
+                onVoiceSourceChange({
+                  voiceFileUrl: null,
+                });
+              }}
+            />
+          </div>
         </div>
       )}
 
