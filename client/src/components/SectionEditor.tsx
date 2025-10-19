@@ -1700,59 +1700,8 @@ export function SectionEditor({
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label htmlFor={`border-color-${dialogueIndex}`} className="text-xs">Border Color</Label>
-                          <Input
-                            id={`border-color-${dialogueIndex}`}
-                            type="color"
-                            value={dialogueImg.borderColor || "#000000"}
-                            onChange={(e) => {
-                              handleDialoguePropertyChange(actualIndex, {
-                                borderColor: e.target.value
-                              });
-                            }}
-                            className="h-8"
-                            data-testid={`input-border-color-${dialogueIndex}`}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor={`background-color-${dialogueIndex}`} className="text-xs">Background Color</Label>
-                          <Input
-                            id={`background-color-${dialogueIndex}`}
-                            type="color"
-                            value={dialogueImg.backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff"}
-                            onChange={(e) => {
-                              const hex = e.target.value;
-                              const r = parseInt(hex.slice(1, 3), 16);
-                              const g = parseInt(hex.slice(3, 5), 16);
-                              const b = parseInt(hex.slice(5, 7), 16);
-                              handleDialoguePropertyChange(actualIndex, {
-                                backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)`
-                              });
-                            }}
-                            className="h-8"
-                            data-testid={`input-background-color-${dialogueIndex}`}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label htmlFor={`font-color-${dialogueIndex}`} className="text-xs">Font Color</Label>
-                          <Input
-                            id={`font-color-${dialogueIndex}`}
-                            type="color"
-                            value={dialogueImg.fontColor || "#000000"}
-                            onChange={(e) => {
-                              handleDialoguePropertyChange(actualIndex, {
-                                fontColor: e.target.value
-                              });
-                            }}
-                            className="h-8"
-                            data-testid={`input-font-color-${dialogueIndex}`}
-                          />
-                        </div>
+                      <div className="text-xs text-muted-foreground mt-2">
+                        Tip: Double-click the dialogue box in the preview to edit styling
                       </div>
                     </div>
                   )}
@@ -1834,7 +1783,7 @@ export function SectionEditor({
           </div>
           <div 
             ref={previewRef}
-            className="relative w-full flex-1 rounded-lg overflow-hidden shadow-lg cursor-crosshair"
+            className="relative w-full flex-1 rounded-lg overflow-visible shadow-lg cursor-crosshair"
             style={{ backgroundColor }}
             onMouseMove={handlePreviewMouseMove}
             onMouseUp={handlePreviewMouseUp}
@@ -2017,46 +1966,119 @@ export function SectionEditor({
             {/* Inline dialogue editing overlay */}
             {editingDialogueIndex !== null && positionedImages[editingDialogueIndex]?.isDialogueBox && (
               <div
-                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-2 z-[1000]"
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
                 style={{
                   left: `${positionedImages[editingDialogueIndex].x}%`,
                   top: `${positionedImages[editingDialogueIndex].y}%`,
-                  minWidth: '200px',
+                  minWidth: '300px',
                 }}
+                onClick={(e) => e.stopPropagation()}
               >
-                <Input
-                  ref={dialogueEditInputRef}
-                  value={editingDialogueValue}
-                  onChange={(e) => setEditingDialogueValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleSaveInlineDialogueEdit();
-                    } else if (e.key === 'Escape') {
-                      handleCancelInlineDialogueEdit();
-                    }
-                  }}
-                  onBlur={handleSaveInlineDialogueEdit}
-                  placeholder="Enter dialogue text..."
-                  className="mb-2"
-                  data-testid="input-inline-dialogue-edit"
-                />
-                <div className="flex gap-2 justify-end">
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="edit-dialogue-text" className="text-xs">Dialogue Text</Label>
+                    <Input
+                      id="edit-dialogue-text"
+                      ref={dialogueEditInputRef}
+                      value={stripHTML(positionedImages[editingDialogueIndex].dialogueText || "")}
+                      onChange={(e) => {
+                        handleDialoguePropertyChange(editingDialogueIndex, { dialogueText: e.target.value });
+                      }}
+                      placeholder="Enter dialogue text..."
+                      className="mt-1"
+                      data-testid="input-inline-dialogue-edit"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-dialogue-border-color" className="text-xs">Border Color</Label>
+                      <Input
+                        id="edit-dialogue-border-color"
+                        type="color"
+                        value={positionedImages[editingDialogueIndex].borderColor || "#000000"}
+                        onChange={(e) => {
+                          handleDialoguePropertyChange(editingDialogueIndex, { borderColor: e.target.value });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-dialogue-border-color"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-dialogue-bg-color" className="text-xs">Background Color</Label>
+                      <Input
+                        id="edit-dialogue-bg-color"
+                        type="color"
+                        value={positionedImages[editingDialogueIndex].backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff"}
+                        onChange={(e) => {
+                          const hex = e.target.value;
+                          const r = parseInt(hex.slice(1, 3), 16);
+                          const g = parseInt(hex.slice(3, 5), 16);
+                          const b = parseInt(hex.slice(5, 7), 16);
+                          handleDialoguePropertyChange(editingDialogueIndex, { backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)` });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-dialogue-bg-color"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-dialogue-font-color" className="text-xs">Font Color</Label>
+                      <Input
+                        id="edit-dialogue-font-color"
+                        type="color"
+                        value={positionedImages[editingDialogueIndex].fontColor || "#000000"}
+                        onChange={(e) => {
+                          handleDialoguePropertyChange(editingDialogueIndex, { fontColor: e.target.value });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-dialogue-font-color"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-dialogue-font-family" className="text-xs">Font Family</Label>
+                      <Select
+                        value={positionedImages[editingDialogueIndex].fontFamily || "Arial"}
+                        onValueChange={(value) => {
+                          handleDialoguePropertyChange(editingDialogueIndex, { fontFamily: value });
+                        }}
+                      >
+                        <SelectTrigger id="edit-dialogue-font-family" className="mt-1 h-8" data-testid="select-edit-dialogue-font-family">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Arial">Arial</SelectItem>
+                          <SelectItem value="Georgia">Georgia</SelectItem>
+                          <SelectItem value="Quicksand">Quicksand</SelectItem>
+                          <SelectItem value="Fredoka">Fredoka</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs">Font Size: {positionedImages[editingDialogueIndex].fontSize || 14}px</Label>
+                    <Input
+                      type="range"
+                      min="10"
+                      max="32"
+                      value={positionedImages[editingDialogueIndex].fontSize || 14}
+                      onChange={(e) => {
+                        handleDialoguePropertyChange(editingDialogueIndex, { fontSize: parseFloat(e.target.value) });
+                      }}
+                      className="mt-1 h-8"
+                      data-testid="input-edit-dialogue-font-size"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end mt-3">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={handleCancelInlineDialogueEdit}
-                    data-testid="button-cancel-inline-dialogue-edit"
+                    onClick={() => setEditingDialogueIndex(null)}
+                    data-testid="button-close-dialogue-edit"
                   >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleSaveInlineDialogueEdit}
-                    data-testid="button-save-inline-dialogue-edit"
-                  >
-                    Save
+                    Close
                   </Button>
                 </div>
               </div>
