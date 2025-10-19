@@ -55,23 +55,10 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
                   result.translatedWord = data.translatedText;
                   result.translatedAudioUrl = data.audioUrl || undefined;
                   
-                  // Try to get pronunciation for translated word (if available from translation API)
-                  // The translation API response structure based on server/routes.ts includes pronunciation data
-                  const pronunciationResponse = await fetch('/api/translate', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      text: data.translatedText,
-                      sourceLanguage: translateTo,
-                      targetLanguage: translateFrom,
-                    }),
-                  });
-                  
-                  if (pronunciationResponse.ok) {
-                    const pronData = await pronunciationResponse.json();
-                    // The pronunciation structure might be available in the response
+                  // Use translated word as pronunciation since the translation API
+                  // doesn't provide IPA/phonetic transcription
+                  // Only set this if we have audio to avoid showing empty section
+                  if (data.audioUrl) {
                     result.translatedPronunciation = data.translatedText;
                   }
                 }
@@ -169,13 +156,13 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
               </div>
             )}
 
-            {/* Translated Pronunciation */}
-            {entry.translatedWord && entry.translatedPronunciation && (
+            {/* Translated Word and Pronunciation */}
+            {entry.translatedWord && (entry.translatedPronunciation || entry.translatedAudioUrl) && (
               <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-translated-pronunciation">
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-muted-foreground">Translated Pronunciation</div>
+                  <div className="text-sm font-medium text-muted-foreground">Translated Word</div>
                   <div className="text-lg font-semibold" data-testid="text-translated-pronunciation">
-                    {entry.translatedPronunciation}
+                    {entry.translatedPronunciation || entry.translatedWord}
                   </div>
                 </div>
                 {entry.translatedAudioUrl && (

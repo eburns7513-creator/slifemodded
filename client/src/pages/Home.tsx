@@ -2066,6 +2066,8 @@ export default function Home() {
           book={selectedBook}
           onAddToCart={handleAddToCart}
           currentReadsCount={userBookAccess.find(access => access.bookId === selectedBook.id)?.readsCount || 0}
+          translateFrom={translateFrom}
+          translateTo={translateTo}
         />
       </div>
       

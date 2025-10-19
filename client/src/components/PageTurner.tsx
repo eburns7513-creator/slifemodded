@@ -24,6 +24,8 @@ interface PageTurnerProps {
   book?: Book;
   onAddToCart?: (book: Book) => void;
   currentReadsCount?: number;
+  translateFrom?: string;
+  translateTo?: string | null;
 }
 
 export function PageTurner({
@@ -45,6 +47,8 @@ export function PageTurner({
   book,
   onAddToCart,
   currentReadsCount = 0,
+  translateFrom,
+  translateTo,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -205,6 +209,8 @@ export function PageTurner({
                 narrationMode={narrationMode}
                 onDialogueBoxClick={onDialogueBoxClick}
                 highlightedDialogueImages={highlightedDialogueImages}
+                translateFrom={translateFrom}
+                translateTo={translateTo}
               />
             )}
           </>
