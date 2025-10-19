@@ -15,18 +15,23 @@ The application enables storytellers to:
 
 **IMPORTANT: If you've just forked/remixed this app, follow these steps to get it running:**
 
-### 1. Provision a PostgreSQL Database
+### 1. Provision a NEW PostgreSQL Database
 
-The app requires a PostgreSQL database to store books, characters, pages, and other data.
+**⚠️ IMPORTANT: You MUST create a brand new PostgreSQL database for this app.**
 
-**Steps:**
+The app requires a PostgreSQL database to store books, characters, pages, and other data. If you've forked or remixed this app, the original database is NOT included - you must provision your own.
+
+**Steps to Create a New Database:**
 1. Open the **Tools** panel in your Replit workspace
 2. Click on **Database** (or use the Database icon in the left sidebar)
 3. Click **Create Database** or **Add Database**
 4. Select **PostgreSQL** as the database type
-5. The database will be provisioned automatically, and the following environment variables will be created:
+5. Confirm the creation - this will provision a brand new, empty PostgreSQL database
+6. The database will be provisioned automatically, and the following environment variables will be created:
    - `DATABASE_URL` (main connection string)
    - `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
+
+**Note:** You cannot use an existing database from the original app - each fork/remix requires its own new database instance.
 
 ### 2. Configure Required Secrets
 
