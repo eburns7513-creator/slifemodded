@@ -31,7 +31,7 @@ const stripHTML = (html: string): string => {
 };
 
 /**
- * Schedule word-by-word highlighting based on audio duration
+ * Schedule word-by-word highlighting based on actual audio playback position
  * @param audioEl Audio element being played
  * @param words Array of words to highlight
  * @param onWordChange Callback when word index changes
@@ -42,28 +42,35 @@ const scheduleWordHighlights = (
   words: string[],
   onWordChange: (index: number) => void
 ): (() => void) => {
-  let intervalId: NodeJS.Timeout | null = null;
+  let timeUpdateListener: (() => void) | null = null;
+  let currentWordIdx = -1;
   
   const startHighlighting = () => {
     const duration = audioEl.duration;
     if (!duration || !isFinite(duration) || words.length === 0) return;
     
     const timePerWord = duration / words.length;
-    let currentWordIdx = -1;
     
-    // Update word index at estimated intervals
-    intervalId = setInterval(() => {
-      currentWordIdx++;
-      if (currentWordIdx < words.length) {
+    // Use timeupdate event for more accurate synchronization with actual playback
+    timeUpdateListener = () => {
+      const currentTime = audioEl.currentTime;
+      // Calculate which word should be highlighted based on current playback position
+      const newWordIdx = Math.min(
+        Math.floor(currentTime / timePerWord),
+        words.length - 1
+      );
+      
+      // Only update if word index changed
+      if (newWordIdx !== currentWordIdx) {
+        currentWordIdx = newWordIdx;
         onWordChange(currentWordIdx);
-      } else {
-        // Reached end of words
-        if (intervalId) {
-          clearInterval(intervalId);
-          intervalId = null;
-        }
       }
-    }, timePerWord * 1000);
+    };
+    
+    audioEl.addEventListener('timeupdate', timeUpdateListener);
+    // Start with first word
+    onWordChange(0);
+    currentWordIdx = 0;
   };
   
   // Wait for audio metadata to be loaded
@@ -75,9 +82,9 @@ const scheduleWordHighlights = (
   
   // Cleanup function
   return () => {
-    if (intervalId) {
-      clearInterval(intervalId);
-      intervalId = null;
+    if (timeUpdateListener) {
+      audioEl.removeEventListener('timeupdate', timeUpdateListener);
+      timeUpdateListener = null;
     }
     onWordChange(-1); // Reset highlighting
   };
@@ -819,113 +826,137 @@ export default function Home() {
       // Translate and regenerate each dialogue box
       const translatedAudioMap = new Map<string, string>();
       
-      for (let i = 0; i < allDialogueBoxes.length; i++) {
-        const { pageKey, image } = allDialogueBoxes[i];
-        
-        if (image.dialogueText && image.dialogueText.trim().length > 0) {
-          try {
-            console.log(`Translating dialogue box ${i + 1}/${allDialogueBoxes.length}: "${image.dialogueText}"`);
-            
-            // Translate the text and get audio URL
-            const { translatedText, audioUrl } = await translateTextWithAudio(
-              image.dialogueText,
-              translateFrom,
-              translateTo
-            );
-            
-            console.log(`Translation result: "${translatedText}"`);
-            
-            // Download and store audio as blob URL if available using proxy to avoid CORS
-            if (audioUrl) {
-              try {
-                console.log(`Downloading audio from: ${audioUrl}`);
-                const proxyUrl = `/api/translate/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
-                const audioResponse = await fetch(proxyUrl);
-                if (!audioResponse.ok) {
-                  throw new Error(`Failed to download audio: ${audioResponse.status}`);
-                }
-                const audioBlob = await audioResponse.blob();
-                const blobUrl = URL.createObjectURL(audioBlob);
-                translatedAudioMap.set(pageKey, blobUrl);
-                console.log(`Successfully downloaded and stored audio for ${pageKey} as blob URL`);
-              } catch (audioError) {
-                console.error(`Failed to download audio for ${pageKey}:`, audioError);
-              }
-            }
-            
-            // Find and translate character name if needed (translate whenever characterId is set)
-            let characterName = undefined;
-            if (image.characterId) {
-              if (image.characterId === "narrator") {
-                // Translate "Narrator" to target language
-                try {
-                  const translatedNarrator = await translateText("Narrator", translateFrom, translateTo);
-                  characterName = translatedNarrator;
-                  console.log(`Translated narrator: "Narrator" -> "${translatedNarrator}"`);
-                } catch (narratorError) {
-                  console.error(`Failed to translate "Narrator":`, narratorError);
-                  characterName = "Narrator";
-                }
-              } else {
-                const character = characters.find(c => c.id === image.characterId);
-                if (character?.name) {
-                  // Translate the character name
-                  try {
-                    const translatedCharacterName = await translateText(character.name, translateFrom, translateTo);
-                    characterName = translatedCharacterName;
-                    console.log(`Translated character name: "${character.name}" -> "${translatedCharacterName}"`);
-                  } catch (charError) {
-                    console.error(`Failed to translate character name "${character.name}":`, charError);
-                    // Fall back to original name if translation fails
-                    characterName = character.name;
-                  }
-                }
-              }
-            }
-            
-            // Calculate height for translated text
-            const height = calculateDialogueBoxHeight({
-              text: translatedText,
-              characterId: image.characterId || null,
-              width: image.width || 300,
-              height: image.height || 100,
-              fontSize: image.fontSize || 14,
-              fontFamily: image.fontFamily || 'Arial',
-              borderColor: image.borderColor || '#000000',
-              backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
-              fontColor: image.fontColor || '#000000',
-              orderNumber: image.order,
-              hideOrderNumber: image.hideOrderNumber || false,
-              useNarration: image.useNarration || false,
-              characterName,
-            });
-            
-            // Generate highlighted images with translated text
-            const highlightedImages = await generateHighlightedDialogueBoxes({
-              text: translatedText,
-              characterId: image.characterId || null,
-              width: image.width || 300,
-              height,
-              fontSize: image.fontSize || 14,
-              fontFamily: image.fontFamily || 'Arial',
-              borderColor: image.borderColor || '#000000',
-              backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
-              fontColor: image.fontColor || '#000000',
-              orderNumber: image.order,
-              hideOrderNumber: image.hideOrderNumber || false,
-              useNarration: image.useNarration || false,
-              characterName,
-            });
-            
-            // Store translated images with the same key format as original images (pageNumber-index)
-            translatedImages.set(pageKey, highlightedImages);
-            console.log(`Successfully generated ${highlightedImages.length} highlighted images for dialogue box at key: ${pageKey}`);
-          } catch (error) {
-            console.error(`Translation error for dialogue box "${image.dialogueText}":`, error);
-            console.error("Full error details:", JSON.stringify(error, null, 2));
-          }
-        } else {
+      // Step 1: Parallelize all translation API calls
+      console.log(`Starting parallel translation of ${allDialogueBoxes.length} dialogue boxes...`);
+      const translationPromises = allDialogueBoxes.map(async ({ pageKey, image }, i) => {
+        if (!image.dialogueText || image.dialogueText.trim().length === 0) {
           console.log(`Skipping dialogue box ${i + 1} - no dialogueText or empty text`);
+          return null;
+        }
+        
+        try {
+          console.log(`Translating dialogue box ${i + 1}/${allDialogueBoxes.length}: "${image.dialogueText}"`);
+          
+          // Translate the text and get audio URL
+          const translationResult = await translateTextWithAudio(
+            image.dialogueText,
+            translateFrom,
+            translateTo
+          );
+          
+          console.log(`Translation ${i + 1} result: "${translationResult.translatedText}"`);
+          
+          // Translate character name if needed (in parallel with main translation)
+          let characterName = undefined;
+          if (image.characterId) {
+            if (image.characterId === "narrator") {
+              try {
+                characterName = await translateText("Narrator", translateFrom, translateTo);
+                console.log(`Translated narrator: "Narrator" -> "${characterName}"`);
+              } catch (narratorError) {
+                console.error(`Failed to translate "Narrator":`, narratorError);
+                characterName = "Narrator";
+              }
+            } else {
+              const character = characters.find(c => c.id === image.characterId);
+              if (character?.name) {
+                try {
+                  characterName = await translateText(character.name, translateFrom, translateTo);
+                  console.log(`Translated character name: "${character.name}" -> "${characterName}"`);
+                } catch (charError) {
+                  console.error(`Failed to translate character name "${character.name}":`, charError);
+                  characterName = character.name;
+                }
+              }
+            }
+          }
+          
+          return {
+            pageKey,
+            image,
+            translatedText: translationResult.translatedText,
+            audioUrl: translationResult.audioUrl,
+            characterName,
+            index: i
+          };
+        } catch (error) {
+          console.error(`Translation error for dialogue box "${image.dialogueText}":`, error);
+          return null;
+        }
+      });
+      
+      // Wait for all translations to complete
+      const translationResults = await Promise.all(translationPromises);
+      console.log(`Completed ${translationResults.filter(r => r !== null).length} translations`);
+      
+      // Step 2: Process results - download audio and generate images
+      for (let i = 0; i < translationResults.length; i++) {
+        const result = translationResults[i];
+        if (!result) {
+          setTranslationProgress({ current: i + 1, total: allDialogueBoxes.length });
+          continue;
+        }
+        
+        const { pageKey, image, translatedText, audioUrl, characterName } = result;
+        
+        try {
+          // Download and store audio as blob URL if available
+          if (audioUrl) {
+            try {
+              console.log(`Downloading audio from: ${audioUrl}`);
+              const proxyUrl = `/api/translate/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
+              const audioResponse = await fetch(proxyUrl);
+              if (!audioResponse.ok) {
+                throw new Error(`Failed to download audio: ${audioResponse.status}`);
+              }
+              const audioBlob = await audioResponse.blob();
+              const blobUrl = URL.createObjectURL(audioBlob);
+              translatedAudioMap.set(pageKey, blobUrl);
+              console.log(`Successfully downloaded and stored audio for ${pageKey} as blob URL`);
+            } catch (audioError) {
+              console.error(`Failed to download audio for ${pageKey}:`, audioError);
+            }
+          }
+          
+          // Calculate height for translated text
+          const height = calculateDialogueBoxHeight({
+            text: translatedText,
+            characterId: image.characterId || null,
+            width: image.width || 300,
+            height: image.height || 100,
+            fontSize: image.fontSize || 14,
+            fontFamily: image.fontFamily || 'Arial',
+            borderColor: image.borderColor || '#000000',
+            backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
+            fontColor: image.fontColor || '#000000',
+            orderNumber: image.order,
+            hideOrderNumber: image.hideOrderNumber || false,
+            useNarration: image.useNarration || false,
+            characterName,
+          });
+          
+          // Generate highlighted images with translated text
+          const highlightedImages = await generateHighlightedDialogueBoxes({
+            text: translatedText,
+            characterId: image.characterId || null,
+            width: image.width || 300,
+            height,
+            fontSize: image.fontSize || 14,
+            fontFamily: image.fontFamily || 'Arial',
+            borderColor: image.borderColor || '#000000',
+            backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
+            fontColor: image.fontColor || '#000000',
+            orderNumber: image.order,
+            hideOrderNumber: image.hideOrderNumber || false,
+            useNarration: image.useNarration || false,
+            characterName,
+          });
+          
+          // Store translated images
+          translatedImages.set(pageKey, highlightedImages);
+          console.log(`Successfully generated ${highlightedImages.length} highlighted images for dialogue box at key: ${pageKey}`);
+        } catch (error) {
+          console.error(`Image generation error for dialogue box "${translatedText}":`, error);
         }
         
         setTranslationProgress({ current: i + 1, total: allDialogueBoxes.length });

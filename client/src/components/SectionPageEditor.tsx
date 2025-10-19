@@ -1266,7 +1266,7 @@ export function SectionPageEditor({
     const dialogueConfig = {
       text: "Click to edit text...",
       characterId: null,
-      characterName: useNarration ? "Narrator" : undefined,
+      characterName: undefined,
       useNarration: useNarration,
       borderColor: "#000000",
       backgroundColor: "rgba(255, 255, 255, 0.9)",
@@ -1607,16 +1607,13 @@ export function SectionPageEditor({
 
 
   const handleSave = () => {
-    // Validate narration settings if useNarration is enabled
+    // Validate narration settings for dialogue boxes that have useNarration enabled
     const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
-    const hasUseNarration = dialogueBoxes.some(img => img.useNarration);
+    const dialogueBoxesWithNarration = dialogueBoxes.filter(img => img.useNarration);
     
-    if (hasUseNarration) {
-      // Check that ALL dialogue boxes have narration settings
-      const missingNarration = dialogueBoxes.some(img => {
-        if (!img.useNarration) return true; // If one box doesn't use narration, it's inconsistent
-        
-        // Check if it has either audio file or Speechify voice
+    if (dialogueBoxesWithNarration.length > 0) {
+      // Check that all dialogue boxes with narration enabled have either audio file or Speechify voice
+      const missingNarration = dialogueBoxesWithNarration.some(img => {
         const hasAudioFile = img.voiceSourceType === 'audio_file' && img.voiceFileUrl;
         const hasSpeechifyVoice = img.voiceSourceType === 'speechify_voice' && img.speechifyVoiceId;
         
@@ -1626,7 +1623,7 @@ export function SectionPageEditor({
       if (missingNarration) {
         toast({
           title: "Narration Settings Required",
-          description: "You have selected to use narration on this page, one of your dialogue boxes does not have narration settings",
+          description: "One or more dialogue boxes with narration enabled are missing audio file or Speechify voice settings",
           variant: "destructive",
         });
         return;

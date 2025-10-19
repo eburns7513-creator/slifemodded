@@ -27,6 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Section, Image, Character } from "@shared/schema";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
 import { AudioRecorder } from "@/components/AudioRecorder";
+import { useToast } from "@/hooks/use-toast";
 
 interface SectionEditorProps {
   section?: Section;
@@ -524,6 +525,8 @@ export function SectionEditor({
   const { data: characters = [] } = useQuery<Character[]>({
     queryKey: ["/api/characters"],
   });
+
+  const { toast } = useToast();
 
   useEffect(() => {
     positionedImagesRef.current = positionedImages;
@@ -1077,7 +1080,7 @@ export function SectionEditor({
     const dialogueConfig = {
       text: "Click to edit text...",
       characterId: null,
-      characterName: useNarration ? "Narrator" : undefined,
+      characterName: undefined,
       useNarration: useNarration,
       borderColor: "#000000",
       backgroundColor: "rgba(255, 255, 255, 0.9)",
@@ -1358,6 +1361,29 @@ export function SectionEditor({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate narration settings for dialogue boxes that have useNarration enabled
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const dialogueBoxesWithNarration = dialogueBoxes.filter(img => img.useNarration);
+    
+    if (dialogueBoxesWithNarration.length > 0) {
+      // Check that all dialogue boxes with narration enabled have either audio file or Speechify voice
+      const missingNarration = dialogueBoxesWithNarration.some(img => {
+        const hasAudioFile = img.voiceSourceType === 'audio_file' && img.voiceFileUrl;
+        const hasSpeechifyVoice = img.voiceSourceType === 'speechify_voice' && img.speechifyVoiceId;
+        
+        return !hasAudioFile && !hasSpeechifyVoice;
+      });
+      
+      if (missingNarration) {
+        toast({
+          title: "Narration Settings Required",
+          description: "One or more dialogue boxes with narration enabled are missing audio file or Speechify voice settings",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
     
     const allImages: Image[] = positionedImages.map(img => ({
       url: img.url,
