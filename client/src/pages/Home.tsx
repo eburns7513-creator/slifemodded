@@ -426,9 +426,14 @@ export default function Home() {
     enabled: !!selectedBook,
   });
 
-  // Analyze narration across all pages
+  // Analyze narration across all pages (excluding cover and section pages)
   const narrationInfo = useMemo(() => {
     if (pages.length === 0) return { type: 'none', voiceId: null, isConsistent: true };
+    
+    // Filter to only section pages (exclude cover page and section title pages)
+    const sectionPages = pages.filter(page => !page.isCoverPage && !page.isSectionPage);
+    
+    if (sectionPages.length === 0) return { type: 'none', voiceId: null, isConsistent: true };
     
     let hasSpeechify = false;
     let hasAudioFile = false;
@@ -437,7 +442,7 @@ export default function Home() {
     let dialogueBoxesWithNarration = 0;
     let dialogueBoxesEnabledNarration = 0; // Track boxes with useNarration=true (even if missing assets)
     
-    for (const page of pages) {
+    for (const page of sectionPages) {
       // Check both legacy audioSegments and new dialogue box images
       const legacySegments = page.audioSegments || [];
       const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
@@ -1136,6 +1141,20 @@ export default function Home() {
           // Sort segments by order to match BookPage rendering and store in ref
           sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
           playNextAudioSegment(0);
+        } else if (currentPageData.isCoverPage || currentPageData.isSectionPage) {
+          // Cover or section page without narration - display for 7 seconds then turn page
+          autoPageTurnTimeoutRef.current = setTimeout(() => {
+            if (narrationMode === "full-auto") {
+              if (currentPage < pages.length) {
+                setCurrentPage(currentPage + 1);
+              } else {
+                // End of book - return to page 1 and stop narration
+                setCurrentPage(1);
+                hasManuallyStartedRef.current = false;
+                lastAutoStartPageRef.current = null;
+              }
+            }
+          }, 7000); // 7 seconds display time for cover/section pages without narration
         }
       }
     }
