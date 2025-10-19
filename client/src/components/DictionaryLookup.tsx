@@ -137,7 +137,13 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
         audio.currentTime = 0;
       }
       
-      const newAudio = new Audio(audioUrl);
+      // If the audio URL is from Google Translate, proxy it through our server to avoid CORS issues
+      let finalUrl = audioUrl;
+      if (audioUrl.includes('translate.google.com') || audioUrl.includes('translate_tts')) {
+        finalUrl = `/api/translate/audio-proxy?url=${encodeURIComponent(audioUrl)}`;
+      }
+      
+      const newAudio = new Audio(finalUrl);
       setAudio(newAudio);
       newAudio.play().catch((err) => {
         console.error("Error playing audio:", err);
