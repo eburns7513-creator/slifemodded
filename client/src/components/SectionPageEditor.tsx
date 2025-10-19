@@ -1343,9 +1343,10 @@ export function SectionPageEditor({
       const dialogueBoxes = images.filter(img => img.isDialogueBox);
       const orderNumber = dialogueBoxes.findIndex(db => db === currentDialogue);
       
-      const characterName = currentDialogue.characterId 
-        ? characters.find(c => c.id === currentDialogue.characterId)?.name 
-        : (currentDialogue.useNarration ? "Narrator" : undefined);
+      const character = characters.find(c => c.id === currentDialogue.characterId);
+      const characterName = currentDialogue.characterId === "narrator" 
+        ? "Narrator" 
+        : character?.name || undefined;
       
       dialogueConfig = {
         text: currentDialogue.dialogueText || "Click to edit text...",
@@ -1934,18 +1935,21 @@ export function SectionPageEditor({
                                 const char = characters.find(c => c.id === value);
                                 handleDialoguePropertyChange(actualIndex, {
                                   characterId: value === "none" ? null : value,
-                                  voiceFileUrl: value === "none" ? null : char?.voiceFileUrl || null
+                                  voiceFileUrl: value === "none" || value === "narrator" ? null : char?.voiceFileUrl || null
                                 });
                               }}
                             >
                               <SelectTrigger data-testid={`select-character-${dialogueIndex}`}>
                                 <SelectValue placeholder="Select character">
-                                  {dialogueImg.characterId 
+                                  {dialogueImg.characterId === "narrator"
+                                    ? "Narrator"
+                                    : dialogueImg.characterId 
                                     ? characters.find(c => c.id === dialogueImg.characterId)?.name || "None"
                                     : "None"}
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
+                                <SelectItem value="narrator">Narrator</SelectItem>
                                 <SelectItem value="none">None</SelectItem>
                                 {characters.map((char) => (
                                   <SelectItem key={char.id} value={char.id}>

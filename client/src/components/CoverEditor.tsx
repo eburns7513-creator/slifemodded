@@ -1241,7 +1241,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     const orderNumber = dialogueBoxes.findIndex(d => positionedImagesRef.current.indexOf(d) === index);
     
     const character = characters.find(c => c.id === img.characterId);
-    const characterName = character?.name || (img.useNarration ? "Narrator" : undefined);
+    const characterName = img.characterId === "narrator" 
+      ? "Narrator" 
+      : character?.name || undefined;
     
     const dialogueConfig = {
       text: img.dialogueText || "",
@@ -2124,18 +2126,21 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                                 const char = characters.find(c => c.id === value);
                                 handleDialoguePropertyChange(actualIndex, {
                                   characterId: value === "none" ? null : value,
-                                  voiceFileUrl: value === "none" ? null : char?.voiceFileUrl || null
+                                  voiceFileUrl: value === "none" || value === "narrator" ? null : char?.voiceFileUrl || null
                                 });
                               }}
                             >
                               <SelectTrigger data-testid={`select-character-${dialogueIndex}`}>
                                 <SelectValue placeholder="Select character">
-                                  {dialogueImg.characterId 
+                                  {dialogueImg.characterId === "narrator"
+                                    ? "Narrator"
+                                    : dialogueImg.characterId 
                                     ? characters.find(c => c.id === dialogueImg.characterId)?.name || "None"
                                     : "None"}
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
+                                <SelectItem value="narrator">Narrator</SelectItem>
                                 <SelectItem value="none">None</SelectItem>
                                 {characters.map((char) => (
                                   <SelectItem key={char.id} value={char.id}>

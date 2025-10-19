@@ -583,7 +583,9 @@ export default function Home() {
               const dialogueBox = dialogueImages.find(img => img.order === segment.order);
               
               if (dialogueBox && dialogueBox.dialogueText) {
-                const characterName = characters.find(c => c.id === (segment.characterId || null))?.name || "";
+                const characterName = segment.characterId === "narrator" 
+                  ? "Narrator" 
+                  : characters.find(c => c.id === segment.characterId)?.name || "";
                 
                 const highlightedUrls = await generateHighlightedDialogueBoxes({
                   text: segment.text,
@@ -591,6 +593,7 @@ export default function Home() {
                   characterName: characterName,
                   useNarration: segment.useNarration || false,
                   borderColor: dialogueBox.borderColor || "#000000",
+                  backgroundColor: dialogueBox.backgroundColor || "rgba(255, 255, 255, 0.9)",
                   fontFamily: dialogueBox.fontFamily || "Arial",
                   fontColor: dialogueBox.fontColor || "#000000",
                   fontSize: dialogueBox.fontSize || 16,
@@ -845,20 +848,32 @@ export default function Home() {
               }
             }
             
-            // Find and translate character name if needed
+            // Find and translate character name if needed (translate whenever characterId is set)
             let characterName = undefined;
-            if (image.useNarration && image.characterId) {
-              const character = characters.find(c => c.id === image.characterId);
-              if (character?.name) {
-                // Translate the character name
+            if (image.characterId) {
+              if (image.characterId === "narrator") {
+                // Translate "Narrator" to target language
                 try {
-                  const translatedCharacterName = await translateText(character.name, translateFrom, translateTo);
-                  characterName = translatedCharacterName;
-                  console.log(`Translated character name: "${character.name}" -> "${translatedCharacterName}"`);
-                } catch (charError) {
-                  console.error(`Failed to translate character name "${character.name}":`, charError);
-                  // Fall back to original name if translation fails
-                  characterName = character.name;
+                  const translatedNarrator = await translateText("Narrator", translateFrom, translateTo);
+                  characterName = translatedNarrator;
+                  console.log(`Translated narrator: "Narrator" -> "${translatedNarrator}"`);
+                } catch (narratorError) {
+                  console.error(`Failed to translate "Narrator":`, narratorError);
+                  characterName = "Narrator";
+                }
+              } else {
+                const character = characters.find(c => c.id === image.characterId);
+                if (character?.name) {
+                  // Translate the character name
+                  try {
+                    const translatedCharacterName = await translateText(character.name, translateFrom, translateTo);
+                    characterName = translatedCharacterName;
+                    console.log(`Translated character name: "${character.name}" -> "${translatedCharacterName}"`);
+                  } catch (charError) {
+                    console.error(`Failed to translate character name "${character.name}":`, charError);
+                    // Fall back to original name if translation fails
+                    characterName = character.name;
+                  }
                 }
               }
             }
