@@ -551,6 +551,12 @@ export function SectionEditor({
           };
         });
         setPositionedImages(positioned);
+        
+        // Initialize useNarration and hideOrderNumber from existing dialogue boxes
+        const hasUseNarration = section.images.some(img => img.isDialogueBox && img.useNarration) || false;
+        const hasHideOrderNumber = section.images.some(img => img.isDialogueBox && img.hideOrderNumber) || false;
+        setUseNarration(hasUseNarration);
+        setHideOrderNumber(hasHideOrderNumber);
       }
     }
   }, [section]);

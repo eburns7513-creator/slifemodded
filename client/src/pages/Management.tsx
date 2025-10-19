@@ -435,15 +435,12 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"], refetchType: 'active' });
       if (selectedBook?.id) {
-        queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
-        queryClient.refetchQueries({ queryKey: ["/api/books", selectedBook.id, "sections"], type: "all" });
+        await queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"], refetchType: 'active' });
       }
       toast({ title: "Section updated successfully!" });
-      setEditingSection(null);
     },
     onError: () => {
       toast({ title: "Failed to update section", variant: "destructive" });

@@ -658,6 +658,12 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           };
         });
         setPositionedImages(positioned);
+        
+        // Initialize useNarration and hideOrderNumber from existing dialogue boxes
+        const hasUseNarration = book.coverImages.some(img => img.isDialogueBox && img.useNarration) || false;
+        const hasHideOrderNumber = book.coverImages.some(img => img.isDialogueBox && img.hideOrderNumber) || false;
+        setUseNarration(hasUseNarration);
+        setHideOrderNumber(hasHideOrderNumber);
       }
     }
   }, [book, user]);
