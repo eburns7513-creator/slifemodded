@@ -94,6 +94,7 @@ interface VoiceSourceSelectorProps {
   actualIndex: number;
   voiceSourceType: "audio_file" | "speechify_voice";
   speechifyVoiceId: string | null | undefined;
+  voiceFileUrl: string | null | undefined;
   onVoiceSourceChange: (updates: Partial<Image>) => void;
 }
 
@@ -102,10 +103,12 @@ function VoiceSourceSelector({
   actualIndex,
   voiceSourceType,
   speechifyVoiceId,
+  voiceFileUrl,
   onVoiceSourceChange,
 }: VoiceSourceSelectorProps) {
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   const [isVoiceListExpanded, setIsVoiceListExpanded] = useState(false);
+  const [playingExistingAudio, setPlayingExistingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const { data: voices, isLoading: isLoadingVoices } = useQuery<SpeechifyVoice[]>({
@@ -178,41 +181,106 @@ function VoiceSourceSelector({
 
       {voiceSourceType === "audio_file" && (
         <div className="space-y-3">
-          <div>
-            <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
-            <Input
-              id={`voice-upload-${dialogueIndex}`}
-              type="file"
-              accept="audio/*"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  try {
-                    const formData = new FormData();
-                    formData.append("voice", file);
-                    
-                    const response = await fetch("/api/dialogue-voice", {
-                      method: "POST",
-                      body: formData,
-                    });
-                    
-                    if (!response.ok) {
-                      throw new Error("Failed to upload voice file");
+          {voiceFileUrl ? (
+            <div className="border rounded-md p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Saved Audio File</Label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (playingExistingAudio && audioRef.current) {
+                        audioRef.current.pause();
+                        audioRef.current = null;
+                        setPlayingExistingAudio(false);
+                      } else {
+                        if (audioRef.current) {
+                          audioRef.current.pause();
+                          audioRef.current = null;
+                        }
+                        const audio = new Audio(voiceFileUrl);
+                        audioRef.current = audio;
+                        audio.onended = () => {
+                          setPlayingExistingAudio(false);
+                          audioRef.current = null;
+                        };
+                        audio.onerror = () => {
+                          setPlayingExistingAudio(false);
+                          audioRef.current = null;
+                        };
+                        audio.play();
+                        setPlayingExistingAudio(true);
+                      }
+                    }}
+                    className="gap-2"
+                    data-testid={`button-play-existing-audio-${dialogueIndex}`}
+                  >
+                    <Play className="w-4 h-4" />
+                    {playingExistingAudio ? "Stop" : "Play"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (audioRef.current) {
+                        audioRef.current.pause();
+                        audioRef.current = null;
+                      }
+                      setPlayingExistingAudio(false);
+                      onVoiceSourceChange({
+                        voiceFileUrl: null,
+                      });
+                    }}
+                    className="gap-2"
+                    data-testid={`button-delete-existing-audio-${dialogueIndex}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">Audio file is attached to this dialogue box</p>
+            </div>
+          ) : (
+            <>
+              <div>
+                <Label htmlFor={`voice-upload-${dialogueIndex}`}>Upload Audio File</Label>
+                <Input
+                  id={`voice-upload-${dialogueIndex}`}
+                  type="file"
+                  accept="audio/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      try {
+                        const formData = new FormData();
+                        formData.append("voice", file);
+                        
+                        const response = await fetch("/api/dialogue-voice", {
+                          method: "POST",
+                          body: formData,
+                        });
+                        
+                        if (!response.ok) {
+                          throw new Error("Failed to upload voice file");
+                        }
+                        
+                        const data = await response.json();
+                        onVoiceSourceChange({ 
+                          voiceSourceType: "audio_file",
+                          voiceFileUrl: data.voiceFileUrl 
+                        });
+                      } catch (error) {
+                        console.error("Failed to upload voice file:", error);
+                      }
                     }
-                    
-                    const data = await response.json();
-                    onVoiceSourceChange({ 
-                      voiceSourceType: "audio_file",
-                      voiceFileUrl: data.voiceFileUrl 
-                    });
-                  } catch (error) {
-                    console.error("Failed to upload voice file:", error);
-                  }
-                }
-              }}
-              data-testid={`input-voice-upload-${dialogueIndex}`}
-            />
-          </div>
+                  }}
+                  data-testid={`input-voice-upload-${dialogueIndex}`}
+                />
+              </div>
           
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -257,6 +325,8 @@ function VoiceSourceSelector({
               }}
             />
           </div>
+            </>
+          )}
         </div>
       )}
 
@@ -2179,6 +2249,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                             actualIndex={actualIndex}
                             voiceSourceType={dialogueImg.voiceSourceType || "audio_file"}
                             speechifyVoiceId={dialogueImg.speechifyVoiceId}
+                            voiceFileUrl={dialogueImg.voiceFileUrl}
                             onVoiceSourceChange={(updates) => {
                               handleDialoguePropertyChange(actualIndex, updates);
                               if (updates.voiceSourceType !== undefined) {
