@@ -379,13 +379,16 @@ export default function Management() {
 
   // Section mutations
   const createSectionMutation = useMutation({
-    mutationFn: async (data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[]; displaySectionPage?: boolean }) => {
+    mutationFn: async (data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[]; displaySectionPage?: boolean; backgroundColor?: string }) => {
       const formData = new FormData();
       formData.append("bookId", data.bookId);
       formData.append("title", data.title);
       formData.append("order", data.order.toString());
       if (data.displaySectionPage !== undefined) {
         formData.append("displaySectionPage", data.displaySectionPage.toString());
+      }
+      if (data.backgroundColor) {
+        formData.append("backgroundColor", data.backgroundColor);
       }
       data.imageFiles.forEach(file => {
         formData.append("images", file);
@@ -414,12 +417,15 @@ export default function Management() {
   });
 
   const updateSectionMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[]; displaySectionPage?: boolean } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { bookId: string; title: string; order: number; images: Image[]; imageFiles: File[]; displaySectionPage?: boolean; backgroundColor?: string } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
       formData.append("order", data.order.toString());
       if (data.displaySectionPage !== undefined) {
         formData.append("displaySectionPage", data.displaySectionPage.toString());
+      }
+      if (data.backgroundColor) {
+        formData.append("backgroundColor", data.backgroundColor);
       }
       data.imageFiles.forEach(file => {
         formData.append("images", file);

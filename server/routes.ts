@@ -757,6 +757,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order: parseInt(req.body.order),
         images,
         displaySectionPage: req.body.displaySectionPage === 'true',
+        backgroundColor: req.body.backgroundColor || null,
       };
 
       const validatedData = insertSectionSchema.parse(sectionData);
@@ -795,6 +796,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.displaySectionPage !== undefined) {
         updates.displaySectionPage = req.body.displaySectionPage === 'true';
+      }
+      if (req.body.backgroundColor !== undefined) {
+        updates.backgroundColor = req.body.backgroundColor || null;
       }
 
       // Handle image updates: merge existing images with new uploads
