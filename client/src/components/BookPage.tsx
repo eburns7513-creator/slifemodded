@@ -4,7 +4,7 @@ import { Volume2, BookOpen } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 import { useState, useEffect, useRef } from "react";
 import { WordListPopover, DictionaryLookup } from "./DictionaryLookup";
-import { extractWords } from "@/lib/dictionaryApi";
+import { extractWords, extractWordsWithTranslation, WordWithTranslation } from "@/lib/dictionaryApi";
 
 interface BookPageProps {
   page: Page;
@@ -16,12 +16,14 @@ interface BookPageProps {
   narrationMode: NarrationMode;
   onDialogueBoxClick?: (index: number) => void;
   highlightedDialogueImages?: Map<number, string[]>; // Map of dialogue index to array of highlighted image data URLs
+  translateFrom?: string;
+  translateTo?: string | null;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo }: BookPageProps) {
   const [wordListOpen, setWordListOpen] = useState(false);
   const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
-  const [wordListWords, setWordListWords] = useState<string[]>([]);
+  const [wordListWords, setWordListWords] = useState<WordWithTranslation[]>([]);
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
@@ -70,11 +72,16 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     return char?.name || "Unknown";
   };
 
-  const handleDictionaryClick = (e: React.MouseEvent, text: string | undefined) => {
+  const handleDictionaryClick = async (e: React.MouseEvent, text: string | undefined) => {
     e.stopPropagation(); // Prevent dialogue box click
     if (!text) return;
     
-    const words = extractWords(text, 4);
+    // Use translation if both languages are set
+    const hasTranslation = translateFrom && translateTo;
+    const words = hasTranslation 
+      ? await extractWordsWithTranslation(text, 4, translateFrom, translateTo)
+      : extractWords(text, 4).map(word => ({ english: word }));
+    
     setWordListWords(words);
     setWordListPosition({ x: e.clientX, y: e.clientY });
     setWordListOpen(true);
@@ -324,6 +331,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         word={dictionaryWord}
         isOpen={dictionaryOpen}
         onClose={() => setDictionaryOpen(false)}
+        translateFrom={translateFrom}
+        translateTo={translateTo}
       />
     </div>
   );

@@ -6,6 +6,9 @@ export interface DictionaryEntry {
   pronunciation?: string;
   definitions: string[];
   audioUrl?: string;
+  translatedWord?: string;
+  translatedPronunciation?: string;
+  translatedAudioUrl?: string;
 }
 
 interface DictionaryApiResponse {
@@ -92,4 +95,50 @@ export function extractWords(text: string, minLength: number = 4): string[] {
   
   // Sort alphabetically
   return uniqueWords.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+}
+
+export interface WordWithTranslation {
+  english: string;
+  translated?: string;
+}
+
+export async function extractWordsWithTranslation(
+  text: string,
+  minLength: number = 4,
+  sourceLanguage?: string,
+  targetLanguage?: string
+): Promise<WordWithTranslation[]> {
+  const words = extractWords(text, minLength);
+  
+  // If no translation languages provided, return words without translation
+  if (!sourceLanguage || !targetLanguage) {
+    return words.map(word => ({ english: word }));
+  }
+  
+  // Translate all words
+  const translationPromises = words.map(async (word) => {
+    try {
+      const response = await fetch('/api/translate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          text: word,
+          sourceLanguage,
+          targetLanguage,
+        }),
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        return { english: word, translated: data.translatedText };
+      }
+    } catch (error) {
+      console.error(`Failed to translate word: ${word}`, error);
+    }
+    return { english: word };
+  });
+  
+  return Promise.all(translationPromises);
 }

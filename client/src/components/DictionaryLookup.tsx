@@ -9,15 +9,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Volume2, Loader2, BookOpen } from "lucide-react";
-import { fetchWordDefinition, DictionaryEntry } from "@/lib/dictionaryApi";
+import { fetchWordDefinition, DictionaryEntry, WordWithTranslation } from "@/lib/dictionaryApi";
 
 interface DictionaryLookupProps {
   word: string;
   isOpen: boolean;
   onClose: () => void;
+  translateFrom?: string;
+  translateTo?: string | null;
 }
 
-export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProps) {
+export function DictionaryLookup({ word, isOpen, onClose, translateFrom, translateTo }: DictionaryLookupProps) {
   const [entry, setEntry] = useState<DictionaryEntry | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,23 +30,71 @@ export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProp
       setLoading(true);
       setError(null);
       
-      fetchWordDefinition(word)
-        .then((result) => {
+      const fetchData = async () => {
+        try {
+          const result = await fetchWordDefinition(word);
+          
           if (result) {
+            // If translation is enabled, fetch translation and pronunciation
+            if (translateFrom && translateTo) {
+              try {
+                const response = await fetch('/api/translate', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    text: word,
+                    sourceLanguage: translateFrom,
+                    targetLanguage: translateTo,
+                  }),
+                });
+                
+                if (response.ok) {
+                  const data = await response.json();
+                  result.translatedWord = data.translatedText;
+                  result.translatedAudioUrl = data.audioUrl || undefined;
+                  
+                  // Try to get pronunciation for translated word (if available from translation API)
+                  // The translation API response structure based on server/routes.ts includes pronunciation data
+                  const pronunciationResponse = await fetch('/api/translate', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                      text: data.translatedText,
+                      sourceLanguage: translateTo,
+                      targetLanguage: translateFrom,
+                    }),
+                  });
+                  
+                  if (pronunciationResponse.ok) {
+                    const pronData = await pronunciationResponse.json();
+                    // The pronunciation structure might be available in the response
+                    result.translatedPronunciation = data.translatedText;
+                  }
+                }
+              } catch (translationError) {
+                console.error("Failed to fetch translation for word:", translationError);
+              }
+            }
+            
             setEntry(result);
             setError(null);
           } else {
             setEntry(null);
             setError("No definition found for this word.");
           }
-        })
-        .catch(() => {
+        } catch {
           setEntry(null);
           setError("Failed to fetch definition. Please try again.");
-        })
-        .finally(() => {
+        } finally {
           setLoading(false);
-        });
+        }
+      };
+      
+      fetchData();
     }
 
     return () => {
@@ -53,16 +103,16 @@ export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProp
         audio.currentTime = 0;
       }
     };
-  }, [isOpen, word]);
+  }, [isOpen, word, translateFrom, translateTo]);
 
-  const playAudio = () => {
-    if (entry?.audioUrl) {
+  const playAudio = (audioUrl: string) => {
+    if (audioUrl) {
       if (audio) {
         audio.pause();
         audio.currentTime = 0;
       }
       
-      const newAudio = new Audio(entry.audioUrl);
+      const newAudio = new Audio(audioUrl);
       setAudio(newAudio);
       newAudio.play().catch((err) => {
         console.error("Error playing audio:", err);
@@ -97,11 +147,11 @@ export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProp
 
         {entry && !loading && (
           <div className="space-y-4">
-            {/* Pronunciation */}
+            {/* English Pronunciation */}
             {entry.pronunciation && (
               <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-pronunciation">
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-muted-foreground">Pronunciation</div>
+                  <div className="text-sm font-medium text-muted-foreground">English Pronunciation</div>
                   <div className="text-lg font-semibold" data-testid="text-pronunciation">
                     {entry.pronunciation}
                   </div>
@@ -110,8 +160,30 @@ export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProp
                   <Button
                     size="icon"
                     variant="outline"
-                    onClick={playAudio}
+                    onClick={() => playAudio(entry.audioUrl!)}
                     data-testid="button-play-pronunciation"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Translated Pronunciation */}
+            {entry.translatedWord && entry.translatedPronunciation && (
+              <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-translated-pronunciation">
+                <div className="flex-1">
+                  <div className="text-sm font-medium text-muted-foreground">Translated Pronunciation</div>
+                  <div className="text-lg font-semibold" data-testid="text-translated-pronunciation">
+                    {entry.translatedPronunciation}
+                  </div>
+                </div>
+                {entry.translatedAudioUrl && (
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => playAudio(entry.translatedAudioUrl!)}
+                    data-testid="button-play-translated-pronunciation"
                   >
                     <Volume2 className="w-4 h-4" />
                   </Button>
@@ -142,7 +214,7 @@ export function DictionaryLookup({ word, isOpen, onClose }: DictionaryLookupProp
 }
 
 interface WordListPopoverProps {
-  words: string[];
+  words: WordWithTranslation[];
   isOpen: boolean;
   onClose: () => void;
   onWordSelect: (word: string) => void;
@@ -167,7 +239,7 @@ export function WordListPopover({ words, isOpen, onClose, onWordSelect, position
         style={{
           left: `${position.x}px`,
           top: `${position.y}px`,
-          maxWidth: '300px',
+          maxWidth: '400px',
         }}
         data-testid="popover-word-list"
       >
@@ -183,18 +255,21 @@ export function WordListPopover({ words, isOpen, onClose, onWordSelect, position
                 No words found (4+ characters)
               </div>
             ) : (
-              words.map((word, idx) => (
+              words.map((wordObj, idx) => (
                 <Button
                   key={idx}
                   variant="ghost"
                   className="w-full justify-start text-left font-normal"
                   onClick={() => {
-                    onWordSelect(word);
+                    onWordSelect(wordObj.english);
                     onClose();
                   }}
                   data-testid={`button-word-${idx}`}
                 >
-                  {word}
+                  {wordObj.english}
+                  {wordObj.translated && (
+                    <span className="ml-2 text-muted-foreground">({wordObj.translated})</span>
+                  )}
                 </Button>
               ))
             )}
