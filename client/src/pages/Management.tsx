@@ -367,9 +367,8 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"], refetchType: 'active' });
       toast({ title: "Book unlocked for editing!" });
     },
     onError: () => {

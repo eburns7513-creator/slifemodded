@@ -719,18 +719,14 @@ export function SectionPageEditor({
     const hasNarrationInSegments = page?.audioSegments?.some(segment => segment.useNarration) || false;
     const hasNarrationInDialogues = page?.images?.some(img => img.isDialogueBox && img.useNarration) || false;
     
-    if (hasNarrationInSegments || hasNarrationInDialogues) {
-      setUseNarration(true);
-    }
+    setUseNarration(hasNarrationInSegments || hasNarrationInDialogues);
   }, [page]);
 
   // Initialize hideOrderNumber from page data
   useEffect(() => {
     const hasHideOrderNumber = page?.images?.some(img => img.isDialogueBox && img.hideOrderNumber) || false;
     
-    if (hasHideOrderNumber) {
-      setHideOrderNumber(true);
-    }
+    setHideOrderNumber(hasHideOrderNumber);
   }, [page]);
 
   // Initialize positioned images from existing page images
