@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Volume2, Loader2, BookOpen } from "lucide-react";
 import { fetchWordDefinition, DictionaryEntry, WordWithTranslation } from "@/lib/dictionaryApi";
 
@@ -24,11 +25,14 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const [translatedDefinitions, setTranslatedDefinitions] = useState<string[]>([]);
+  const [translatingDefinitions, setTranslatingDefinitions] = useState(false);
 
   useEffect(() => {
     if (isOpen && word) {
       setLoading(true);
       setError(null);
+      setTranslatedDefinitions([]);
       
       const fetchData = async () => {
         try {
@@ -54,16 +58,50 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
                   const data = await response.json();
                   result.translatedWord = data.translatedText;
                   result.translatedAudioUrl = data.audioUrl || undefined;
+                  result.translatedPronunciation = data.translatedText;
                   
-                  // Use translated word as pronunciation since the translation API
-                  // doesn't provide IPA/phonetic transcription
-                  // Only set this if we have audio to avoid showing empty section
-                  if (data.audioUrl) {
-                    result.translatedPronunciation = data.translatedText;
-                  }
+                  console.log("[Dictionary] Translation response:", data);
+                  console.log("[Dictionary] Translated audio URL:", data.audioUrl);
                 }
               } catch (translationError) {
                 console.error("Failed to fetch translation for word:", translationError);
+              }
+              
+              // Translate definitions
+              if (result.definitions && result.definitions.length > 0) {
+                setTranslatingDefinitions(true);
+                try {
+                  const translatedDefs = await Promise.all(
+                    result.definitions.map(async (def) => {
+                      try {
+                        const response = await fetch('/api/translate', {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                          },
+                          body: JSON.stringify({
+                            text: def,
+                            sourceLanguage: translateFrom,
+                            targetLanguage: translateTo,
+                          }),
+                        });
+                        
+                        if (response.ok) {
+                          const data = await response.json();
+                          return data.translatedText;
+                        }
+                        return def;
+                      } catch {
+                        return def;
+                      }
+                    })
+                  );
+                  setTranslatedDefinitions(translatedDefs);
+                } catch (error) {
+                  console.error("Failed to translate definitions:", error);
+                } finally {
+                  setTranslatingDefinitions(false);
+                }
               }
             }
             
@@ -157,12 +195,12 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
             )}
 
             {/* Translated Word and Pronunciation */}
-            {entry.translatedWord && (entry.translatedPronunciation || entry.translatedAudioUrl) && (
+            {entry.translatedWord && (
               <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-translated-pronunciation">
                 <div className="flex-1">
                   <div className="text-sm font-medium text-muted-foreground">Translated Word</div>
                   <div className="text-lg font-semibold" data-testid="text-translated-pronunciation">
-                    {entry.translatedPronunciation || entry.translatedWord}
+                    {entry.translatedWord}
                   </div>
                 </div>
                 {entry.translatedAudioUrl && (
@@ -180,18 +218,69 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
 
             {/* Definitions */}
             <div data-testid="container-definitions">
-              <div className="text-sm font-medium text-muted-foreground mb-2">
-                Definition{entry.definitions.length > 1 ? 's' : ''}
-              </div>
-              <ScrollArea className="max-h-[300px]">
-                <ol className="space-y-2 list-decimal list-inside">
-                  {entry.definitions.map((def, idx) => (
-                    <li key={idx} className="text-sm" data-testid={`text-definition-${idx}`}>
-                      {def}
-                    </li>
-                  ))}
-                </ol>
-              </ScrollArea>
+              {translateFrom && translateTo ? (
+                <Tabs defaultValue="english" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="english" data-testid="tab-english-definitions">
+                      English
+                    </TabsTrigger>
+                    <TabsTrigger value="translated" data-testid="tab-translated-definitions">
+                      Translated
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="english" data-testid="content-english-definitions">
+                    <div className="text-sm font-medium text-muted-foreground mb-2">
+                      Definition{entry.definitions.length > 1 ? 's' : ''}
+                    </div>
+                    <ScrollArea className="max-h-[300px]">
+                      <ol className="space-y-2 list-decimal list-inside">
+                        {entry.definitions.map((def, idx) => (
+                          <li key={idx} className="text-sm" data-testid={`text-definition-${idx}`}>
+                            {def}
+                          </li>
+                        ))}
+                      </ol>
+                    </ScrollArea>
+                  </TabsContent>
+                  
+                  <TabsContent value="translated" data-testid="content-translated-definitions">
+                    <div className="text-sm font-medium text-muted-foreground mb-2">
+                      Translated Definition{translatedDefinitions.length > 1 ? 's' : ''}
+                    </div>
+                    {translatingDefinitions ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                      </div>
+                    ) : (
+                      <ScrollArea className="max-h-[300px]">
+                        <ol className="space-y-2 list-decimal list-inside">
+                          {translatedDefinitions.map((def, idx) => (
+                            <li key={idx} className="text-sm" data-testid={`text-translated-definition-${idx}`}>
+                              {def}
+                            </li>
+                          ))}
+                        </ol>
+                      </ScrollArea>
+                    )}
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                <>
+                  <div className="text-sm font-medium text-muted-foreground mb-2">
+                    Definition{entry.definitions.length > 1 ? 's' : ''}
+                  </div>
+                  <ScrollArea className="max-h-[300px]">
+                    <ol className="space-y-2 list-decimal list-inside">
+                      {entry.definitions.map((def, idx) => (
+                        <li key={idx} className="text-sm" data-testid={`text-definition-${idx}`}>
+                          {def}
+                        </li>
+                      ))}
+                    </ol>
+                  </ScrollArea>
+                </>
+              )}
             </div>
           </div>
         )}
