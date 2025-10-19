@@ -467,7 +467,7 @@ function PositionedImageItem({
           }}
           onMouseDown={(e) => onMouseDown(index, 'image', e)}
           onDoubleClick={(e) => {
-            if (img.isTextField && onDoubleClick) {
+            if (onDoubleClick) {
               e.stopPropagation();
               onDoubleClick(index);
             }
@@ -623,6 +623,8 @@ export function SectionPageEditor({
   const [editingTextValue, setEditingTextValue] = useState("");
   const [editingDialogueIndex, setEditingDialogueIndex] = useState<number | null>(null);
   const [editingDialogueValue, setEditingDialogueValue] = useState("");
+  const [contextMenu, setContextMenu] = useState<{x: number, y: number, show: boolean}>({x: 0, y: 0, show: false});
+  const [editingShapeIndex, setEditingShapeIndex] = useState<number | null>(null);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
   const editInputRef = useRef<HTMLInputElement>(null);
@@ -1189,6 +1191,23 @@ export function SectionPageEditor({
     setEditingDialogueValue("");
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!previewRef.current) return;
+    
+    const rect = previewRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    setContextMenu({ x, y, show: true });
+  };
+
+  const handleShapeDoubleClick = (index: number) => {
+    const img = positionedImages[index];
+    if (!img.isShape) return;
+    setEditingShapeIndex(index);
+  };
+
   const handleRemoveImage = (index: number) => {
     const img = positionedImages[index];
     if (img.isNew && img.file) {
@@ -1708,171 +1727,29 @@ export function SectionPageEditor({
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label>Add Shape</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full gap-2"
-                        data-testid="button-create-shape"
-                      >
-                        <Shapes className="w-4 h-4" />
-                        <span className="text-xs">Create Shape</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem onClick={() => createShape('rectangle')} data-testid="menu-shape-rectangle">
-                        Rectangle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('square')} data-testid="menu-shape-square">
-                        Square
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('circle')} data-testid="menu-shape-circle">
-                        Circle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => createShape('oval')} data-testid="menu-shape-oval">
-                        Oval
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-
-                  <div>
-                    <Label htmlFor="shape-color">Shape Color</Label>
-                    <Input
-                      id="shape-color"
-                      type="color"
-                      value={shapeColor}
-                      onChange={(e) => {
-                        const newColor = e.target.value;
-                        setShapeColor(newColor);
-                        if (selectedIndex !== null && positionedImages[selectedIndex]?.isShape) {
-                          handleShapePropertyChange(selectedIndex, { shapeColor: newColor });
-                        }
-                      }}
-                      data-testid="input-shape-color"
-                    />
-                  </div>
+              {/* Global dialogue delay setting - only shown when any dialogue has narration */}
+              {positionedImages.some(img => img.isDialogueBox && img.useNarration) && (
+                <div>
+                  <Label htmlFor="dialogue-delay" className="text-sm">Delay Between Dialogue Boxes (seconds)</Label>
+                  <Input
+                    id="dialogue-delay"
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.1"
+                    value={dialogueDelay / 1000}
+                    onChange={(e) => {
+                      const seconds = parseFloat(e.target.value) || 0;
+                      setDialogueDelay(Math.round(seconds * 1000));
+                    }}
+                    className="h-9"
+                    data-testid="input-dialogue-delay"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Controls the pause between reading dialogue boxes with narration enabled
+                  </p>
                 </div>
-
-                <div className="space-y-2">
-                  <Label>Add Text Field</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={createTextField}
-                    className="w-full gap-2"
-                    data-testid="button-add-text"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span className="text-xs">Add Text</span>
-                  </Button>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <Label htmlFor="text-font-size" className="text-xs">Font Size</Label>
-                      <Input
-                        id="text-font-size"
-                        type="number"
-                        value={textFieldFontSize}
-                        onChange={(e) => {
-                          const newSize = parseInt(e.target.value);
-                          setTextFieldFontSize(newSize);
-                          if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                            handleTextFieldPropertyChange(selectedIndex, { fontSize: newSize });
-                          }
-                        }}
-                        min={8}
-                        max={72}
-                        className="h-8"
-                        data-testid="input-text-font-size"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="text-color" className="text-xs">Text Color</Label>
-                      <Input
-                        id="text-color"
-                        type="color"
-                        value={textFieldColor}
-                        onChange={(e) => {
-                          const newColor = e.target.value;
-                          setTextFieldColor(newColor);
-                          if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                            handleTextFieldPropertyChange(selectedIndex, { fontColor: newColor });
-                          }
-                        }}
-                        className="h-8"
-                        data-testid="input-text-color"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="text-bg-color" className="text-xs">BG Color</Label>
-                      <Input
-                        id="text-bg-color"
-                        type="color"
-                        value={textFieldBackgroundColor}
-                        onChange={(e) => {
-                          const newBgColor = e.target.value;
-                          setTextFieldBackgroundColor(newBgColor);
-                          if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                            handleTextFieldPropertyChange(selectedIndex, { backgroundColor: newBgColor });
-                          }
-                        }}
-                        className="h-8"
-                        data-testid="input-text-bg-color"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="text-font" className="text-xs">Font Family</Label>
-                    <Select value={textFieldFont} onValueChange={(newFont) => {
-                      setTextFieldFont(newFont);
-                      if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
-                        handleTextFieldPropertyChange(selectedIndex, { fontFamily: newFont });
-                      }
-                    }}>
-                      <SelectTrigger className="h-8" data-testid="select-text-font">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Arial">Arial</SelectItem>
-                        <SelectItem value="Helvetica">Helvetica</SelectItem>
-                        <SelectItem value="Times New Roman">Times New Roman</SelectItem>
-                        <SelectItem value="Georgia">Georgia</SelectItem>
-                        <SelectItem value="Courier New">Courier New</SelectItem>
-                        <SelectItem value="Verdana">Verdana</SelectItem>
-                        <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
-                        <SelectItem value="Impact">Impact</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Global dialogue delay setting - only shown when any dialogue has narration */}
-                {positionedImages.some(img => img.isDialogueBox && img.useNarration) && (
-                  <div>
-                    <Label htmlFor="dialogue-delay" className="text-sm">Delay Between Dialogue Boxes (seconds)</Label>
-                    <Input
-                      id="dialogue-delay"
-                      type="number"
-                      min="0"
-                      max="10"
-                      step="0.1"
-                      value={dialogueDelay / 1000}
-                      onChange={(e) => {
-                        const seconds = parseFloat(e.target.value) || 0;
-                        setDialogueDelay(Math.round(seconds * 1000));
-                      }}
-                      className="h-9"
-                      data-testid="input-dialogue-delay"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Controls the pause between reading dialogue boxes with narration enabled
-                    </p>
-                  </div>
-                )}
-              </div>
+              )}
             </>
           )}
         </Card>
@@ -2414,6 +2291,8 @@ export function SectionPageEditor({
               onMouseMove={handlePreviewMouseMove}
               onMouseUp={handlePreviewMouseUp}
               onMouseLeave={handlePreviewMouseUp}
+              onContextMenu={handleContextMenu}
+              onClick={() => setContextMenu({x: 0, y: 0, show: false})}
             >
               {/* Grid Overlay - dynamically sized squares to fit evenly */}
               {showGrid && (
@@ -2473,6 +2352,8 @@ export function SectionPageEditor({
                     handleTextFieldDoubleClick(index);
                   } else if (img.isDialogueBox) {
                     handleDialogueDoubleClick(index);
+                  } else if (img.isShape) {
+                    handleShapeDoubleClick(index);
                   }
                 }}
                 totalImages={positionedImages.length}
@@ -2572,6 +2453,123 @@ export function SectionPageEditor({
                   >
                     Save
                   </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Shape editing popup */}
+            {editingShapeIndex !== null && positionedImages[editingShapeIndex]?.isShape && (
+              <div
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
+                style={{
+                  left: `${positionedImages[editingShapeIndex].x}%`,
+                  top: `${positionedImages[editingShapeIndex].y}%`,
+                  minWidth: '200px',
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="edit-shape-color" className="text-xs">Shape Color</Label>
+                    <Input
+                      id="edit-shape-color"
+                      type="color"
+                      value={positionedImages[editingShapeIndex].shapeColor || "#3b82f6"}
+                      onChange={(e) => {
+                        handleShapePropertyChange(editingShapeIndex, { shapeColor: e.target.value });
+                      }}
+                      className="mt-1 h-8"
+                      data-testid="input-edit-shape-color"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end mt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingShapeIndex(null)}
+                    data-testid="button-close-shape-edit"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Context menu */}
+            {contextMenu.show && (
+              <div
+                className="absolute bg-background border-2 border-border rounded-md shadow-lg z-[1001] overflow-hidden"
+                style={{
+                  left: `${contextMenu.x}px`,
+                  top: `${contextMenu.y}px`,
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="py-1">
+                  <button
+                    type="button"
+                    className="w-full text-left px-4 py-2 text-sm hover-elevate flex items-center gap-2"
+                    onClick={() => {
+                      createTextField();
+                      setContextMenu({x: 0, y: 0, show: false});
+                    }}
+                    data-testid="context-menu-add-text"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Text
+                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="w-full text-left px-4 py-2 text-sm hover-elevate flex items-center gap-2"
+                        data-testid="context-menu-create-shape"
+                      >
+                        <Shapes className="w-4 h-4" />
+                        Create Shape
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="right">
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('rectangle');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-rectangle"
+                      >
+                        Rectangle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('square');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-square"
+                      >
+                        Square
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('circle');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-circle"
+                      >
+                        Circle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          createShape('oval');
+                          setContextMenu({x: 0, y: 0, show: false});
+                        }}
+                        data-testid="context-menu-shape-oval"
+                      >
+                        Oval
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             )}
