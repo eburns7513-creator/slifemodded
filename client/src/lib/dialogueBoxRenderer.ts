@@ -151,7 +151,7 @@ export async function renderDialogueBoxAsImage(
 
     // Draw order number badge if not hidden
     if (!config.hideOrderNumber && config.orderNumber !== undefined) {
-      const badgeSize = 16;
+      const badgeSize = 12;
       const badgeX = config.width - badgeSize - 2;
       const badgeY = 2;
       
@@ -169,7 +169,7 @@ export async function renderDialogueBoxAsImage(
       
       // Badge text
       ctx.fillStyle = 'white';
-      ctx.font = 'bold 10px Arial';
+      ctx.font = 'bold 8px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(

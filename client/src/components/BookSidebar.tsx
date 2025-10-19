@@ -226,9 +226,22 @@ export function BookSidebar({
       <div className="p-4 border-b">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex-1 min-w-0">
-            <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
-              {book.title}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
+                {book.title}
+              </h2>
+              {onToggleFavorite && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onToggleFavorite(book)}
+                  data-testid="button-sidebar-favorite"
+                  className="shrink-0"
+                >
+                  <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+                </Button>
+              )}
+            </div>
           </div>
           <Button
             size="icon"
@@ -258,16 +271,6 @@ export function BookSidebar({
           </div>
         )}
         <div className="flex gap-2 mt-3">
-          {onToggleFavorite && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onToggleFavorite(book)}
-              data-testid="button-sidebar-favorite"
-            >
-              <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-            </Button>
-          )}
           {(() => {
             const numericPrice = typeof book.price === 'string' 
               ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
@@ -429,10 +432,10 @@ export function BookSidebar({
               >
                 <SelectTrigger data-testid="select-translate-from" className="h-9">
                   {translateFrom ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5">
                       {(() => {
                         const lang = languages.find(l => l.code === translateFrom);
-                        return lang ? <FlagIcon countryCode={lang.countryCode} /> : null;
+                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" /> : null;
                       })()}
                       <span>{languages.find(l => l.code === translateFrom)?.name}</span>
                     </span>
@@ -443,8 +446,8 @@ export function BookSidebar({
                 <SelectContent>
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
-                      <span className="flex items-center gap-2">
-                        <FlagIcon countryCode={lang.countryCode} />
+                      <span className="flex items-center gap-1.5">
+                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" />
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
@@ -460,10 +463,10 @@ export function BookSidebar({
               >
                 <SelectTrigger data-testid="select-translate-to" className="h-9">
                   {translateTo ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5">
                       {(() => {
                         const lang = languages.find(l => l.code === translateTo);
-                        return lang ? <FlagIcon countryCode={lang.countryCode} /> : null;
+                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" /> : null;
                       })()}
                       <span>{languages.find(l => l.code === translateTo)?.name}</span>
                     </span>
@@ -474,8 +477,8 @@ export function BookSidebar({
                 <SelectContent>
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
-                      <span className="flex items-center gap-2">
-                        <FlagIcon countryCode={lang.countryCode} />
+                      <span className="flex items-center gap-1.5">
+                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" />
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
