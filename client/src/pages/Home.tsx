@@ -845,11 +845,22 @@ export default function Home() {
               }
             }
             
-            // Find character name if needed
+            // Find and translate character name if needed
             let characterName = undefined;
             if (image.useNarration && image.characterId) {
               const character = characters.find(c => c.id === image.characterId);
-              characterName = character?.name;
+              if (character?.name) {
+                // Translate the character name
+                try {
+                  const translatedCharacterName = await translateText(character.name, translateFrom, translateTo);
+                  characterName = translatedCharacterName;
+                  console.log(`Translated character name: "${character.name}" -> "${translatedCharacterName}"`);
+                } catch (charError) {
+                  console.error(`Failed to translate character name "${character.name}":`, charError);
+                  // Fall back to original name if translation fails
+                  characterName = character.name;
+                }
+              }
             }
             
             // Calculate height for translated text

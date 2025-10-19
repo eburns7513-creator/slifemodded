@@ -2119,24 +2119,24 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                           <div>
                             <Label>Character</Label>
                             <Select
-                              value={dialogueImg.characterId || "narrator"}
+                              value={dialogueImg.characterId || "none"}
                               onValueChange={(value) => {
                                 const char = characters.find(c => c.id === value);
                                 handleDialoguePropertyChange(actualIndex, {
-                                  characterId: value === "narrator" ? null : value,
-                                  voiceFileUrl: value === "narrator" ? null : char?.voiceFileUrl || null
+                                  characterId: value === "none" ? null : value,
+                                  voiceFileUrl: value === "none" ? null : char?.voiceFileUrl || null
                                 });
                               }}
                             >
                               <SelectTrigger data-testid={`select-character-${dialogueIndex}`}>
                                 <SelectValue placeholder="Select character">
                                   {dialogueImg.characterId 
-                                    ? characters.find(c => c.id === dialogueImg.characterId)?.name || "Narrator"
-                                    : "Narrator"}
+                                    ? characters.find(c => c.id === dialogueImg.characterId)?.name || "None"
+                                    : "None"}
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="narrator">Narrator</SelectItem>
+                                <SelectItem value="none">None</SelectItem>
                                 {characters.map((char) => (
                                   <SelectItem key={char.id} value={char.id}>
                                     {char.name}
