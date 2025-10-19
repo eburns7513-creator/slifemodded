@@ -328,14 +328,14 @@ export function WordListPopover({ words, isOpen, onClose, onWordSelect, position
     <>
       {/* Backdrop to close menu when clicking outside */}
       <div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-[9998]"
         onClick={onClose}
         data-testid="backdrop-word-list"
       />
       
       {/* Context menu */}
       <div
-        className="fixed z-50 bg-card border rounded-md shadow-lg"
+        className="fixed z-[9999] bg-card border rounded-md shadow-lg"
         style={{
           left: `${position.x}px`,
           top: `${position.y}px`,
