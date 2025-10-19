@@ -383,12 +383,27 @@ export async function generateHighlightedDialogueBoxes(
   
   const highlightedImages: string[] = [];
   
-  // Generate image for each word being highlighted
-  for (let i = 0; i < words.length; i++) {
-    const configWithHighlight = { ...config, highlightWordIndex: i };
-    const blob = await renderDialogueBoxAsImage(configWithHighlight);
-    const dataUrl = await blobToDataURL(blob);
-    highlightedImages.push(dataUrl);
+  // Only generate word-by-word highlighting if narration is available
+  if (config.useNarration) {
+    // First image: plain text with no highlighting
+    const plainConfig = { ...config, highlightWordIndex: -1 };
+    const plainBlob = await renderDialogueBoxAsImage(plainConfig);
+    const plainDataUrl = await blobToDataURL(plainBlob);
+    highlightedImages.push(plainDataUrl);
+    
+    // Subsequent images: each word highlighted in sequence
+    for (let i = 0; i < words.length; i++) {
+      const configWithHighlight = { ...config, highlightWordIndex: i };
+      const blob = await renderDialogueBoxAsImage(configWithHighlight);
+      const dataUrl = await blobToDataURL(blob);
+      highlightedImages.push(dataUrl);
+    }
+  } else {
+    // No narration available: just generate plain text image
+    const plainConfig = { ...config, highlightWordIndex: -1 };
+    const plainBlob = await renderDialogueBoxAsImage(plainConfig);
+    const plainDataUrl = await blobToDataURL(plainBlob);
+    highlightedImages.push(plainDataUrl);
   }
   
   return highlightedImages;
