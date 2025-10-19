@@ -2100,118 +2100,6 @@ export function SectionPageEditor({
           </div>
         </Card>
 
-        {positionedImages.filter(img => img.isTextField).length > 0 && (
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-lg">Text Fields ({positionedImages.filter(img => img.isTextField).length})</h3>
-            </div>
-            <div className="space-y-2">
-              {positionedImages.map((img, index) => {
-                if (!img.isTextField) return null;
-                const textFields = positionedImages.filter(i => i.isTextField);
-                const textIndex = textFields.indexOf(img);
-                const isExpanded = expandedTexts.has(index);
-                
-                return (
-                  <Card key={index} className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-medium">Text {textIndex + 1}</span>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => {
-                            const newExpanded = new Set(expandedTexts);
-                            if (isExpanded) {
-                              newExpanded.delete(index);
-                            } else {
-                              newExpanded.add(index);
-                            }
-                            setExpandedTexts(newExpanded);
-                          }}
-                          data-testid={`button-toggle-text-${textIndex}`}
-                        >
-                          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                        </Button>
-                      </div>
-                    </div>
-                    {isExpanded && (
-                      <div className="space-y-3 pt-3">
-                        <div>
-                          <Label htmlFor={`text-content-${textIndex}`}>Text Content</Label>
-                          <Input
-                            id={`text-content-${textIndex}`}
-                            value={img.textContent || ""}
-                            onChange={(e) => handleTextFieldPropertyChange(index, { textContent: e.target.value })}
-                            placeholder="Enter text..."
-                            data-testid={`input-text-content-${textIndex}`}
-                          />
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <div>
-                            <Label htmlFor={`text-font-size-${textIndex}`} className="text-xs">Font Size</Label>
-                            <Input
-                              id={`text-font-size-${textIndex}`}
-                              type="number"
-                              value={img.fontSize || 24}
-                              onChange={(e) => handleTextFieldPropertyChange(index, { fontSize: parseInt(e.target.value) })}
-                              min={8}
-                              max={72}
-                              className="h-8"
-                              data-testid={`input-text-font-size-edit-${textIndex}`}
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor={`text-color-edit-${textIndex}`} className="text-xs">Text Color</Label>
-                            <Input
-                              id={`text-color-edit-${textIndex}`}
-                              type="color"
-                              value={img.fontColor || "#000000"}
-                              onChange={(e) => handleTextFieldPropertyChange(index, { fontColor: e.target.value })}
-                              className="h-8"
-                              data-testid={`input-text-color-edit-${textIndex}`}
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor={`text-bg-edit-${textIndex}`} className="text-xs">BG Color</Label>
-                            <Input
-                              id={`text-bg-edit-${textIndex}`}
-                              type="color"
-                              value={img.backgroundColor || "#ffffff"}
-                              onChange={(e) => handleTextFieldPropertyChange(index, { backgroundColor: e.target.value })}
-                              className="h-8"
-                              data-testid={`input-text-bg-edit-${textIndex}`}
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <Label htmlFor={`text-font-edit-${textIndex}`} className="text-xs">Font Family</Label>
-                          <Select value={img.fontFamily || "Arial"} onValueChange={(val) => handleTextFieldPropertyChange(index, { fontFamily: val })}>
-                            <SelectTrigger className="h-8" data-testid={`select-text-font-edit-${textIndex}`}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Arial">Arial</SelectItem>
-                              <SelectItem value="Helvetica">Helvetica</SelectItem>
-                              <SelectItem value="Times New Roman">Times New Roman</SelectItem>
-                              <SelectItem value="Georgia">Georgia</SelectItem>
-                              <SelectItem value="Courier New">Courier New</SelectItem>
-                              <SelectItem value="Verdana">Verdana</SelectItem>
-                              <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
-                              <SelectItem value="Impact">Impact</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
-          </Card>
-        )}
-
         <div className="flex gap-2 justify-end pb-4">
           <Button
             type="button"
@@ -2361,49 +2249,114 @@ export function SectionPageEditor({
               />
             ))}
             
-            {/* Inline text editing overlay */}
+            {/* Enhanced text editing popup */}
             {editingTextIndex !== null && positionedImages[editingTextIndex]?.isTextField && (
               <div
-                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-2 z-[1000]"
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
                 style={{
                   left: `${positionedImages[editingTextIndex].x}%`,
                   top: `${positionedImages[editingTextIndex].y}%`,
-                  minWidth: '200px',
+                  minWidth: '300px',
                 }}
+                onClick={(e) => e.stopPropagation()}
               >
-                <Input
-                  ref={editInputRef}
-                  value={editingTextValue}
-                  onChange={(e) => setEditingTextValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleSaveInlineTextEdit();
-                    } else if (e.key === 'Escape') {
-                      handleCancelInlineTextEdit();
-                    }
-                  }}
-                  onBlur={handleSaveInlineTextEdit}
-                  placeholder="Enter text..."
-                  className="mb-2"
-                  data-testid="input-inline-text-edit"
-                />
-                <div className="flex gap-2 justify-end">
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="edit-text-content" className="text-xs">Text Content</Label>
+                    <Input
+                      id="edit-text-content"
+                      ref={editInputRef}
+                      value={editingTextValue}
+                      onChange={(e) => {
+                        setEditingTextValue(e.target.value);
+                        handleTextFieldPropertyChange(editingTextIndex, { textContent: e.target.value });
+                      }}
+                      placeholder="Enter text..."
+                      className="mt-1"
+                      data-testid="input-inline-text-edit"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-font-size" className="text-xs">Font Size</Label>
+                      <Input
+                        id="edit-font-size"
+                        type="number"
+                        value={positionedImages[editingTextIndex].fontSize || 24}
+                        onChange={(e) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { fontSize: parseInt(e.target.value) });
+                        }}
+                        min={8}
+                        max={72}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-font-size"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-font-family" className="text-xs">Font</Label>
+                      <Select
+                        value={positionedImages[editingTextIndex].fontFamily || "Arial"}
+                        onValueChange={(value) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { fontFamily: value });
+                        }}
+                      >
+                        <SelectTrigger className="mt-1 h-8" id="edit-font-family" data-testid="select-edit-font">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Arial">Arial</SelectItem>
+                          <SelectItem value="Helvetica">Helvetica</SelectItem>
+                          <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                          <SelectItem value="Georgia">Georgia</SelectItem>
+                          <SelectItem value="Courier New">Courier New</SelectItem>
+                          <SelectItem value="Verdana">Verdana</SelectItem>
+                          <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                          <SelectItem value="Impact">Impact</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-text-color" className="text-xs">Text Color</Label>
+                      <Input
+                        id="edit-text-color"
+                        type="color"
+                        value={positionedImages[editingTextIndex].fontColor || "#000000"}
+                        onChange={(e) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { fontColor: e.target.value });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-text-color"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-bg-color" className="text-xs">BG Color</Label>
+                      <Input
+                        id="edit-bg-color"
+                        type="color"
+                        value={positionedImages[editingTextIndex].backgroundColor || "transparent"}
+                        onChange={(e) => {
+                          handleTextFieldPropertyChange(editingTextIndex, { backgroundColor: e.target.value });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-bg-color"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end mt-3">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={handleCancelInlineTextEdit}
-                    data-testid="button-cancel-inline-edit"
+                    onClick={() => {
+                      setEditingTextIndex(null);
+                      setEditingTextValue("");
+                    }}
+                    data-testid="button-close-text-edit"
                   >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleSaveInlineTextEdit}
-                    data-testid="button-save-inline-edit"
-                  >
-                    Save
+                    Close
                   </Button>
                 </div>
               </div>
