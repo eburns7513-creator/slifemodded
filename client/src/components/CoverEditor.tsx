@@ -2140,8 +2140,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="narrator">Narrator</SelectItem>
                                 <SelectItem value="none">None</SelectItem>
+                                <SelectItem value="narrator">Narrator</SelectItem>
                                 {characters.map((char) => (
                                   <SelectItem key={char.id} value={char.id}>
                                     {char.name}
