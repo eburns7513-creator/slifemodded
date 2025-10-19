@@ -1698,7 +1698,7 @@ export default function Home() {
                         }}
                         data-testid={`button-add-to-cart-${book.id}`}
                       >
-                        <ShoppingCart className="w-3 h-3 mr-1" />
+                        <ShoppingCart className="w-3 h-3 mr-0.5" />
                         ${book.price}
                       </Button>
                     )}

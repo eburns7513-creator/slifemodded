@@ -7,9 +7,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { Loader2, ChevronLeft, ChevronRight, Upload, Search } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -45,6 +46,7 @@ export function ImageBankSelector({ open, onOpenChange, onSelectImage }: ImageBa
   const [activeTab, setActiveTab] = useState<"downloaded" | "uploaded">("downloaded");
   const [downloadedPage, setDownloadedPage] = useState(1);
   const [uploadedPage, setUploadedPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: downloadedImages = [], isLoading: isLoadingDownloaded } = useQuery<DownloadedImage[]>({
@@ -87,15 +89,31 @@ export function ImageBankSelector({ open, onOpenChange, onSelectImage }: ImageBa
     },
   });
 
-  const totalDownloadedPages = Math.ceil(downloadedImages.length / ITEMS_PER_PAGE);
-  const totalUploadedPages = Math.ceil(uploadedImages.length / ITEMS_PER_PAGE);
+  // Filter images based on search query
+  const filteredDownloadedImages = downloadedImages.filter(image => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      image.tags.toLowerCase().includes(query) ||
+      image.user.toLowerCase().includes(query)
+    );
+  });
+
+  const filteredUploadedImages = uploadedImages.filter(image => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return image.filename.toLowerCase().includes(query);
+  });
+
+  const totalDownloadedPages = Math.ceil(filteredDownloadedImages.length / ITEMS_PER_PAGE);
+  const totalUploadedPages = Math.ceil(filteredUploadedImages.length / ITEMS_PER_PAGE);
   
-  const paginatedDownloadedImages = downloadedImages.slice(
+  const paginatedDownloadedImages = filteredDownloadedImages.slice(
     (downloadedPage - 1) * ITEMS_PER_PAGE,
     downloadedPage * ITEMS_PER_PAGE
   );
 
-  const paginatedUploadedImages = uploadedImages.slice(
+  const paginatedUploadedImages = filteredUploadedImages.slice(
     (uploadedPage - 1) * ITEMS_PER_PAGE,
     uploadedPage * ITEMS_PER_PAGE
   );
@@ -103,6 +121,14 @@ export function ImageBankSelector({ open, onOpenChange, onSelectImage }: ImageBa
   const handleSelectImage = (imageUrl: string) => {
     onSelectImage(imageUrl);
     onOpenChange(false);
+    setDownloadedPage(1);
+    setUploadedPage(1);
+    setSearchQuery("");
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    // Reset to first page when searching
     setDownloadedPage(1);
     setUploadedPage(1);
   };
@@ -134,6 +160,20 @@ export function ImageBankSelector({ open, onOpenChange, onSelectImage }: ImageBa
             <TabsTrigger value="downloaded" data-testid="tab-downloaded-images">Downloaded</TabsTrigger>
             <TabsTrigger value="uploaded" data-testid="tab-uploaded-images">Uploaded</TabsTrigger>
           </TabsList>
+
+          <div className="mt-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder={activeTab === "downloaded" ? "Search by tags or user..." : "Search by filename..."}
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                className="pl-10"
+                data-testid="input-search-images"
+              />
+            </div>
+          </div>
           
           <TabsContent value="downloaded" className="space-y-4 mt-4">
             {isLoadingDownloaded ? (

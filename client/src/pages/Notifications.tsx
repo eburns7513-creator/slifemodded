@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, BookOpen } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface Notification {
@@ -76,25 +76,43 @@ export default function Notifications() {
             </span>
           )}
         </h1>
-        {unreadCount > 0 && (
+        <div className="flex items-center gap-2">
           <Button
-            onClick={() => markAllAsReadMutation.mutate()}
-            disabled={markAllAsReadMutation.isPending}
-            data-testid="button-mark-all-read"
+            variant="outline"
+            onClick={() => setLocation("/")}
+            data-testid="button-browse-books"
           >
-            <Check className="w-4 h-4 mr-2" />
-            Mark All as Read
+            <BookOpen className="w-4 h-4 mr-2" />
+            Browse Books
           </Button>
-        )}
+          {unreadCount > 0 && (
+            <Button
+              onClick={() => markAllAsReadMutation.mutate()}
+              disabled={markAllAsReadMutation.isPending}
+              data-testid="button-mark-all-read"
+            >
+              <Check className="w-4 h-4 mr-2" />
+              Mark All as Read
+            </Button>
+          )}
+        </div>
       </div>
 
       {notifications.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center">
             <Bell className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground" data-testid="text-no-notifications">
+            <p className="text-muted-foreground mb-4" data-testid="text-no-notifications">
               No notifications yet
             </p>
+            <Button
+              variant="default"
+              onClick={() => setLocation("/")}
+              data-testid="button-browse-books-empty"
+            >
+              <BookOpen className="w-4 h-4 mr-2" />
+              Browse Books
+            </Button>
           </CardContent>
         </Card>
       ) : (
