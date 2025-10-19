@@ -49,10 +49,7 @@ const scheduleWordHighlights = (
     if (!duration || !isFinite(duration) || words.length === 0) return;
     
     const timePerWord = duration / words.length;
-    let currentWordIdx = 0;
-    
-    // Set initial word
-    onWordChange(0);
+    let currentWordIdx = -1;
     
     // Update word index at estimated intervals
     intervalId = setInterval(() => {
