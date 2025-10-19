@@ -367,8 +367,17 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: async () => {
+    onSuccess: async (updatedBook: Book) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/books"], refetchType: 'active' });
+      
+      // Update local state if the unlocked book is currently selected or being edited
+      if (selectedBook?.id === updatedBook.id) {
+        setSelectedBook(updatedBook);
+      }
+      if (editingBook?.id === updatedBook.id) {
+        setEditingBook(updatedBook);
+      }
+      
       toast({ title: "Book unlocked for editing!" });
     },
     onError: () => {

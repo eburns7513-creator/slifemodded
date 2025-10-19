@@ -1993,6 +1993,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                           </div>
                           <div className="flex items-center gap-1">
                             <Button
+                              type="button"
                               size="icon"
                               variant="ghost"
                               onClick={() => handleMoveImageUp(actualIndex)}
@@ -2003,6 +2004,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                               <ChevronUp className="w-4 h-4" />
                             </Button>
                             <Button
+                              type="button"
                               size="icon"
                               variant="ghost"
                               onClick={() => handleMoveImageDown(actualIndex)}
