@@ -11,6 +11,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Volume2, Loader2, BookOpen } from "lucide-react";
 import { fetchWordDefinition, DictionaryEntry, WordWithTranslation } from "@/lib/dictionaryApi";
+import { FlagIcon } from "@/components/FlagIcon";
+import { languages } from "@/lib/languages";
 
 interface DictionaryLookupProps {
   word: string;
@@ -27,6 +29,14 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const [translatedDefinitions, setTranslatedDefinitions] = useState<string[]>([]);
   const [translatingDefinitions, setTranslatingDefinitions] = useState(false);
+
+  // Helper function to get country code from language code
+  const getCountryCode = (languageCode: string): string => {
+    const language = languages.find(lang => lang.code === languageCode);
+    return language?.countryCode || 'us';
+  };
+
+  const translatedCountryCode = translateTo ? getCountryCode(translateTo) : 'us';
 
   useEffect(() => {
     if (isOpen && word) {
@@ -182,7 +192,10 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
             {entry.pronunciation && (
               <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-pronunciation">
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-muted-foreground">English Pronunciation</div>
+                  <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <FlagIcon countryCode="us" className="w-5 h-4" />
+                    English Pronunciation
+                  </div>
                   <div className="text-lg font-semibold" data-testid="text-pronunciation">
                     {entry.pronunciation}
                   </div>
@@ -204,7 +217,10 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
             {entry.translatedWord && (
               <div className="flex items-center gap-3 p-3 bg-muted rounded-md" data-testid="container-translated-pronunciation">
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-muted-foreground">Translated Word</div>
+                  <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <FlagIcon countryCode={translatedCountryCode} className="w-5 h-4" />
+                    Translated Word
+                  </div>
                   <div className="text-lg font-semibold" data-testid="text-translated-pronunciation">
                     {entry.translatedWord}
                   </div>
@@ -228,9 +244,11 @@ export function DictionaryLookup({ word, isOpen, onClose, translateFrom, transla
                 <Tabs defaultValue="english" className="w-full">
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="english" data-testid="tab-english-definitions">
+                      <FlagIcon countryCode="us" className="w-5 h-4 mr-2" />
                       English
                     </TabsTrigger>
                     <TabsTrigger value="translated" data-testid="tab-translated-definitions">
+                      <FlagIcon countryCode={translatedCountryCode} className="w-5 h-4 mr-2" />
                       Translated
                     </TabsTrigger>
                   </TabsList>
