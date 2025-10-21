@@ -2069,6 +2069,21 @@ export function SectionEditor({
                       data-testid="input-edit-dialogue-font-size"
                     />
                   </div>
+                  <div>
+                    <Label className="text-xs">Width: {positionedImages[editingDialogueIndex].width || 200}px</Label>
+                    <Input
+                      type="range"
+                      min="100"
+                      max="600"
+                      step="10"
+                      value={positionedImages[editingDialogueIndex].width || 200}
+                      onChange={(e) => {
+                        handleDialoguePropertyChange(editingDialogueIndex, { width: parseFloat(e.target.value) });
+                      }}
+                      className="mt-1 h-8"
+                      data-testid="input-edit-dialogue-width"
+                    />
+                  </div>
                 </div>
                 <div className="flex gap-2 justify-end mt-3">
                   <Button
