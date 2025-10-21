@@ -262,11 +262,25 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   alt={`Dialogue ${idx + 1}`}
                   className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                   style={{
-                    maxHeight: '300px',
-                    maxWidth: '300px',
+                    width: dialogue.width ? `${dialogue.width}px` : 'auto',
+                    height: dialogue.height ? `${dialogue.height}px` : 'auto',
                     filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
                   }}
                 />
+                
+                {/* Order Number Badge - Fixed Size Overlay */}
+                {!dialogue.hideOrderNumber && (
+                  <div 
+                    className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
+                      isCurrentlyPlaying 
+                        ? 'bg-green-500 text-white' 
+                        : 'bg-primary text-primary-foreground'
+                    }`}
+                    data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
+                  >
+                    {idx + 1}
+                  </div>
+                )}
                 
                 {/* Dictionary Button */}
                 <Button
