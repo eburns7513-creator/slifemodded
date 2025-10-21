@@ -36,15 +36,20 @@ export async function renderTextFieldAsImage(
 
     const plainText = config.text.replace(/<[^>]*>/g, '');
     
+    // Check if text is empty or whitespace only - show placeholder
+    const isEmpty = !plainText || plainText.trim().length === 0;
+    const displayText = isEmpty ? "Click to edit text..." : plainText;
+    const isPlaceholder = isEmpty;
+    
     ctx.font = `${config.fontSize}px ${config.fontFamily}`;
-    ctx.fillStyle = config.fontColor;
+    ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor; // Gray for placeholder
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     
     const lineHeight = config.fontSize * 1.4;
     const maxWidth = config.width - 8;
     
-    const words = plainText.split(/\s+/);
+    const words = displayText.split(/\s+/);
     const lines: string[] = [];
     let currentLine = '';
     

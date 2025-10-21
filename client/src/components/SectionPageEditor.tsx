@@ -951,7 +951,7 @@ export function SectionPageEditor({
 
   const createTextField = async () => {
     const width = 300;
-    const text = "Text";
+    const text = "";
     const height = calculateTextFieldHeight(text, textFieldFontSize, textFieldFont, width);
     
     const textConfig = {
@@ -1264,7 +1264,7 @@ export function SectionPageEditor({
     
     // Render dialogue box as image
     const dialogueConfig = {
-      text: "Click to edit text...",
+      text: "",
       characterId: null,
       characterName: undefined,
       useNarration: useNarration,
@@ -1297,7 +1297,7 @@ export function SectionPageEditor({
         isDialogueBox: true,
         isTextField: false,
         isShape: false,
-        dialogueText: dialogueConfig.text,
+        dialogueText: "",
         characterId: null,
         voiceFileUrl: null,
         useNarration: useNarration,
@@ -1349,7 +1349,7 @@ export function SectionPageEditor({
         : character?.name || undefined;
       
       dialogueConfig = {
-        text: currentDialogue.dialogueText || "Click to edit text...",
+        text: currentDialogue.dialogueText || "",
         characterId: currentDialogue.characterId || null,
         characterName,
         useNarration: currentDialogue.useNarration || false,

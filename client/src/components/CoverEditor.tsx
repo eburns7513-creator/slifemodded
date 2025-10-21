@@ -975,7 +975,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
   const createTextField = async () => {
     const width = 300;
-    const text = "Text";
+    const text = "";
     const height = calculateTextFieldHeight(text, textFieldFontSize, textFieldFont, width);
     
     const textConfig = {
@@ -1242,7 +1242,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     const percentY = (finalPixelY / rect.height) * 100;
     
     const dialogueConfig = {
-      text: "Click to edit text...",
+      text: "",
       characterId: null,
       characterName: undefined,
       useNarration: useNarration,
@@ -1275,7 +1275,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       isDialogueBox: true,
       isTextField: false,
       isShape: false,
-      dialogueText: "Click to edit text...",
+      dialogueText: "",
       characterId: null,
       voiceFileUrl: null,
       useNarration: useNarration,

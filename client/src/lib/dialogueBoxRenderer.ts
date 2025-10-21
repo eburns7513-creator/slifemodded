@@ -201,6 +201,11 @@ export async function renderDialogueBoxAsImage(
     // Remove HTML tags for canvas rendering
     const plainText = config.text.replace(/<[^>]*>/g, '');
     
+    // Check if text is empty or whitespace only - show placeholder
+    const isEmpty = !plainText || plainText.trim().length === 0;
+    const displayText = isEmpty ? "Click to edit text..." : plainText;
+    const isPlaceholder = isEmpty;
+    
     // Set font BEFORE measuring text for word wrapping
     ctx.font = `${config.fontSize}px ${config.fontFamily}`;
     
@@ -220,7 +225,7 @@ export async function renderDialogueBoxAsImage(
     const lines: string[] = [];
     
     // Split by line breaks first to respect explicit breaks
-    const paragraphs = plainText.split(/\n/);
+    const paragraphs = displayText.split(/\n/);
     
     paragraphs.forEach((paragraph, pIdx) => {
       const words = paragraph.trim().split(/\s+/);
@@ -340,7 +345,7 @@ export async function renderDialogueBoxAsImage(
               ctx.fillStyle = '#2563eb'; // Blue highlight for current word
               ctx.font = `bold ${config.fontSize}px ${config.fontFamily}`;
             } else {
-              ctx.fillStyle = config.fontColor;
+              ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor; // Gray for placeholder
               ctx.font = `${config.fontSize}px ${config.fontFamily}`;
             }
             
@@ -349,7 +354,7 @@ export async function renderDialogueBoxAsImage(
           });
         } else {
           // No highlighting - draw entire line normally
-          ctx.fillStyle = config.fontColor;
+          ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor; // Gray for placeholder
           ctx.fillText(line, leftPadding, lineY);
         }
       }

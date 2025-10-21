@@ -799,7 +799,7 @@ export function SectionEditor({
 
   const createTextField = async () => {
     const width = 300;
-    const text = "Text";
+    const text = "";
     const height = calculateTextFieldHeight(text, textFieldFontSize, textFieldFont, width);
     
     const textConfig = {
@@ -1078,7 +1078,7 @@ export function SectionEditor({
     const percentY = (finalPixelY / rect.height) * 100;
     
     const dialogueConfig = {
-      text: "Click to edit text...",
+      text: "",
       characterId: null,
       characterName: undefined,
       useNarration: useNarration,
@@ -1159,7 +1159,7 @@ export function SectionEditor({
         : character?.name || undefined;
       
       dialogueConfig = {
-        text: currentDialogue.dialogueText || "Click to edit text...",
+        text: currentDialogue.dialogueText || "",
         characterId: currentDialogue.characterId || null,
         characterName,
         useNarration: currentDialogue.useNarration || false,
