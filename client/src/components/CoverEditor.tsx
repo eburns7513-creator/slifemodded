@@ -1744,11 +1744,30 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       const snapped = snapToGrid(topLeftX, topLeftY, rect.width, rect.height, gridSize);
 
       const updated = [...positionedImages];
+      const draggedImage = updated[draggingIndex];
+      
+      // Update the dragged image position
       updated[draggingIndex] = {
         ...updated[draggingIndex],
         x: snapped.x,
         y: snapped.y
       };
+      
+      // If this image has a dialogueId, also move all linked layers (box and text)
+      if (draggedImage && draggedImage.dialogueId) {
+        const dialogueId = draggedImage.dialogueId;
+        // Find and update all other images with the same dialogueId
+        updated.forEach((img, idx) => {
+          if (idx !== draggingIndex && img.dialogueId === dialogueId) {
+            updated[idx] = {
+              ...updated[idx],
+              x: snapped.x,
+              y: snapped.y
+            };
+          }
+        });
+      }
+      
       setPositionedImages(updated);
     } else if (interactionMode === 'scale' && interactionStart) {
       const deltaY = e.clientY - interactionStart.y;
