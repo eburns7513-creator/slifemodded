@@ -23,7 +23,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, ChevronUp, Maximize2, Play, Shapes, Clock, CheckCircle, Images, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
+import { renderDialogueBoxAsImage, calculateDialogueBoxHeight, renderDialogueBoxSurface, renderDialogueTextSurface } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
 import { renderShapeAsImage } from "@/lib/shapeRenderer";
 import { useQuery } from "@tanstack/react-query";
@@ -551,15 +551,17 @@ function PositionedImageItem({
           </Button>
           {selectedIndex === index && (
             <>
-              <button
-                type="button"
-                className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
-                onMouseDown={(e) => onScaleStart(index, e)}
-                title="Drag to scale"
-                data-testid={`button-scale-${index}`}
-              >
-                <Maximize2 className="w-4 h-4" />
-              </button>
+              {!img.isDialogueBox && (
+                <button
+                  type="button"
+                  className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+                  onMouseDown={(e) => onScaleStart(index, e)}
+                  title="Drag to scale"
+                  data-testid={`button-scale-${index}`}
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -858,6 +860,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           fontSize: 14,
           hideOrderNumber: false,
           delay: 0,
+          layerType: "legacy" as const,
+          textPadding: 8,
           isNew: true,
           file,
           fileName: file.name,
@@ -888,6 +892,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       fontSize: 14,
       hideOrderNumber: false,
       delay: 0,
+      layerType: "legacy" as const,
+      textPadding: 8,
       isNew: false,
     };
     setPositionedImages(prev => [...prev, newImage]);
@@ -963,6 +969,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           fontSize: 14,
           hideOrderNumber: false,
           delay: 0,
+          layerType: "legacy" as const,
+          textPadding: 8,
           isNew: true,
           file,
           fileName,
@@ -1016,6 +1024,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       fontSize: textFieldFontSize,
       hideOrderNumber: false,
       delay: 0,
+      layerType: "legacy" as const,
+      textPadding: 8,
       width,
       height,
       isNew: true,
@@ -1222,7 +1232,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   };
 
   const handleAddDialogue = async () => {
-    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text');
     const orderNumber = dialogueBoxes.length;
     
     const rect = previewRef.current?.getBoundingClientRect();
@@ -1241,32 +1251,51 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     const percentX = (finalPixelX / rect.width) * 100;
     const percentY = (finalPixelY / rect.height) * 100;
     
-    const dialogueConfig = {
-      text: "",
-      characterId: null,
-      characterName: undefined,
-      useNarration: useNarration,
+    // Generate unique ID to link box and text layers
+    const dialogueId = `dialogue-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+    
+    const width = 200;
+    const height = 100;
+    const padding = 8;
+    
+    // Render box layer (background, border, badges)
+    const boxBlob = await renderDialogueBoxSurface({
       borderColor: "#000000",
       backgroundColor: "rgba(255, 255, 255, 0.9)",
+      width,
+      height,
+      orderNumber,
+      hideOrderNumber: hideOrderNumber,
+      useNarration: useNarration,
+      characterName: undefined,
+    });
+    const boxUrl = URL.createObjectURL(boxBlob);
+    const boxFileName = `dialogue-box-${Date.now()}.png`;
+    const boxFile = new File([boxBlob], boxFileName, { type: 'image/png' });
+    
+    setPreviewUrls(prev => new Map(prev).set(boxFileName, boxUrl));
+    
+    // Render text layer (text only, transparent background)
+    const textBlob = await renderDialogueTextSurface({
+      text: "",
       fontFamily: "Arial",
       fontColor: "#000000",
       fontSize: 14,
-      width: 200,
-      height: 100,
-      orderNumber,
-      hideOrderNumber: hideOrderNumber,
-    };
+      width,
+      height,
+      padding,
+      useNarration: useNarration,
+      characterName: undefined,
+    });
+    const textUrl = URL.createObjectURL(textBlob);
+    const textFileName = `dialogue-text-${Date.now()}.png`;
+    const textFile = new File([textBlob], textFileName, { type: 'image/png' });
     
-    const height = calculateDialogueBoxHeight(dialogueConfig);
-    const blob = await renderDialogueBoxAsImage({ ...dialogueConfig, height });
-    const url = URL.createObjectURL(blob);
-    const fileName = `dialogue-${Date.now()}.png`;
-    const file = new File([blob], fileName, { type: 'image/png' });
+    setPreviewUrls(prev => new Map(prev).set(textFileName, textUrl));
     
-    setPreviewUrls(prev => new Map(prev).set(fileName, url));
-    
-    const newDialogue: PositionedImage = {
-      url,
+    // Create box layer
+    const newBoxLayer: PositionedImage = {
+      url: boxUrl,
       order: positionedImages.length,
       x: percentX,
       y: percentY,
@@ -1288,14 +1317,51 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       fontSize: 14,
       hideOrderNumber: hideOrderNumber,
       delay: 0,
-      width: 200,
+      dialogueId,
+      layerType: "box" as const,
+      textPadding: padding,
+      width,
       height,
       isNew: true,
-      file,
-      fileName,
+      file: boxFile,
+      fileName: boxFileName,
     };
     
-    setPositionedImages(prev => [...prev, newDialogue]);
+    // Create text layer (positioned at same location as box)
+    const newTextLayer: PositionedImage = {
+      url: textUrl,
+      order: positionedImages.length + 1,
+      x: percentX,
+      y: percentY,
+      scale: 1,
+      rotate: 0,
+      isDialogueBox: true,
+      isTextField: false,
+      isShape: false,
+      dialogueText: "",
+      characterId: null,
+      voiceFileUrl: null,
+      useNarration: useNarration,
+      voiceSourceType: lastVoiceSourceType,
+      speechifyVoiceId: lastSpeechifyVoiceId,
+      borderColor: "#000000",
+      backgroundColor: "transparent",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      hideOrderNumber: hideOrderNumber,
+      delay: 0,
+      dialogueId,
+      layerType: "text" as const,
+      textPadding: padding,
+      width,
+      height,
+      isNew: true,
+      file: textFile,
+      fileName: textFileName,
+    };
+    
+    setPositionedImages(prev => [...prev, newBoxLayer, newTextLayer]);
     const newIndex = positionedImages.length;
     setExpandedDialogues(prev => new Set(prev).add(newIndex));
     
@@ -1307,7 +1373,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     const img = positionedImagesRef.current[index];
     if (!img.isDialogueBox) return;
     
-    const dialogueBoxes = positionedImagesRef.current.filter(i => i.isDialogueBox);
+    const dialogueBoxes = positionedImagesRef.current.filter(i => i.isDialogueBox && i.layerType !== 'text');
     const orderNumber = dialogueBoxes.findIndex(d => positionedImagesRef.current.indexOf(d) === index);
     
     const character = characters.find(c => c.id === img.characterId);
@@ -1315,26 +1381,61 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       ? "Narrator" 
       : character?.name || undefined;
     
-    const dialogueConfig = {
-      text: img.dialogueText || "",
-      characterId: img.characterId || null,
-      characterName,
-      useNarration: img.useNarration || false,
-      borderColor: img.borderColor || "#000000",
-      backgroundColor: img.backgroundColor || "rgba(255, 255, 255, 0.9)",
-      fontFamily: img.fontFamily || "Arial",
-      fontColor: img.fontColor || "#000000",
-      fontSize: img.fontSize || 14,
-      width: img.width || 200,
-      height: img.height || 100,
-      orderNumber,
-      hideOrderNumber: img.hideOrderNumber || false,
-    };
+    let blob: Blob;
+    let fileName: string;
     
-    const height = calculateDialogueBoxHeight(dialogueConfig);
-    const blob = await renderDialogueBoxAsImage({ ...dialogueConfig, height });
+    // For new layered dialogue boxes
+    if (img.layerType === "box") {
+      // Render box layer only
+      blob = await renderDialogueBoxSurface({
+        borderColor: img.borderColor || "#000000",
+        backgroundColor: img.backgroundColor || "rgba(255, 255, 255, 0.9)",
+        width: img.width || 200,
+        height: img.height || 100,
+        orderNumber,
+        hideOrderNumber: img.hideOrderNumber || false,
+        useNarration: img.useNarration || false,
+        characterName,
+      });
+      fileName = `dialogue-box-${Date.now()}.png`;
+    } else if (img.layerType === "text") {
+      // Render text layer only
+      blob = await renderDialogueTextSurface({
+        text: img.dialogueText || "",
+        fontFamily: img.fontFamily || "Arial",
+        fontColor: img.fontColor || "#000000",
+        fontSize: img.fontSize || 14,
+        width: img.width || 200,
+        height: img.height || 100,
+        padding: img.textPadding || 8,
+        useNarration: img.useNarration || false,
+        characterName,
+      });
+      fileName = `dialogue-text-${Date.now()}.png`;
+    } else {
+      // Legacy dialogue box - render as single image
+      const dialogueConfig = {
+        text: img.dialogueText || "",
+        characterId: img.characterId || null,
+        characterName,
+        useNarration: img.useNarration || false,
+        borderColor: img.borderColor || "#000000",
+        backgroundColor: img.backgroundColor || "rgba(255, 255, 255, 0.9)",
+        fontFamily: img.fontFamily || "Arial",
+        fontColor: img.fontColor || "#000000",
+        fontSize: img.fontSize || 14,
+        width: img.width || 200,
+        height: img.height || 100,
+        orderNumber,
+        hideOrderNumber: img.hideOrderNumber || false,
+      };
+      
+      const height = calculateDialogueBoxHeight(dialogueConfig);
+      blob = await renderDialogueBoxAsImage({ ...dialogueConfig, height });
+      fileName = `dialogue-${Date.now()}.png`;
+    }
+    
     const url = URL.createObjectURL(blob);
-    const fileName = `dialogue-${Date.now()}.png`;
     const file = new File([blob], fileName, { type: 'image/png' });
     
     if (img.fileName && img.isNew) {
@@ -1360,30 +1461,66 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         url,
         file,
         fileName,
-        height,
       };
       return updated;
     });
   };
 
   const handleDialoguePropertyChange = (index: number, updates: Partial<Image>) => {
-    setPositionedImages(prev => {
-      const updated = [...prev];
-      updated[index] = { ...updated[index], ...updates };
-      return updated;
-    });
+    const img = positionedImagesRef.current[index];
     
-    const existingTimeout = regenerationTimeoutRef.current.get(index);
-    if (existingTimeout) {
-      clearTimeout(existingTimeout);
+    // For layered dialogue boxes (new system), update both box and text layers
+    if (img.dialogueId && img.layerType !== "legacy") {
+      const dialogueId = img.dialogueId;
+      
+      setPositionedImages(prev => {
+        return prev.map((item) => {
+          // Update both layers that share the same dialogueId
+          if (item.dialogueId === dialogueId) {
+            return { ...item, ...updates };
+          }
+          return item;
+        });
+      });
+      
+      // Trigger regeneration for all layers with this dialogueId
+      const layersToRegenerate = positionedImagesRef.current
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => item.dialogueId === dialogueId);
+      
+      layersToRegenerate.forEach(({ idx }) => {
+        const existingTimeout = regenerationTimeoutRef.current.get(idx);
+        if (existingTimeout) {
+          clearTimeout(existingTimeout);
+        }
+        
+        const timeout = setTimeout(() => {
+          handleRegenerateDialogueImage(idx);
+          regenerationTimeoutRef.current.delete(idx);
+        }, 500);
+        
+        regenerationTimeoutRef.current.set(idx, timeout);
+      });
+    } else {
+      // Legacy dialogue box system - single image
+      setPositionedImages(prev => {
+        const updated = [...prev];
+        updated[index] = { ...updated[index], ...updates };
+        return updated;
+      });
+      
+      const existingTimeout = regenerationTimeoutRef.current.get(index);
+      if (existingTimeout) {
+        clearTimeout(existingTimeout);
+      }
+      
+      const timeout = setTimeout(() => {
+        handleRegenerateDialogueImage(index);
+        regenerationTimeoutRef.current.delete(index);
+      }, 500);
+      
+      regenerationTimeoutRef.current.set(index, timeout);
     }
-    
-    const timeout = setTimeout(() => {
-      handleRegenerateDialogueImage(index);
-      regenerationTimeoutRef.current.delete(index);
-    }, 500);
-    
-    regenerationTimeoutRef.current.set(index, timeout);
   };
 
   const handleRemoveImage = (index: number) => {
@@ -1664,6 +1801,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       fontSize: img.fontSize,
       hideOrderNumber: img.hideOrderNumber,
       delay: img.delay,
+      layerType: img.layerType || "legacy",
+      textPadding: img.textPadding || 8,
       width: img.width,
       height: img.height,
       fileName: img.fileName,
@@ -2273,6 +2412,43 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                           }}
                           placeholder="What this character says..."
                         />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <Label htmlFor={`dialogue-width-${actualIndex}`}>Width (px)</Label>
+                          <Input
+                            id={`dialogue-width-${actualIndex}`}
+                            type="number"
+                            min="100"
+                            max="500"
+                            value={dialogueImg.width || 200}
+                            onChange={(e) => {
+                              const width = parseInt(e.target.value);
+                              if (!isNaN(width) && width > 0) {
+                                handleDialoguePropertyChange(actualIndex, { width });
+                              }
+                            }}
+                            data-testid={`input-dialogue-width-${dialogueIndex}`}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor={`dialogue-height-${actualIndex}`}>Height (px)</Label>
+                          <Input
+                            id={`dialogue-height-${actualIndex}`}
+                            type="number"
+                            min="60"
+                            max="400"
+                            value={dialogueImg.height || 100}
+                            onChange={(e) => {
+                              const height = parseInt(e.target.value);
+                              if (!isNaN(height) && height > 0) {
+                                handleDialoguePropertyChange(actualIndex, { height });
+                              }
+                            }}
+                            data-testid={`input-dialogue-height-${dialogueIndex}`}
+                          />
+                        </div>
                       </div>
 
                       <div className="text-xs text-muted-foreground mt-2">
