@@ -1313,7 +1313,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     // Create box layer
     const newBoxLayer: PositionedImage = {
       url: boxUrl,
-      order: positionedImages.length,
+      order: orderNumber,
       x: percentX,
       y: percentY,
       scale: 1,
@@ -1348,7 +1348,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     // Create text layer (positioned at same location as box)
     const newTextLayer: PositionedImage = {
       url: textUrl,
-      order: positionedImages.length + 1,
+      order: orderNumber,
       x: percentX,
       y: percentY,
       scale: 1,

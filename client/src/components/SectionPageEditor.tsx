@@ -1317,7 +1317,7 @@ export function SectionPageEditor({
       
       const newDialogueImage: PositionedImage = {
         url: imageUrl,
-        order: positionedImages.length,
+        order: orderNumber,
         x: Math.min(percentX, 80),
         y: Math.min(percentY, 80),
         scale: 1,
