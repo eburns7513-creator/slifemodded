@@ -61,6 +61,10 @@ export const imageSchema = z.object({
   characterId: z.string().nullable().optional(),
   voiceFileUrl: z.string().nullable().optional(),
   useNarration: z.boolean().optional().default(false),
+  // Layered dialogue box support (separates box and text rendering)
+  dialogueId: z.string().optional(), // Groups box and text layers together
+  layerType: z.enum(["box", "text", "legacy"]).optional().default("legacy"), // Identifies layer type
+  textPadding: z.number().optional().default(8), // Padding for text layer
   // Text field metadata (when image represents a text field)
   isTextField: z.boolean().optional().default(false),
   textContent: z.string().optional(),
