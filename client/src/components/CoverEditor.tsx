@@ -535,9 +535,9 @@ function PositionedImageItem({
           />
         </div>
         {/* Order number badge - renders separately to avoid scaling */}
-        {img.isDialogueBox && !img.hideOrderNumber && img.order !== undefined && (
+        {img.isDialogueBox && !img.hideOrderNumber && img.order !== undefined && img.layerType !== "box" && (
           <div
-            className="absolute top-1 right-1 w-6 h-6 bg-primary rounded-full flex items-center justify-center pointer-events-none"
+            className="absolute top-1 right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center pointer-events-none"
             style={{
               zIndex: 1000,
             }}
