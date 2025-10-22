@@ -420,7 +420,11 @@ function PositionedImageItem({
             src={img.url}
             alt={`Image ${index + 1}`}
             className="block rounded pointer-events-none"
-            style={{ maxHeight: '300px', maxWidth: '300px' }}
+            style={
+              img.isDialogueBox || img.isTextField || img.isShape
+                ? { width: `${img.width}px`, height: `${img.height}px` }
+                : { maxHeight: '300px', maxWidth: '300px' }
+            }
             onLoad={() => {
               if (transformedDivRef.current) {
                 const rect = transformedDivRef.current.getBoundingClientRect();
