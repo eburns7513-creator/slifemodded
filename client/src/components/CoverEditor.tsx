@@ -2341,7 +2341,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
+            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text').length})</h3>
             <Button
               type="button"
               size="sm"
@@ -2379,7 +2379,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
           </div>
 
           <div className="space-y-4 max-h-96 overflow-y-auto">
-            {positionedImages.filter(img => img.isDialogueBox).map((dialogueImg, dialogueIndex) => {
+            {positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text').map((dialogueImg, dialogueIndex) => {
               const actualIndex = positionedImages.indexOf(dialogueImg);
               const isExpanded = expandedDialogues.has(actualIndex);
               return (
@@ -2482,43 +2482,6 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                           }}
                           placeholder="What this character says..."
                         />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <Label htmlFor={`dialogue-width-${actualIndex}`}>Width (px)</Label>
-                          <Input
-                            id={`dialogue-width-${actualIndex}`}
-                            type="number"
-                            min="100"
-                            max="500"
-                            value={dialogueImg.width || 200}
-                            onChange={(e) => {
-                              const width = parseInt(e.target.value);
-                              if (!isNaN(width) && width > 0) {
-                                handleDialoguePropertyChange(actualIndex, { width });
-                              }
-                            }}
-                            data-testid={`input-dialogue-width-${dialogueIndex}`}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor={`dialogue-height-${actualIndex}`}>Height (px)</Label>
-                          <Input
-                            id={`dialogue-height-${actualIndex}`}
-                            type="number"
-                            min="60"
-                            max="400"
-                            value={dialogueImg.height || 100}
-                            onChange={(e) => {
-                              const height = parseInt(e.target.value);
-                              if (!isNaN(height) && height > 0) {
-                                handleDialoguePropertyChange(actualIndex, { height });
-                              }
-                            }}
-                            data-testid={`input-dialogue-height-${dialogueIndex}`}
-                          />
-                        </div>
                       </div>
 
                       <div className="text-xs text-muted-foreground mt-2">
@@ -2801,21 +2764,20 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 <div className="space-y-3">
                   <div>
                     <Label htmlFor="edit-dialogue-text" className="text-xs">Dialogue Text</Label>
-                    <Input
+                    <Textarea
                       id="edit-dialogue-text"
-                      ref={dialogueEditInputRef}
                       value={stripHTML(positionedImages[editingDialogueIndex].dialogueText || "")}
                       onChange={(e) => {
                         handleDialoguePropertyChange(editingDialogueIndex, { dialogueText: e.target.value });
                       }}
                       placeholder="Enter dialogue text..."
-                      className="mt-1"
+                      className="mt-1 min-h-24"
                       data-testid="input-inline-dialogue-edit"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <Label htmlFor="edit-dialogue-border-color" className="text-xs">Border Color</Label>
+                      <Label htmlFor="edit-dialogue-border-color" className="text-xs">Border</Label>
                       <Input
                         id="edit-dialogue-border-color"
                         type="color"
@@ -2828,7 +2790,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="edit-dialogue-bg-color" className="text-xs">Background Color</Label>
+                      <Label htmlFor="edit-dialogue-bg-color" className="text-xs">Background</Label>
                       <Input
                         id="edit-dialogue-bg-color"
                         type="color"
@@ -2844,10 +2806,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                         data-testid="input-edit-dialogue-bg-color"
                       />
                     </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label htmlFor="edit-dialogue-font-color" className="text-xs">Font Color</Label>
+                      <Label htmlFor="edit-dialogue-font-color" className="text-xs">Font</Label>
                       <Input
                         id="edit-dialogue-font-color"
                         type="color"
@@ -2859,6 +2819,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                         data-testid="input-edit-dialogue-font-color"
                       />
                     </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label htmlFor="edit-dialogue-font-family" className="text-xs">Font Family</Label>
                       <Select
@@ -2878,35 +2840,55 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                         </SelectContent>
                       </Select>
                     </div>
+                    <div>
+                      <Label htmlFor="edit-dialogue-font-size" className="text-xs">Font Size</Label>
+                      <Input
+                        id="edit-dialogue-font-size"
+                        type="number"
+                        min="10"
+                        max="32"
+                        value={positionedImages[editingDialogueIndex].fontSize || 14}
+                        onChange={(e) => {
+                          handleDialoguePropertyChange(editingDialogueIndex, { fontSize: parseFloat(e.target.value) });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-dialogue-font-size"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <Label className="text-xs">Font Size: {positionedImages[editingDialogueIndex].fontSize || 14}px</Label>
-                    <Input
-                      type="range"
-                      min="10"
-                      max="32"
-                      value={positionedImages[editingDialogueIndex].fontSize || 14}
-                      onChange={(e) => {
-                        handleDialoguePropertyChange(editingDialogueIndex, { fontSize: parseFloat(e.target.value) });
-                      }}
-                      className="mt-1 h-8"
-                      data-testid="input-edit-dialogue-font-size"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Width: {positionedImages[editingDialogueIndex].width || 200}px</Label>
-                    <Input
-                      type="range"
-                      min="100"
-                      max="600"
-                      step="10"
-                      value={positionedImages[editingDialogueIndex].width || 200}
-                      onChange={(e) => {
-                        handleDialoguePropertyChange(editingDialogueIndex, { width: parseFloat(e.target.value) });
-                      }}
-                      className="mt-1 h-8"
-                      data-testid="input-edit-dialogue-width"
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="edit-dialogue-width" className="text-xs">Width</Label>
+                      <Input
+                        id="edit-dialogue-width"
+                        type="number"
+                        min="100"
+                        max="600"
+                        step="10"
+                        value={positionedImages[editingDialogueIndex].width || 200}
+                        onChange={(e) => {
+                          handleDialoguePropertyChange(editingDialogueIndex, { width: parseFloat(e.target.value) });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-dialogue-width"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-dialogue-height" className="text-xs">Height</Label>
+                      <Input
+                        id="edit-dialogue-height"
+                        type="number"
+                        min="50"
+                        max="400"
+                        step="10"
+                        value={positionedImages[editingDialogueIndex].height || 100}
+                        onChange={(e) => {
+                          handleDialoguePropertyChange(editingDialogueIndex, { height: parseFloat(e.target.value) });
+                        }}
+                        className="mt-1 h-8"
+                        data-testid="input-edit-dialogue-height"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div className="flex gap-2 justify-end mt-3">
