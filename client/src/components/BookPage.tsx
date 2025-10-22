@@ -223,14 +223,17 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     const textLayer = layers.find(l => l.layerType === "text");
     
     if (boxLayer || textLayer) {
-      // Use the first layer's properties as the base
+      // Use the first layer's properties as the base, but prefer text layer for text content
       const baseLayer = boxLayer || textLayer!;
+      // Try to get text from both layers - prefer textLayer if it has text, otherwise use boxLayer
+      const dialogueText = textLayer?.dialogueText || boxLayer?.dialogueText || baseLayer.dialogueText;
+      
       groupedDialogueBoxes.push({
         dialogueId,
         order: baseLayer.order,
         x: baseLayer.x,
         y: baseLayer.y,
-        text: baseLayer.dialogueText,
+        text: dialogueText,
         characterId: baseLayer.characterId,
         useNarration: baseLayer.useNarration,
         voiceFileUrl: baseLayer.voiceFileUrl,
