@@ -17,6 +17,30 @@ export interface DialogueBoxConfig {
   highlightWordIndex?: number; // For word-by-word highlighting
 }
 
+export interface DialogueBoxSurfaceConfig {
+  borderColor: string;
+  backgroundColor: string;
+  width: number;
+  height: number;
+  orderNumber?: number;
+  hideOrderNumber: boolean;
+  useNarration: boolean;
+  characterName?: string;
+}
+
+export interface DialogueTextSurfaceConfig {
+  text: string;
+  fontFamily: string;
+  fontColor: string;
+  fontSize: number;
+  width: number;
+  height: number;
+  padding: number;
+  highlightWordIndex?: number;
+  characterName?: string;
+  useNarration: boolean;
+}
+
 /**
  * Calculate the optimal height for a dialogue box based on text content
  * @param config Dialogue box configuration
@@ -423,5 +447,293 @@ function blobToDataURL(blob: Blob): Promise<string> {
     reader.onloadend = () => resolve(reader.result as string);
     reader.onerror = reject;
     reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Renders only the dialogue box surface (background, border, badges, character name)
+ * This is the "box" layer in the layered dialogue system
+ * @param config Box surface configuration
+ * @returns Promise<Blob> - The rendered box surface as an image blob
+ */
+export async function renderDialogueBoxSurface(
+  config: DialogueBoxSurfaceConfig
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const SCALE_FACTOR = 3;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) {
+      reject(new Error('Failed to get canvas context'));
+      return;
+    }
+
+    canvas.width = config.width * SCALE_FACTOR;
+    canvas.height = config.height * SCALE_FACTOR;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
+
+    // Draw background
+    ctx.fillStyle = config.backgroundColor;
+    ctx.fillRect(0, 0, config.width, config.height);
+
+    // Draw border
+    ctx.strokeStyle = config.borderColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, config.width, config.height);
+
+    // Draw order number badge if not hidden
+    if (!config.hideOrderNumber && config.orderNumber !== undefined) {
+      const badgeSize = 12;
+      const badgeX = config.width - badgeSize - 4;
+      const badgeY = 4;
+      
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.arc(
+        badgeX + badgeSize / 2,
+        badgeY + badgeSize / 2,
+        badgeSize / 2,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 8px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        String(config.orderNumber + 1),
+        badgeX + badgeSize / 2,
+        badgeY + badgeSize / 2
+      );
+    }
+
+    // Draw character name if narration is enabled
+    if (config.useNarration && config.characterName) {
+      const leftPadding = 8;
+      ctx.fillStyle = '#2563eb';
+      ctx.font = '600 12px Arial';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(config.characterName, leftPadding, 12);
+    }
+
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Failed to create blob from canvas'));
+        }
+      },
+      'image/png',
+      1.0
+    );
+  });
+}
+
+/**
+ * Renders only the dialogue text surface with wrapping, padding, and cropping
+ * This is the "text" layer in the layered dialogue system
+ * Font size remains fixed; text is cropped if it overflows
+ * @param config Text surface configuration
+ * @returns Promise<Blob> - The rendered text surface as an image blob
+ */
+export async function renderDialogueTextSurface(
+  config: DialogueTextSurfaceConfig
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const SCALE_FACTOR = 3;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) {
+      reject(new Error('Failed to get canvas context'));
+      return;
+    }
+
+    canvas.width = config.width * SCALE_FACTOR;
+    canvas.height = config.height * SCALE_FACTOR;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
+
+    // Transparent background
+    ctx.clearRect(0, 0, config.width, config.height);
+
+    // Calculate text area accounting for character name if present
+    let textStartY = config.padding;
+    if (config.useNarration && config.characterName) {
+      textStartY += 20; // Space for character name rendered in box layer
+    }
+
+    // Remove HTML tags
+    const plainText = config.text.replace(/<[^>]*>/g, '');
+    const isEmpty = !plainText || plainText.trim().length === 0;
+    const displayText = isEmpty ? "Click to edit text..." : plainText;
+    const isPlaceholder = isEmpty;
+
+    // Set font
+    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+
+    // Word wrap with padding
+    const lineHeight = config.fontSize * 1.4;
+    const maxWidth = config.width - (config.padding * 2);
+    const maxHeight = config.height - textStartY - config.padding;
+
+    interface WordPosition {
+      word: string;
+      lineIndex: number;
+      wordIndexInLine: number;
+    }
+
+    const wordPositions: WordPosition[] = [];
+    const lines: string[] = [];
+
+    const paragraphs = displayText.split(/\n/);
+    
+    paragraphs.forEach((paragraph, pIdx) => {
+      const words = paragraph.trim().split(/\s+/);
+      let currentLine = '';
+      let wordsInCurrentLine: string[] = [];
+      
+      words.forEach(word => {
+        const wordWidth = ctx.measureText(word).width;
+        
+        if (wordWidth > maxWidth) {
+          if (currentLine) {
+            lines.push(currentLine);
+            wordsInCurrentLine.forEach((w, widx) => {
+              wordPositions.push({
+                word: w,
+                lineIndex: lines.length - 1,
+                wordIndexInLine: widx
+              });
+            });
+            currentLine = '';
+            wordsInCurrentLine = [];
+          }
+          
+          let charLine = '';
+          for (let i = 0; i < word.length; i++) {
+            const testChar = charLine + word[i];
+            const charMetrics = ctx.measureText(testChar);
+            
+            if (charMetrics.width > maxWidth && charLine) {
+              lines.push(charLine);
+              charLine = word[i];
+            } else {
+              charLine = testChar;
+            }
+          }
+          
+          if (charLine) {
+            currentLine = charLine;
+            wordsInCurrentLine = [charLine];
+          }
+        } else {
+          const testLine = currentLine + (currentLine ? ' ' : '') + word;
+          const metrics = ctx.measureText(testLine);
+          
+          if (metrics.width > maxWidth && currentLine) {
+            lines.push(currentLine);
+            wordsInCurrentLine.forEach((w, widx) => {
+              wordPositions.push({
+                word: w,
+                lineIndex: lines.length - 1,
+                wordIndexInLine: widx
+              });
+            });
+            currentLine = word;
+            wordsInCurrentLine = [word];
+          } else {
+            currentLine = testLine;
+            wordsInCurrentLine.push(word);
+          }
+        }
+      });
+      
+      if (currentLine) {
+        lines.push(currentLine);
+        wordsInCurrentLine.forEach((w, widx) => {
+          wordPositions.push({
+            word: w,
+            lineIndex: lines.length - 1,
+            wordIndexInLine: widx
+          });
+        });
+      }
+      
+      if (pIdx < paragraphs.length - 1 && currentLine) {
+        const currentHeight = lines.length * lineHeight;
+        if (currentHeight + lineHeight < maxHeight) {
+          lines.push('');
+        }
+      }
+    });
+
+    // Clip to prevent overflow (CROP TEXT IF IT DOESN'T FIT)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(config.padding, textStartY, maxWidth, maxHeight);
+    ctx.clip();
+
+    // Draw text
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    lines.forEach((line, lineIndex) => {
+      const lineY = textStartY + (lineIndex * lineHeight);
+      
+      // Only draw lines that fit within the clipping region
+      if (lineY + lineHeight <= textStartY + maxHeight) {
+        if (config.highlightWordIndex !== undefined && config.highlightWordIndex >= 0) {
+          const wordsInLine = line.trim().split(/\s+/);
+          let currentX = config.padding;
+          
+          wordsInLine.forEach((word, wordIdxInLine) => {
+            const globalWordIdx = wordPositions.findIndex(
+              wp => wp.lineIndex === lineIndex && wp.wordIndexInLine === wordIdxInLine
+            );
+            
+            const isHighlighted = globalWordIdx === config.highlightWordIndex;
+            
+            if (isHighlighted) {
+              ctx.fillStyle = '#2563eb';
+              ctx.font = `bold ${config.fontSize}px ${config.fontFamily}`;
+            } else {
+              ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor;
+              ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+            }
+            
+            ctx.fillText(word, currentX, lineY);
+            currentX += ctx.measureText(word).width + ctx.measureText(' ').width;
+          });
+        } else {
+          ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor;
+          ctx.fillText(line, config.padding, lineY);
+        }
+      }
+    });
+
+    ctx.restore();
+
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Failed to create blob from canvas'));
+        }
+      },
+      'image/png',
+      1.0
+    );
   });
 }
