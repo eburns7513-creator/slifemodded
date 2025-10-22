@@ -64,7 +64,8 @@ export function calculateDialogueBoxHeight(config: DialogueBoxConfig): number {
   const lines: string[] = [];
   let currentLine = '';
   const leftPadding = 8;
-  const rightPadding = 8;
+  // Add extra right padding if badge is visible (badge is 20px wide + 4px from edge = 24px)
+  const rightPadding = (!config.hideOrderNumber && config.orderNumber !== undefined) ? 28 : 8;
   const maxWidth = config.width - leftPadding - rightPadding; // Even padding on both sides
   
   words.forEach(word => {
@@ -178,7 +179,8 @@ export async function renderDialogueBoxAsImage(
 
     // Define padding constants first
     const leftPadding = 8;
-    const rightPadding = 8;
+    // Add extra right padding if badge is visible (badge is 20px wide + 4px from edge = 24px)
+    const rightPadding = (!config.hideOrderNumber && config.orderNumber !== undefined) ? 28 : 8;
     
     // Draw character name if narration is enabled
     let textY = 12;
