@@ -535,7 +535,7 @@ function PositionedImageItem({
           />
         </div>
         {/* Order number badge - renders separately to avoid scaling */}
-        {img.isDialogueBox && !img.hideOrderNumber && img.order !== undefined && img.layerType !== "box" && (
+        {img.isDialogueBox && !img.hideOrderNumber && img.layerType !== "box" && (img.dialogueBoxOrderNumber !== undefined || img.order !== undefined) && (
           <div
             className="absolute top-1 right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center pointer-events-none"
             style={{
@@ -543,7 +543,7 @@ function PositionedImageItem({
             }}
           >
             <span className="text-xs font-bold text-primary-foreground">
-              {img.order + 1}
+              {(img.dialogueBoxOrderNumber !== undefined ? img.dialogueBoxOrderNumber : img.order) + 1}
             </span>
           </div>
         )}
@@ -1333,6 +1333,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       fontColor: "#000000",
       fontSize: 14,
       hideOrderNumber: hideOrderNumber,
+      dialogueBoxOrderNumber: orderNumber,
       delay: 0,
       dialogueId,
       layerType: "box" as const,
@@ -1367,6 +1368,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       fontColor: "#000000",
       fontSize: 14,
       hideOrderNumber: hideOrderNumber,
+      dialogueBoxOrderNumber: orderNumber,
       delay: 0,
       dialogueId,
       layerType: "text" as const,

@@ -81,6 +81,7 @@ export const imageSchema = z.object({
   fontColor: z.string().optional().default("#000000"),
   fontSize: z.number().optional().default(14),
   hideOrderNumber: z.boolean().optional().default(false),
+  dialogueBoxOrderNumber: z.number().optional(), // The actual dialogue box number (0, 1, 2, etc.) - separate from z-index order
   width: z.number().optional(),
   height: z.number().optional(),
   delay: z.number().optional().default(0), // Delay in milliseconds before playing dialogue narration
