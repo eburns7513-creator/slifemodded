@@ -42,6 +42,45 @@ export interface DialogueTextSurfaceConfig {
 }
 
 /**
+ * Generate multiple highlighted versions of TEXT LAYER ONLY for layered dialogue boxes
+ * Each image has a different word highlighted for word-by-word narration
+ * Returns array of data URLs for text layer images (transparent background)
+ */
+export async function generateHighlightedTextLayers(
+  config: DialogueTextSurfaceConfig
+): Promise<string[]> {
+  const plainText = config.text.replace(/<[^>]*>/g, '');
+  const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
+  
+  const highlightedImages: string[] = [];
+  
+  // Only generate word-by-word highlighting if narration is available
+  if (config.useNarration) {
+    // First image: plain text with no highlighting
+    const plainConfig = { ...config, highlightWordIndex: -1 };
+    const plainBlob = await renderDialogueTextSurface(plainConfig);
+    const plainDataUrl = await blobToDataURL(plainBlob);
+    highlightedImages.push(plainDataUrl);
+    
+    // Subsequent images: each word highlighted in sequence
+    for (let i = 0; i < words.length; i++) {
+      const configWithHighlight = { ...config, highlightWordIndex: i };
+      const blob = await renderDialogueTextSurface(configWithHighlight);
+      const dataUrl = await blobToDataURL(blob);
+      highlightedImages.push(dataUrl);
+    }
+  } else {
+    // No narration available: just generate plain text image
+    const plainConfig = { ...config, highlightWordIndex: -1 };
+    const plainBlob = await renderDialogueTextSurface(plainConfig);
+    const plainDataUrl = await blobToDataURL(plainBlob);
+    highlightedImages.push(plainDataUrl);
+  }
+  
+  return highlightedImages;
+}
+
+/**
  * Calculate the optimal height for a dialogue box based on text content
  * @param config Dialogue box configuration
  * @returns number - The calculated height with 7px padding below text

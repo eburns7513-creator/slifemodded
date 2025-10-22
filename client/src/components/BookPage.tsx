@@ -162,32 +162,99 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
 
   // Prioritize new dialogue box images over legacy audioSegments
   // Only use legacy audioSegments if there are no dialogue box images
-  const imageSegments = (page.images || [])
-    .filter(img => img.isDialogueBox)
-    .map(img => ({
-      order: img.order,
-      x: img.x,
-      y: img.y,
-      text: img.dialogueText,
-      characterId: img.characterId,
-      useNarration: img.useNarration,
-      voiceFileUrl: img.voiceFileUrl,
-      url: img.url,
-      width: img.width,
-      height: img.height,
-      fontFamily: img.fontFamily,
-      fontSize: img.fontSize,
-      hideOrderNumber: img.hideOrderNumber,
-      isLegacy: false,
-    }));
+  const dialogueBoxImages = (page.images || []).filter(img => img.isDialogueBox);
   
-  const legacySegments = imageSegments.length === 0 ? (page.audioSegments || []).map(seg => ({
+  // Group layered dialogue boxes by dialogueId
+  const groupedDialogueBoxes: Array<{
+    dialogueId?: string;
+    layerType?: "box" | "text" | "legacy";
+    order: number;
+    x?: number;
+    y?: number;
+    text?: string;
+    characterId?: string | null;
+    useNarration?: boolean;
+    voiceFileUrl?: string | null;
+    boxUrl?: string; // URL for the box layer
+    textUrl?: string; // URL for the text layer
+    url?: string; // URL for legacy single-image dialogue boxes
+    width?: number;
+    height?: number;
+    fontFamily?: string;
+    fontSize?: number;
+    hideOrderNumber?: boolean;
+    isLegacy: boolean;
+  }> = [];
+  
+  // Group images by dialogueId (for layered dialogue boxes)
+  const dialogueGroups = new Map<string, typeof dialogueBoxImages>();
+  dialogueBoxImages.forEach(img => {
+    if (img.dialogueId && (img.layerType === "box" || img.layerType === "text")) {
+      // Layered dialogue box - group by dialogueId
+      if (!dialogueGroups.has(img.dialogueId)) {
+        dialogueGroups.set(img.dialogueId, []);
+      }
+      dialogueGroups.get(img.dialogueId)!.push(img);
+    } else {
+      // Legacy single-image dialogue box
+      groupedDialogueBoxes.push({
+        order: img.order,
+        x: img.x,
+        y: img.y,
+        text: img.dialogueText,
+        characterId: img.characterId,
+        useNarration: img.useNarration,
+        voiceFileUrl: img.voiceFileUrl,
+        url: img.url,
+        width: img.width,
+        height: img.height,
+        fontFamily: img.fontFamily,
+        fontSize: img.fontSize,
+        hideOrderNumber: img.hideOrderNumber,
+        isLegacy: false,
+        layerType: "legacy",
+      });
+    }
+  });
+  
+  // Convert grouped dialogue boxes into single entries
+  dialogueGroups.forEach((layers, dialogueId) => {
+    const boxLayer = layers.find(l => l.layerType === "box");
+    const textLayer = layers.find(l => l.layerType === "text");
+    
+    if (boxLayer || textLayer) {
+      // Use the first layer's properties as the base
+      const baseLayer = boxLayer || textLayer!;
+      groupedDialogueBoxes.push({
+        dialogueId,
+        order: baseLayer.order,
+        x: baseLayer.x,
+        y: baseLayer.y,
+        text: baseLayer.dialogueText,
+        characterId: baseLayer.characterId,
+        useNarration: baseLayer.useNarration,
+        voiceFileUrl: baseLayer.voiceFileUrl,
+        boxUrl: boxLayer?.url,
+        textUrl: textLayer?.url,
+        width: baseLayer.width,
+        height: baseLayer.height,
+        fontFamily: baseLayer.fontFamily,
+        fontSize: baseLayer.fontSize,
+        hideOrderNumber: baseLayer.hideOrderNumber,
+        isLegacy: false,
+        layerType: "box", // Mark as layered
+      });
+    }
+  });
+  
+  const legacySegments = groupedDialogueBoxes.length === 0 ? (page.audioSegments || []).map(seg => ({
     ...seg,
     isLegacy: true,
+    layerType: "legacy" as const,
   })) : [];
   
   // Combine and sort by order for consistent global indexing
-  const allDialogueBoxes = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+  const allDialogueBoxes = [...legacySegments, ...groupedDialogueBoxes].sort((a, b) => (a.order || 0) - (b.order || 0));
 
   return (
     <div 
@@ -232,7 +299,92 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         const isCurrentlyPlaying = idx === currentPlayingIndex;
         const isClickToPlay = false; // Click-to-play disabled
         
-        // Render as image if it's a new dialogue box image
+        // Render layered dialogue box (box + text layers)
+        if (!dialogue.isLegacy && 'boxUrl' in dialogue && 'textUrl' in dialogue && dialogue.boxUrl && dialogue.textUrl) {
+          // Get highlighted images for this dialogue box
+          const highlightedImages = highlightedDialogueImages?.get(idx);
+          
+          // Determine which text layer image to display
+          let textImageUrl = dialogue.textUrl;
+          if (isCurrentlyPlaying && currentWordIndex >= 0 && highlightedImages && highlightedImages[currentWordIndex]) {
+            // Show highlighted word during playback
+            textImageUrl = highlightedImages[currentWordIndex];
+          } else if (highlightedImages && highlightedImages.length > 0) {
+            // Show first highlighted image (translated or original) when not playing
+            textImageUrl = highlightedImages[0];
+          }
+          
+          return (
+            <div
+              key={`dialogue-${idx}`}
+              onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
+              className={`absolute ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              style={{
+                left: `${dialogue.x}%`,
+                top: `${dialogue.y}%`,
+                zIndex: 100 + (dialogue.order || idx),
+                display: 'inline-block',
+              }}
+              data-testid={`dialogue-box-${page.pageNumber}-${idx}`}
+            >
+              <div className="relative inline-block">
+                {/* Box layer - background and border */}
+                <img
+                  src={dialogue.boxUrl}
+                  alt={`Dialogue box ${idx + 1}`}
+                  className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
+                  style={{
+                    width: dialogue.width ? `${dialogue.width}px` : 'auto',
+                    height: dialogue.height ? `${dialogue.height}px` : 'auto',
+                    filter: isCurrentlyPlaying ? 'brightness(1.1)' : 'none'
+                  }}
+                />
+                
+                {/* Text layer - rendered on top of box layer */}
+                <img
+                  src={textImageUrl}
+                  alt={`Dialogue text ${idx + 1}`}
+                  className="block rounded absolute top-0 left-0"
+                  style={{
+                    width: dialogue.width ? `${dialogue.width}px` : 'auto',
+                    height: dialogue.height ? `${dialogue.height}px` : 'auto',
+                  }}
+                />
+                
+                {/* Order Number Badge - Fixed Size Overlay */}
+                {!dialogue.hideOrderNumber && (
+                  <div 
+                    className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
+                      isCurrentlyPlaying 
+                        ? 'bg-green-500 text-white' 
+                        : 'bg-primary text-primary-foreground'
+                    }`}
+                    data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
+                  >
+                    {idx + 1}
+                  </div>
+                )}
+                
+                {/* Dictionary Button */}
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  onClick={(e) => handleDictionaryClick(e, dialogue.text)}
+                  className="absolute rounded-full w-7 h-7 shadow-lg z-10"
+                  style={{
+                    bottom: '0.25rem',
+                    right: '0.25rem',
+                  }}
+                  data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          );
+        }
+        
+        // Render single-image dialogue box (legacy layerType="legacy" or old format without layerType)
         if (!dialogue.isLegacy && 'url' in dialogue && dialogue.url) {
           // Determine which image to display: highlighted version, default highlighted, or original
           let imageUrl = dialogue.url;

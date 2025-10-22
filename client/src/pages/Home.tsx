@@ -11,7 +11,7 @@ import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { TopBar } from "@/components/TopBar";
-import { generateHighlightedDialogueBoxes, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
+import { generateHighlightedDialogueBoxes, generateHighlightedTextLayers, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { translateText, translateTextWithAudio } from "@/lib/translation";
 import {
   Carousel,
@@ -28,6 +28,75 @@ const stripHTML = (html: string): string => {
   const tmp = document.createElement("DIV");
   tmp.innerHTML = html;
   return tmp.textContent || tmp.innerText || "";
+};
+
+/**
+ * Group dialogue box images by dialogueId to properly handle layered dialogue boxes
+ * Returns array of dialogue segments where each layered dialogue box is a single entry
+ */
+const groupDialogueBoxImages = (images: any[]) => {
+  const dialogueBoxImages = images.filter((img: any) => img.isDialogueBox);
+  
+  // Group images by dialogueId
+  const dialogueGroups = new Map<string, typeof dialogueBoxImages>();
+  const singleImages: typeof dialogueBoxImages = [];
+  
+  dialogueBoxImages.forEach((img: any) => {
+    if (img.dialogueId && (img.layerType === "box" || img.layerType === "text")) {
+      // Layered dialogue box - group by dialogueId
+      if (!dialogueGroups.has(img.dialogueId)) {
+        dialogueGroups.set(img.dialogueId, []);
+      }
+      dialogueGroups.get(img.dialogueId)!.push(img);
+    } else {
+      // Legacy single-image dialogue box
+      singleImages.push(img);
+    }
+  });
+  
+  // Convert grouped dialogue boxes into single entries
+  const groupedSegments: any[] = [];
+  
+  dialogueGroups.forEach((layers, dialogueId) => {
+    const boxLayer = layers.find((l: any) => l.layerType === "box");
+    const textLayer = layers.find((l: any) => l.layerType === "text");
+    
+    if (boxLayer || textLayer) {
+      // Use the first layer's properties as the base
+      const baseLayer = boxLayer || textLayer;
+      groupedSegments.push({
+        order: baseLayer.order,
+        voiceFileUrl: baseLayer.voiceFileUrl,
+        text: baseLayer.dialogueText,
+        characterId: baseLayer.characterId,
+        useNarration: baseLayer.useNarration,
+        voiceSourceType: baseLayer.voiceSourceType,
+        speechifyVoiceId: baseLayer.speechifyVoiceId,
+        x: baseLayer.x,
+        y: baseLayer.y,
+        dialogueId,
+        layerType: "box", // Mark as layered
+      });
+    }
+  });
+  
+  // Add single-image dialogue boxes
+  singleImages.forEach((img: any) => {
+    groupedSegments.push({
+      order: img.order,
+      voiceFileUrl: img.voiceFileUrl,
+      text: img.dialogueText,
+      characterId: img.characterId,
+      useNarration: img.useNarration,
+      voiceSourceType: img.voiceSourceType,
+      speechifyVoiceId: img.speechifyVoiceId,
+      x: img.x,
+      y: img.y,
+      layerType: img.layerType || "legacy",
+    });
+  });
+  
+  return groupedSegments;
 };
 
 /**
@@ -567,22 +636,13 @@ export default function Home() {
           if (img.url) imagesToPreload.push(img.url);
         });
         
-        // Process dialogue boxes
+        // Process dialogue boxes (grouped by dialogueId for layered dialogue boxes)
         const dialogueSegments = page.audioSegments || [];
-        const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
+        const imageSegments = groupDialogueBoxImages(page.images || []);
         
-        if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
+        if (dialogueSegments.length > 0 || imageSegments.length > 0) {
           // Combine legacy and new dialogue boxes
           const legacySegments = dialogueSegments;
-          const imageSegments = dialogueImages.map(img => ({
-            order: img.order,
-            voiceFileUrl: img.voiceFileUrl,
-            text: img.dialogueText,
-            characterId: img.characterId,
-            useNarration: img.useNarration,
-            voiceSourceType: img.voiceSourceType,
-            speechifyVoiceId: img.speechifyVoiceId,
-          }));
           
           const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
           
@@ -592,31 +652,48 @@ export default function Home() {
                 'speechifyVoiceId' in segment && segment.speechifyVoiceId && 
                 'text' in segment && segment.text) {
               
-              const dialogueBox = dialogueImages.find(img => img.order === segment.order);
+              const characterName = segment.characterId === "narrator" 
+                ? "Narrator" 
+                : characters.find(c => c.id === segment.characterId)?.name || "";
               
-              if (dialogueBox && dialogueBox.dialogueText) {
-                const characterName = segment.characterId === "narrator" 
-                  ? "Narrator" 
-                  : characters.find(c => c.id === segment.characterId)?.name || "";
-                
-                const highlightedUrls = await generateHighlightedDialogueBoxes({
-                  text: segment.text,
+              // Check if this is a layered dialogue box (has boxUrl and textUrl)
+              const isLayered = 'boxUrl' in segment && 'textUrl' in segment;
+              
+              let highlightedUrls: string[];
+              
+              if (isLayered) {
+                // For layered dialogue boxes, generate text layer images only
+                highlightedUrls = await generateHighlightedTextLayers({
+                  text: segment.text || '',
+                  characterName: characterName,
+                  useNarration: segment.useNarration || false,
+                  fontFamily: segment.fontFamily || "Arial",
+                  fontColor: segment.fontColor || "#000000",
+                  fontSize: segment.fontSize || 16,
+                  width: segment.width || 300,
+                  height: segment.height || 100,
+                  padding: 8,
+                });
+              } else {
+                // For legacy dialogue boxes, generate complete highlighted images
+                highlightedUrls = await generateHighlightedDialogueBoxes({
+                  text: segment.text || '',
                   characterId: segment.characterId || null,
                   characterName: characterName,
                   useNarration: segment.useNarration || false,
-                  borderColor: dialogueBox.borderColor || "#000000",
-                  backgroundColor: dialogueBox.backgroundColor || "rgba(255, 255, 255, 0.9)",
-                  fontFamily: dialogueBox.fontFamily || "Arial",
-                  fontColor: dialogueBox.fontColor || "#000000",
-                  fontSize: dialogueBox.fontSize || 16,
-                  width: dialogueBox.width || 300,
-                  height: dialogueBox.height || 100,
-                  orderNumber: dialogueBox.order,
-                  hideOrderNumber: dialogueBox.hideOrderNumber || false,
+                  borderColor: segment.borderColor || "#000000",
+                  backgroundColor: segment.backgroundColor || "rgba(255, 255, 255, 0.9)",
+                  fontFamily: segment.fontFamily || "Arial",
+                  fontColor: segment.fontColor || "#000000",
+                  fontSize: segment.fontSize || 16,
+                  width: segment.width || 300,
+                  height: segment.height || 100,
+                  orderNumber: segment.order,
+                  hideOrderNumber: segment.hideOrderNumber || false,
                 });
-                
-                return { pageNumber: page.pageNumber, index, highlightedUrls };
               }
+              
+              return { pageNumber: page.pageNumber, index, highlightedUrls };
             }
             return null;
           });
@@ -796,25 +873,20 @@ export default function Home() {
       for (const page of pages) {
         // Create combined array to determine correct indices
         const legacySegments = page.audioSegments || [];
-        const dialogueImages = (page.images || []).filter(img => img.isDialogueBox);
-        
-        const imageSegments = dialogueImages.map(img => ({
-          order: img.order,
-          image: img,
-          isDialogueImage: true,
-        }));
+        const imageSegments = groupDialogueBoxImages(page.images || []);
         
         // Combine and sort to get correct indices
-        const allSegments = [...legacySegments.map(seg => ({ order: seg.order, image: null, isDialogueImage: false })), ...imageSegments]
+        const allSegments = [...legacySegments, ...imageSegments]
           .sort((a, b) => (a.order || 0) - (b.order || 0));
         
         // Find dialogue box images and their correct index in the sorted array
         allSegments.forEach((seg, sortedIndex) => {
-          if (seg.isDialogueImage && seg.image) {
+          // Check if this is an image segment (not a legacy audio segment)
+          if ('dialogueText' in seg) {
             allDialogueBoxes.push({
               pageKey: `${page.pageNumber}-${sortedIndex}`,
               pageNumber: page.pageNumber,
-              image: seg.image,
+              image: seg,
               sortedIndex,
             });
           }
@@ -918,39 +990,58 @@ export default function Home() {
             }
           }
           
-          // Calculate height for translated text
-          const height = calculateDialogueBoxHeight({
-            text: translatedText,
-            characterId: image.characterId || null,
-            width: image.width || 300,
-            height: image.height || 100,
-            fontSize: image.fontSize || 14,
-            fontFamily: image.fontFamily || 'Arial',
-            borderColor: image.borderColor || '#000000',
-            backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
-            fontColor: image.fontColor || '#000000',
-            orderNumber: image.order,
-            hideOrderNumber: image.hideOrderNumber || false,
-            useNarration: image.useNarration || false,
-            characterName,
-          });
+          // Check if this is a layered dialogue box (has boxUrl and textUrl)
+          const isLayered = 'boxUrl' in image && 'textUrl' in image;
           
-          // Generate highlighted images with translated text
-          const highlightedImages = await generateHighlightedDialogueBoxes({
-            text: translatedText,
-            characterId: image.characterId || null,
-            width: image.width || 300,
-            height,
-            fontSize: image.fontSize || 14,
-            fontFamily: image.fontFamily || 'Arial',
-            borderColor: image.borderColor || '#000000',
-            backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
-            fontColor: image.fontColor || '#000000',
-            orderNumber: image.order,
-            hideOrderNumber: image.hideOrderNumber || false,
-            useNarration: image.useNarration || false,
-            characterName,
-          });
+          let highlightedImages: string[];
+          
+          if (isLayered) {
+            // For layered dialogue boxes, generate text layer images only
+            highlightedImages = await generateHighlightedTextLayers({
+              text: translatedText,
+              characterName,
+              useNarration: image.useNarration || false,
+              fontFamily: image.fontFamily || "Arial",
+              fontColor: image.fontColor || "#000000",
+              fontSize: image.fontSize || 16,
+              width: image.width || 300,
+              height: image.height || 100,
+              padding: 8,
+            });
+          } else {
+            // For legacy dialogue boxes, generate complete highlighted images
+            const height = calculateDialogueBoxHeight({
+              text: translatedText,
+              characterId: image.characterId || null,
+              width: image.width || 300,
+              height: image.height || 100,
+              fontSize: image.fontSize || 14,
+              fontFamily: image.fontFamily || 'Arial',
+              borderColor: image.borderColor || '#000000',
+              backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
+              fontColor: image.fontColor || '#000000',
+              orderNumber: image.order,
+              hideOrderNumber: image.hideOrderNumber || false,
+              useNarration: image.useNarration || false,
+              characterName,
+            });
+            
+            highlightedImages = await generateHighlightedDialogueBoxes({
+              text: translatedText,
+              characterId: image.characterId || null,
+              width: image.width || 300,
+              height,
+              fontSize: image.fontSize || 14,
+              fontFamily: image.fontFamily || 'Arial',
+              borderColor: image.borderColor || '#000000',
+              backgroundColor: image.backgroundColor || 'rgba(255, 255, 255, 0.9)',
+              fontColor: image.fontColor || '#000000',
+              orderNumber: image.order,
+              hideOrderNumber: image.hideOrderNumber || false,
+              useNarration: image.useNarration || false,
+              characterName,
+            });
+          }
           
           // Store translated images
           translatedImages.set(pageKey, highlightedImages);
@@ -1089,9 +1180,9 @@ export default function Home() {
     
     // Support both legacy audioSegments and new dialogue box images
     const dialogueSegments = currentPageData?.audioSegments || [];
-    const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+    const imageSegments = groupDialogueBoxImages(currentPageData?.images || []);
     
-    if (dialogueSegments.length === 0 && dialogueImages.length === 0) {
+    if (dialogueSegments.length === 0 && imageSegments.length === 0) {
       setHighlightedDialogueImages(new Map());
       return;
     }
@@ -1100,15 +1191,6 @@ export default function Home() {
     const newHighlightedImages = new Map<number, string[]>();
     
     const legacySegments = dialogueSegments;
-    const imageSegments = dialogueImages.map(img => ({
-      order: img.order,
-      voiceFileUrl: img.voiceFileUrl,
-      text: img.dialogueText,
-      characterId: img.characterId,
-      useNarration: img.useNarration,
-      voiceSourceType: img.voiceSourceType,
-      speechifyVoiceId: img.speechifyVoiceId,
-    }));
     
     const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
     
@@ -1150,24 +1232,13 @@ export default function Home() {
         const currentPageData = pages.find((p) => p.pageNumber === currentPage);
         if (!currentPageData) return;
         
-        // Support both legacy audioSegments and new dialogue box images
+        // Support both legacy audioSegments and new dialogue box images (grouped by dialogueId)
         const dialogueSegments = currentPageData?.audioSegments || [];
-        const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+        const imageSegments = groupDialogueBoxImages(currentPageData?.images || []);
         
-        if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
+        if (dialogueSegments.length > 0 || imageSegments.length > 0) {
           // Combine legacy and new dialogue boxes
           const legacySegments = dialogueSegments;
-          const imageSegments = dialogueImages.map(img => ({
-            order: img.order,
-            voiceFileUrl: img.voiceFileUrl,
-            text: img.dialogueText,
-            characterId: img.characterId,
-            useNarration: img.useNarration,
-            voiceSourceType: img.voiceSourceType,
-            speechifyVoiceId: img.speechifyVoiceId,
-            x: img.x,
-            y: img.y,
-          }));
           
           // Sort segments by order to match BookPage rendering and store in ref
           sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -1425,11 +1496,11 @@ export default function Home() {
     
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
     
-    // Support both legacy audioSegments and new dialogue box images
+    // Support both legacy audioSegments and new dialogue box images (grouped by dialogueId)
     const dialogueSegments = currentPageData?.audioSegments || [];
-    const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+    const imageSegments = groupDialogueBoxImages(currentPageData?.images || []);
     
-    if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
+    if (dialogueSegments.length > 0 || imageSegments.length > 0) {
       if (isPlayingAudio) {
         // Pause narration
         setIsPlayingAudio(false);
@@ -1454,19 +1525,8 @@ export default function Home() {
         setIsPlayingAudio(true);
         currentAudioIndexRef.current = 0;
         
-        // Combine legacy and new dialogue boxes, convert images to segment format
+        // Combine legacy and new dialogue boxes
         const legacySegments = dialogueSegments;
-        const imageSegments = dialogueImages.map(img => ({
-          order: img.order,
-          voiceFileUrl: img.voiceFileUrl,
-          text: img.dialogueText,
-          characterId: img.characterId,
-          useNarration: img.useNarration,
-          voiceSourceType: img.voiceSourceType,
-          speechifyVoiceId: img.speechifyVoiceId,
-          x: img.x,
-          y: img.y,
-        }));
         
         // Sort segments by order to match BookPage rendering and store in ref
         sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -1554,24 +1614,13 @@ export default function Home() {
     
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
     
-    // Support both legacy audioSegments and new dialogue box images
+    // Support both legacy audioSegments and new dialogue box images (grouped by dialogueId)
     const dialogueSegments = currentPageData?.audioSegments || [];
-    const dialogueImages = (currentPageData?.images || []).filter(img => img.isDialogueBox);
+    const imageSegments = groupDialogueBoxImages(currentPageData?.images || []);
     
-    if (dialogueSegments.length > 0 || dialogueImages.length > 0) {
-      // Combine legacy and new dialogue boxes, convert images to segment format
+    if (dialogueSegments.length > 0 || imageSegments.length > 0) {
+      // Combine legacy and new dialogue boxes
       const legacySegments = dialogueSegments;
-      const imageSegments = dialogueImages.map(img => ({
-        order: img.order,
-        voiceFileUrl: img.voiceFileUrl,
-        text: img.dialogueText,
-        characterId: img.characterId,
-        useNarration: img.useNarration,
-        voiceSourceType: img.voiceSourceType,
-        speechifyVoiceId: img.speechifyVoiceId,
-        x: img.x,
-        y: img.y,
-      }));
       
       sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
       setCurrentPlayingIndex(index);
