@@ -661,6 +661,13 @@ export function SectionPageEditor({
     }
   }, [editingTextIndex]);
 
+  useEffect(() => {
+    if (editingDialogueIndex !== null && dialogueEditInputRef.current) {
+      dialogueEditInputRef.current.focus();
+      dialogueEditInputRef.current.select();
+    }
+  }, [editingDialogueIndex]);
+
   // Sync text field controls with selected text field's properties
   useEffect(() => {
     if (selectedIndex !== null && positionedImages[selectedIndex]?.isTextField) {
@@ -1182,14 +1189,9 @@ export function SectionPageEditor({
 
   const handleDialogueDoubleClick = (index: number) => {
     const img = positionedImages[index];
-    if (img.isDialogueBox) {
-      setEditingDialogueIndex(index);
-      setEditingDialogueValue(img.dialogueText || "");
-      setTimeout(() => {
-        dialogueEditInputRef.current?.focus();
-        dialogueEditInputRef.current?.select();
-      }, 0);
-    }
+    if (!img.isDialogueBox) return;
+    setEditingDialogueIndex(index);
+    setEditingDialogueValue(stripHTML(img.dialogueText || ""));
   };
 
   const handleSaveInlineDialogueEdit = () => {
