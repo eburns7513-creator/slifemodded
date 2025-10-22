@@ -1553,20 +1553,52 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         setPreviewUrls(newMap);
       }
     }
-    setPositionedImages(prev => prev.filter((_, i) => i !== index));
     
-    if (expandedDialogues.has(index)) {
-      const newExpanded = new Set(expandedDialogues);
-      newExpanded.delete(index);
-      const adjustedExpanded = new Set<number>();
-      newExpanded.forEach(i => {
-        if (i > index) {
-          adjustedExpanded.add(i - 1);
-        } else {
-          adjustedExpanded.add(i);
+    // If this image has a dialogueId, remove all linked layers (box and text)
+    if (img.dialogueId) {
+      const dialogueId = img.dialogueId;
+      
+      // Build a new expanded dialogues set based on the filtered images
+      const filteredImages = positionedImages.filter(image => image.dialogueId !== dialogueId);
+      const newExpanded = new Set<number>();
+      
+      // Map old indices in expandedDialogues to new indices after filtering
+      expandedDialogues.forEach(oldIndex => {
+        const oldImage = positionedImages[oldIndex];
+        // Only keep expanded state if the image wasn't removed
+        if (oldImage && oldImage.dialogueId !== dialogueId) {
+          // Find this image's new index in the filtered array
+          const newIndex = filteredImages.findIndex(img => 
+            img.url === oldImage.url && 
+            img.order === oldImage.order &&
+            img.x === oldImage.x &&
+            img.y === oldImage.y
+          );
+          if (newIndex !== -1) {
+            newExpanded.add(newIndex);
+          }
         }
       });
-      setExpandedDialogues(adjustedExpanded);
+      
+      setPositionedImages(filteredImages);
+      setExpandedDialogues(newExpanded);
+    } else {
+      // Otherwise just remove the single image
+      setPositionedImages(prev => prev.filter((_, i) => i !== index));
+      
+      if (expandedDialogues.has(index)) {
+        const newExpanded = new Set(expandedDialogues);
+        newExpanded.delete(index);
+        const adjustedExpanded = new Set<number>();
+        newExpanded.forEach(i => {
+          if (i > index) {
+            adjustedExpanded.add(i - 1);
+          } else {
+            adjustedExpanded.add(i);
+          }
+        });
+        setExpandedDialogues(adjustedExpanded);
+      }
     }
   };
 

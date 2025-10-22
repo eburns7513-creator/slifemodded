@@ -1267,7 +1267,15 @@ export function SectionEditor({
         setPreviewUrls(newMap);
       }
     }
-    setPositionedImages(prev => prev.filter((_, i) => i !== index));
+    
+    // If this image has a dialogueId, remove all linked layers (box and text)
+    if (img.dialogueId) {
+      const dialogueId = img.dialogueId;
+      setPositionedImages(prev => prev.filter(image => image.dialogueId !== dialogueId));
+    } else {
+      // Otherwise just remove the single image
+      setPositionedImages(prev => prev.filter((_, i) => i !== index));
+    }
   };
 
   const handleUpdateImage = (index: number, field: keyof PositionedImage, value: any) => {
