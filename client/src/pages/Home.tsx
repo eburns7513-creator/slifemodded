@@ -48,10 +48,11 @@ const groupDialogueBoxImages = (images: any[]) => {
         dialogueGroups.set(img.dialogueId, []);
       }
       dialogueGroups.get(img.dialogueId)!.push(img);
-    } else {
-      // Legacy single-image dialogue box
+    } else if (!img.dialogueId) {
+      // Legacy single-image dialogue box (only if it has NO dialogueId)
       singleImages.push(img);
     }
+    // Skip images that have dialogueId but don't match layerType criteria
   });
   
   // Convert grouped dialogue boxes into single entries
@@ -62,12 +63,15 @@ const groupDialogueBoxImages = (images: any[]) => {
     const textLayer = layers.find((l: any) => l.layerType === "text");
     
     if (boxLayer || textLayer) {
-      // Use the first layer's properties as the base
+      // Use the first layer's properties as the base, but prefer text layer for text content
       const baseLayer = boxLayer || textLayer;
+      // Try to get text from both layers - prefer textLayer if it has text, otherwise use boxLayer
+      const dialogueText = textLayer?.dialogueText || boxLayer?.dialogueText || baseLayer.dialogueText;
+      
       groupedSegments.push({
         order: baseLayer.order,
         voiceFileUrl: baseLayer.voiceFileUrl,
-        text: baseLayer.dialogueText,
+        text: dialogueText,
         characterId: baseLayer.characterId,
         useNarration: baseLayer.useNarration,
         voiceSourceType: baseLayer.voiceSourceType,
