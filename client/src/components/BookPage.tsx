@@ -216,7 +216,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             src={img.url}
             alt={`Image ${index + 1}`}
             className="block rounded"
-            style={{ maxHeight: '300px', maxWidth: '300px' }}
+            style={
+              img.isTextField || img.isShape
+                ? { width: `${img.width}px`, height: `${img.height}px` }
+                : { maxHeight: '300px', maxWidth: '300px' }
+            }
           />
         </div>
       ))}
