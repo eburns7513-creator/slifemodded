@@ -173,35 +173,8 @@ export async function renderDialogueBoxAsImage(
       config.height
     );
 
-    // Draw order number badge if not hidden
-    if (!config.hideOrderNumber && config.orderNumber !== undefined) {
-      const badgeSize = 12;
-      const badgeX = config.width - badgeSize - 4;
-      const badgeY = 4;
-      
-      // Badge background
-      ctx.fillStyle = '#2563eb'; // primary color
-      ctx.beginPath();
-      ctx.arc(
-        badgeX + badgeSize / 2,
-        badgeY + badgeSize / 2,
-        badgeSize / 2,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      
-      // Badge text
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 8px Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(
-        String(config.orderNumber + 1),
-        badgeX + badgeSize / 2,
-        badgeY + badgeSize / 2
-      );
-    }
+    // Badge is now rendered separately as HTML overlay in editors
+    // Skip rendering badge on canvas to avoid duplication
 
     // Define padding constants first
     const leftPadding = 8;
@@ -485,33 +458,8 @@ export async function renderDialogueBoxSurface(
     ctx.lineWidth = 2;
     ctx.strokeRect(0, 0, config.width, config.height);
 
-    // Draw order number badge if not hidden
-    if (!config.hideOrderNumber && config.orderNumber !== undefined) {
-      const badgeSize = 12;
-      const badgeX = config.width - badgeSize - 4;
-      const badgeY = 4;
-      
-      ctx.fillStyle = '#2563eb';
-      ctx.beginPath();
-      ctx.arc(
-        badgeX + badgeSize / 2,
-        badgeY + badgeSize / 2,
-        badgeSize / 2,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 8px Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(
-        String(config.orderNumber + 1),
-        badgeX + badgeSize / 2,
-        badgeY + badgeSize / 2
-      );
-    }
+    // Badge is now rendered separately as HTML overlay in editors
+    // Skip rendering badge on canvas to avoid duplication
 
     // Draw character name if narration is enabled
     if (config.useNarration && config.characterName) {

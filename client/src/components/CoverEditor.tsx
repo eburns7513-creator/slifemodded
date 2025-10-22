@@ -534,6 +534,19 @@ function PositionedImageItem({
             }}
           />
         </div>
+        {/* Order number badge - renders separately to avoid scaling */}
+        {img.isDialogueBox && !img.hideOrderNumber && img.order !== undefined && (
+          <div
+            className="absolute top-1 right-1 w-6 h-6 bg-primary rounded-full flex items-center justify-center pointer-events-none"
+            style={{
+              zIndex: 1000,
+            }}
+          >
+            <span className="text-xs font-bold text-primary-foreground">
+              {img.order + 1}
+            </span>
+          </div>
+        )}
         <div 
           className="absolute top-0 flex flex-col gap-2 pointer-events-auto"
           style={{
