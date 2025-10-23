@@ -529,15 +529,17 @@ function PositionedImageItem({
           </Button>
           {selectedIndex === index && (
             <>
-              <button
-                type="button"
-                className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
-                onMouseDown={(e) => onScaleStart(index, e)}
-                title="Drag to scale"
-                data-testid={`button-scale-${index}`}
-              >
-                <Maximize2 className="w-4 h-4" />
-              </button>
+              {!img.isDialogueBox && (
+                <button
+                  type="button"
+                  className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+                  onMouseDown={(e) => onScaleStart(index, e)}
+                  title="Drag to scale"
+                  data-testid={`button-scale-${index}`}
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
