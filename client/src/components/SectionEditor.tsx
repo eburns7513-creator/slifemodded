@@ -1307,7 +1307,21 @@ export function SectionEditor({
   const handleDialoguePropertyChange = (index: number, updates: Partial<PositionedImage>) => {
     setPositionedImages(current => {
       const updated = [...current];
+      const targetImage = updated[index];
+      
+      // Update the target image
       updated[index] = { ...updated[index], ...updates };
+      
+      // If this image has a dialogueId, also update all linked layers (box and text)
+      if (targetImage.dialogueId) {
+        const dialogueId = targetImage.dialogueId;
+        updated.forEach((img, idx) => {
+          if (idx !== index && img.dialogueId === dialogueId) {
+            updated[idx] = { ...updated[idx], ...updates };
+          }
+        });
+      }
+      
       return updated;
     });
 
