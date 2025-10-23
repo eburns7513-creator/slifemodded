@@ -5,6 +5,7 @@ import { NarrationMode } from "./BookSidebar";
 import { useState, useEffect, useRef } from "react";
 import { WordListPopover, DictionaryLookup } from "./DictionaryLookup";
 import { extractWords, extractWordsWithTranslation, WordWithTranslation } from "@/lib/dictionaryApi";
+import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 
 interface BookPageProps {
   page: Page;
@@ -162,7 +163,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
 
   // Prioritize new dialogue box images over legacy audioSegments
   // Only use legacy audioSegments if there are no dialogue box images
-  const dialogueBoxImages = (page.images || []).filter(img => img.isDialogueBox);
+  // Apply proper sequential numbering to dialogue boxes
+  const numberedImages = page.images ? assignDialogueBoxNumbers(page.images) : [];
+  const dialogueBoxImages = numberedImages.filter(img => img.isDialogueBox);
   
   // Group layered dialogue boxes by dialogueId
   const groupedDialogueBoxes: Array<{
@@ -272,7 +275,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
       {/* Positioned Images (non-dialogue) - using same coordinate system as editor */}
-      {page.images && page.images.filter(img => !img.isDialogueBox).map((img, index) => (
+      {numberedImages.filter(img => !img.isDialogueBox).map((img, index) => (
         <div
           key={`img-${index}`}
           className="absolute pointer-events-none"
