@@ -23,7 +23,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images, Sparkles } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
+import { renderDialogueBoxAsImage, calculateDialogueBoxHeight, renderDialogueBoxSurface, renderDialogueTextSurface } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
 import { renderShapeAsImage } from "@/lib/shapeRenderer";
 import { useQuery } from "@tanstack/react-query";
@@ -1273,59 +1273,72 @@ export function SectionPageEditor({
   };
 
   const handleAddDialogue = async () => {
-    // Count existing dialogue boxes to determine order
-    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
+    const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text');
     const orderNumber = getNextDialogueBoxNumber(positionedImages);
     
-    // Calculate grid-aligned position for new dialogue box
     const rect = previewRef.current?.getBoundingClientRect();
     if (!rect) {
       return;
     }
     
-    // Start at 2 grid cells from top-left (60px, 60px)
-    // Then offset each new box by 1 grid cell right and 2 grid cells down
-    const startPixelX = 60;  // 2 grid cells from left
-    const startPixelY = 60;  // 2 grid cells from top
-    const offsetPixelX = orderNumber * GRID_SIZE_PX;  // 1 grid cell per box
-    const offsetPixelY = orderNumber * (GRID_SIZE_PX * 2);  // 2 grid cells per box
+    const startPixelX = 60;
+    const startPixelY = 60;
+    const offsetPixelX = orderNumber * GRID_SIZE_PX;
+    const offsetPixelY = orderNumber * (GRID_SIZE_PX * 2);
     
     const finalPixelX = startPixelX + offsetPixelX;
     const finalPixelY = startPixelY + offsetPixelY;
     
-    const percentX = (finalPixelX / rect.width) * 100;
-    const percentY = (finalPixelY / rect.height) * 100;
+    const percentX = Math.min((finalPixelX / rect.width) * 100, 80);
+    const percentY = Math.min((finalPixelY / rect.height) * 100, 80);
     
-    // Render dialogue box as image
-    const dialogueConfig = {
-      text: "",
-      characterId: null,
-      characterName: undefined,
-      useNarration: useNarration,
-      borderColor: "#000000",
-      backgroundColor: "rgba(255, 255, 255, 0.9)",
-      fontFamily: "Arial",
-      fontColor: "#000000",
-      fontSize: 14,
-      width: 200,
-      height: 100,
-      orderNumber: orderNumber,
-      hideOrderNumber: false,
-    };
+    const dialogueId = crypto.randomUUID();
+    const width = 200;
+    const height = 100;
+    const padding = 8;
     
     try {
-      const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
-      const imageUrl = URL.createObjectURL(imageBlob);
-      const fileName = `dialogue-${Date.now()}.png`;
-      const file = new File([imageBlob], fileName, { type: 'image/png' });
+      // Render box layer (background, border, badges)
+      const boxBlob = await renderDialogueBoxSurface({
+        borderColor: "#000000",
+        backgroundColor: "rgba(255, 255, 255, 0.9)",
+        width,
+        height,
+        orderNumber,
+        hideOrderNumber: hideOrderNumber,
+        useNarration: useNarration,
+        characterName: undefined,
+      });
+      const boxUrl = URL.createObjectURL(boxBlob);
+      const boxFileName = `dialogue-box-${Date.now()}.png`;
+      const boxFile = new File([boxBlob], boxFileName, { type: 'image/png' });
       
-      setPreviewUrls(prev => new Map(prev).set(fileName, imageUrl));
+      setPreviewUrls(prev => new Map(prev).set(boxFileName, boxUrl));
       
-      const newDialogueImage: PositionedImage = {
-        url: imageUrl,
+      // Render text layer (text only, transparent background)
+      const textBlob = await renderDialogueTextSurface({
+        text: "",
+        fontFamily: "Arial",
+        fontColor: "#000000",
+        fontSize: 14,
+        width,
+        height,
+        padding,
+        useNarration: useNarration,
+        characterName: undefined,
+      });
+      const textUrl = URL.createObjectURL(textBlob);
+      const textFileName = `dialogue-text-${Date.now()}.png`;
+      const textFile = new File([textBlob], textFileName, { type: 'image/png' });
+      
+      setPreviewUrls(prev => new Map(prev).set(textFileName, textUrl));
+      
+      // Create box layer
+      const newBoxLayer: PositionedImage = {
+        url: boxUrl,
         order: orderNumber,
-        x: Math.min(percentX, 80),
-        y: Math.min(percentY, 80),
+        x: percentX,
+        y: percentY,
         scale: 1,
         rotate: 0,
         isDialogueBox: true,
@@ -1345,21 +1358,62 @@ export function SectionPageEditor({
         hideOrderNumber: hideOrderNumber,
         dialogueBoxOrderNumber: orderNumber,
         delay: 0,
-        width: 200,
-        height: 100,
+        dialogueId,
+        layerType: "box" as const,
+        textPadding: padding,
+        width,
+        height,
         isNew: true,
-        file,
-        fileName,
+        file: boxFile,
+        fileName: boxFileName,
       };
       
-      setPositionedImages(prev => [...prev, newDialogueImage]);
-      // Expand the newly added dialogue box
+      // Create text layer (positioned at same location as box)
+      const newTextLayer: PositionedImage = {
+        url: textUrl,
+        order: orderNumber,
+        x: percentX,
+        y: percentY,
+        scale: 1,
+        rotate: 0,
+        isDialogueBox: true,
+        isTextField: false,
+        isShape: false,
+        dialogueText: "",
+        characterId: null,
+        voiceFileUrl: null,
+        useNarration: useNarration,
+        voiceSourceType: lastVoiceSourceType,
+        speechifyVoiceId: lastSpeechifyVoiceId,
+        borderColor: "#000000",
+        backgroundColor: "rgba(255, 255, 255, 0.9)",
+        fontFamily: "Arial",
+        fontColor: "#000000",
+        fontSize: 14,
+        hideOrderNumber: hideOrderNumber,
+        dialogueBoxOrderNumber: orderNumber,
+        delay: 0,
+        dialogueId,
+        layerType: "text" as const,
+        textPadding: padding,
+        width,
+        height,
+        isNew: true,
+        file: textFile,
+        fileName: textFileName,
+      };
+      
+      // Add both layers to positioned images
+      setPositionedImages(prev => [...prev, newBoxLayer, newTextLayer]);
+      
+      // Expand the newly added dialogue box (the box layer)
       const newIndex = positionedImages.length;
       setExpandedDialogues(new Set([newIndex]));
+      
       // Collapse page settings when dialogue is added
       setPageSettingsCollapsed(true);
     } catch (error) {
-      console.error('Failed to create dialogue box image:', error);
+      console.error('Failed to create dialogue box layers:', error);
     }
   };
 
