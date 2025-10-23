@@ -34,6 +34,7 @@ import type { Book, Image, Character } from "@shared/schema";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
 import { FlagIcon } from "@/components/FlagIcon";
 import { AudioRecorder } from "@/components/AudioRecorder";
+import { assignDialogueBoxNumbers, renumberDialogueBoxes, getNextDialogueBoxNumber } from "@/lib/dialogueBoxNumbering";
 
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
@@ -809,7 +810,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
             speechifyVoiceId: img.speechifyVoiceId || null,
           };
         });
-        setPositionedImages(positioned);
+        // Assign proper dialogue box numbers to existing dialogue boxes
+        setPositionedImages(assignDialogueBoxNumbers(positioned));
         
         // Initialize useNarration and hideOrderNumber from existing dialogue boxes
         const hasUseNarration = book.coverImages.some(img => img.isDialogueBox && img.useNarration) || false;
@@ -1250,7 +1252,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
   const handleAddDialogue = async () => {
     const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text');
-    const orderNumber = dialogueBoxes.length;
+    const orderNumber = getNextDialogueBoxNumber(positionedImages);
     
     const rect = previewRef.current?.getBoundingClientRect();
     if (!rect) {
@@ -1580,11 +1582,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
         }
       });
       
-      setPositionedImages(filteredImages);
+      // Renumber dialogue boxes after removal
+      setPositionedImages(renumberDialogueBoxes(filteredImages));
       setExpandedDialogues(newExpanded);
     } else {
       // Otherwise just remove the single image
-      setPositionedImages(prev => prev.filter((_, i) => i !== index));
+      const filteredImages = positionedImages.filter((_, i) => i !== index);
+      // Renumber dialogue boxes after removal
+      setPositionedImages(renumberDialogueBoxes(filteredImages));
       
       if (expandedDialogues.has(index)) {
         const newExpanded = new Set(expandedDialogues);
@@ -1612,14 +1617,14 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     if (index === 0) return; // Can't move first image up
     const updated = [...positionedImages];
     [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
-    setPositionedImages(updated);
+    setPositionedImages(renumberDialogueBoxes(updated));
   };
 
   const handleMoveImageDown = (index: number) => {
     if (index === positionedImages.length - 1) return; // Can't move last image down
     const updated = [...positionedImages];
     [updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
-    setPositionedImages(updated);
+    setPositionedImages(renumberDialogueBoxes(updated));
   };
 
   const handleAddTag = (tag: string) => {

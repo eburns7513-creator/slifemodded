@@ -183,6 +183,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     fontFamily?: string;
     fontSize?: number;
     hideOrderNumber?: boolean;
+    dialogueBoxOrderNumber?: number;
     isLegacy: boolean;
   }> = [];
   
@@ -211,6 +212,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         fontFamily: img.fontFamily,
         fontSize: img.fontSize,
         hideOrderNumber: img.hideOrderNumber,
+        dialogueBoxOrderNumber: img.dialogueBoxOrderNumber,
         isLegacy: false,
         layerType: "legacy",
       });
@@ -244,6 +246,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         fontFamily: baseLayer.fontFamily,
         fontSize: baseLayer.fontSize,
         hideOrderNumber: baseLayer.hideOrderNumber,
+        dialogueBoxOrderNumber: baseLayer.dialogueBoxOrderNumber,
         isLegacy: false,
         layerType: "box", // Mark as layered
       });
@@ -364,7 +367,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                     }`}
                     data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
                   >
-                    {idx + 1}
+                    {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
                   </div>
                 )}
                 
@@ -437,7 +440,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                     }`}
                     data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
                   >
-                    {idx + 1}
+                    {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
                   </div>
                 )}
                 

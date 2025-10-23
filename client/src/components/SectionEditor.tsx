@@ -28,6 +28,7 @@ import type { Section, Image, Character } from "@shared/schema";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { useToast } from "@/hooks/use-toast";
+import { assignDialogueBoxNumbers, renumberDialogueBoxes, getNextDialogueBoxNumber } from "@/lib/dialogueBoxNumbering";
 
 interface SectionEditorProps {
   section?: Section;
@@ -641,7 +642,8 @@ export function SectionEditor({
             speechifyVoiceId: img.speechifyVoiceId || null,
           };
         });
-        setPositionedImages(positioned);
+        // Assign proper dialogue box numbers to existing dialogue boxes
+        setPositionedImages(assignDialogueBoxNumbers(positioned));
         
         // Initialize useNarration and hideOrderNumber from existing dialogue boxes
         const hasUseNarration = section.images.some(img => img.isDialogueBox && img.useNarration) || false;
@@ -1079,7 +1081,7 @@ export function SectionEditor({
 
   const handleAddDialogue = async () => {
     const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
-    const orderNumber = dialogueBoxes.length;
+    const orderNumber = getNextDialogueBoxNumber(positionedImages);
     
     const rect = previewRef.current?.getBoundingClientRect();
     if (!rect) {
@@ -1274,10 +1276,14 @@ export function SectionEditor({
     // If this image has a dialogueId, remove all linked layers (box and text)
     if (img.dialogueId) {
       const dialogueId = img.dialogueId;
-      setPositionedImages(prev => prev.filter(image => image.dialogueId !== dialogueId));
+      const filteredImages = positionedImages.filter(image => image.dialogueId !== dialogueId);
+      // Renumber dialogue boxes after removal
+      setPositionedImages(renumberDialogueBoxes(filteredImages));
     } else {
       // Otherwise just remove the single image
-      setPositionedImages(prev => prev.filter((_, i) => i !== index));
+      const filteredImages = positionedImages.filter((_, i) => i !== index);
+      // Renumber dialogue boxes after removal
+      setPositionedImages(renumberDialogueBoxes(filteredImages));
     }
   };
 

@@ -30,6 +30,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
+import { assignDialogueBoxNumbers, renumberDialogueBoxes, getNextDialogueBoxNumber } from "@/lib/dialogueBoxNumbering";
 
 interface SectionPageEditorProps {
   page?: SectionPage;
@@ -774,7 +775,8 @@ export function SectionPageEditor({
           speechifyVoiceId: img.speechifyVoiceId || null,
         };
       });
-      setPositionedImages(positioned);
+      // Assign proper dialogue box numbers to existing dialogue boxes
+      setPositionedImages(assignDialogueBoxNumbers(positioned));
     }
   }, [page]);
 
@@ -1239,10 +1241,14 @@ export function SectionPageEditor({
     // If this image has a dialogueId, remove all linked layers (box and text)
     if (img.dialogueId) {
       const dialogueId = img.dialogueId;
-      setPositionedImages(prev => prev.filter(image => image.dialogueId !== dialogueId));
+      const filteredImages = positionedImages.filter(image => image.dialogueId !== dialogueId);
+      // Renumber dialogue boxes after removal
+      setPositionedImages(renumberDialogueBoxes(filteredImages));
     } else {
       // Otherwise just remove the single image
-      setPositionedImages(prev => prev.filter((_, i) => i !== index));
+      const filteredImages = positionedImages.filter((_, i) => i !== index);
+      // Renumber dialogue boxes after removal
+      setPositionedImages(renumberDialogueBoxes(filteredImages));
     }
   };
 
@@ -1256,20 +1262,20 @@ export function SectionPageEditor({
     if (index === 0) return; // Can't move first image up
     const updated = [...positionedImages];
     [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
-    setPositionedImages(updated);
+    setPositionedImages(renumberDialogueBoxes(updated));
   };
 
   const handleMoveImageDown = (index: number) => {
     if (index === positionedImages.length - 1) return; // Can't move last image down
     const updated = [...positionedImages];
     [updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
-    setPositionedImages(updated);
+    setPositionedImages(renumberDialogueBoxes(updated));
   };
 
   const handleAddDialogue = async () => {
     // Count existing dialogue boxes to determine order
     const dialogueBoxes = positionedImages.filter(img => img.isDialogueBox);
-    const orderNumber = dialogueBoxes.length;
+    const orderNumber = getNextDialogueBoxNumber(positionedImages);
     
     // Calculate grid-aligned position for new dialogue box
     const rect = previewRef.current?.getBoundingClientRect();
