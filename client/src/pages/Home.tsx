@@ -71,7 +71,7 @@ const groupDialogueBoxImages = (images: any[]) => {
       groupedSegments.push({
         order: baseLayer.order,
         voiceFileUrl: baseLayer.voiceFileUrl,
-        text: dialogueText,
+        dialogueText: dialogueText,
         characterId: baseLayer.characterId,
         useNarration: baseLayer.useNarration,
         voiceSourceType: baseLayer.voiceSourceType,
@@ -89,7 +89,7 @@ const groupDialogueBoxImages = (images: any[]) => {
     groupedSegments.push({
       order: img.order,
       voiceFileUrl: img.voiceFileUrl,
-      text: img.dialogueText,
+      dialogueText: img.dialogueText,
       characterId: img.characterId,
       useNarration: img.useNarration,
       voiceSourceType: img.voiceSourceType,
@@ -654,7 +654,7 @@ export default function Home() {
           const generationPromises = allSegments.map(async (segment, index) => {
             if ('voiceSourceType' in segment && segment.voiceSourceType === "speechify_voice" && 
                 'speechifyVoiceId' in segment && segment.speechifyVoiceId && 
-                'text' in segment && segment.text) {
+                'dialogueText' in segment && segment.dialogueText) {
               
               const characterName = segment.characterId === "narrator" 
                 ? "Narrator" 
@@ -668,7 +668,7 @@ export default function Home() {
               if (isLayered) {
                 // For layered dialogue boxes, generate text layer images only
                 highlightedUrls = await generateHighlightedTextLayers({
-                  text: segment.text || '',
+                  text: segment.dialogueText || '',
                   characterName: characterName,
                   useNarration: segment.useNarration || false,
                   fontFamily: segment.fontFamily || "Arial",
@@ -681,7 +681,7 @@ export default function Home() {
               } else {
                 // For legacy dialogue boxes, generate complete highlighted images
                 highlightedUrls = await generateHighlightedDialogueBoxes({
-                  text: segment.text || '',
+                  text: segment.dialogueText || '',
                   characterId: segment.characterId || null,
                   characterName: characterName,
                   useNarration: segment.useNarration || false,
@@ -1317,7 +1317,7 @@ export default function Home() {
       audioRef.current = audio;
       
       // Set up word highlighting for translated audio
-      const plainText = stripHTML(segment.text || "");
+      const plainText = stripHTML(segment.dialogueText || "");
       const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
       
       if (words.length > 0) {
@@ -1367,9 +1367,9 @@ export default function Home() {
     }
     
     // Check if we should use Speechify streaming
-    if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.text) {
+    if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.dialogueText) {
       try {
-        const plainText = stripHTML(segment.text);
+        const plainText = stripHTML(segment.dialogueText);
         const words = plainText.trim().split(/\s+/).filter(w => w.length > 0);
         
         // Note: Highlighted dialogue box images are now pre-generated when page loads
@@ -1633,7 +1633,7 @@ export default function Home() {
       const segment = sortedSegmentsRef.current[index];
       
       // Check if we should use Speechify streaming
-      if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.text) {
+      if (segment.voiceSourceType === "speechify_voice" && segment.speechifyVoiceId && segment.dialogueText) {
         try {
           const response = await fetch("/api/speechify/stream", {
             method: "POST",
@@ -1641,7 +1641,7 @@ export default function Home() {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              input: stripHTML(segment.text),
+              input: stripHTML(segment.dialogueText),
               voice_id: segment.speechifyVoiceId,
             }),
           });
