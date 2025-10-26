@@ -84,8 +84,56 @@ const groupDialogueBoxImages = (images: any[]) => {
     }
   });
   
-  // Add single-image dialogue boxes
-  singleImages.forEach((img: any) => {
+  // Process single images - deduplicate layered dialogue boxes without dialogueId
+  // by detecting box + text layer pairs at the same position
+  const processedIndices = new Set<number>();
+  
+  singleImages.forEach((img: any, index: number) => {
+    if (processedIndices.has(index)) return;
+    
+    // Check if this is a box or text layer without dialogueId
+    if (img.layerType === "box" || img.layerType === "text") {
+      // Look for a matching pair (box + text) at the same position with same order
+      const matchIndex = singleImages.findIndex((other: any, otherIndex: number) => {
+        if (otherIndex === index || processedIndices.has(otherIndex)) return false;
+        
+        // Check if it's the opposite layer type at the same position
+        const isOppositeLayer = (img.layerType === "box" && other.layerType === "text") ||
+                                (img.layerType === "text" && other.layerType === "box");
+        
+        return isOppositeLayer &&
+               Math.abs((other.x || 0) - (img.x || 0)) < 0.1 &&
+               Math.abs((other.y || 0) - (img.y || 0)) < 0.1 &&
+               other.order === img.order;
+      });
+      
+      if (matchIndex !== -1) {
+        // Found a matching pair - only add one playback entry
+        processedIndices.add(index);
+        processedIndices.add(matchIndex);
+        
+        const boxLayer = img.layerType === "box" ? img : singleImages[matchIndex];
+        const textLayer = img.layerType === "text" ? img : singleImages[matchIndex];
+        const dialogueText = textLayer?.dialogueText || boxLayer?.dialogueText || img.dialogueText;
+        
+        groupedSegments.push({
+          order: img.order,
+          voiceFileUrl: img.voiceFileUrl || singleImages[matchIndex].voiceFileUrl,
+          dialogueText: dialogueText,
+          characterId: img.characterId || singleImages[matchIndex].characterId,
+          useNarration: img.useNarration || singleImages[matchIndex].useNarration,
+          voiceSourceType: img.voiceSourceType || singleImages[matchIndex].voiceSourceType,
+          speechifyVoiceId: img.speechifyVoiceId || singleImages[matchIndex].speechifyVoiceId,
+          x: img.x,
+          y: img.y,
+          layerType: "box", // Mark as layered
+        });
+        return;
+      }
+    }
+    
+    // No matching pair found or not a layered type - add as single image
+    processedIndices.add(index);
     groupedSegments.push({
       order: img.order,
       voiceFileUrl: img.voiceFileUrl,
