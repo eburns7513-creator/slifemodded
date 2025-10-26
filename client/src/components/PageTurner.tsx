@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Page, SoundButton, Character, Book } from "@shared/schema";
+import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface PageTurnerProps {
-  pages: Page[];
+  pages: ReaderPage[];
   currentPage: number;
   onPageChange: (pageNumber: number) => void;
   onReadPage: () => void;

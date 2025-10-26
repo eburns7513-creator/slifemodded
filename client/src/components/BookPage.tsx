@@ -1,4 +1,4 @@
-import { Page, SoundButton, Character } from "@shared/schema";
+import { Page, SoundButton, Character, ReaderPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2, BookOpen } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
@@ -8,7 +8,7 @@ import { extractWords, extractWordsWithTranslation, WordWithTranslation } from "
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 
 interface BookPageProps {
-  page: Page;
+  page: ReaderPage;
   onSoundButtonClick: (soundButton: SoundButton) => void;
   characters?: Character[];
   className?: string;

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
-import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
+import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check } from "lucide-react";
 import { useLocation } from "wouter";
@@ -225,7 +225,8 @@ export default function Home() {
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
   const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
   const translationKeyRef = useRef<string>(""); // Track current translation key to prevent duplicate calls
-  const [useTranslatedNarration, setUseTranslatedNarration] = useState(false);
+  const [translationMode, setTranslationMode] = useState<TranslationMode>("both");
+  const [isTranslationComplete, setIsTranslationComplete] = useState(false);
   const translatedAudioRef = useRef<Map<string, string>>(new Map()); // Store translated audio URLs by key (pageNumber-index)
   const [translatedModalText, setTranslatedModalText] = useState<{
     title: string;
@@ -508,12 +509,12 @@ export default function Home() {
 
   // Analyze narration across all pages (excluding cover and section pages)
   const narrationInfo = useMemo(() => {
-    if (pages.length === 0) return { type: 'none', voiceId: null, isConsistent: true };
+    if (pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
     
     // Filter to only section pages (exclude cover page and section title pages)
     const sectionPages = pages.filter(page => !page.isCoverPage && !page.isSectionPage);
     
-    if (sectionPages.length === 0) return { type: 'none', voiceId: null, isConsistent: true };
+    if (sectionPages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
     
     let hasSpeechify = false;
     let hasAudioFile = false;
@@ -1060,9 +1061,11 @@ export default function Home() {
       translatedImagesRef.current = translatedImages;
       translatedAudioRef.current = translatedAudioMap;
       console.log(`Translation complete. Stored ${translatedImages.size} translated dialogue boxes and ${translatedAudioMap.size} audio files.`);
+      setIsTranslationComplete(true);
       
     } catch (error) {
       console.error("Translation process error:", error);
+      setIsTranslationComplete(false);
     } finally {
       setIsTranslating(false);
     }
@@ -1100,6 +1103,7 @@ export default function Home() {
           URL.revokeObjectURL(blobUrl);
         }
       });
+      setIsTranslationComplete(false);
       translateDialogueBoxes();
     } else if (!translateFrom || !translateTo) {
       // Clean up blob URLs before clearing
@@ -1112,7 +1116,8 @@ export default function Home() {
       translatedImagesRef.current.clear();
       translatedAudioRef.current.clear();
       translationKeyRef.current = "";
-      setUseTranslatedNarration(false);
+      setTranslationMode("both");
+      setIsTranslationComplete(false);
     }
   }, [translateFrom, translateTo, selectedBook?.id, pages]);
 
@@ -1141,7 +1146,8 @@ export default function Home() {
     setTranslateTo("");
     setIsTranslating(false);
     setTranslationProgress({ current: 0, total: 0 });
-    setUseTranslatedNarration(false);
+    setTranslationMode("both");
+    setIsTranslationComplete(false);
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -1199,19 +1205,21 @@ export default function Home() {
     const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
     
     // Map preloaded images to current dialogue boxes
-    // Use translated images if available, otherwise use original images
+    // Use translated images if available and translation mode allows, otherwise use original images
+    const shouldUseTranslatedText = translationMode === "both" || translationMode === "text-only";
+    
     for (let index = 0; index < allSegments.length; index++) {
       const key = `${currentPage}-${index}`;
       
       // Check if translated images exist for this specific dialogue box
       const translatedImages = translatedImagesRef.current.get(key);
       
-      if (translatedImages && translatedImages.length > 0) {
-        // Use translated images
+      if (shouldUseTranslatedText && translatedImages && translatedImages.length > 0) {
+        // Use translated images (when mode is "both" or "text-only")
         console.log(`Using translated images for dialogue box ${index} (key: ${key})`);
         newHighlightedImages.set(index, translatedImages);
       } else {
-        // Use original pre-generated images
+        // Use original pre-generated images (when mode is "audio-only" or no translation)
         const highlightedUrls = allHighlightedImagesRef.current.get(key);
         if (highlightedUrls) {
           console.log(`Using original highlighted images for dialogue box ${index} (key: ${key})`);
@@ -1224,7 +1232,7 @@ export default function Home() {
     
     console.log(`Loaded ${newHighlightedImages.size} dialogue boxes for page ${currentPage}`);
     setHighlightedDialogueImages(newHighlightedImages);
-  }, [currentPage, selectedBook, pages, isTranslating]);
+  }, [currentPage, selectedBook, pages, isTranslating, translationMode]);
 
   // Auto-start playback in full-auto mode when user has manually started and page changes
   useEffect(() => {
@@ -1308,8 +1316,10 @@ export default function Home() {
     }
     
     // Check if we should use translated audio
+    // Use translated audio if mode is "both" or "audio-only"
     const audioKey = `${currentPage}-${index}`;
-    const translatedAudioUrl = useTranslatedNarration ? translatedAudioRef.current.get(audioKey) : null;
+    const shouldUseTranslatedAudio = translationMode === "both" || translationMode === "audio-only";
+    const translatedAudioUrl = shouldUseTranslatedAudio ? translatedAudioRef.current.get(audioKey) : null;
     
     if (translatedAudioUrl) {
       console.log(`Using translated audio for ${audioKey}: ${translatedAudioUrl}`);
@@ -2165,11 +2175,12 @@ export default function Home() {
           onNarrationModeChange={setNarrationMode}
           onCollapseChange={setIsSidebarCollapsed}
           translateFrom={translateFrom}
-          translateTo={translateTo}
+          translateTo={translateTo || ""}
           onTranslateFromChange={setTranslateFrom}
           onTranslateToChange={setTranslateTo}
-          useTranslatedNarration={useTranslatedNarration}
-          onUseTranslatedNarrationChange={setUseTranslatedNarration}
+          translationMode={translationMode}
+          onTranslationModeChange={setTranslationMode}
+          isTranslationComplete={isTranslationComplete}
           narrationInfo={narrationInfo}
           onAddToCart={handleAddToCart}
           onToggleFavorite={handleToggleFavorite}
