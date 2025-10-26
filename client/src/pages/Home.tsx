@@ -254,6 +254,7 @@ export default function Home() {
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("off");
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const autoStartNarrationTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Timer for auto-starting narration after page turn
   const lastAutoStartPageRef = useRef<number | null>(null);
   const hasManuallyStartedRef = useRef(false); // Track if user has manually initiated playback
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -1209,6 +1210,11 @@ export default function Home() {
       autoPageTurnTimeoutRef.current = null;
     }
     
+    if (autoStartNarrationTimeoutRef.current) {
+      clearTimeout(autoStartNarrationTimeoutRef.current);
+      autoStartNarrationTimeoutRef.current = null;
+    }
+    
     // Clean up word highlighting
     if (wordHighlightCleanupRef.current) {
       wordHighlightCleanupRef.current();
@@ -1227,6 +1233,28 @@ export default function Home() {
     
     // Clear highlighted dialogue images when changing pages
     setHighlightedDialogueImages(new Map());
+    
+    // Auto-start narration after 5 seconds on manual page turn (if in manual mode)
+    if (narrationMode === "manual" && pageNumber > 1) {
+      autoStartNarrationTimeoutRef.current = setTimeout(() => {
+        const currentPageData = pages.find((p) => p.pageNumber === pageNumber);
+        if (!currentPageData) return;
+        
+        const dialogueSegments = currentPageData?.audioSegments || [];
+        const imageSegments = groupDialogueBoxImages(currentPageData?.images || []);
+        
+        if (dialogueSegments.length > 0 || imageSegments.length > 0) {
+          // Auto-start narration
+          hasManuallyStartedRef.current = true;
+          setIsPlayingAudio(true);
+          currentAudioIndexRef.current = 0;
+          
+          const legacySegments = dialogueSegments;
+          sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+          playNextAudioSegment(0);
+        }
+      }, 5000); // 5 seconds delay
+    }
   };
 
   // Load pre-generated highlighted dialogue images for current page
