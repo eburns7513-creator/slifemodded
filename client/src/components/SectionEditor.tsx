@@ -713,6 +713,8 @@ export function SectionEditor({
           fontSize: 14,
           hideOrderNumber: false,
           delay: 0,
+          layerType: "legacy" as const,
+          textPadding: 8,
           isNew: true,
           file,
           fileName: file.name,
@@ -743,6 +745,8 @@ export function SectionEditor({
       fontSize: 14,
       hideOrderNumber: false,
       delay: 0,
+      layerType: "legacy" as const,
+      textPadding: 8,
       isNew: false,
     };
     setPositionedImages(prev => [...prev, newImage]);
@@ -816,6 +820,8 @@ export function SectionEditor({
           fontSize: 14,
           hideOrderNumber: false,
           delay: 0,
+          layerType: "legacy" as const,
+          textPadding: 8,
           isNew: true,
           file,
           fileName,
@@ -869,6 +875,8 @@ export function SectionEditor({
       fontSize: textFieldFontSize,
       hideOrderNumber: false,
       delay: 0,
+      layerType: "legacy" as const,
+      textPadding: 8,
       width,
       height,
       isNew: true,
@@ -1540,6 +1548,8 @@ export function SectionEditor({
       fontSize: img.fontSize || 14,
       hideOrderNumber: img.hideOrderNumber || false,
       delay: img.delay || 0,
+      layerType: img.layerType || "legacy",
+      textPadding: img.textPadding || 8,
       width: img.width,
       height: img.height,
     }));
@@ -1689,7 +1699,7 @@ export function SectionEditor({
 
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
+            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text').length})</h3>
             <Button
               type="button"
               size="sm"
@@ -1727,7 +1737,7 @@ export function SectionEditor({
           </div>
 
           <div className="space-y-4 max-h-96 overflow-y-auto">
-            {positionedImages.filter(img => img.isDialogueBox).map((dialogueImg, dialogueIndex) => {
+            {positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text').map((dialogueImg, dialogueIndex) => {
               const actualIndex = positionedImages.indexOf(dialogueImg);
               const isExpanded = expandedDialogues.has(actualIndex);
               return (
@@ -1840,6 +1850,12 @@ export function SectionEditor({
               </Card>
               );
             })}
+
+            {positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text').length === 0 && (
+              <p className="text-center text-muted-foreground py-4">
+                No dialogue boxes yet. Add dialogue boxes to create narration.
+              </p>
+            )}
           </div>
         </Card>
 
