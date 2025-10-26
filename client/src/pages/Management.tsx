@@ -242,9 +242,9 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Book created successfully!" });
       setIsCreatingBook(false);
     },
@@ -334,9 +334,9 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Book updated successfully!" });
       setEditingBook(null);
     },
@@ -347,9 +347,9 @@ export default function Management() {
 
   const deleteBookMutation = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/books/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Book deleted successfully!" });
       if (selectedBook?.id === editingBook?.id) {
         setSelectedBook(null);
@@ -409,12 +409,12 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       if (selectedBook?.id) {
-        queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
-        queryClient.refetchQueries({ queryKey: ["/api/books", selectedBook.id, "sections"], type: "all" });
+        await queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
+        await queryClient.refetchQueries({ queryKey: ["/api/books", selectedBook.id, "sections"], type: "all" });
       }
       toast({ title: "Section created successfully!" });
       setIsCreatingSection(false);
@@ -458,12 +458,12 @@ export default function Management() {
 
   const deleteSectionMutation = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/sections/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       if (selectedBook?.id) {
-        queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
-        queryClient.refetchQueries({ queryKey: ["/api/books", selectedBook.id, "sections"], type: "all" });
+        await queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook.id, "sections"] });
+        await queryClient.refetchQueries({ queryKey: ["/api/books", selectedBook.id, "sections"], type: "all" });
       }
       toast({ title: "Section deleted successfully!" });
       if (selectedSection?.id === editingSection?.id) {
@@ -578,16 +578,16 @@ export default function Management() {
     mutationFn: async (name: string) => {
       return apiRequest("POST", "/api/characters", { name });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/characters"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/characters"] });
       toast({ title: "Character added successfully!" });
     },
   });
 
   const deleteCharacterMutation = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/characters/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/characters"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/characters"] });
       toast({ title: "Character deleted successfully!" });
     },
   });
@@ -603,16 +603,16 @@ export default function Management() {
         body: formData,
       }).then((res) => res.json());
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sound-effects"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/sound-effects"] });
       toast({ title: "Sound effect added successfully!" });
     },
   });
 
   const deleteSoundEffectMutation = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/sound-effects/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sound-effects"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/sound-effects"] });
       toast({ title: "Sound effect deleted successfully!" });
     },
   });
