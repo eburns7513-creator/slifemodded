@@ -495,7 +495,7 @@ function PositionedImageItem({
           />
         </div>
         {/* Order number badge - renders separately to avoid scaling */}
-        {img.isDialogueBox && !img.hideOrderNumber && img.layerType !== "box" && (img.dialogueBoxOrderNumber !== undefined || img.order !== undefined) && (
+        {img.isDialogueBox && !img.hideOrderNumber && img.layerType !== "text" && (img.dialogueBoxOrderNumber !== undefined || img.order !== undefined) && (
           <div
             className="absolute top-1 right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center pointer-events-none"
             style={{
@@ -1788,6 +1788,26 @@ export function SectionPageEditor({
             y: mouseYPercent - img.y,
             value: 0
           });
+          
+          // If this is a dialogue box layer with a dialogueId, prepare to move all related layers
+          if (img.isDialogueBox && img.dialogueId) {
+            // Store the initial positions of all layers in this dialogue group
+            const groupOffsets = positionedImagesRef.current
+              .map((otherImg, otherIndex) => {
+                if (otherImg.isDialogueBox && otherImg.dialogueId === img.dialogueId && otherIndex !== index) {
+                  return {
+                    index: otherIndex,
+                    offsetX: otherImg.x - img.x,
+                    offsetY: otherImg.y - img.y
+                  };
+                }
+                return null;
+              })
+              .filter(Boolean);
+            
+            // Store group info in a way that handleMouseMove can access
+            (setInteractionStart as any).groupOffsets = groupOffsets;
+          }
         }
       }
     }
@@ -2198,7 +2218,7 @@ export function SectionPageEditor({
         {/* Dialogue Boxes */}
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox).length})</h3>
+            <h3 className="font-heading text-lg">Dialogue Boxes ({positionedImages.filter(img => img.isDialogueBox && img.layerType !== 'text').length})</h3>
             <Button
               type="button"
               size="sm"
