@@ -1234,8 +1234,8 @@ export default function Home() {
     // Clear highlighted dialogue images when changing pages
     setHighlightedDialogueImages(new Map());
     
-    // Auto-start narration after 5 seconds on manual page turn (if in manual mode)
-    if (narrationMode === "manual" && pageNumber > 1) {
+    // Auto-start narration after 5 seconds on manual page turn (if in manual-page-turn mode)
+    if (narrationMode === "manual-page-turn") {
       autoStartNarrationTimeoutRef.current = setTimeout(() => {
         const currentPageData = pages.find((p) => p.pageNumber === pageNumber);
         if (!currentPageData) return;
@@ -1656,6 +1656,48 @@ export default function Home() {
     sortedSegmentsRef.current = [];
     
     // Clear highlighted dialogue images
+    setHighlightedDialogueImages(new Map());
+  };
+
+  const handleRefresh = () => {
+    // Clear all timeouts
+    if (pageChangeTimeoutRef.current) {
+      clearTimeout(pageChangeTimeoutRef.current);
+      pageChangeTimeoutRef.current = null;
+    }
+    
+    if (autoPageTurnTimeoutRef.current) {
+      clearTimeout(autoPageTurnTimeoutRef.current);
+      autoPageTurnTimeoutRef.current = null;
+    }
+    
+    if (autoStartNarrationTimeoutRef.current) {
+      clearTimeout(autoStartNarrationTimeoutRef.current);
+      autoStartNarrationTimeoutRef.current = null;
+    }
+    
+    // Clean up word highlighting
+    if (wordHighlightCleanupRef.current) {
+      wordHighlightCleanupRef.current();
+      wordHighlightCleanupRef.current = null;
+    }
+    
+    // Stop narration
+    lastAutoStartPageRef.current = null;
+    hasManuallyStartedRef.current = false;
+    
+    setIsPlayingAudio(false);
+    setCurrentPlayingIndex(-1);
+    setCurrentWordIndex(-1);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    currentAudioIndexRef.current = 0;
+    sortedSegmentsRef.current = [];
+    
+    // Reset to page 1
+    setCurrentPage(1);
     setHighlightedDialogueImages(new Map());
   };
 
@@ -2271,6 +2313,7 @@ export default function Home() {
           onPageChange={handlePageChange}
           onReadPage={handleReadPage}
           onStopNarration={handleStopNarration}
+          onRefresh={handleRefresh}
           isPlayingAudio={isPlayingAudio}
           currentPlayingIndex={currentPlayingIndex}
           currentWordIndex={currentWordIndex}

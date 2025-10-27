@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface PageTurnerProps {
@@ -11,6 +11,7 @@ interface PageTurnerProps {
   onPageChange: (pageNumber: number) => void;
   onReadPage: () => void;
   onStopNarration: () => void;
+  onRefresh?: () => void;
   isPlayingAudio: boolean;
   currentPlayingIndex: number;
   currentWordIndex?: number;
@@ -34,6 +35,7 @@ export function PageTurner({
   onPageChange,
   onReadPage,
   onStopNarration,
+  onRefresh,
   isPlayingAudio,
   currentPlayingIndex,
   currentWordIndex = -1,
@@ -68,6 +70,7 @@ export function PageTurner({
 
   const canGoBack = currentPage > 1;
   const canGoForward = currentPage < pages.length;
+  const isLastPage = currentPage === pages.length;
 
   return (
     <div className="relative w-full h-full">
@@ -96,6 +99,24 @@ export function PageTurner({
             data-testid="button-previous-page"
           >
             <ChevronLeft className="w-6 h-6 mx-auto" />
+          </button>
+        )}
+
+        {/* Refresh Button - Only on last page */}
+        {isLastPage && onRefresh && (
+          <button
+            onClick={onRefresh}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(42 15% 98%)',
+              borderColor: 'hsl(42 15% 90%)'
+            }}
+            disabled={isAnimating || isPreloadingImages || isAccessRestricted}
+            data-testid="button-refresh"
+          >
+            <RotateCcw className="w-6 h-6 mx-auto" />
           </button>
         )}
 
