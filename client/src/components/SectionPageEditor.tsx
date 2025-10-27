@@ -2302,10 +2302,13 @@ export function SectionPageEditor({
                               value={dialogueImg.characterId || "none"}
                               onValueChange={(value) => {
                                 const char = characters.find(c => c.id === value);
-                                handleDialoguePropertyChange(actualIndex, {
+                                const updates: Partial<Image> = {
                                   characterId: value === "none" ? null : value,
-                                  voiceFileUrl: value === "none" || value === "narrator" ? null : char?.voiceFileUrl || null
-                                });
+                                };
+                                if (char?.voiceFileUrl) {
+                                  updates.voiceFileUrl = char.voiceFileUrl;
+                                }
+                                handleDialoguePropertyChange(actualIndex, updates);
                               }}
                             >
                               <SelectTrigger data-testid={`select-character-${dialogueIndex}`}>
