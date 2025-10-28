@@ -428,10 +428,10 @@ export function BookSidebar({
               >
                 <SelectTrigger data-testid="select-translate-from" className="h-9">
                   {translateFrom ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center">
                       {(() => {
                         const lang = languages.find(l => l.code === translateFrom);
-                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" /> : null;
+                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" /> : null;
                       })()}
                       <span>{languages.find(l => l.code === translateFrom)?.name}</span>
                     </span>
@@ -459,10 +459,10 @@ export function BookSidebar({
               >
                 <SelectTrigger data-testid="select-translate-to" className="h-9">
                   {translateTo ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center">
                       {(() => {
                         const lang = languages.find(l => l.code === translateTo);
-                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" /> : null;
+                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" /> : null;
                       })()}
                       <span>{languages.find(l => l.code === translateTo)?.name}</span>
                     </span>
