@@ -262,8 +262,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     layerType: "legacy" as const,
   })) : [];
   
-  // Combine and sort by order for consistent global indexing
-  const allDialogueBoxes = [...legacySegments, ...groupedDialogueBoxes].sort((a, b) => (a.order || 0) - (b.order || 0));
+  // Combine and sort by dialogueBoxOrderNumber for consistent indexing with translation
+  const allDialogueBoxes = [...legacySegments, ...groupedDialogueBoxes].sort((a, b) => {
+    const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
+    const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+    return orderA - orderB;
+  });
 
   return (
     <div 
