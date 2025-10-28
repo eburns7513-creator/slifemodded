@@ -442,8 +442,8 @@ export function BookSidebar({
                 <SelectContent>
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
-                      <span className="flex items-center gap-2">
-                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" />
+                      <span className="flex items-center">
+                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" />
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
@@ -473,8 +473,8 @@ export function BookSidebar({
                 <SelectContent>
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>
-                      <span className="flex items-center gap-2">
-                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3" />
+                      <span className="flex items-center">
+                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" />
                         <span>{lang.name}</span>
                       </span>
                     </SelectItem>
