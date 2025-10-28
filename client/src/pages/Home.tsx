@@ -928,9 +928,18 @@ export default function Home() {
         const legacySegments = page.audioSegments || [];
         const imageSegments = groupDialogueBoxImages(page.images || []);
         
+        console.log(`Page ${page.pageNumber}: ${legacySegments.length} legacy segments, ${imageSegments.length} image segments`);
+        
         // Combine and sort to get correct indices
         const allSegments = [...legacySegments, ...imageSegments]
           .sort((a, b) => (a.order || 0) - (b.order || 0));
+        
+        console.log(`Page ${page.pageNumber} all segments:`, allSegments.map((s, i) => ({ 
+          index: i, 
+          order: s.order, 
+          text: s.dialogueText || s.text, 
+          characterId: s.characterId 
+        })));
         
         // Collect ALL dialogue boxes - both modern (dialogueText) and legacy (text)
         allSegments.forEach((seg, sortedIndex) => {
@@ -943,6 +952,8 @@ export default function Home() {
               ...seg,
               dialogueText: seg.dialogueText || seg.text,
             };
+            
+            console.log(`Collecting dialogue box at page ${page.pageNumber}, sortedIndex ${sortedIndex}, text: "${normalizedSeg.dialogueText}"`);
             
             allDialogueBoxes.push({
               pageKey: `${page.pageNumber}-${sortedIndex}`,
@@ -1315,7 +1326,7 @@ export default function Home() {
     
     console.log(`Loaded ${newHighlightedImages.size} dialogue boxes for page ${currentPage}`);
     setHighlightedDialogueImages(newHighlightedImages);
-  }, [currentPage, selectedBook, pages, isTranslating, translationMode]);
+  }, [currentPage, selectedBook, pages, isTranslating, translationMode, isTranslationComplete]);
 
   // Auto-start playback in full-auto mode when user has manually started and page changes
   useEffect(() => {
