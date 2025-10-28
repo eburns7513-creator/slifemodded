@@ -537,7 +537,7 @@ export async function renderDialogueTextSurface(
   config: DialogueTextSurfaceConfig
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const SCALE_FACTOR = 3;
+    const SCALE_FACTOR = 6;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     
@@ -568,8 +568,13 @@ export async function renderDialogueTextSurface(
     const displayText = isEmpty ? "Click to edit text..." : plainText;
     const isPlaceholder = isEmpty;
 
-    // Set font at scaled size
-    ctx.font = `${config.fontSize * SCALE_FACTOR}px ${config.fontFamily}`;
+    // Set font with better rendering quality - use standard web-safe fonts for better rendering
+    const fontFamily = config.fontFamily === 'Arial' ? 'Arial, sans-serif' : config.fontFamily;
+    ctx.font = `${config.fontSize * SCALE_FACTOR}px ${fontFamily}`;
+    
+    // Set text rendering for better quality
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
 
     // Word wrap with padding (scaled)
     const lineHeight = (config.fontSize * 1.4) * SCALE_FACTOR;
