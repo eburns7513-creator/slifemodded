@@ -248,6 +248,11 @@ export async function renderDialogueBoxAsImage(
     const fontFamilyWithFallback = config.fontFamily === 'Arial' ? 'Arial, sans-serif' : `${config.fontFamily}, sans-serif`;
     ctx.font = `${config.fontSize}px ${fontFamilyWithFallback}`;
     
+    // Add letter spacing for better readability (same as text layer rendering)
+    if ('letterSpacing' in ctx) {
+      (ctx as any).letterSpacing = `${0.5 * SCALE_FACTOR}px`;
+    }
+    
     // Word wrap text with proper line break support and spacing
     const lineHeight = config.fontSize * 1.4;
     const maxWidth = config.width - leftPadding - rightPadding; // Even padding on both sides
@@ -573,6 +578,11 @@ export async function renderDialogueTextSurface(
     const fontFamily = config.fontFamily === 'Arial' ? 'Arial, sans-serif' : `${config.fontFamily}, sans-serif`;
     ctx.font = `${config.fontSize * SCALE_FACTOR}px ${fontFamily}`;
     
+    // Add letter spacing for better readability when scaled down
+    if ('letterSpacing' in ctx) {
+      (ctx as any).letterSpacing = `${0.5 * SCALE_FACTOR}px`;
+    }
+    
     // Set text rendering for better quality
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -701,10 +711,10 @@ export async function renderDialogueTextSurface(
             
             if (isHighlighted) {
               ctx.fillStyle = '#2563eb';
-              ctx.font = `bold ${config.fontSize * SCALE_FACTOR}px ${config.fontFamily}`;
+              ctx.font = `bold ${config.fontSize * SCALE_FACTOR}px ${fontFamily}`;
             } else {
               ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor;
-              ctx.font = `${config.fontSize * SCALE_FACTOR}px ${config.fontFamily}`;
+              ctx.font = `${config.fontSize * SCALE_FACTOR}px ${fontFamily}`;
             }
             
             ctx.fillText(word, currentX, lineY);
