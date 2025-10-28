@@ -80,6 +80,18 @@ const groupDialogueBoxImages = (images: any[]) => {
         dialogueId,
         layerType: "box", // Mark as layered
         dialogueBoxOrderNumber: baseLayer.dialogueBoxOrderNumber,
+        // Include styling properties for proper rendering (especially for translations)
+        fontFamily: textLayer?.fontFamily || boxLayer?.fontFamily || baseLayer.fontFamily,
+        fontSize: textLayer?.fontSize || boxLayer?.fontSize || baseLayer.fontSize,
+        fontColor: textLayer?.fontColor || boxLayer?.fontColor || baseLayer.fontColor,
+        width: textLayer?.width || boxLayer?.width || baseLayer.width,
+        height: textLayer?.height || boxLayer?.height || baseLayer.height,
+        borderColor: boxLayer?.borderColor || baseLayer.borderColor,
+        backgroundColor: boxLayer?.backgroundColor || baseLayer.backgroundColor,
+        hideOrderNumber: baseLayer.hideOrderNumber,
+        // Include layer URLs for rendering
+        boxUrl: boxLayer?.url,
+        textUrl: textLayer?.url,
       });
     }
   });
@@ -128,6 +140,18 @@ const groupDialogueBoxImages = (images: any[]) => {
           y: img.y,
           layerType: "box", // Mark as layered
           dialogueBoxOrderNumber: img.dialogueBoxOrderNumber || singleImages[matchIndex].dialogueBoxOrderNumber,
+          // Include styling properties for proper rendering (especially for translations)
+          fontFamily: textLayer?.fontFamily || boxLayer?.fontFamily || img.fontFamily || singleImages[matchIndex].fontFamily,
+          fontSize: textLayer?.fontSize || boxLayer?.fontSize || img.fontSize || singleImages[matchIndex].fontSize,
+          fontColor: textLayer?.fontColor || boxLayer?.fontColor || img.fontColor || singleImages[matchIndex].fontColor,
+          width: textLayer?.width || boxLayer?.width || img.width || singleImages[matchIndex].width,
+          height: textLayer?.height || boxLayer?.height || img.height || singleImages[matchIndex].height,
+          borderColor: boxLayer?.borderColor || img.borderColor || singleImages[matchIndex].borderColor,
+          backgroundColor: boxLayer?.backgroundColor || img.backgroundColor || singleImages[matchIndex].backgroundColor,
+          hideOrderNumber: img.hideOrderNumber || singleImages[matchIndex].hideOrderNumber,
+          // Include layer URLs for rendering
+          boxUrl: boxLayer?.url,
+          textUrl: textLayer?.url,
         });
         return;
       }
