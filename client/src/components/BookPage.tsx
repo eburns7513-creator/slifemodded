@@ -167,6 +167,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const numberedImages = page.images ? assignDialogueBoxNumbers(page.images) : [];
   const dialogueBoxImages = numberedImages.filter(img => img.isDialogueBox);
   
+  console.log(`[BookPage Raw Images] Page ${page.pageNumber}:`);
+  dialogueBoxImages.forEach((img, i) => {
+    console.log(`  [${i}] dialogueId=${img.dialogueId}, layerType=${img.layerType}, order=${img.order}, dialogueBoxOrderNumber=${img.dialogueBoxOrderNumber}, text="${img.dialogueText}"`);
+  });
+  
   // Group layered dialogue boxes by dialogueId
   const groupedDialogueBoxes: Array<{
     dialogueId?: string;
@@ -192,34 +197,95 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   
   // Group images by dialogueId (for layered dialogue boxes)
   const dialogueGroups = new Map<string, typeof dialogueBoxImages>();
+  const singleImages: typeof dialogueBoxImages = [];
+  
   dialogueBoxImages.forEach(img => {
     if (img.dialogueId && (img.layerType === "box" || img.layerType === "text")) {
-      // Layered dialogue box - group by dialogueId
+      // Layered dialogue box with dialogueId - group by dialogueId
       if (!dialogueGroups.has(img.dialogueId)) {
         dialogueGroups.set(img.dialogueId, []);
       }
       dialogueGroups.get(img.dialogueId)!.push(img);
     } else {
-      // Legacy single-image dialogue box
-      groupedDialogueBoxes.push({
-        order: img.order,
-        x: img.x,
-        y: img.y,
-        text: img.dialogueText,
-        characterId: img.characterId,
-        useNarration: img.useNarration,
-        voiceFileUrl: img.voiceFileUrl,
-        url: img.url,
-        width: img.width,
-        height: img.height,
-        fontFamily: img.fontFamily,
-        fontSize: img.fontSize,
-        hideOrderNumber: img.hideOrderNumber,
-        dialogueBoxOrderNumber: img.dialogueBoxOrderNumber,
-        isLegacy: false,
-        layerType: "legacy",
-      });
+      // Could be legacy or layered without dialogueId
+      singleImages.push(img);
     }
+  });
+  
+  // Process single images - look for box+text pairs without dialogueId
+  const processedIndices = new Set<number>();
+  
+  singleImages.forEach((img, index) => {
+    if (processedIndices.has(index)) return;
+    
+    // Check if this is a box or text layer without dialogueId
+    if (img.layerType === "box" || img.layerType === "text") {
+      // Look for a matching pair (box + text) at the same position with same dialogueBoxOrderNumber
+      const matchIndex = singleImages.findIndex((other, otherIndex) => {
+        if (otherIndex === index || processedIndices.has(otherIndex)) return false;
+        
+        // Check if it's the opposite layer type at the same position
+        const isOppositeLayer = (img.layerType === "box" && other.layerType === "text") ||
+                                (img.layerType === "text" && other.layerType === "box");
+        
+        return isOppositeLayer &&
+               Math.abs((other.x || 0) - (img.x || 0)) < 0.1 &&
+               Math.abs((other.y || 0) - (img.y || 0)) < 0.1 &&
+               other.dialogueBoxOrderNumber === img.dialogueBoxOrderNumber;
+      });
+      
+      if (matchIndex !== -1) {
+        // Found a matching pair - only add one entry
+        processedIndices.add(index);
+        processedIndices.add(matchIndex);
+        
+        const boxLayer = img.layerType === "box" ? img : singleImages[matchIndex];
+        const textLayer = img.layerType === "text" ? img : singleImages[matchIndex];
+        const dialogueText = textLayer?.dialogueText || boxLayer?.dialogueText || img.dialogueText;
+        
+        groupedDialogueBoxes.push({
+          order: img.order,
+          x: img.x,
+          y: img.y,
+          text: dialogueText,
+          characterId: img.characterId || singleImages[matchIndex].characterId,
+          useNarration: img.useNarration || singleImages[matchIndex].useNarration,
+          voiceFileUrl: img.voiceFileUrl || singleImages[matchIndex].voiceFileUrl,
+          boxUrl: boxLayer.url,
+          textUrl: textLayer.url,
+          width: img.width,
+          height: img.height,
+          fontFamily: img.fontFamily,
+          fontSize: img.fontSize,
+          hideOrderNumber: img.hideOrderNumber,
+          dialogueBoxOrderNumber: img.dialogueBoxOrderNumber,
+          isLegacy: false,
+          layerType: "box",
+        });
+        return;
+      }
+    }
+    
+    // No matching pair found or not a layered type - add as single image
+    processedIndices.add(index);
+    groupedDialogueBoxes.push({
+      order: img.order,
+      x: img.x,
+      y: img.y,
+      text: img.dialogueText,
+      characterId: img.characterId,
+      useNarration: img.useNarration,
+      voiceFileUrl: img.voiceFileUrl,
+      url: img.url,
+      width: img.width,
+      height: img.height,
+      fontFamily: img.fontFamily,
+      fontSize: img.fontSize,
+      hideOrderNumber: img.hideOrderNumber,
+      dialogueBoxOrderNumber: img.dialogueBoxOrderNumber,
+      isLegacy: false,
+      layerType: img.layerType || "legacy",
+    });
   });
   
   // Convert grouped dialogue boxes into single entries

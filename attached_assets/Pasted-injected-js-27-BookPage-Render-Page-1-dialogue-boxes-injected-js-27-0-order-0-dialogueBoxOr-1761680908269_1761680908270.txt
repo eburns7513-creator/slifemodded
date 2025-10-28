@@ -1,0 +1,89 @@
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27 Translating: "Translating Dialogue Boxes..." from en to da
+injected.js:27 Translating: "dialogue boxes translated" from en to da
+injected.js:27 Translating: "Generating translated images with word highlighting..." from en to da
+injected.js:27 Page 1: 0 legacy segments, 2 image segments
+injected.js:27 Page 1 all segments:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=undefined, text="The dog ran home", char=788350a0-d0d7-428a-a485-39695748dab0
+injected.js:27   [1] order=1, dialogueBoxOrderNumber=undefined, text="Then up the hill", char=597cb179-6c02-413b-b898-1d1b3fa07492
+injected.js:27 Collecting dialogue box at page 1, sortedIndex 0, text: "The dog ran home"
+injected.js:27 Collecting dialogue box at page 1, sortedIndex 1, text: "Then up the hill"
+injected.js:27 Starting parallel translation of 2 dialogue boxes...
+injected.js:27 Translating dialogue box 1/2: "The dog ran home"
+injected.js:27 Translating with audio: "The dog ran home" from en to da
+injected.js:27 Translating dialogue box 2/2: "Then up the hill"
+injected.js:27 Translating with audio: "Then up the hill" from en to da
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27 [Display Loading] Page 1 sorted segments:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=undefined
+injected.js:27   [1] order=1, dialogueBoxOrderNumber=undefined
+injected.js:27 No images found for dialogue box 0 (key: 1-0)
+injected.js:27 No images found for dialogue box 1 (key: 1-1)
+injected.js:27 Loaded 0 dialogue boxes for page 1
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'Oversættelse af dialogbokse...', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-…=tw-ob&tl=da&q=Oversættelse%20af%20dialogbokse...'}
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'dialogbokse oversat', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=dialogbokse%20oversat'}
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'Hunden løb hjem', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=Hunden%20løb%20hjem'}
+injected.js:27 Translation 1 result: "Hunden løb hjem"
+injected.js:27 Translating: "Howl" from en to da
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'Så op ad bakken', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=Så%20op%20ad%20bakken'}
+injected.js:27 Translation 2 result: "Så op ad bakken"
+injected.js:27 Translating: "Growl" from en to da
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'Genererer oversatte billeder med ordfremhævning...', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-…%20oversatte%20billeder%20med%20ordfremhævning...'}
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'Hyle', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=Hyle'}
+injected.js:27 Translated character name: "Howl" -> "Hyle"
+injected.js:27 Translation API response status: 200
+injected.js:27 Translation API response data: {translatedText: 'Knurre', audioUrl: 'https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=Knurre'}
+injected.js:27 Translated character name: "Growl" -> "Knurre"
+injected.js:27 Completed 2 translations
+injected.js:27 Downloading audio from: https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=Hunden%20løb%20hjem
+injected.js:27 Successfully downloaded and stored audio for 1-0 as blob URL
+injected.js:27 Successfully generated 4 highlighted images for dialogue box at key: 1-0
+injected.js:27 Downloading audio from: https://translate.google.com/translate_tts?ie=UTF-&&client=tw-ob&tl=da&q=Så%20op%20ad%20bakken
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27 Successfully downloaded and stored audio for 1-1 as blob URL
+injected.js:27 Successfully generated 5 highlighted images for dialogue box at key: 1-1
+injected.js:27 Translation complete. Stored 2 translated dialogue boxes and 2 audio files.
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27 [Display Loading] Page 1 sorted segments:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=undefined
+injected.js:27   [1] order=1, dialogueBoxOrderNumber=undefined
+injected.js:27 Using translated images for dialogue box 0 (key: 1-0)
+injected.js:27 Using translated images for dialogue box 1 (key: 1-1)
+injected.js:27 Loaded 2 dialogue boxes for page 1
+injected.js:27 [BookPage Render] Page 1 dialogue boxes:
+injected.js:27   [0] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [1] order=0, dialogueBoxOrderNumber=0, text="The dog ran home"
+injected.js:27   [2] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
+injected.js:27   [3] order=1, dialogueBoxOrderNumber=1, text="Then up the hill"
