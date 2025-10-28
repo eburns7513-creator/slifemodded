@@ -1276,7 +1276,11 @@ export default function Home() {
           currentAudioIndexRef.current = 0;
           
           const legacySegments = dialogueSegments;
-          sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+          sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => {
+            const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
+            const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+            return orderA - orderB;
+          });
           playNextAudioSegment(0);
         }
       }, 5000); // 5 seconds delay
@@ -1304,7 +1308,11 @@ export default function Home() {
     
     const legacySegments = dialogueSegments;
     
-    const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+    const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => {
+      const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
+      const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+      return orderA - orderB;
+    });
     
     // Map preloaded images to current dialogue boxes
     // Use translated images if available and translation mode allows, otherwise use original images
@@ -1354,8 +1362,12 @@ export default function Home() {
           // Combine legacy and new dialogue boxes
           const legacySegments = dialogueSegments;
           
-          // Sort segments by order to match BookPage rendering and store in ref
-          sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => (a.order || 0) - (b.order || 0));
+          // Sort segments by dialogueBoxOrderNumber to match translation indexing
+          sortedSegmentsRef.current = [...legacySegments, ...imageSegments].sort((a, b) => {
+            const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
+            const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+            return orderA - orderB;
+          });
           playNextAudioSegment(0);
         } else if (currentPageData.isCoverPage || currentPageData.isSectionPage) {
           // Cover or section page without narration - display for 7 seconds then turn page
