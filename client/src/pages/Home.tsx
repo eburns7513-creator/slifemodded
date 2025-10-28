@@ -79,6 +79,7 @@ const groupDialogueBoxImages = (images: any[]) => {
         y: baseLayer.y,
         dialogueId,
         layerType: "box", // Mark as layered
+        dialogueBoxOrderNumber: baseLayer.dialogueBoxOrderNumber,
       });
     }
   });
@@ -126,6 +127,7 @@ const groupDialogueBoxImages = (images: any[]) => {
           x: img.x,
           y: img.y,
           layerType: "box", // Mark as layered
+          dialogueBoxOrderNumber: img.dialogueBoxOrderNumber || singleImages[matchIndex].dialogueBoxOrderNumber,
         });
         return;
       }
@@ -144,6 +146,7 @@ const groupDialogueBoxImages = (images: any[]) => {
       x: img.x,
       y: img.y,
       layerType: img.layerType || "legacy",
+      dialogueBoxOrderNumber: img.dialogueBoxOrderNumber,
     });
   });
   
@@ -930,13 +933,18 @@ export default function Home() {
         
         console.log(`Page ${page.pageNumber}: ${legacySegments.length} legacy segments, ${imageSegments.length} image segments`);
         
-        // Combine and sort to get correct indices
+        // Combine and sort by dialogueBoxOrderNumber for correct dialogue sequence
         const allSegments = [...legacySegments, ...imageSegments]
-          .sort((a, b) => (a.order || 0) - (b.order || 0));
+          .sort((a, b) => {
+            const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
+            const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+            return orderA - orderB;
+          });
         
         console.log(`Page ${page.pageNumber} all segments:`, allSegments.map((s, i) => ({ 
           index: i, 
-          order: s.order, 
+          order: s.order,
+          dialogueBoxOrderNumber: s.dialogueBoxOrderNumber,
           text: s.dialogueText || s.text, 
           characterId: s.characterId 
         })));
