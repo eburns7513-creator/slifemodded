@@ -549,17 +549,15 @@ export async function renderDialogueTextSurface(
     canvas.width = config.width * SCALE_FACTOR;
     canvas.height = config.height * SCALE_FACTOR;
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
+    ctx.imageSmoothingEnabled = false;
 
     // Transparent background
-    ctx.clearRect(0, 0, config.width, config.height);
+    ctx.clearRect(0, 0, config.width * SCALE_FACTOR, config.height * SCALE_FACTOR);
 
     // Calculate text area accounting for character name if present
-    let textStartY = config.padding;
+    let textStartY = config.padding * SCALE_FACTOR;
     if (config.useNarration && config.characterName) {
-      textStartY += 20; // Space for character name rendered in box layer
+      textStartY += 20 * SCALE_FACTOR; // Space for character name rendered in box layer
     }
 
     // Remove HTML tags
@@ -568,13 +566,13 @@ export async function renderDialogueTextSurface(
     const displayText = isEmpty ? "Click to edit text..." : plainText;
     const isPlaceholder = isEmpty;
 
-    // Set font
-    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+    // Set font at scaled size
+    ctx.font = `${config.fontSize * SCALE_FACTOR}px ${config.fontFamily}`;
 
-    // Word wrap with padding
-    const lineHeight = config.fontSize * 1.4;
-    const maxWidth = config.width - (config.padding * 2);
-    const maxHeight = config.height - textStartY - config.padding;
+    // Word wrap with padding (scaled)
+    const lineHeight = (config.fontSize * 1.4) * SCALE_FACTOR;
+    const maxWidth = (config.width - (config.padding * 2)) * SCALE_FACTOR;
+    const maxHeight = (config.height * SCALE_FACTOR) - textStartY - (config.padding * SCALE_FACTOR);
 
     interface WordPosition {
       word: string;
@@ -670,7 +668,7 @@ export async function renderDialogueTextSurface(
     // Clip to prevent overflow (CROP TEXT IF IT DOESN'T FIT)
     ctx.save();
     ctx.beginPath();
-    ctx.rect(config.padding, textStartY, maxWidth, maxHeight);
+    ctx.rect(config.padding * SCALE_FACTOR, textStartY, maxWidth, maxHeight);
     ctx.clip();
 
     // Draw text
@@ -684,7 +682,7 @@ export async function renderDialogueTextSurface(
       if (lineY + lineHeight <= textStartY + maxHeight) {
         if (config.highlightWordIndex !== undefined && config.highlightWordIndex >= 0) {
           const wordsInLine = line.trim().split(/\s+/);
-          let currentX = config.padding;
+          let currentX = config.padding * SCALE_FACTOR;
           
           wordsInLine.forEach((word, wordIdxInLine) => {
             const globalWordIdx = wordPositions.findIndex(
@@ -695,10 +693,10 @@ export async function renderDialogueTextSurface(
             
             if (isHighlighted) {
               ctx.fillStyle = '#2563eb';
-              ctx.font = `bold ${config.fontSize}px ${config.fontFamily}`;
+              ctx.font = `bold ${config.fontSize * SCALE_FACTOR}px ${config.fontFamily}`;
             } else {
               ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor;
-              ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+              ctx.font = `${config.fontSize * SCALE_FACTOR}px ${config.fontFamily}`;
             }
             
             ctx.fillText(word, currentX, lineY);
@@ -706,7 +704,7 @@ export async function renderDialogueTextSurface(
           });
         } else {
           ctx.fillStyle = isPlaceholder ? '#9ca3af' : config.fontColor;
-          ctx.fillText(line, config.padding, lineY);
+          ctx.fillText(line, config.padding * SCALE_FACTOR, lineY);
         }
       }
     });
