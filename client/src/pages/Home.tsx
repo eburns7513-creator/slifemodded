@@ -932,14 +932,22 @@ export default function Home() {
         const allSegments = [...legacySegments, ...imageSegments]
           .sort((a, b) => (a.order || 0) - (b.order || 0));
         
-        // Find dialogue box images and their correct index in the sorted array
+        // Collect ALL dialogue boxes - both modern (dialogueText) and legacy (text)
         allSegments.forEach((seg, sortedIndex) => {
-          // Check if this is an image segment (not a legacy audio segment)
-          if ('dialogueText' in seg) {
+          // Check if this has dialogue text (either dialogueText for new format or text for legacy)
+          const hasDialogueText = 'dialogueText' in seg || 'text' in seg;
+          
+          if (hasDialogueText) {
+            // Normalize the segment to always use dialogueText field
+            const normalizedSeg = {
+              ...seg,
+              dialogueText: seg.dialogueText || seg.text,
+            };
+            
             allDialogueBoxes.push({
               pageKey: `${page.pageNumber}-${sortedIndex}`,
               pageNumber: page.pageNumber,
-              image: seg,
+              image: normalizedSeg,
               sortedIndex,
             });
           }
