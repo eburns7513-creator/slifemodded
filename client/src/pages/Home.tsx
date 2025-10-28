@@ -941,13 +941,10 @@ export default function Home() {
             return orderA - orderB;
           });
         
-        console.log(`Page ${page.pageNumber} all segments:`, allSegments.map((s, i) => ({ 
-          index: i, 
-          order: s.order,
-          dialogueBoxOrderNumber: s.dialogueBoxOrderNumber,
-          text: s.dialogueText || s.text, 
-          characterId: s.characterId 
-        })));
+        console.log(`Page ${page.pageNumber} all segments:`);
+        allSegments.forEach((s, i) => {
+          console.log(`  [${i}] order=${s.order}, dialogueBoxOrderNumber=${s.dialogueBoxOrderNumber}, text="${s.dialogueText || s.text}", char=${s.characterId}`);
+        });
         
         // Collect ALL dialogue boxes - both modern (dialogueText) and legacy (text)
         allSegments.forEach((seg, sortedIndex) => {
@@ -1312,6 +1309,11 @@ export default function Home() {
       const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
       const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
       return orderA - orderB;
+    });
+    
+    console.log(`[Display Loading] Page ${currentPage} sorted segments:`);
+    allSegments.forEach((s, i) => {
+      console.log(`  [${i}] order=${s.order}, dialogueBoxOrderNumber=${s.dialogueBoxOrderNumber}`);
     });
     
     // Map preloaded images to current dialogue boxes

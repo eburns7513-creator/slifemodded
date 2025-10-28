@@ -268,6 +268,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
     return orderA - orderB;
   });
+  
+  console.log(`[BookPage Render] Page ${page.pageNumber} dialogue boxes:`);
+  allDialogueBoxes.forEach((d, i) => {
+    console.log(`  [${i}] order=${d.order}, dialogueBoxOrderNumber=${d.dialogueBoxOrderNumber}, text="${d.text}"`);
+  });
 
   return (
     <div 
