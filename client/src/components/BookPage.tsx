@@ -435,6 +435,21 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
+                {/* DEBUG: Show full-resolution image when translated */}
+                {translateFrom && translateTo && highlightedImages && highlightedImages.length > 0 && (
+                  <div className="absolute top-full left-0 mt-2 bg-white border-2 border-red-500 p-2 z-[1000]">
+                    <div className="text-xs font-bold mb-1 text-red-600">DEBUG: Full Resolution</div>
+                    <img
+                      src={textImageUrl}
+                      alt="Debug full res"
+                      className="block"
+                      style={{
+                        imageRendering: 'auto',
+                      }}
+                    />
+                  </div>
+                )}
+                
                 {/* Order Number Badge - Fixed Size Overlay */}
                 {!dialogue.hideOrderNumber && (
                   <div 
