@@ -245,7 +245,8 @@ export async function renderDialogueBoxAsImage(
     const isPlaceholder = isEmpty;
     
     // Set font BEFORE measuring text for word wrapping
-    ctx.font = `${config.fontSize}px ${config.fontFamily}`;
+    const fontFamilyWithFallback = config.fontFamily === 'Arial' ? 'Arial, sans-serif' : `${config.fontFamily}, sans-serif`;
+    ctx.font = `${config.fontSize}px ${fontFamilyWithFallback}`;
     
     // Word wrap text with proper line break support and spacing
     const lineHeight = config.fontSize * 1.4;
@@ -569,7 +570,7 @@ export async function renderDialogueTextSurface(
     const isPlaceholder = isEmpty;
 
     // Set font with better rendering quality - use standard web-safe fonts for better rendering
-    const fontFamily = config.fontFamily === 'Arial' ? 'Arial, sans-serif' : config.fontFamily;
+    const fontFamily = config.fontFamily === 'Arial' ? 'Arial, sans-serif' : `${config.fontFamily}, sans-serif`;
     ctx.font = `${config.fontSize * SCALE_FACTOR}px ${fontFamily}`;
     
     // Set text rendering for better quality
