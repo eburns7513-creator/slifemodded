@@ -48,11 +48,10 @@ const groupDialogueBoxImages = (images: any[]) => {
         dialogueGroups.set(img.dialogueId, []);
       }
       dialogueGroups.get(img.dialogueId)!.push(img);
-    } else if (!img.dialogueId) {
-      // Legacy single-image dialogue box (only if it has NO dialogueId)
+    } else {
+      // Legacy single-image dialogue box (no dialogueId, or has dialogueId with layerType="legacy")
       singleImages.push(img);
     }
-    // Skip images that have dialogueId but don't match layerType criteria
   });
   
   // Convert grouped dialogue boxes into single entries
