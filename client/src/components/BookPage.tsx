@@ -428,7 +428,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 <img
                   src={textImageUrl}
                   alt={`Dialogue text ${idx + 1}`}
-                  className="block rounded absolute top-0 left-0"
+                  className="block rounded absolute top-0 left-0 crisp-text"
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',
