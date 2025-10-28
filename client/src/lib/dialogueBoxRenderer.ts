@@ -549,7 +549,9 @@ export async function renderDialogueTextSurface(
     canvas.width = config.width * SCALE_FACTOR;
     canvas.height = config.height * SCALE_FACTOR;
 
-    ctx.imageSmoothingEnabled = false;
+    // Enable smooth rendering for high-quality text
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // Transparent background
     ctx.clearRect(0, 0, config.width * SCALE_FACTOR, config.height * SCALE_FACTOR);

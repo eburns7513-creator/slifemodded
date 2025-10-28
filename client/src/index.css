@@ -326,8 +326,8 @@
 
   /* Crisp text rendering for high-resolution canvas images scaled down */
   .crisp-text {
+    image-rendering: auto;
+    image-rendering: high-quality;
     image-rendering: -webkit-optimize-contrast;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: crisp-edges;
   }
 }
