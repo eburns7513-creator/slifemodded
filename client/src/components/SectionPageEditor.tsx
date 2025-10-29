@@ -1,4 +1,4 @@
-import { SectionPage, AudioSegment, SoundButton, Character, SoundEffect, Image } from "@shared/schema";
+import { SectionPage, AudioSegment, SoundButton, Character, SoundEffect, type Image } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -836,12 +836,25 @@ export function SectionPageEditor({
     };
   }, []);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length > 0) {
-      const newImages: PositionedImage[] = files.map((file, idx) => {
+      const newImagesPromises = files.map(async (file, idx) => {
         const url = URL.createObjectURL(file);
         setPreviewUrls(prev => new Map(prev).set(file.name, url));
+        
+        // Load image to get natural dimensions
+        const dimensions = await new Promise<{width: number, height: number}>((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            resolve({ width: img.naturalWidth, height: img.naturalHeight });
+          };
+          img.onerror = () => {
+            // Fallback if image fails to load
+            resolve({ width: 0, height: 0 });
+          };
+          img.src = url;
+        });
         
         return {
           url: url,
@@ -868,13 +881,29 @@ export function SectionPageEditor({
           isNew: true,
           file,
           fileName: file.name,
+          width: dimensions.width || undefined,
+          height: dimensions.height || undefined,
         };
       });
+      const newImages = await Promise.all(newImagesPromises);
       setPositionedImages(prev => [...prev, ...newImages]);
     }
   };
 
   const handleImageBankSelect = async (imageUrl: string) => {
+    // Load image to get natural dimensions
+    const dimensions = await new Promise<{width: number, height: number}>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      };
+      img.onerror = () => {
+        // Fallback if image fails to load
+        resolve({ width: 0, height: 0 });
+      };
+      img.src = imageUrl;
+    });
+    
     const newImage: PositionedImage = {
       url: imageUrl,
       order: positionedImages.length,
@@ -898,6 +927,8 @@ export function SectionPageEditor({
       layerType: "legacy" as const,
       textPadding: 8,
       isNew: false,
+      width: dimensions.width || undefined,
+      height: dimensions.height || undefined,
     };
     setPositionedImages(prev => [...prev, newImage]);
   };

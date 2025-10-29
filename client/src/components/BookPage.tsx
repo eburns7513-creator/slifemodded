@@ -370,7 +370,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             style={
               img.isTextField || img.isShape
                 ? { width: `${img.width}px`, height: `${img.height}px` }
-                : { maxHeight: '300px', maxWidth: '300px' }
+                : img.width && img.height
+                  ? { width: `${img.width}px`, height: `${img.height}px` }
+                  : { maxHeight: '300px', maxWidth: '300px' }
             }
           />
         </div>
