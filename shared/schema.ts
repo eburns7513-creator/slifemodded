@@ -114,6 +114,7 @@ export const books = pgTable("books", {
   tags: text("tags").array(), // Searchable tags (2-word limit)
   bookLanguage: text("book_language").default("en"),
   price: text("price"), // Book price in dollars
+  dialogueDelay: integer("dialogue_delay").default(0), // Global delay in milliseconds between dialogue boxes during narration
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -192,7 +193,6 @@ export const sectionPages = pgTable("section_pages", {
   backgroundColor: text("background_color"),
   content: text("content"),
   thumbnailUrl: text("thumbnail_url"), // Screenshot of the page for preview thumbnails
-  dialogueDelay: integer("dialogue_delay").default(0), // Global delay in milliseconds between dialogue boxes
 });
 
 export const insertSectionPageSchema = createInsertSchema(sectionPages).omit({ id: true });
