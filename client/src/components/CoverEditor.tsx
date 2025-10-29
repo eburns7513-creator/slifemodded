@@ -71,6 +71,7 @@ interface CoverEditorProps {
     tags?: string[];
     bookLanguage?: string | null;
     price?: string | null;
+    dialogueDelay?: number;
   }) => void;
   onCancel: () => void;
 }
@@ -656,6 +657,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   // Book language - default to user's preferred language for new books
   const [bookLanguage, setBookLanguage] = useState<string>(book?.bookLanguage || user?.preferredLanguage || "en");
 
+  // Dialogue delay for narration (global book setting)
+  const [dialogueDelay, setDialogueDelay] = useState(book?.dialogueDelay || 0);
+
   // Dialogue box state
   const [useNarration, setUseNarration] = useState(false);
   const [hideOrderNumber, setHideOrderNumber] = useState(false);
@@ -793,6 +797,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setCategory(book.category || null);
       setTags(book.tags || []);
       setBookLanguage(book.bookLanguage || user?.preferredLanguage || "en");
+      setDialogueDelay(book.dialogueDelay || 0);
       
       if (book.coverImages) {
         const positioned: PositionedImage[] = book.coverImages.map((img, idx) => {
@@ -1908,6 +1913,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       tags,
       bookLanguage: bookLanguage || null,
       price: price || null,
+      dialogueDelay,
     });
   };
 
@@ -1994,6 +2000,27 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+
+              <div>
+                <Label htmlFor="dialogue-delay" className="text-sm">Delay Between Dialogue Boxes (seconds)</Label>
+                <Input
+                  id="dialogue-delay"
+                  type="number"
+                  min="0"
+                  max="10"
+                  step="0.1"
+                  value={dialogueDelay / 1000}
+                  onChange={(e) => {
+                    const seconds = parseFloat(e.target.value) || 0;
+                    setDialogueDelay(Math.round(seconds * 1000));
+                  }}
+                  className="h-9"
+                  data-testid="input-dialogue-delay"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Controls the pause between reading dialogue boxes with narration enabled throughout the entire book
+                </p>
               </div>
 
               <div>
