@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, Sparkles } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface PageTurnerProps {
@@ -106,17 +106,21 @@ export function PageTurner({
         {isLastPage && onRefresh && (
           <button
             onClick={onRefresh}
-            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            className="relative rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 overflow-visible"
             style={{
               width: '48px',
               height: '48px',
-              backgroundColor: 'hsl(42 15% 98%)',
-              borderColor: 'hsl(42 15% 90%)'
+              backgroundColor: 'hsl(217 91% 60%)',
+              borderColor: 'hsl(217 91% 50%)',
+              color: 'white'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-refresh"
           >
-            <RotateCcw className="w-6 h-6 mx-auto" />
+            <RotateCcw className="w-6 h-6 mx-auto relative z-10" />
+            <Sparkles className="w-3 h-3 absolute top-0 right-0 animate-pulse" style={{ animationDelay: '0s' }} />
+            <Sparkles className="w-3 h-3 absolute bottom-0 left-0 animate-pulse" style={{ animationDelay: '0.3s' }} />
+            <Sparkles className="w-2.5 h-2.5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" style={{ animationDelay: '0.6s' }} />
           </button>
         )}
 
@@ -124,17 +128,21 @@ export function PageTurner({
         {canGoForward && (
           <button
             onClick={() => handlePageTurn("forward")}
-            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            className="relative rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 overflow-visible"
             style={{
               width: '48px',
               height: '48px',
-              backgroundColor: 'hsl(42 15% 98%)',
-              borderColor: 'hsl(42 15% 90%)'
+              backgroundColor: 'hsl(217 91% 60%)',
+              borderColor: 'hsl(217 91% 50%)',
+              color: 'white'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-next-page"
           >
-            <ChevronRight className="w-6 h-6 mx-auto" />
+            <ChevronRight className="w-6 h-6 mx-auto relative z-10" />
+            <Sparkles className="w-3 h-3 absolute top-0 right-0 animate-pulse" style={{ animationDelay: '0s' }} />
+            <Sparkles className="w-3 h-3 absolute bottom-0 left-0 animate-pulse" style={{ animationDelay: '0.3s' }} />
+            <Sparkles className="w-2.5 h-2.5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" style={{ animationDelay: '0.6s' }} />
           </button>
         )}
       </div>
