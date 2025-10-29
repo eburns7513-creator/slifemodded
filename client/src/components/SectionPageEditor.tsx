@@ -47,7 +47,6 @@ interface SectionPageEditorProps {
     audioSegments: AudioSegment[];
     soundButtons: SoundButton[];
     backgroundColor?: string;
-    dialogueDelay?: number;
   }) => void;
   onCancel: () => void;
 }
@@ -613,7 +612,6 @@ export function SectionPageEditor({
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [audioSegments, setAudioSegments] = useState<AudioSegment[]>(page?.audioSegments || []);
   const [soundButtons, setSoundButtons] = useState<SoundButton[]>(page?.soundButtons || []);
-  const [dialogueDelay, setDialogueDelay] = useState(page?.dialogueDelay || 0);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -2046,7 +2044,6 @@ export function SectionPageEditor({
       audioSegments,
       soundButtons,
       backgroundColor,
-      dialogueDelay,
     });
   };
 
@@ -2092,30 +2089,6 @@ export function SectionPageEditor({
                   Page numbers are automatically assigned based on section order
                 </p>
               </div>
-
-              {/* Global dialogue delay setting - only shown when any dialogue has narration */}
-              {positionedImages.some(img => img.isDialogueBox && img.useNarration) && (
-                <div>
-                  <Label htmlFor="dialogue-delay" className="text-sm">Delay Between Dialogue Boxes (seconds)</Label>
-                  <Input
-                    id="dialogue-delay"
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.1"
-                    value={dialogueDelay / 1000}
-                    onChange={(e) => {
-                      const seconds = parseFloat(e.target.value) || 0;
-                      setDialogueDelay(Math.round(seconds * 1000));
-                    }}
-                    className="h-9"
-                    data-testid="input-dialogue-delay"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Controls the pause between reading dialogue boxes with narration enabled
-                  </p>
-                </div>
-              )}
             </>
           )}
         </Card>
