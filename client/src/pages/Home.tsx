@@ -499,6 +499,7 @@ export default function Home() {
 
   // Centralized filtered books - filter by preferred language if setting is enabled
   const filteredBooks = useMemo(() => {
+    if (!Array.isArray(books)) return [];
     if (displayPreferences?.preferredLanguageOnly && user?.preferredLanguage) {
       return books.filter(book => book.bookLanguage === user.preferredLanguage);
     }
