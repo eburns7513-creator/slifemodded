@@ -474,7 +474,7 @@ export default function Management() {
 
   // Section Page mutations
   const createPageMutation = useMutation({
-    mutationFn: async (data: { sectionId: string; pageNumber: number; content: string; images: Image[]; imageFiles: File[]; audioSegments: any[]; soundButtons: any[]; dialogueDelay?: number }) => {
+    mutationFn: async (data: { sectionId: string; pageNumber: number; content: string; images: Image[]; imageFiles: File[]; audioSegments: any[]; soundButtons: any[] }) => {
       const formData = new FormData();
       formData.append("sectionId", data.sectionId);
       formData.append("pageNumber", data.pageNumber.toString());
@@ -490,9 +490,6 @@ export default function Management() {
       }
       if (data.soundButtons) {
         formData.append("soundButtons", JSON.stringify(data.soundButtons));
-      }
-      if (data.dialogueDelay !== undefined) {
-        formData.append("dialogueDelay", data.dialogueDelay.toString());
       }
       return fetch("/api/section-pages", {
         method: "POST",
@@ -517,7 +514,7 @@ export default function Management() {
   });
 
   const updatePageMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { sectionId: string; pageNumber: number; content: string; images: Image[]; imageFiles: File[]; audioSegments: any[]; soundButtons: any[]; dialogueDelay?: number } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { sectionId: string; pageNumber: number; content: string; images: Image[]; imageFiles: File[]; audioSegments: any[]; soundButtons: any[] } }) => {
       const formData = new FormData();
       formData.append("pageNumber", data.pageNumber.toString());
       formData.append("content", data.content);
@@ -530,9 +527,6 @@ export default function Management() {
       }
       if (data.soundButtons) {
         formData.append("soundButtons", JSON.stringify(data.soundButtons));
-      }
-      if (data.dialogueDelay !== undefined) {
-        formData.append("dialogueDelay", data.dialogueDelay.toString());
       }
       return fetch(`/api/section-pages/${id}`, {
         method: "PATCH",

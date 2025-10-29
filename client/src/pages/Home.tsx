@@ -1485,9 +1485,8 @@ export default function Home() {
         }
         currentAudioIndexRef.current = index + 1;
         
-        // Apply global page delay between dialogue boxes
-        const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-        const delay = currentPageData?.dialogueDelay || 0;
+        // Apply global book delay between dialogue boxes
+        const delay = selectedBook?.dialogueDelay || 0;
         
         setTimeout(() => {
           playNextAudioSegment(index + 1);
@@ -1615,9 +1614,8 @@ export default function Home() {
       audio.onended = () => {
         currentAudioIndexRef.current = index + 1;
         
-        // Apply global page delay between dialogue boxes
-        const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-        const delay = currentPageData?.dialogueDelay || 0;
+        // Apply global book delay between dialogue boxes
+        const delay = selectedBook?.dialogueDelay || 0;
         
         setTimeout(() => {
           playNextAudioSegment(index + 1);
