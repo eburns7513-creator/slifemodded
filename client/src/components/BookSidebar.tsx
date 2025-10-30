@@ -2,7 +2,7 @@ import { Book, Page, Section, SectionPage, ReaderPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +38,7 @@ interface BookSidebarProps {
   onAddToCart?: (book: Book) => void;
   onToggleFavorite?: (book: Book) => void;
   isFavorited?: boolean;
+  currentReadsCount?: number;
 }
 
 export function BookSidebar({
@@ -61,6 +62,7 @@ export function BookSidebar({
   onAddToCart,
   onToggleFavorite,
   isFavorited = false,
+  currentReadsCount = 0,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -74,6 +76,7 @@ export function BookSidebar({
     speechifyMessage: string;
     audioFileMessage: string;
   } | null>(null);
+  const [infoMessagesDismissed, setInfoMessagesDismissed] = useState(false);
 
   const { data: sections = [] } = useQuery<Section[]>({
     queryKey: ["/api/books", book.id, "sections"],
@@ -303,21 +306,55 @@ export function BookSidebar({
 
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-2">
-          {/* Narration warnings */}
-          {narrationInfo?.type === 'none' && (
-            <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
-              <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
-                This book does not have narration available.
-              </p>
-            </div>
-          )}
-          {narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent && (
-            <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
-              <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
-                Narration options are limited because narration is not consistent across all pages
-              </p>
-            </div>
-          )}
+          {/* Info messages */}
+          {!infoMessagesDismissed && (() => {
+            const hasNarrationMessage = narrationInfo?.type === 'none' || (narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent);
+            const hasReadLimitMessage = !isPurchased && ((book.readLimitType === 'reads' && book.maxReads) || (book.readLimitType === 'pages' && book.maxPages));
+            const hasPublicationMessage = !book.isPublic;
+            const hasMessages = hasNarrationMessage || hasReadLimitMessage || hasPublicationMessage;
+            
+            return hasMessages && (
+              <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md relative">
+                <button
+                  onClick={() => setInfoMessagesDismissed(true)}
+                  className="absolute top-2 right-2 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/20 rounded p-1"
+                  data-testid="button-dismiss-info"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+                <div className="space-y-2 text-xs text-yellow-600 dark:text-yellow-400 font-medium pr-6">
+                  {/* Narration message */}
+                  {narrationInfo?.type === 'none' && (
+                    <p>The author has not provided narration, default narration is provided by Storylife.</p>
+                  )}
+                  {narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent && (
+                    <p>Narration options are limited because narration is not consistent across all pages.</p>
+                  )}
+                  
+                  {/* Read limitations */}
+                  {!isPurchased && book.readLimitType === 'reads' && book.maxReads && (
+                    <p>
+                      The author has limited this book to {book.maxReads} {book.maxReads === 1 ? 'reading' : 'readings'} without purchase. 
+                      You have {Math.max(0, book.maxReads - currentReadsCount)} {Math.max(0, book.maxReads - currentReadsCount) === 1 ? 'reading' : 'readings'} remaining.
+                    </p>
+                  )}
+                  {!isPurchased && book.readLimitType === 'pages' && book.maxPages && (
+                    <p>
+                      The author has limited readings of this book to {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} without purchase.
+                    </p>
+                  )}
+                  
+                  {/* Publication status */}
+                  {!book.isPublic && book.approvalStatus !== 'pending_approval' && (
+                    <p>You have not yet made this book public.</p>
+                  )}
+                  {!book.isPublic && book.approvalStatus === 'pending_approval' && (
+                    <p>This book is pending public approval by Storylife.</p>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
           
           {/* Book Cover entry */}
           {pages.some((p: any) => p.isCoverPage) && (

@@ -2366,6 +2366,7 @@ export default function Home() {
           onAddToCart={handleAddToCart}
           onToggleFavorite={handleToggleFavorite}
           isFavorited={userFavorites.some(fav => fav.bookId === selectedBook.id)}
+          currentReadsCount={userBookAccess.find(access => access.bookId === selectedBook.id)?.readsCount || 0}
         />
       </div>
 
