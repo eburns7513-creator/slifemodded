@@ -309,7 +309,11 @@ export function BookSidebar({
           {/* Info messages */}
           {!infoMessagesDismissed && (() => {
             const hasNarrationMessage = narrationInfo?.type === 'none' || (narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent);
-            const hasReadLimitMessage = !isPurchased && ((book.readLimitType === 'reads' && book.maxReads) || (book.readLimitType === 'pages' && book.maxPages));
+            const hasReadLimitMessage = !isPurchased && book.accessType !== 'unlimited' && (
+              book.accessType === 'purchase_only' || 
+              (book.readLimitType === 'reads' && book.maxReads) || 
+              (book.readLimitType === 'pages' && book.maxPages)
+            );
             const hasPublicationMessage = !book.isPublic;
             const hasMessages = hasNarrationMessage || hasReadLimitMessage || hasPublicationMessage;
             
@@ -332,13 +336,18 @@ export function BookSidebar({
                   )}
                   
                   {/* Read limitations */}
-                  {!isPurchased && book.readLimitType === 'reads' && book.maxReads && (
+                  {!isPurchased && book.accessType === 'purchase_only' && (
+                    <p>
+                      The author has required purchase to read this book.
+                    </p>
+                  )}
+                  {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'reads' && book.maxReads && (
                     <p>
                       The author has limited this book to {book.maxReads} {book.maxReads === 1 ? 'reading' : 'readings'} without purchase. 
                       You have {Math.max(0, book.maxReads - currentReadsCount)} {Math.max(0, book.maxReads - currentReadsCount) === 1 ? 'reading' : 'readings'} remaining.
                     </p>
                   )}
-                  {!isPurchased && book.readLimitType === 'pages' && book.maxPages && (
+                  {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'pages' && book.maxPages && (
                     <p>
                       The author has limited readings of this book to {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} without purchase.
                     </p>
