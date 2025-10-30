@@ -2549,7 +2549,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       {/* Right Column: Preview */}
       <div className="lg:w-3/5 flex-1">
         <Card className="p-6 h-full flex flex-col">
-          <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+          <div className="flex items-center justify-between mb-4 gap-2 flex-wrap relative z-50">
             <h3 className="font-heading text-lg">Cover Preview</h3>
             <div className="flex items-center gap-2 flex-wrap">
               <label
