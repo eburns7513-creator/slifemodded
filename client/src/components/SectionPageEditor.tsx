@@ -2459,8 +2459,8 @@ export function SectionPageEditor({
           <div className="flex-1 flex items-center justify-center">
             <div
               ref={previewRef}
-              className="relative max-w-4xl w-full rounded-lg overflow-visible shadow-lg cursor-crosshair"
-              style={{ backgroundColor, aspectRatio: '4/3.45', maxHeight: '85vh' }}
+              className="relative w-full rounded-lg overflow-visible shadow-lg cursor-crosshair"
+              style={{ backgroundColor, aspectRatio: '4/3.45', maxWidth: '700px', maxHeight: '600px' }}
               onMouseMove={handlePreviewMouseMove}
               onMouseUp={handlePreviewMouseUp}
               onMouseLeave={handlePreviewMouseUp}

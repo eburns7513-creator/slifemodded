@@ -2601,16 +2601,17 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               </Button>
             </div>
           </div>
-          <div 
-            ref={previewRef}
-            className="relative w-full flex-1 rounded-lg overflow-visible shadow-lg cursor-crosshair"
-            style={{ backgroundColor }}
-            onMouseMove={handlePreviewMouseMove}
-            onMouseUp={handlePreviewMouseUp}
-            onMouseLeave={handlePreviewMouseUp}
-            onContextMenu={handleContextMenu}
-            onClick={() => setContextMenu({x: 0, y: 0, show: false})}
-          >
+          <div className="flex-1 flex items-center justify-center">
+            <div 
+              ref={previewRef}
+              className="relative w-full rounded-lg overflow-visible shadow-lg cursor-crosshair"
+              style={{ backgroundColor, maxWidth: '700px', maxHeight: '600px', aspectRatio: '4/3.45' }}
+              onMouseMove={handlePreviewMouseMove}
+              onMouseUp={handlePreviewMouseUp}
+              onMouseLeave={handlePreviewMouseUp}
+              onContextMenu={handleContextMenu}
+              onClick={() => setContextMenu({x: 0, y: 0, show: false})}
+            >
             {showGrid && (
               <>
                 <div 
@@ -3067,6 +3068,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           <div className="mt-4 space-y-1">
