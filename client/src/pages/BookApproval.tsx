@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Check, BookOpen, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { Link } from "wouter";
 import {
   Dialog,
@@ -88,9 +88,8 @@ export default function BookApproval() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="font-heading text-3xl" data-testid="heading-book-approval">Book Approval</h1>
         <Link href="/">
-          <Button variant="outline" data-testid="button-browse-books">
-            <BookOpen className="w-4 h-4 mr-2" />
-            Browse Books
+          <Button variant="outline" data-testid="button-back-home">
+            Back to Home
           </Button>
         </Link>
       </div>

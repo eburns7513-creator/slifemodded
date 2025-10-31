@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Book } from "@shared/schema";
 import { useLocation } from "wouter";
-import { RefreshCw, Library } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 interface BookAnalytics {
   bookId: string;
@@ -76,15 +76,6 @@ export default function Analytics() {
           <h1 className="font-heading text-3xl" data-testid="text-analytics-title">Analytics Dashboard</h1>
           <div className="flex items-center gap-2">
             <Button 
-              onClick={() => setLocation("/")} 
-              variant="outline"
-              size="default"
-              data-testid="button-browse-books"
-            >
-              <Library className="w-4 h-4 mr-2" />
-              Browse Books
-            </Button>
-            <Button 
               onClick={handleRefresh} 
               variant="outline"
               size="default"
@@ -93,6 +84,13 @@ export default function Analytics() {
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
               Refresh
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setLocation("/")}
+              data-testid="button-back-home"
+            >
+              Back to Home
             </Button>
           </div>
         </div>

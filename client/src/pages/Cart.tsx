@@ -67,16 +67,25 @@ export default function Cart() {
       <div className="flex-1 p-6 max-w-6xl mx-auto w-full">
         <div className="flex items-center justify-between mb-6">
           <h1 className="font-heading text-3xl font-bold" data-testid="text-cart-title">Shopping Cart</h1>
-          {cartItems.length > 0 && (
-            <Button
-              variant="outline"
-              onClick={() => clearCartMutation.mutate()}
-              disabled={clearCartMutation.isPending}
-              data-testid="button-clear-cart"
+          <div className="flex items-center gap-2">
+            {cartItems.length > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => clearCartMutation.mutate()}
+                disabled={clearCartMutation.isPending}
+                data-testid="button-clear-cart"
+              >
+                Clear Cart
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              onClick={() => setLocation("/")}
+              data-testid="button-back-home"
             >
-              Clear Cart
+              Back to Home
             </Button>
-          )}
+          </div>
         </div>
 
         {isLoading ? (
