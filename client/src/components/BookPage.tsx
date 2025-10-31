@@ -343,7 +343,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   return (
     <div 
       ref={pageRef}
-      className={`relative w-full max-h-full mx-auto rounded-lg overflow-hidden shadow-lg bg-card ${className}`}
+      className={`relative w-full max-w-full max-h-full mx-auto rounded-lg overflow-hidden shadow-lg bg-card ${className}`}
       style={{ aspectRatio: '4/3.45' }}
     >
       {/* Subtle Paper Texture Overlay */}
