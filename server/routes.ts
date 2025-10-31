@@ -69,6 +69,21 @@ async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction)
   next();
 }
 
+// API Usage Logging Helper
+async function logApiUsage(integration: string, requestSize: number, responseSize: number) {
+  try {
+    const { apiUsage } = await import("@shared/schema");
+    await getDb().insert(apiUsage).values({
+      integration,
+      callCount: 1,
+      requestSize,
+      responseSize,
+    });
+  } catch (error) {
+    console.error(`Failed to log API usage for ${integration}:`, error);
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve uploaded files
   app.use("/uploads", (req, res, next) => {
@@ -258,11 +273,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`[Translation] Requesting: ${url}`);
       
+      const requestSize = Buffer.byteLength(text, 'utf8');
       const response = await fetch(url);
       const responseText = await response.text();
+      const responseSize = Buffer.byteLength(responseText, 'utf8');
       
       console.log(`[Translation] Response status: ${response.status}`);
       console.log(`[Translation] Response body: ${responseText.substring(0, 200)}...`);
+      
+      // Log API usage
+      await logApiUsage("Translation", requestSize, responseSize);
       
       if (!response.ok) {
         console.error("Translation API error:", responseText);
@@ -297,6 +317,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Translation error:", error);
       res.status(500).json({ error: "Translation failed" });
+    }
+  });
+
+  // Merriam-Webster Dictionary API Proxy (for usage tracking)
+  app.get("/api/dictionary/:word", async (req, res) => {
+    try {
+      const { word } = req.params;
+      const apiKey = process.env.MERRIAM_WEBSTER_API_KEY || '8608f14c-2165-4ef4-8e21-860f32106274';
+      const apiUrl = `https://www.dictionaryapi.com/api/v3/references/collegiate/json/${encodeURIComponent(word)}?key=${apiKey}`;
+      
+      const requestSize = Buffer.byteLength(word, 'utf8');
+      const response = await fetch(apiUrl);
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: "Dictionary API request failed" });
+      }
+      
+      const data = await response.json();
+      const responseSize = Buffer.byteLength(JSON.stringify(data), 'utf8');
+      
+      // Log API usage
+      await logApiUsage("Merriam-Webster", requestSize, responseSize);
+      
+      res.json(data);
+    } catch (error) {
+      console.error("Dictionary API error:", error);
+      res.status(500).json({ error: "Failed to fetch word definition" });
     }
   });
 
@@ -1298,13 +1345,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         searchParams.append("image_type", String(image_type));
       }
 
-      const response = await fetch(`https://pixabay.com/api/?${searchParams.toString()}`);
+      const requestUrl = `https://pixabay.com/api/?${searchParams.toString()}`;
+      const requestSize = Buffer.byteLength(requestUrl, 'utf8');
+      
+      const response = await fetch(requestUrl);
       
       if (!response.ok) {
         return res.status(response.status).json({ error: "Pixabay API request failed" });
       }
 
       const data = await response.json();
+      const responseSize = Buffer.byteLength(JSON.stringify(data), 'utf8');
+      
+      // Log API usage
+      await logApiUsage("Pixabay", requestSize, responseSize);
 
       // Validate Pixabay response structure
       if (!data.hits || !Array.isArray(data.hits)) {
@@ -1333,6 +1387,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Fetch the image from Pixabay
+      const requestSize = Buffer.byteLength(imageUrl, 'utf8');
       const response = await fetch(imageUrl);
       if (!response.ok) {
         throw new Error("Failed to fetch image from Pixabay");
@@ -1340,6 +1395,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
+      const responseSize = buffer.length;
+      
+      // Log API usage for download
+      await logApiUsage("Pixabay", requestSize, responseSize);
 
       // Save to uploads directory with unique filename
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
@@ -1498,6 +1557,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get the image buffer from response
       const resultArrayBuffer = await clipdropResponse.arrayBuffer();
       const resultBuffer = Buffer.from(resultArrayBuffer);
+      
+      // Log API usage
+      const requestSizeClip = imageBuffer.length;
+      const responseSizeClip = resultBuffer.length;
+      await logApiUsage("Clipdrop", requestSizeClip, responseSizeClip);
 
       // Save to uploads directory with unique filename
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
@@ -2217,6 +2281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Speechify API key not configured" });
       }
 
+      const requestSize = Buffer.byteLength("https://api.sws.speechify.com/v1/voices", 'utf8');
       const response = await fetch("https://api.sws.speechify.com/v1/voices", {
         headers: {
           "Authorization": `Bearer ${apiKey}`,
@@ -2228,6 +2293,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const rawVoices = await response.json();
+      const responseSize = Buffer.byteLength(JSON.stringify(rawVoices), 'utf8');
+      
+      // Log API usage
+      await logApiUsage("Speechify", requestSize, responseSize);
       
       // Transform the API response to match our frontend interface
       const transformedVoices = rawVoices.map((voice: any) => ({
@@ -2279,6 +2348,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Fetch and proxy the audio file
+      const requestSizeSample = Buffer.byteLength(previewUrl, 'utf8');
       const audioResponse = await fetch(previewUrl);
       
       if (!audioResponse.ok) {
@@ -2286,6 +2356,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const audioBuffer = await audioResponse.arrayBuffer();
+      const responseSizeSample = audioBuffer.byteLength;
+      
+      // Log API usage
+      await logApiUsage("Speechify", requestSizeSample, responseSizeSample);
+      
       const contentType = audioResponse.headers.get("content-type") || "audio/mpeg";
       
       res.setHeader("Content-Type", contentType);
@@ -2310,6 +2385,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing input or voice_id" });
       }
 
+      const requestBody = JSON.stringify({ input, voice_id });
+      const requestSizeStream = Buffer.byteLength(requestBody, 'utf8');
+      
       const response = await fetch("https://api.sws.speechify.com/v1/audio/stream", {
         method: "POST",
         headers: {
@@ -2317,10 +2395,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          input,
-          voice_id,
-        }),
+        body: requestBody,
       });
 
       if (!response.ok) {
@@ -2329,6 +2404,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Stream the audio response to the client
       const audioBuffer = await response.arrayBuffer();
+      const responseSizeStream = audioBuffer.byteLength;
+      
+      // Log API usage
+      await logApiUsage("Speechify", requestSizeStream, responseSizeStream);
+      
       res.setHeader("Content-Type", "audio/mpeg");
       res.send(Buffer.from(audioBuffer));
     } catch (error) {

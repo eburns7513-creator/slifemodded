@@ -25,9 +25,8 @@ interface DictionaryApiResponse {
 
 export async function fetchWordDefinition(word: string): Promise<DictionaryEntry | null> {
   try {
-    const response = await fetch(
-      `${DICTIONARY_API_BASE}/${encodeURIComponent(word)}?key=${DICTIONARY_API_KEY}`
-    );
+    // Use server proxy to enable usage tracking
+    const response = await fetch(`/api/dictionary/${encodeURIComponent(word)}`);
     
     if (!response.ok) {
       throw new Error('Failed to fetch definition');
