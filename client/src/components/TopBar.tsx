@@ -327,6 +327,15 @@ export function TopBar() {
                         Analytics
                       </DropdownMenuItem>
                     )}
+                    {user.email === "jburnsep@gmail.com" && (
+                      <DropdownMenuItem
+                        onClick={() => setLocation("/admin-analytics")}
+                        data-testid="menu-item-admin-analytics"
+                      >
+                        <BarChart3 className="w-4 h-4 mr-2" />
+                        Admin Analytics
+                      </DropdownMenuItem>
+                    )}
                     {user.isAdmin && (
                       <DropdownMenuItem
                         onClick={() => setLocation("/book-approval")}

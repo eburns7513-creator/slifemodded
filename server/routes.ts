@@ -2688,6 +2688,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin Analytics Routes - Revenue Report (by Category)
+  app.get("/api/admin/analytics/revenue", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const startMonth = req.query.startMonth as string || "2025-10";
+      const endMonth = req.query.endMonth as string || new Date().toISOString().slice(0, 7);
+      
+      // Convert month strings to date ranges
+      const startDate = new Date(startMonth + "-01");
+      const endDate = new Date(endMonth + "-01");
+      endDate.setMonth(endDate.getMonth() + 1);
+
+      // Get all public books
+      const allBooks = await storage.getBooks(undefined, true);
+      const publicBooks = allBooks.filter(book => book.isPublic);
+
+      // Group books by category
+      const booksByCategory: Record<string, typeof publicBooks> = {};
+      publicBooks.forEach(book => {
+        const category = book.category || "Uncategorized";
+        if (!booksByCategory[category]) {
+          booksByCategory[category] = [];
+        }
+        booksByCategory[category].push(book);
+      });
+
+      // Calculate analytics for each category
+      const categoryAnalytics = await Promise.all(
+        Object.entries(booksByCategory).map(async ([category, booksInCategory]) => {
+          const bookAnalytics = await Promise.all(booksInCategory.map(async (book) => {
+            // Count reads
+            const readEvents = await getDb()
+              .select({ count: sql<number>`count(*)` })
+              .from(bookReadEvents)
+              .where(and(
+                eq(bookReadEvents.bookId, book.id),
+                gte(bookReadEvents.readAt, startDate),
+                lt(bookReadEvents.readAt, endDate)
+              ));
+            const reads = Number(readEvents[0]?.count || 0);
+
+            // Count cart additions
+            const cartAdditions = await getDb()
+              .select({ count: sql<number>`count(*)` })
+              .from(bookCartEvents)
+              .where(and(
+                eq(bookCartEvents.bookId, book.id),
+                gte(bookCartEvents.addedAt, startDate),
+                lt(bookCartEvents.addedAt, endDate)
+              ));
+            const cartAdds = Number(cartAdditions[0]?.count || 0);
+
+            // Count purchases and revenue
+            const purchases = await getDb()
+              .select({ 
+                count: sql<number>`count(*)`,
+                revenue: sql<number>`sum(cast(${orderItems.price} as decimal))`
+              })
+              .from(orderItems)
+              .innerJoin(orders, eq(orderItems.orderId, orders.id))
+              .where(and(
+                eq(orderItems.bookId, book.id),
+                gte(orders.createdAt, startDate),
+                lt(orders.createdAt, endDate)
+              ));
+            
+            const purchaseCount = Number(purchases[0]?.count || 0);
+            const revenue = Number(purchases[0]?.revenue || 0);
+
+            return {
+              bookId: book.id,
+              bookTitle: book.title,
+              reads,
+              cartAdditions: cartAdds,
+              purchases: purchaseCount,
+              revenue
+            };
+          }));
+
+          // Calculate category totals
+          const categoryTotals = bookAnalytics.reduce((acc, book) => ({
+            reads: acc.reads + book.reads,
+            cartAdditions: acc.cartAdditions + book.cartAdditions,
+            purchases: acc.purchases + book.purchases,
+            revenue: acc.revenue + book.revenue,
+          }), { reads: 0, cartAdditions: 0, purchases: 0, revenue: 0 });
+
+          return {
+            category,
+            ...categoryTotals,
+            books: bookAnalytics
+          };
+        })
+      );
+
+      res.json(categoryAnalytics);
+    } catch (error) {
+      console.error("Admin revenue analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch revenue analytics" });
+    }
+  });
+
+  // Admin Analytics Routes - Usage Report (API Usage)
+  app.get("/api/admin/analytics/usage", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const startMonth = req.query.startMonth as string || "2025-10";
+      const endMonth = req.query.endMonth as string || new Date().toISOString().slice(0, 7);
+      
+      // Convert month strings to date ranges
+      const startDate = new Date(startMonth + "-01");
+      const endDate = new Date(endMonth + "-01");
+      endDate.setMonth(endDate.getMonth() + 1);
+
+      // Get usage data from database
+      const { apiUsage } = await import("@shared/schema");
+      const usageData = await getDb()
+        .select({
+          integration: apiUsage.integration,
+          totalCalls: sql<number>`sum(${apiUsage.callCount})`,
+          totalRequestSize: sql<number>`sum(${apiUsage.requestSize})`,
+          totalResponseSize: sql<number>`sum(${apiUsage.responseSize})`
+        })
+        .from(apiUsage)
+        .where(and(
+          gte(apiUsage.createdAt, startDate),
+          lt(apiUsage.createdAt, endDate)
+        ))
+        .groupBy(apiUsage.integration);
+
+      // Format the data
+      const formattedUsage = usageData.map(item => ({
+        integration: item.integration,
+        apiCalls: Number(item.totalCalls || 0),
+        requestSize: Number(item.totalRequestSize || 0),
+        responseSize: Number(item.totalResponseSize || 0),
+        totalSize: Number(item.totalRequestSize || 0) + Number(item.totalResponseSize || 0)
+      }));
+
+      res.json(formattedUsage);
+    } catch (error) {
+      console.error("Admin usage analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch usage analytics" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

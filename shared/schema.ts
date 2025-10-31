@@ -404,3 +404,17 @@ export const uploadedImages = pgTable("uploaded_images", {
 export const insertUploadedImageSchema = createInsertSchema(uploadedImages).omit({ id: true, createdAt: true });
 export type InsertUploadedImage = z.infer<typeof insertUploadedImageSchema>;
 export type UploadedImage = typeof uploadedImages.$inferSelect;
+
+// API usage tracking table - tracks external API calls for admin analytics
+export const apiUsage = pgTable("api_usage", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  integration: text("integration").notNull(), // "Speechify", "Pixabay", "Clipdrop", "Merriam-Webster", "Translation"
+  callCount: integer("call_count").notNull().default(1),
+  requestSize: integer("request_size").notNull().default(0), // in bytes
+  responseSize: integer("response_size").notNull().default(0), // in bytes
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertApiUsageSchema = createInsertSchema(apiUsage).omit({ id: true, createdAt: true });
+export type InsertApiUsage = z.infer<typeof insertApiUsageSchema>;
+export type ApiUsage = typeof apiUsage.$inferSelect;
