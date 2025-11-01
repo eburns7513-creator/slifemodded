@@ -2912,6 +2912,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin Analytics Routes - Book Report (by Category)
+  app.get("/api/admin/analytics/books", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      // Get all books (not filtered by date since we want current status)
+      const allBooks = await storage.getBooks(undefined, true);
+
+      // Group books by category
+      const booksByCategory: Record<string, typeof allBooks> = {};
+      allBooks.forEach(book => {
+        const category = book.category || "Uncategorized";
+        if (!booksByCategory[category]) {
+          booksByCategory[category] = [];
+        }
+        booksByCategory[category].push(book);
+      });
+
+      // Calculate statistics for each category
+      const categoryStats = Object.entries(booksByCategory).map(([category, booksInCategory]) => {
+        const totalBooks = booksInCategory.length;
+        const publicBooks = booksInCategory.filter(b => b.isPublic).length;
+        const pendingApproval = booksInCategory.filter(b => b.approvalStatus === "pending_approval").length;
+        const rejected = booksInCategory.filter(b => b.approvalStatus === "rejected").length;
+        const nonPublicBooks = booksInCategory.filter(b => 
+          !b.isPublic && 
+          b.approvalStatus !== "pending_approval" && 
+          b.approvalStatus !== "rejected"
+        ).length;
+
+        return {
+          category,
+          totalBooks,
+          publicBooks,
+          nonPublicBooks,
+          pendingApproval,
+          rejected
+        };
+      });
+
+      // Sort by category name
+      categoryStats.sort((a, b) => a.category.localeCompare(b.category));
+
+      res.json(categoryStats);
+    } catch (error) {
+      console.error("Admin book analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch book analytics" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
