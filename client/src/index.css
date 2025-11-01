@@ -330,4 +330,14 @@
     image-rendering: high-quality;
     image-rendering: -webkit-optimize-contrast;
   }
+
+  /* Custom dictionary cursor - teardrop shape with book icon */
+  .dictionary-cursor {
+    cursor: url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iNDIiIHZpZXdCb3g9IjAgMCAzMiA0MiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8IS0tIFRlYXJkcm9wIHNoYXBlIC0tPgogIDxwYXRoIGQ9Ik0xNiAwQzggOCAwIDE2IDAgMjRDMCAzMiA4IDQwIDE2IDQwQzI0IDQwIDMyIDMyIDMyIDI0QzMyIDE2IDI0IDggMTYgMFoiIGZpbGw9IiMzQjgyRjYiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPCEtLSBCb29rIGljb24gLS0+CiAgPHBhdGggZD0iTTExIDEySDIxTDIxIDI4SDExVjEyWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8bGluZSB4MT0iMTYiIHkxPSIxMiIgeDI9IjE2IiB5Mj0iMjgiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPg==") 8 2, pointer;
+  }
+
+  /* Ensure text in dialogue boxes can be selected for word clicking */
+  .dictionary-clickable-text {
+    user-select: text;
+  }
 }

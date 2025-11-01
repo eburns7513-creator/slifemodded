@@ -1,10 +1,9 @@
 import { Page, SoundButton, Character, ReaderPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-import { Volume2, BookOpen } from "lucide-react";
+import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 import { useState, useEffect, useRef } from "react";
-import { WordListPopover, DictionaryLookup } from "./DictionaryLookup";
-import { extractWords, extractWordsWithTranslation, WordWithTranslation } from "@/lib/dictionaryApi";
+import { DictionaryLookup } from "./DictionaryLookup";
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 
 interface BookPageProps {
@@ -22,14 +21,10 @@ interface BookPageProps {
 }
 
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo }: BookPageProps) {
-  const [wordListOpen, setWordListOpen] = useState(false);
-  const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
-  const [wordListWords, setWordListWords] = useState<WordWithTranslation[]>([]);
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
-  const currentRequestTokenRef = useRef<string | null>(null);
 
   // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
   useEffect(() => {
@@ -79,65 +74,57 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     return char?.name || "Unknown";
   };
 
-  const handleDictionaryClick = async (e: React.MouseEvent, text: string | undefined) => {
-    e.stopPropagation(); // Prevent dialogue box click
-    if (!text) return;
+  // Extract word at click position
+  const getClickedWord = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined): string | null => {
+    if (!text) return null;
     
-    // Extract words immediately and show the dropdown
-    const extractedWords = extractWords(text, 4);
-    const initialWords = extractedWords.map(word => ({ english: word }));
+    const selection = window.getSelection();
+    const clickedText = selection?.toString().trim();
     
-    // Generate a unique token for this request to prevent race conditions
-    const requestToken = `${Date.now()}-${Math.random()}`;
-    currentRequestTokenRef.current = requestToken;
-    
-    // Show the word list immediately
-    setWordListWords(initialWords);
-    setWordListPosition({ x: e.clientX, y: e.clientY });
-    setWordListOpen(true);
-    
-    // Fetch translations in the background if both languages are set
-    if (translateFrom && translateTo) {
-      // Translate words in parallel and update as they complete
-      extractedWords.forEach(async (word, index) => {
-        try {
-          const response = await fetch('/api/translate', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              text: word,
-              sourceLanguage: translateFrom,
-              targetLanguage: translateTo,
-            }),
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            // Only update if this request is still current (prevents race conditions)
-            if (currentRequestTokenRef.current === requestToken) {
-              setWordListWords(prev => {
-                // Double-check the word still matches at this index
-                if (prev[index]?.english === word) {
-                  const updated = [...prev];
-                  updated[index] = { english: word, translated: data.translatedText };
-                  return updated;
-                }
-                return prev;
-              });
-            }
-          }
-        } catch (error) {
-          console.error(`Failed to translate word: ${word}`, error);
-        }
-      });
+    // If user selected text, use that
+    if (clickedText && clickedText.length > 0) {
+      // Extract only alphabetic characters from selection
+      const word = clickedText.match(/[a-zA-Z]+/)?.[0];
+      return word || null;
     }
+    
+    // Otherwise, try to detect word at cursor position
+    // This is a fallback for when clicking without selecting
+    const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    if (range?.startContainer.nodeType === Node.TEXT_NODE) {
+      const textNode = range.startContainer.textContent || '';
+      const offset = range.startOffset;
+      
+      // Find word boundaries around the click position
+      let start = offset;
+      let end = offset;
+      
+      // Go backwards to find start of word
+      while (start > 0 && /[a-zA-Z]/.test(textNode[start - 1])) {
+        start--;
+      }
+      
+      // Go forwards to find end of word
+      while (end < textNode.length && /[a-zA-Z]/.test(textNode[end])) {
+        end++;
+      }
+      
+      const word = textNode.substring(start, end);
+      return word.length >= 1 ? word : null;
+    }
+    
+    return null;
   };
 
-  const handleWordSelect = (word: string) => {
-    setDictionaryWord(word);
-    setDictionaryOpen(true);
+  // Handle word click in dialogue box
+  const handleDialogueWordClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined) => {
+    e.stopPropagation(); // Prevent dialogue box click
+    
+    const word = getClickedWord(e, text);
+    if (word && word.length >= 3) { // Minimum 3 characters for dictionary lookup
+      setDictionaryWord(word);
+      setDictionaryOpen(true);
+    }
   };
 
   // Render text with word-by-word highlighting
@@ -406,8 +393,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           return (
             <div
               key={`dialogue-${idx}`}
-              onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
-              className={`absolute ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              onClick={(e) => {
+                if (isClickToPlay) {
+                  onDialogueBoxClick?.(idx);
+                } else {
+                  handleDialogueWordClick(e, dialogue.text);
+                }
+              }}
+              className={`absolute dictionary-cursor ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
                 top: `${dialogue.y}%`,
@@ -468,21 +461,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                     {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
                   </div>
                 )}
-                
-                {/* Dictionary Button */}
-                <Button
-                  size="icon"
-                  variant="secondary"
-                  onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-                  className="absolute rounded-full w-7 h-7 shadow-lg z-10"
-                  style={{
-                    bottom: '0.25rem',
-                    right: '0.25rem',
-                  }}
-                  data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                </Button>
               </div>
             </div>
           );
@@ -506,8 +484,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           return (
             <div
               key={`dialogue-${idx}`}
-              onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
-              className={`absolute ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+              onClick={(e) => {
+                if (isClickToPlay) {
+                  onDialogueBoxClick?.(idx);
+                } else {
+                  handleDialogueWordClick(e, dialogue.text);
+                }
+              }}
+              className={`absolute dictionary-cursor ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
               style={{
                 left: `${dialogue.x}%`,
                 top: `${dialogue.y}%`,
@@ -541,21 +525,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                     {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
                   </div>
                 )}
-                
-                {/* Dictionary Button */}
-                <Button
-                  size="icon"
-                  variant="secondary"
-                  onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-                  className="absolute rounded-full w-7 h-7 shadow-lg z-10"
-                  style={{
-                    bottom: '0.25rem',
-                    right: '0.25rem',
-                  }}
-                  data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                </Button>
               </div>
             </div>
           );
@@ -565,12 +534,18 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         return (
           <div
             key={`dialogue-${idx}`}
-            onClick={() => isClickToPlay && onDialogueBoxClick?.(idx)}
-            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 ${
+            onClick={(e) => {
+              if (isClickToPlay) {
+                onDialogueBoxClick?.(idx);
+              } else {
+                handleDialogueWordClick(e, dialogue.text);
+              }
+            }}
+            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 dictionary-cursor ${
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                 : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
-            } ${isClickToPlay ? 'cursor-pointer hover-elevate active-elevate-2' : ''}`}
+            } ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
             style={{
               left: `${dialogue.x}%`,
               top: `${dialogue.y}%`,
@@ -589,23 +564,13 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 {idx + 1}
               </div>
             )}
-            {/* Dictionary Button */}
-            <Button
-              size="icon"
-              variant="secondary"
-              onClick={(e) => handleDictionaryClick(e, dialogue.text)}
-              className="absolute bottom-1 right-1 rounded-full w-7 h-7 shadow-lg z-10"
-              data-testid={`button-dictionary-${page.pageNumber}-${idx}`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-            </Button>
             {dialogue.useNarration && (
               <div className={`text-xs font-semibold mb-1 ${isCurrentlyPlaying ? 'text-green-700 dark:text-green-300' : 'text-primary'}`} data-testid={`dialogue-character-${page.pageNumber}-${idx}`}>
                 {getCharacterName(dialogue.characterId || null)}
               </div>
             )}
             <div 
-              className={`text-sm break-words prose prose-sm max-w-none ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
+              className={`text-sm break-words prose prose-sm max-w-none dictionary-clickable-text ${isCurrentlyPlaying ? 'text-green-900 dark:text-green-100' : 'text-foreground'}`}
               data-testid={`dialogue-text-${page.pageNumber}-${idx}`}
             >
               {renderHighlightedText(dialogue.text, isCurrentlyPlaying)}
@@ -632,15 +597,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           <Volume2 className="w-5 h-5" />
         </Button>
       ))}
-
-      {/* Word List Popover */}
-      <WordListPopover
-        words={wordListWords}
-        isOpen={wordListOpen}
-        onClose={() => setWordListOpen(false)}
-        onWordSelect={handleWordSelect}
-        position={wordListPosition}
-      />
 
       {/* Dictionary Lookup Modal */}
       <DictionaryLookup
