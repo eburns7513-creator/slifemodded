@@ -15,23 +15,68 @@ The application enables storytellers to:
 
 **IMPORTANT: If you've just forked/remixed this app, follow these steps to get it running:**
 
-### 1. Provision a NEW PostgreSQL Database
+### 1. Database Configuration
 
-**⚠️ IMPORTANT: You MUST create a brand new PostgreSQL database for this app.**
+This app requires a PostgreSQL database to store books, characters, pages, and other data. You have two options:
 
-The app requires a PostgreSQL database to store books, characters, pages, and other data. If you've forked or remixed this app, the original database is NOT included - you must provision your own.
+#### Option A: Use Replit's Built-in PostgreSQL Database (Recommended for Development)
 
-**Steps to Create a New Database:**
 1. Open the **Tools** panel in your Replit workspace
 2. Click on **Database** (or use the Database icon in the left sidebar)
 3. Click **Create Database** or **Add Database**
 4. Select **PostgreSQL** as the database type
 5. Confirm the creation - this will provision a brand new, empty PostgreSQL database
-6. The database will be provisioned automatically, and the following environment variables will be created:
-   - `DATABASE_URL` (main connection string)
-   - `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
+6. The database will be provisioned automatically, and the `DATABASE_URL` environment variable will be created
 
-**Note:** You cannot use an existing database from the original app - each fork/remix requires its own new database instance.
+#### Option B: Connect to AWS RDS PostgreSQL Database
+
+If you have an existing AWS RDS PostgreSQL instance, you can connect to it:
+
+**Prerequisites:**
+- An AWS RDS PostgreSQL instance running
+- Security group configured to allow connections on port 5432
+- Database endpoint, username, password, and database name
+
+**AWS RDS Configuration:**
+1. **Enable Public Access** (if connecting from Replit):
+   - Go to your RDS instance in AWS Console
+   - Click "Modify"
+   - Under "Connectivity", set "Public access" to **Yes**
+
+2. **Configure Security Group**:
+   - Go to your RDS instance → "Connectivity & security" tab
+   - Click on the VPC security group
+   - Edit inbound rules and add:
+     - Type: PostgreSQL
+     - Port: 5432
+     - Source: 0.0.0.0/0 (allows from anywhere) or specific IP ranges
+
+3. **Gather Connection Details**:
+   - **Host**: Your RDS endpoint (e.g., `your-db.abc123.us-east-1.rds.amazonaws.com`)
+   - **Port**: 5432 (default PostgreSQL port)
+   - **Username**: Your database master username
+   - **Password**: Your database master password
+   - **Database Name**: The name of your database
+
+**Setting up DATABASE_URL for AWS RDS:**
+
+1. Open the **Tools** panel in Replit
+2. Click on **Secrets** (lock icon)
+3. Add a new secret with key `DATABASE_URL` and the following format:
+   ```
+   postgres://USERNAME:PASSWORD@HOST:5432/DATABASE_NAME?sslmode=require
+   ```
+   
+   Example:
+   ```
+   postgres://admin:mypassword@mydb.abc123.us-east-1.rds.amazonaws.com:5432/storylife?sslmode=require
+   ```
+
+**Important Notes for AWS RDS:**
+- The `?sslmode=require` parameter at the end is **required** for AWS RDS connections
+- If the database doesn't exist yet, you'll need to create it first using a PostgreSQL client or the AWS RDS Console
+- Make sure your RDS instance security group allows inbound traffic on port 5432
+- SSL encryption is automatically enabled for secure connections
 
 ### 2. Configure Required Secrets
 
@@ -68,7 +113,15 @@ After the database is provisioned, you need to create the database tables:
    ```bash
    npm run db:push
    ```
+   
+   **For AWS RDS (if you get SSL certificate errors):**
+   ```bash
+   NODE_TLS_REJECT_UNAUTHORIZED=0 npm run db:push
+   ```
+
 3. Wait for the message: `[✓] Changes applied`
+
+**Note:** If you're connecting to a new AWS RDS instance and the database doesn't exist yet, the schema push will create all necessary tables automatically. If the database name specified in DATABASE_URL doesn't exist, you'll need to create it first using a PostgreSQL client.
 
 ### 4. Start the Application
 
@@ -83,10 +136,34 @@ The application will be available at the URL shown in your Replit webview (typic
 
 **Error: "DATABASE_URL must be set"**
 - Make sure you've completed Step 1 (database provisioning)
+- For AWS RDS: Verify the DATABASE_URL secret is correctly set
 - Restart the application after adding the database
 
 **Error: "relation does not exist"**
-- Run `npm run db:push` to create the database tables (Step 2)
+- Run `npm run db:push` to create the database tables (Step 3)
+- For AWS RDS with SSL errors, use: `NODE_TLS_REJECT_UNAUTHORIZED=0 npm run db:push`
+
+**Error: "CONNECT_TIMEOUT" (AWS RDS)**
+- Check that your RDS instance has "Public access" enabled
+- Verify the security group allows inbound traffic on port 5432
+- Make sure the VPC's Network ACLs aren't blocking traffic
+- Confirm the RDS instance is in the "Available" state
+
+**Error: "no pg_hba.conf entry for host" (AWS RDS)**
+- Your DATABASE_URL is missing the SSL parameter
+- Update DATABASE_URL to include `?sslmode=require` at the end
+- Example: `postgres://user:pass@host:5432/db?sslmode=require`
+
+**Error: "database does not exist" (AWS RDS)**
+- Create the database using a PostgreSQL client:
+  ```sql
+  CREATE DATABASE storylife;
+  ```
+- Or use the setup script: `tsx scripts/setup-db.ts`
+
+**Error: "self-signed certificate" (AWS RDS)**
+- Run migrations with: `NODE_TLS_REJECT_UNAUTHORIZED=0 npm run db:push`
+- This is normal for AWS RDS SSL connections
 
 **Need to reset the database?**
 - Run `npm run db:push -- --force` to force-push the schema
