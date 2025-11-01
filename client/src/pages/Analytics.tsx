@@ -19,11 +19,16 @@ interface BookAnalytics {
   revenue: number;
 }
 
+type SortField = 'bookTitle' | 'reads' | 'cartAdditions' | 'purchases' | 'revenue';
+type SortDirection = 'asc' | 'desc';
+
 export default function Analytics() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [startMonth, setStartMonth] = useState("2025-10");
   const [endMonth, setEndMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [sortField, setSortField] = useState<SortField>('bookTitle');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   useEffect(() => {
     if (!user) {
@@ -43,6 +48,32 @@ export default function Analytics() {
 
   const handleRefresh = () => {
     refetch();
+  };
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const sortBooks = (books: BookAnalytics[]) => {
+    return [...books].sort((a, b) => {
+      const aValue = a[sortField];
+      const bValue = b[sortField];
+      
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return sortDirection === 'asc' 
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+      
+      return sortDirection === 'asc' 
+        ? (aValue as number) - (bValue as number)
+        : (bValue as number) - (aValue as number);
+    });
   };
 
   if (!user) {
@@ -148,11 +179,41 @@ export default function Analytics() {
             <table className="w-full">
               <thead>
                 <tr className="border-b">
-                  <th className="text-left py-3 px-4 font-semibold">Book Title</th>
-                  <th className="text-right py-3 px-4 font-semibold">Reads</th>
-                  <th className="text-right py-3 px-4 font-semibold">Cart Additions</th>
-                  <th className="text-right py-3 px-4 font-semibold">Purchases</th>
-                  <th className="text-right py-3 px-4 font-semibold">Revenue</th>
+                  <th 
+                    className="text-left py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                    onClick={() => handleSort('bookTitle')}
+                    data-testid="header-book-title"
+                  >
+                    Book Title {sortField === 'bookTitle' && (sortDirection === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th 
+                    className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                    onClick={() => handleSort('reads')}
+                    data-testid="header-reads"
+                  >
+                    Reads {sortField === 'reads' && (sortDirection === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th 
+                    className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                    onClick={() => handleSort('cartAdditions')}
+                    data-testid="header-cart-additions"
+                  >
+                    Cart Additions {sortField === 'cartAdditions' && (sortDirection === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th 
+                    className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                    onClick={() => handleSort('purchases')}
+                    data-testid="header-purchases"
+                  >
+                    Purchases {sortField === 'purchases' && (sortDirection === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th 
+                    className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                    onClick={() => handleSort('revenue')}
+                    data-testid="header-revenue"
+                  >
+                    Revenue {sortField === 'revenue' && (sortDirection === 'asc' ? '↑' : '↓')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -163,7 +224,7 @@ export default function Analytics() {
                     </td>
                   </tr>
                 ) : (
-                  analyticsData.map((book) => (
+                  sortBooks(analyticsData).map((book) => (
                     <tr key={book.bookId} className="border-b hover-elevate" data-testid={`row-book-${book.bookId}`}>
                       <td className="py-3 px-4" data-testid={`text-book-title-${book.bookId}`}>{book.bookTitle}</td>
                       <td className="text-right py-3 px-4" data-testid={`text-reads-${book.bookId}`}>{book.reads.toLocaleString()}</td>

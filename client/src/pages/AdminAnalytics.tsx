@@ -42,7 +42,33 @@ interface UsageAnalytics {
   totalSize: number;
 }
 
+interface BookStats {
+  category: string;
+  totalBooks: number;
+  publicBooks: number;
+  nonPublicBooks: number;
+  pendingApproval: number;
+  rejected: number;
+  freePublicBooks: number;
+  pricedPublicBooks: number;
+}
+
+interface BookReportResponse {
+  totals: {
+    totalBooks: number;
+    publicBooks: number;
+    nonPublicBooks: number;
+    pendingApproval: number;
+    rejected: number;
+    freePublicBooks: number;
+    pricedPublicBooks: number;
+  };
+  byCategory: BookStats[];
+}
+
 type SortField = 'bookTitle' | 'reads' | 'cartAdditions' | 'purchases' | 'revenue';
+type BookStatsSortField = 'category' | 'totalBooks' | 'publicBooks' | 'nonPublicBooks' | 'pendingApproval' | 'rejected' | 'freePublicBooks' | 'pricedPublicBooks';
+type UsageSortField = 'integration' | 'apiCalls' | 'requestSize' | 'responseSize' | 'totalSize';
 type SortDirection = 'asc' | 'desc';
 
 export default function AdminAnalytics() {
@@ -50,10 +76,14 @@ export default function AdminAnalytics() {
   const [, setLocation] = useLocation();
   const [startMonth, setStartMonth] = useState("2025-10");
   const [endMonth, setEndMonth] = useState(new Date().toISOString().slice(0, 7));
-  const [reportType, setReportType] = useState<"revenue" | "usage">("revenue");
+  const [reportType, setReportType] = useState<"revenue" | "usage" | "books">("revenue");
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [sortField, setSortField] = useState<SortField>('bookTitle');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [bookStatsSortField, setBookStatsSortField] = useState<BookStatsSortField>('category');
+  const [bookStatsSortDirection, setBookStatsSortDirection] = useState<SortDirection>('asc');
+  const [usageSortField, setUsageSortField] = useState<UsageSortField>('integration');
+  const [usageSortDirection, setUsageSortDirection] = useState<SortDirection>('asc');
 
   // Check if user is the specific admin
   const isSpecificAdmin = user?.email === "jburnsep@gmail.com";
@@ -97,11 +127,23 @@ export default function AdminAnalytics() {
     enabled: reportType === "usage" && isSpecificAdmin,
   });
 
+  const { data: bookReportData, isFetching: isFetchingBooks, refetch: refetchBooks } = useQuery<BookReportResponse>({
+    queryKey: ["/api/admin/analytics/books"],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/analytics/books`);
+      if (!res.ok) throw new Error("Failed to fetch book analytics");
+      return res.json();
+    },
+    enabled: reportType === "books" && isSpecificAdmin,
+  });
+
   const handleRefresh = () => {
     if (reportType === "revenue") {
       refetchRevenue();
-    } else {
+    } else if (reportType === "usage") {
       refetchUsage();
+    } else {
+      refetchBooks();
     }
   };
 
@@ -141,6 +183,58 @@ export default function AdminAnalytics() {
     });
   };
 
+  const handleBookStatsSort = (field: BookStatsSortField) => {
+    if (bookStatsSortField === field) {
+      setBookStatsSortDirection(bookStatsSortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setBookStatsSortField(field);
+      setBookStatsSortDirection('asc');
+    }
+  };
+
+  const sortBookStats = (stats: BookStats[]) => {
+    return [...stats].sort((a, b) => {
+      const aValue = a[bookStatsSortField];
+      const bValue = b[bookStatsSortField];
+      
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return bookStatsSortDirection === 'asc' 
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+      
+      return bookStatsSortDirection === 'asc' 
+        ? (aValue as number) - (bValue as number)
+        : (bValue as number) - (aValue as number);
+    });
+  };
+
+  const handleUsageSort = (field: UsageSortField) => {
+    if (usageSortField === field) {
+      setUsageSortDirection(usageSortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setUsageSortField(field);
+      setUsageSortDirection('asc');
+    }
+  };
+
+  const sortUsageData = (data: UsageAnalytics[]) => {
+    return [...data].sort((a, b) => {
+      const aValue = a[usageSortField];
+      const bValue = b[usageSortField];
+      
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return usageSortDirection === 'asc' 
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+      
+      return usageSortDirection === 'asc' 
+        ? (aValue as number) - (bValue as number)
+        : (bValue as number) - (aValue as number);
+    });
+  };
+
   const formatBytes = (bytes: number) => {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -157,6 +251,15 @@ export default function AdminAnalytics() {
   const totalApiCalls = usageData.reduce((sum, item) => sum + item.apiCalls, 0);
   const totalDataSize = usageData.reduce((sum, item) => sum + item.totalSize, 0);
 
+  const bookData = bookReportData?.byCategory || [];
+  const totalBooksCount = bookReportData?.totals.totalBooks || 0;
+  const totalPublicBooksCount = bookReportData?.totals.publicBooks || 0;
+  const totalNonPublicBooksCount = bookReportData?.totals.nonPublicBooks || 0;
+  const totalPendingApprovalCount = bookReportData?.totals.pendingApproval || 0;
+  const totalRejectedCount = bookReportData?.totals.rejected || 0;
+  const totalFreePublicBooksCount = bookReportData?.totals.freePublicBooks || 0;
+  const totalPricedPublicBooksCount = bookReportData?.totals.pricedPublicBooks || 0;
+
   return (
     <div className="min-h-screen bg-white">
       <TopBar />
@@ -168,10 +271,10 @@ export default function AdminAnalytics() {
               onClick={handleRefresh} 
               variant="outline"
               size="default"
-              disabled={isFetchingRevenue || isFetchingUsage}
+              disabled={isFetchingRevenue || isFetchingUsage || isFetchingBooks}
               data-testid="button-refresh-analytics"
             >
-              <RefreshCw className={`w-4 h-4 mr-2 ${(isFetchingRevenue || isFetchingUsage) ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 mr-2 ${(isFetchingRevenue || isFetchingUsage || isFetchingBooks) ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
             <Button 
@@ -188,13 +291,14 @@ export default function AdminAnalytics() {
           <div className="flex gap-4 items-end">
             <div className="flex-1">
               <Label htmlFor="report-type">Report Type</Label>
-              <Select value={reportType} onValueChange={(value: "revenue" | "usage") => setReportType(value)}>
+              <Select value={reportType} onValueChange={(value: "revenue" | "usage" | "books") => setReportType(value)}>
                 <SelectTrigger id="report-type" data-testid="select-report-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="revenue">Revenue Report</SelectItem>
-                  <SelectItem value="usage">Usage Report</SelectItem>
+                  <SelectItem value="usage">API Usage Report</SelectItem>
+                  <SelectItem value="books">Book Report</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -223,7 +327,7 @@ export default function AdminAnalytics() {
           </div>
         </Card>
 
-        {reportType === "revenue" ? (
+        {reportType === "revenue" && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
               <Card className="p-6">
@@ -349,7 +453,9 @@ export default function AdminAnalytics() {
               </div>
             </Card>
           </>
-        ) : (
+        )}
+
+        {reportType === "usage" && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <Card className="p-6">
@@ -368,11 +474,41 @@ export default function AdminAnalytics() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left py-3 px-4 font-semibold">Integration</th>
-                      <th className="text-right py-3 px-4 font-semibold">API Calls</th>
-                      <th className="text-right py-3 px-4 font-semibold">Request Size</th>
-                      <th className="text-right py-3 px-4 font-semibold">Response Size</th>
-                      <th className="text-right py-3 px-4 font-semibold">Total Size</th>
+                      <th 
+                        className="text-left py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleUsageSort('integration')}
+                        data-testid="header-integration"
+                      >
+                        Integration {usageSortField === 'integration' && (usageSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleUsageSort('apiCalls')}
+                        data-testid="header-api-calls"
+                      >
+                        API Calls {usageSortField === 'apiCalls' && (usageSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleUsageSort('requestSize')}
+                        data-testid="header-request-size"
+                      >
+                        Request Size {usageSortField === 'requestSize' && (usageSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleUsageSort('responseSize')}
+                        data-testid="header-response-size"
+                      >
+                        Response Size {usageSortField === 'responseSize' && (usageSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleUsageSort('totalSize')}
+                        data-testid="header-total-size"
+                      >
+                        Total Size {usageSortField === 'totalSize' && (usageSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -383,13 +519,138 @@ export default function AdminAnalytics() {
                         </td>
                       </tr>
                     ) : (
-                      usageData.map((item) => (
+                      sortUsageData(usageData).map((item) => (
                         <tr key={item.integration} className="border-b hover-elevate" data-testid={`row-integration-${item.integration}`}>
                           <td className="py-3 px-4" data-testid={`text-integration-${item.integration}`}>{item.integration}</td>
                           <td className="text-right py-3 px-4" data-testid={`text-api-calls-${item.integration}`}>{item.apiCalls.toLocaleString()}</td>
                           <td className="text-right py-3 px-4" data-testid={`text-request-size-${item.integration}`}>{formatBytes(item.requestSize)}</td>
                           <td className="text-right py-3 px-4" data-testid={`text-response-size-${item.integration}`}>{formatBytes(item.responseSize)}</td>
                           <td className="text-right py-3 px-4" data-testid={`text-total-size-${item.integration}`}>{formatBytes(item.totalSize)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </>
+        )}
+
+        {reportType === "books" && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-7 gap-4 mb-6">
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Books</div>
+                <div className="text-3xl font-bold" data-testid="text-total-books">{totalBooksCount.toLocaleString()}</div>
+              </Card>
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Public Books</div>
+                <div className="text-3xl font-bold" data-testid="text-total-public-books">{totalPublicBooksCount.toLocaleString()}</div>
+              </Card>
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Non-Public Books</div>
+                <div className="text-3xl font-bold" data-testid="text-total-non-public-books">{totalNonPublicBooksCount.toLocaleString()}</div>
+              </Card>
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Books Pending Approval</div>
+                <div className="text-3xl font-bold" data-testid="text-total-pending-approval">{totalPendingApprovalCount.toLocaleString()}</div>
+              </Card>
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Books Rejected</div>
+                <div className="text-3xl font-bold" data-testid="text-total-rejected">{totalRejectedCount.toLocaleString()}</div>
+              </Card>
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Free Public Books</div>
+                <div className="text-3xl font-bold" data-testid="text-total-free-public-books">{totalFreePublicBooksCount.toLocaleString()}</div>
+              </Card>
+              <Card className="p-6">
+                <div className="text-sm text-muted-foreground mb-1">Priced Public Books</div>
+                <div className="text-3xl font-bold" data-testid="text-total-priced-public-books">{totalPricedPublicBooksCount.toLocaleString()}</div>
+              </Card>
+            </div>
+
+            <Card className="p-6">
+              <h2 className="font-heading text-xl mb-4">Book Statistics by Category</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b">
+                      <th 
+                        className="text-left py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('category')}
+                        data-testid="header-category"
+                      >
+                        Category {bookStatsSortField === 'category' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('totalBooks')}
+                        data-testid="header-total-books"
+                      >
+                        Total Books {bookStatsSortField === 'totalBooks' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('publicBooks')}
+                        data-testid="header-public-books"
+                      >
+                        Public Books {bookStatsSortField === 'publicBooks' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('nonPublicBooks')}
+                        data-testid="header-non-public-books"
+                      >
+                        Non-Public Books {bookStatsSortField === 'nonPublicBooks' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('pendingApproval')}
+                        data-testid="header-pending-approval"
+                      >
+                        Pending Approval {bookStatsSortField === 'pendingApproval' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('rejected')}
+                        data-testid="header-rejected"
+                      >
+                        Rejected {bookStatsSortField === 'rejected' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('freePublicBooks')}
+                        data-testid="header-free-public-books"
+                      >
+                        Free Public {bookStatsSortField === 'freePublicBooks' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th 
+                        className="text-right py-3 px-4 font-semibold cursor-pointer hover-elevate"
+                        onClick={() => handleBookStatsSort('pricedPublicBooks')}
+                        data-testid="header-priced-public-books"
+                      >
+                        Priced Public {bookStatsSortField === 'pricedPublicBooks' && (bookStatsSortDirection === 'asc' ? '↑' : '↓')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookData.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="text-center py-8 text-muted-foreground">
+                          No book data available
+                        </td>
+                      </tr>
+                    ) : (
+                      sortBookStats(bookData).map((item) => (
+                        <tr key={item.category} className="border-b hover-elevate" data-testid={`row-category-${item.category}`}>
+                          <td className="py-3 px-4" data-testid={`text-category-${item.category}`}>{item.category}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-total-books-${item.category}`}>{item.totalBooks.toLocaleString()}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-public-books-${item.category}`}>{item.publicBooks.toLocaleString()}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-non-public-books-${item.category}`}>{item.nonPublicBooks.toLocaleString()}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-pending-approval-${item.category}`}>{item.pendingApproval.toLocaleString()}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-rejected-${item.category}`}>{item.rejected.toLocaleString()}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-free-public-books-${item.category}`}>{item.freePublicBooks.toLocaleString()}</td>
+                          <td className="text-right py-3 px-4" data-testid={`text-priced-public-books-${item.category}`}>{item.pricedPublicBooks.toLocaleString()}</td>
                         </tr>
                       ))
                     )}

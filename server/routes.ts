@@ -2931,7 +2931,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate statistics for each category
       const categoryStats = Object.entries(booksByCategory).map(([category, booksInCategory]) => {
         const totalBooks = booksInCategory.length;
-        const publicBooks = booksInCategory.filter(b => b.isPublic).length;
+        const publicBooksInCategory = booksInCategory.filter(b => b.isPublic);
+        const publicBooks = publicBooksInCategory.length;
         const pendingApproval = booksInCategory.filter(b => b.approvalStatus === "pending_approval").length;
         const rejected = booksInCategory.filter(b => b.approvalStatus === "rejected").length;
         const nonPublicBooks = booksInCategory.filter(b => 
@@ -2939,6 +2940,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           b.approvalStatus !== "pending_approval" && 
           b.approvalStatus !== "rejected"
         ).length;
+        
+        // Calculate free and priced public books
+        const freePublicBooks = publicBooksInCategory.filter(b => {
+          const price = b.price;
+          return !price || price === "0" || price === "0.00" || parseFloat(price) === 0;
+        }).length;
+        const pricedPublicBooks = publicBooksInCategory.filter(b => {
+          const price = b.price;
+          return price && parseFloat(price) > 0;
+        }).length;
 
         return {
           category,
@@ -2946,14 +2957,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
           publicBooks,
           nonPublicBooks,
           pendingApproval,
-          rejected
+          rejected,
+          freePublicBooks,
+          pricedPublicBooks
         };
       });
 
       // Sort by category name
       categoryStats.sort((a, b) => a.category.localeCompare(b.category));
 
-      res.json(categoryStats);
+      // Calculate overall totals (each book belongs to exactly one category)
+      const totalBooks = allBooks.length;
+      const publicBooksAll = allBooks.filter(b => b.isPublic);
+      const publicBooks = publicBooksAll.length;
+      const pendingApproval = allBooks.filter(b => b.approvalStatus === "pending_approval").length;
+      const rejected = allBooks.filter(b => b.approvalStatus === "rejected").length;
+      const nonPublicBooks = allBooks.filter(b => 
+        !b.isPublic && 
+        b.approvalStatus !== "pending_approval" && 
+        b.approvalStatus !== "rejected"
+      ).length;
+      
+      const freePublicBooks = publicBooksAll.filter(b => {
+        const price = b.price;
+        return !price || price === "0" || price === "0.00" || parseFloat(price) === 0;
+      }).length;
+      const pricedPublicBooks = publicBooksAll.filter(b => {
+        const price = b.price;
+        return price && parseFloat(price) > 0;
+      }).length;
+
+      res.json({
+        totals: {
+          totalBooks,
+          publicBooks,
+          nonPublicBooks,
+          pendingApproval,
+          rejected,
+          freePublicBooks,
+          pricedPublicBooks
+        },
+        byCategory: categoryStats
+      });
     } catch (error) {
       console.error("Admin book analytics error:", error);
       res.status(500).json({ error: "Failed to fetch book analytics" });
