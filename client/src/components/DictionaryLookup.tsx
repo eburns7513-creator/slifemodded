@@ -381,3 +381,94 @@ export function WordListPopover({ words, isOpen, onClose, onWordSelect, position
     </>
   );
 }
+
+interface ClickableTextPopoverProps {
+  text: string;
+  isOpen: boolean;
+  onClose: () => void;
+  onWordClick: (word: string) => void;
+  position: { x: number; y: number };
+}
+
+export function ClickableTextPopover({ text, isOpen, onClose, onWordClick, position }: ClickableTextPopoverProps) {
+  if (!isOpen) return null;
+
+  const handleTextClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.tagName === 'SPAN' && target.dataset.word) {
+      const word = target.dataset.word;
+      if (word.length >= 3) {
+        onWordClick(word);
+        onClose();
+      }
+    }
+  };
+
+  const renderClickableText = () => {
+    if (!text || text.trim().length === 0) {
+      return (
+        <div className="p-4 text-sm text-muted-foreground text-center" data-testid="text-no-text">
+          No text available in this dialogue box.
+          <br />
+          <span className="text-xs mt-1 block">The dialogue text may not be stored in the system.</span>
+        </div>
+      );
+    }
+
+    const words = text.split(/(\s+)/);
+    return (
+      <div className="text-base leading-relaxed">
+        {words.map((segment, idx) => {
+          const cleanWord = segment.replace(/[.,!?;:'"()]/g, '').trim();
+          if (/\s/.test(segment)) {
+            return <span key={idx}>{segment}</span>;
+          }
+          if (cleanWord.length >= 3) {
+            return (
+              <span
+                key={idx}
+                data-word={cleanWord}
+                className="cursor-pointer hover:bg-accent hover:text-accent-foreground rounded px-0.5 transition-colors"
+                data-testid={`clickable-word-${idx}`}
+              >
+                {segment}
+              </span>
+            );
+          }
+          return <span key={idx}>{segment}</span>;
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {/* Backdrop to close menu when clicking outside */}
+      <div
+        className="fixed inset-0 z-[9998]"
+        onClick={onClose}
+        data-testid="backdrop-clickable-text"
+      />
+      
+      {/* Popover */}
+      <div
+        className="fixed z-[9999] bg-card border rounded-md shadow-lg"
+        style={{
+          left: `${position.x}px`,
+          top: `${position.y}px`,
+          maxWidth: '500px',
+        }}
+        data-testid="popover-clickable-text"
+      >
+        <div className="p-2 border-b">
+          <h3 className="text-sm font-semibold" data-testid="text-clickable-text-title">
+            Click on a word to look it up
+          </h3>
+        </div>
+        <div className="p-4 max-h-[400px] overflow-y-auto" onClick={handleTextClick}>
+          {renderClickableText()}
+        </div>
+      </div>
+    </>
+  );
+}

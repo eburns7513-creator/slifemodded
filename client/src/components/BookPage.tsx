@@ -3,8 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 import { useState, useEffect, useRef } from "react";
-import { DictionaryLookup, WordListPopover } from "./DictionaryLookup";
-import { extractWords, WordWithTranslation } from "@/lib/dictionaryApi";
+import { DictionaryLookup, ClickableTextPopover } from "./DictionaryLookup";
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 
 interface BookPageProps {
@@ -24,9 +23,9 @@ interface BookPageProps {
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo }: BookPageProps) {
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
-  const [wordListOpen, setWordListOpen] = useState(false);
-  const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
-  const [wordListWords, setWordListWords] = useState<WordWithTranslation[]>([]);
+  const [clickableTextOpen, setClickableTextOpen] = useState(false);
+  const [clickableTextPosition, setClickableTextPosition] = useState({ x: 0, y: 0 });
+  const [clickableText, setClickableText] = useState<string>("");
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -134,28 +133,16 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   // Handle click on image-based dialogue box - show word list
   const handleImageDialogueClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined) => {
     e.stopPropagation(); // Prevent dialogue box click
-    if (!text || text.trim().length === 0) {
-      // Show empty state if no text available
-      setWordListWords([]);
-      setWordListPosition({ x: e.clientX, y: e.clientY });
-      setWordListOpen(true);
-      return;
-    }
     
-    // Extract words and show them in a popover
-    // Translation happens later in DictionaryLookup when user selects a word
-    const extractedWords = extractWords(text, 3); // Minimum 3 characters
-    const wordList = extractedWords.map(word => ({ english: word }));
-    
-    setWordListWords(wordList);
-    setWordListPosition({ x: e.clientX, y: e.clientY });
-    setWordListOpen(true);
+    // Display the dialogue text with clickable words
+    setClickableText(text || "");
+    setClickableTextPosition({ x: e.clientX, y: e.clientY });
+    setClickableTextOpen(true);
   };
 
-  const handleWordSelect = (word: string) => {
+  const handleClickableTextWordClick = (word: string) => {
     setDictionaryWord(word);
     setDictionaryOpen(true);
-    setWordListOpen(false);
   };
 
   // Render text with word-by-word highlighting
@@ -630,13 +617,13 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </Button>
       ))}
 
-      {/* Word List Popover for image-based dialogue boxes */}
-      <WordListPopover
-        words={wordListWords}
-        isOpen={wordListOpen}
-        onClose={() => setWordListOpen(false)}
-        onWordSelect={handleWordSelect}
-        position={wordListPosition}
+      {/* Clickable Text Popover for image-based dialogue boxes */}
+      <ClickableTextPopover
+        text={clickableText}
+        isOpen={clickableTextOpen}
+        onClose={() => setClickableTextOpen(false)}
+        onWordClick={handleClickableTextWordClick}
+        position={clickableTextPosition}
       />
 
       {/* Dictionary Lookup Modal */}
