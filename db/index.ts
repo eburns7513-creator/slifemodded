@@ -12,7 +12,9 @@ export function getDb() {
       );
     }
     
-    const client = postgres(process.env.DATABASE_URL);
+    const client = postgres(process.env.DATABASE_URL, {
+      ssl: { rejectUnauthorized: false }
+    });
     dbInstance = drizzle(client, { schema });
   }
   
