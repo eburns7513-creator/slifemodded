@@ -1588,20 +1588,7 @@ export function SectionEditor({
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <Label htmlFor="section-title">Section Title</Label>
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="display-section-page"
-                        checked={displaySectionPage}
-                        onCheckedChange={(checked) => setDisplaySectionPage(checked === true)}
-                        data-testid="checkbox-display-section-page"
-                      />
-                      <Label htmlFor="display-section-page" className="cursor-pointer text-xs">
-                        Display Section Page
-                      </Label>
-                    </div>
-                  </div>
+                  <Label htmlFor="section-title">Section Title</Label>
                   <Input
                     id="section-title"
                     value={title}
@@ -1624,6 +1611,16 @@ export function SectionEditor({
                   />
                 </div>
               </div>
+              
+              <Button
+                type="button"
+                variant={displaySectionPage ? "default" : "outline"}
+                onClick={() => setDisplaySectionPage(!displaySectionPage)}
+                className="w-full"
+                data-testid="button-display-section-page"
+              >
+                {displaySectionPage ? "Section Page Enabled" : "Enable Section Page"}
+              </Button>
             </>
           )}
         </Card>

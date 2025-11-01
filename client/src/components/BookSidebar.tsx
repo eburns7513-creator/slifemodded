@@ -65,6 +65,8 @@ export function BookSidebar({
   currentReadsCount = 0,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
+  const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
 
   const handleCollapseToggle = (collapsed: boolean) => {
     setIsCollapsed(collapsed);
@@ -461,10 +463,24 @@ export function BookSidebar({
 
       <div className="p-4 border-t space-y-3">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Languages className="w-4 h-4" />
-            <span>Translation</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Languages className="w-4 h-4" />
+              <span>Translation</span>
+            </div>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              onClick={() => setIsTranslationExpanded(!isTranslationExpanded)}
+              data-testid="button-toggle-translation"
+              className="h-6 w-6"
+            >
+              {isTranslationExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </Button>
           </div>
+          {isTranslationExpanded && (
+          <>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">From</label>
@@ -589,6 +605,8 @@ export function BookSidebar({
               </div>
             </div>
           )}
+          </>
+          )}
         </div>
 
         {(book.enablePdfExport || book.enableEbookExport || book.enableKindleExport) && (
@@ -636,7 +654,20 @@ export function BookSidebar({
         )}
         
         <div className="space-y-2">
-          <div className="text-sm font-semibold text-foreground">Narration Mode</div>
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-foreground">Narration Mode</div>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              onClick={() => setIsNarrationExpanded(!isNarrationExpanded)}
+              data-testid="button-toggle-narration"
+              className="h-6 w-6"
+            >
+              {isNarrationExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </Button>
+          </div>
+          {isNarrationExpanded && (
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => onNarrationModeChange("off")}
@@ -678,6 +709,7 @@ export function BookSidebar({
               Manual Page Turn
             </button>
           </div>
+          )}
         </div>
         <Button
           variant="outline"
