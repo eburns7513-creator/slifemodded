@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 import { useState, useEffect, useRef } from "react";
-import { DictionaryLookup } from "./DictionaryLookup";
+import { DictionaryLookup, WordListPopover } from "./DictionaryLookup";
+import { extractWords, WordWithTranslation } from "@/lib/dictionaryApi";
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 
 interface BookPageProps {
@@ -23,6 +24,9 @@ interface BookPageProps {
 export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo }: BookPageProps) {
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  const [wordListOpen, setWordListOpen] = useState(false);
+  const [wordListPosition, setWordListPosition] = useState({ x: 0, y: 0 });
+  const [wordListWords, setWordListWords] = useState<WordWithTranslation[]>([]);
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +120,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     return null;
   };
 
-  // Handle word click in dialogue box
+  // Handle word click in text-based dialogue box (legacy)
   const handleDialogueWordClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined) => {
     e.stopPropagation(); // Prevent dialogue box click
     
@@ -125,6 +129,33 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       setDictionaryWord(word);
       setDictionaryOpen(true);
     }
+  };
+
+  // Handle click on image-based dialogue box - show word list
+  const handleImageDialogueClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined) => {
+    e.stopPropagation(); // Prevent dialogue box click
+    if (!text || text.trim().length === 0) {
+      // Show empty state if no text available
+      setWordListWords([]);
+      setWordListPosition({ x: e.clientX, y: e.clientY });
+      setWordListOpen(true);
+      return;
+    }
+    
+    // Extract words and show them in a popover
+    // Translation happens later in DictionaryLookup when user selects a word
+    const extractedWords = extractWords(text, 3); // Minimum 3 characters
+    const wordList = extractedWords.map(word => ({ english: word }));
+    
+    setWordListWords(wordList);
+    setWordListPosition({ x: e.clientX, y: e.clientY });
+    setWordListOpen(true);
+  };
+
+  const handleWordSelect = (word: string) => {
+    setDictionaryWord(word);
+    setDictionaryOpen(true);
+    setWordListOpen(false);
   };
 
   // Render text with word-by-word highlighting
@@ -322,14 +353,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   
   // Combine and sort by dialogueBoxOrderNumber for consistent indexing with translation
   const allDialogueBoxes = [...legacySegments, ...groupedDialogueBoxes].sort((a, b) => {
-    const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
-    const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+    const orderA = ('dialogueBoxOrderNumber' in a && a.dialogueBoxOrderNumber !== undefined) ? a.dialogueBoxOrderNumber : a.order || 0;
+    const orderB = ('dialogueBoxOrderNumber' in b && b.dialogueBoxOrderNumber !== undefined) ? b.dialogueBoxOrderNumber : b.order || 0;
     return orderA - orderB;
   });
   
   console.log(`[BookPage Render] Page ${page.pageNumber} dialogue boxes:`);
   allDialogueBoxes.forEach((d, i) => {
-    console.log(`  [${i}] order=${d.order}, dialogueBoxOrderNumber=${d.dialogueBoxOrderNumber}, text="${d.text}"`);
+    const orderNum = ('dialogueBoxOrderNumber' in d) ? d.dialogueBoxOrderNumber : undefined;
+    console.log(`  [${i}] order=${d.order}, dialogueBoxOrderNumber=${orderNum}, text="${d.text}"`);
   });
 
   return (
@@ -397,7 +429,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 if (isClickToPlay) {
                   onDialogueBoxClick?.(idx);
                 } else {
-                  handleDialogueWordClick(e, dialogue.text);
+                  handleImageDialogueClick(e, dialogue.text);
                 }
               }}
               className={`absolute dictionary-cursor ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
@@ -488,7 +520,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 if (isClickToPlay) {
                   onDialogueBoxClick?.(idx);
                 } else {
-                  handleDialogueWordClick(e, dialogue.text);
+                  handleImageDialogueClick(e, dialogue.text);
                 }
               }}
               className={`absolute dictionary-cursor ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
@@ -597,6 +629,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
           <Volume2 className="w-5 h-5" />
         </Button>
       ))}
+
+      {/* Word List Popover for image-based dialogue boxes */}
+      <WordListPopover
+        words={wordListWords}
+        isOpen={wordListOpen}
+        onClose={() => setWordListOpen(false)}
+        onWordSelect={handleWordSelect}
+        position={wordListPosition}
+      />
 
       {/* Dictionary Lookup Modal */}
       <DictionaryLookup

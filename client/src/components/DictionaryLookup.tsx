@@ -352,7 +352,9 @@ export function WordListPopover({ words, isOpen, onClose, onWordSelect, position
           <div className="p-1">
             {words.length === 0 ? (
               <div className="p-4 text-sm text-muted-foreground text-center" data-testid="text-no-words">
-                No words found (4+ characters)
+                No text available in this dialogue box.
+                <br />
+                <span className="text-xs mt-1 block">The dialogue text may not be stored in the system.</span>
               </div>
             ) : (
               words.map((wordObj, idx) => (
