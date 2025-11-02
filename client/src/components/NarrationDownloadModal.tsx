@@ -9,7 +9,7 @@ interface NarrationDownloadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pages: ReaderPage[];
-  bookId: number;
+  bookId: string;
   onComplete: () => void;
   sourceLanguage?: string;
 }
@@ -170,7 +170,7 @@ export function NarrationDownloadModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col z-[100]" data-testid="modal-narration-download">
+      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col !z-[100]" data-testid="modal-narration-download">
         <DialogHeader>
           <DialogTitle data-testid="text-narration-download-title">Download Narration</DialogTitle>
           <DialogDescription data-testid="text-narration-download-description">

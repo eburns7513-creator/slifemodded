@@ -2513,7 +2513,7 @@ export default function Home() {
           open={showNarrationDownloadModal}
           onOpenChange={setShowNarrationDownloadModal}
           pages={pages}
-          bookId={Number(selectedBook.id)}
+          bookId={selectedBook.id}
           onComplete={handleNarrationDownloadComplete}
           sourceLanguage={translateFrom || "en-US"}
         />
