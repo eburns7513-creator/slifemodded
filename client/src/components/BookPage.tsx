@@ -124,7 +124,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     e.stopPropagation(); // Prevent dialogue box click
     
     const word = getClickedWord(e, text);
-    if (word && word.length >= 3) { // Minimum 3 characters for dictionary lookup
+    if (word && word.length >= 1) {
       setDictionaryWord(word);
       setDictionaryOpen(true);
     }

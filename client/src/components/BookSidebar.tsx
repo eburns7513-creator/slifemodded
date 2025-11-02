@@ -310,7 +310,7 @@ export function BookSidebar({
         <div className="p-2 space-y-2">
           {/* Info messages */}
           {!infoMessagesDismissed && (() => {
-            const hasNarrationMessage = narrationInfo?.type === 'none' || (narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent);
+            const hasNarrationMessage = !narrationInfo?.type || (narrationInfo?.type && !narrationInfo?.isConsistent);
             const hasReadLimitMessage = !isPurchased && book.accessType !== 'unlimited' && (
               book.accessType === 'purchase_only' || 
               (book.readLimitType === 'reads' && book.maxReads) || 
@@ -330,10 +330,10 @@ export function BookSidebar({
                 </button>
                 <div className="space-y-2 text-xs text-yellow-600 dark:text-yellow-400 font-medium pr-6">
                   {/* Narration message */}
-                  {narrationInfo?.type === 'none' && (
+                  {!narrationInfo?.type && (
                     <p>The author has not provided narration, default narration is provided by Storylife.</p>
                   )}
-                  {narrationInfo?.type !== 'none' && !narrationInfo?.isConsistent && (
+                  {narrationInfo?.type && !narrationInfo?.isConsistent && (
                     <p>Narration options are limited because narration is not consistent across all pages.</p>
                   )}
                   
@@ -549,17 +549,6 @@ export function BookSidebar({
           {/* Translation Options - Only show after translation is complete */}
           {translateFrom && translateTo && isTranslationComplete && narrationInfo?.isConsistent && narrationInfo.type !== 'none' && (
             <div className="mt-2 space-y-2">
-              <div className="p-2 bg-muted/50 rounded-md">
-                <p className="text-xs text-muted-foreground">
-                  {narrationInfo.type === 'speechify' && narrationInfo.voiceId && (
-                    <>{translatedNarrationMessages?.speechifyMessage || `This book offers narration and is read in the following voice: ${narrationInfo.voiceId}`}</>
-                  )}
-                  {narrationInfo.type === 'audio_file' && (
-                    <>{translatedNarrationMessages?.audioFileMessage || "This book offers narration and is read in the author's chosen language"}</>
-                  )}
-                </p>
-              </div>
-              
               {/* Translation Mode Buttons */}
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <Button
