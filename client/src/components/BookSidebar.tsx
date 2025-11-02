@@ -670,28 +670,28 @@ export function BookSidebar({
               Narration Off
             </button>
             <button
-              onClick={() => narrationInfo?.type !== 'none' && narrationInfo?.isConsistent && onNarrationModeChange("full-auto")}
-              disabled={narrationInfo?.type === 'none' || !narrationInfo?.isConsistent}
+              onClick={() => onNarrationModeChange("full-auto")}
+              disabled={!narrationInfo?.isConsistent && narrationInfo?.type !== 'none'}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "full-auto"
                   ? "bg-primary text-primary-foreground border-primary"
-                  : narrationInfo?.type !== 'none' && narrationInfo?.isConsistent
-                  ? "hover-elevate active-elevate-2 border-border"
-                  : "opacity-50 cursor-not-allowed border-border"
+                  : !narrationInfo?.isConsistent && narrationInfo?.type !== 'none'
+                  ? "opacity-50 cursor-not-allowed border-border"
+                  : "hover-elevate active-elevate-2 border-border"
               }`}
               data-testid="button-narration-mode-full-auto"
             >
               Full Auto Play
             </button>
             <button
-              onClick={() => narrationInfo?.type !== 'none' && narrationInfo?.isConsistent && onNarrationModeChange("manual-page-turn")}
-              disabled={narrationInfo?.type === 'none' || !narrationInfo?.isConsistent}
+              onClick={() => onNarrationModeChange("manual-page-turn")}
+              disabled={!narrationInfo?.isConsistent && narrationInfo?.type !== 'none'}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                 narrationMode === "manual-page-turn"
                   ? "bg-primary text-primary-foreground border-primary"
-                  : narrationInfo?.type !== 'none' && narrationInfo?.isConsistent
-                  ? "hover-elevate active-elevate-2 border-border"
-                  : "opacity-50 cursor-not-allowed border-border"
+                  : !narrationInfo?.isConsistent && narrationInfo?.type !== 'none'
+                  ? "opacity-50 cursor-not-allowed border-border"
+                  : "hover-elevate active-elevate-2 border-border"
               }`}
               data-testid="button-narration-mode-manual-page-turn"
             >
