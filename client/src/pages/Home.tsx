@@ -13,6 +13,7 @@ import { queryClient } from "@/lib/queryClient";
 import { TopBar } from "@/components/TopBar";
 import { generateHighlightedDialogueBoxes, generateHighlightedTextLayers, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { translateText, translateTextWithAudio } from "@/lib/translation";
+import { NarrationDownloadModal } from "@/components/NarrationDownloadModal";
 import {
   Carousel,
   CarouselContent,
@@ -318,6 +319,10 @@ export default function Home() {
   
   // Access control state - true if navigation/play should be disabled
   const [isAccessRestricted, setIsAccessRestricted] = useState(false);
+  
+  // Narration download modal state
+  const [showNarrationDownloadModal, setShowNarrationDownloadModal] = useState(false);
+  const [pendingNarrationMode, setPendingNarrationMode] = useState<NarrationMode | null>(null);
   
   // Pagination state for book sections (5 books per page, max 25 books)
   const [popularPage, setPopularPage] = useState(0);
@@ -1797,6 +1802,39 @@ export default function Home() {
     }
   }, [narrationMode]);
 
+  const handleNarrationModeChange = (mode: NarrationMode) => {
+    // Check if mode requires narration (full-auto or manual)
+    const requiresNarration = mode === "full-auto" || mode === "manual";
+    
+    if (requiresNarration && narrationInfo.type === 'none') {
+      // Narration is required but not available - show modal to download
+      setPendingNarrationMode(mode);
+      setShowNarrationDownloadModal(true);
+    } else {
+      // Narration is available or not required - change mode directly
+      setNarrationMode(mode);
+    }
+  };
+
+  const handleNarrationDownloadComplete = () => {
+    // Close the modal
+    setShowNarrationDownloadModal(false);
+    
+    // Refresh the page data to get updated narration info
+    queryClient.invalidateQueries({ queryKey: ["/api/books", selectedBook?.id, "pages"] });
+    
+    // If there was a pending mode change, apply it now
+    if (pendingNarrationMode) {
+      setNarrationMode(pendingNarrationMode);
+      setPendingNarrationMode(null);
+    }
+    
+    toast({
+      title: "Narration Ready",
+      description: "Audio narration has been generated successfully!",
+    });
+  };
+
   const handleSoundButtonClick = (soundButton: SoundButton) => {
     // Find the sound effect by ID and play its URL
     const soundEffect = soundEffects.find(se => se.id === soundButton.soundEffectId);
@@ -2361,7 +2399,7 @@ export default function Home() {
           onClose={handleCloseBook}
           isPurchased={purchasedBookIds.has(selectedBook.id)}
           narrationMode={narrationMode}
-          onNarrationModeChange={setNarrationMode}
+          onNarrationModeChange={handleNarrationModeChange}
           onCollapseChange={setIsSidebarCollapsed}
           translateFrom={translateFrom}
           translateTo={translateTo || ""}
@@ -2467,6 +2505,18 @@ export default function Home() {
             </div>
           </div>
         </div>
+      )}
+      
+      {/* Narration Download Modal */}
+      {selectedBook && (
+        <NarrationDownloadModal
+          open={showNarrationDownloadModal}
+          onOpenChange={setShowNarrationDownloadModal}
+          pages={pages}
+          bookId={selectedBook.id}
+          onComplete={handleNarrationDownloadComplete}
+          sourceLanguage={translateFrom || "en-US"}
+        />
       )}
     </div>
   );
