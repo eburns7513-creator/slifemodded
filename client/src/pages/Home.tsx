@@ -299,6 +299,7 @@ export default function Home() {
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
   const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
+  const translatedTextRef = useRef<Map<string, string>>(new Map()); // Store translated text strings by key (pageNumber-index)
   const translationKeyRef = useRef<string>(""); // Track current translation key to prevent duplicate calls
   const [translationMode, setTranslationMode] = useState<TranslationMode>("both");
   const [isTranslationComplete, setIsTranslationComplete] = useState(false);
@@ -1064,6 +1065,8 @@ export default function Home() {
       console.log(`Completed ${translationResults.filter(r => r !== null).length} translations`);
       
       // Step 2: Process results - download audio and generate images
+      const translatedTextMap = new Map<string, string>();
+      
       for (let i = 0; i < translationResults.length; i++) {
         const result = translationResults[i];
         if (!result) {
@@ -1072,6 +1075,9 @@ export default function Home() {
         }
         
         const { pageKey, image, translatedText, audioUrl, characterName } = result;
+        
+        // Store the translated text
+        translatedTextMap.set(pageKey, translatedText);
         
         try {
           // Download and store audio as blob URL if available
@@ -1156,8 +1162,9 @@ export default function Home() {
       }
       
       translatedImagesRef.current = translatedImages;
+      translatedTextRef.current = translatedTextMap;
       translatedAudioRef.current = translatedAudioMap;
-      console.log(`Translation complete. Stored ${translatedImages.size} translated dialogue boxes and ${translatedAudioMap.size} audio files.`);
+      console.log(`Translation complete. Stored ${translatedImages.size} translated dialogue boxes, ${translatedTextMap.size} translated text strings, and ${translatedAudioMap.size} audio files.`);
       setIsTranslationComplete(true);
       
     } catch (error) {
@@ -1211,6 +1218,7 @@ export default function Home() {
       });
       // Clear translated images and audio if languages are cleared
       translatedImagesRef.current.clear();
+      translatedTextRef.current.clear();
       translatedAudioRef.current.clear();
       translationKeyRef.current = "";
       setTranslationMode("both");
@@ -2393,6 +2401,7 @@ export default function Home() {
           currentReadsCount={userBookAccess.find(access => access.bookId === selectedBook.id)?.readsCount || 0}
           translateFrom={translateFrom}
           translateTo={translateTo}
+          translatedTextMap={translatedTextRef.current}
         />
       </div>
       

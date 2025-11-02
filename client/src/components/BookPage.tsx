@@ -18,14 +18,16 @@ interface BookPageProps {
   highlightedDialogueImages?: Map<number, string[]>; // Map of dialogue index to array of highlighted image data URLs
   translateFrom?: string;
   translateTo?: string | null;
+  translatedTextMap?: Map<string, string>;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap }: BookPageProps) {
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [clickableTextOpen, setClickableTextOpen] = useState(false);
   const [clickableTextPosition, setClickableTextPosition] = useState({ x: 0, y: 0 });
   const [clickableText, setClickableText] = useState<string>("");
+  const [clickableTextDialogueKey, setClickableTextDialogueKey] = useState<string>("");
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -131,18 +133,63 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   };
 
   // Handle click on image-based dialogue box - show word list
-  const handleImageDialogueClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined) => {
+  const handleImageDialogueClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined, dialogueIndex: number) => {
     e.stopPropagation(); // Prevent dialogue box click
     
-    // Display the dialogue text with clickable words
-    setClickableText(text || "");
+    // Create dialogue key for this specific dialogue box
+    const dialogueKey = `${page.pageNumber}-${dialogueIndex}`;
+    
+    // Check if we have translated text for this dialogue box
+    const translatedText = translatedTextMap?.get(dialogueKey);
+    
+    // Display translated text if available, otherwise original text
+    setClickableText(translatedText || text || "");
+    setClickableTextDialogueKey(dialogueKey);
     setClickableTextPosition({ x: e.clientX, y: e.clientY });
     setClickableTextOpen(true);
   };
 
-  const handleClickableTextWordClick = (word: string) => {
-    setDictionaryWord(word);
-    setDictionaryOpen(true);
+  const handleClickableTextWordClick = async (word: string) => {
+    // Check if this dialogue box has been translated
+    const hasTranslation = translatedTextMap?.has(clickableTextDialogueKey);
+    
+    if (hasTranslation && translateFrom && translateTo) {
+      // We're showing translated text, so we need to reverse translate the clicked word back to English
+      try {
+        const response = await fetch('/api/translate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            text: word,
+            sourceLanguage: translateTo, // Reverse: from target language
+            targetLanguage: translateFrom, // to source language (English)
+          }),
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          const englishWord = data.translatedText;
+          console.log(`[Dictionary] Reverse translated "${word}" (${translateTo}) -> "${englishWord}" (${translateFrom})`);
+          setDictionaryWord(englishWord);
+          setDictionaryOpen(true);
+        } else {
+          // Fallback to original word if translation fails
+          setDictionaryWord(word);
+          setDictionaryOpen(true);
+        }
+      } catch (error) {
+        console.error("Failed to reverse translate word:", error);
+        // Fallback to original word if translation fails
+        setDictionaryWord(word);
+        setDictionaryOpen(true);
+      }
+    } else {
+      // No translation, use word as-is
+      setDictionaryWord(word);
+      setDictionaryOpen(true);
+    }
   };
 
   // Render text with word-by-word highlighting
@@ -416,7 +463,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 if (isClickToPlay) {
                   onDialogueBoxClick?.(idx);
                 } else {
-                  handleImageDialogueClick(e, dialogue.text);
+                  handleImageDialogueClick(e, dialogue.text, idx);
                 }
               }}
               className={`absolute dictionary-cursor ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
@@ -492,7 +539,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 if (isClickToPlay) {
                   onDialogueBoxClick?.(idx);
                 } else {
-                  handleImageDialogueClick(e, dialogue.text);
+                  handleImageDialogueClick(e, dialogue.text, idx);
                 }
               }}
               className={`absolute dictionary-cursor ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}

@@ -27,6 +27,7 @@ interface PageTurnerProps {
   currentReadsCount?: number;
   translateFrom?: string;
   translateTo?: string | null;
+  translatedTextMap?: Map<string, string>;
 }
 
 export function PageTurner({
@@ -51,6 +52,7 @@ export function PageTurner({
   currentReadsCount = 0,
   translateFrom,
   translateTo,
+  translatedTextMap,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -234,6 +236,7 @@ export function PageTurner({
                 highlightedDialogueImages={highlightedDialogueImages}
                 translateFrom={translateFrom}
                 translateTo={translateTo}
+                translatedTextMap={translatedTextMap}
               />
             )}
           </>
