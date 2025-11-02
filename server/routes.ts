@@ -3009,8 +3009,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/narration-audio", requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { bookId, pageNumber, dialogueId, audioUrl, text } = req.body;
+      console.log("[Narration Audio] Received:", { bookId, pageNumber, dialogueId, audioUrl: audioUrl?.substring(0, 50) });
 
       if (bookId == null || pageNumber == null || !dialogueId || !audioUrl) {
+        console.log("[Narration Audio] Validation failed:", { 
+          bookIdNull: bookId == null, 
+          pageNumberNull: pageNumber == null, 
+          dialogueIdMissing: !dialogueId, 
+          audioUrlMissing: !audioUrl 
+        });
         return res.status(400).json({ error: "Missing required fields" });
       }
 
