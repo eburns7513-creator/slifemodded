@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { ReaderPage } from "@shared/schema";
 
@@ -170,7 +170,7 @@ export function NarrationDownloadModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col !z-[100]" data-testid="modal-narration-download">
+      <DialogContent className="max-w-md !z-[100]" data-testid="modal-narration-download">
         <DialogHeader>
           <DialogTitle data-testid="text-narration-download-title">Download Narration</DialogTitle>
           <DialogDescription data-testid="text-narration-download-description">
@@ -178,7 +178,7 @@ export function NarrationDownloadModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-auto space-y-4">
+        <div className="space-y-4 py-4">
           {/* Overall Progress */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
@@ -196,51 +196,6 @@ export function NarrationDownloadModal({
               {errorCount} dialogue box{errorCount > 1 ? 'es' : ''} failed to generate audio
             </div>
           )}
-
-          {/* Dialogue List */}
-          <div className="space-y-2 max-h-[400px] overflow-y-auto">
-            {dialogueProgress.map((dialogue, index) => (
-              <div 
-                key={`${dialogue.pageNumber}-${dialogue.dialogueIndex}`}
-                className={`flex items-start gap-3 p-3 rounded-md border ${
-                  dialogue.status === 'processing' ? 'bg-primary/5 border-primary/20' :
-                  dialogue.status === 'completed' ? 'bg-green-500/5 border-green-500/20' :
-                  dialogue.status === 'error' ? 'bg-destructive/5 border-destructive/20' :
-                  'bg-card border-border'
-                }`}
-                data-testid={`dialogue-item-${index}`}
-              >
-                <div className="flex-shrink-0 mt-0.5">
-                  {dialogue.status === 'processing' && (
-                    <Loader2 className="h-5 w-5 animate-spin text-primary" data-testid={`icon-processing-${index}`} />
-                  )}
-                  {dialogue.status === 'completed' && (
-                    <CheckCircle2 className="h-5 w-5 text-green-500" data-testid={`icon-completed-${index}`} />
-                  )}
-                  {dialogue.status === 'error' && (
-                    <XCircle className="h-5 w-5 text-destructive" data-testid={`icon-error-${index}`} />
-                  )}
-                  {dialogue.status === 'pending' && (
-                    <div className="h-5 w-5 rounded-full border-2 border-muted" data-testid={`icon-pending-${index}`} />
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium" data-testid={`text-dialogue-location-${index}`}>
-                    Page {dialogue.pageNumber}, Dialogue {dialogue.dialogueIndex + 1}
-                  </div>
-                  <div className="text-sm text-muted-foreground truncate" data-testid={`text-dialogue-preview-${index}`}>
-                    {dialogue.text}
-                  </div>
-                  {dialogue.error && (
-                    <div className="text-xs text-destructive mt-1" data-testid={`text-error-${index}`}>
-                      Error: {dialogue.error}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
 
         <div className="flex justify-end gap-2 pt-4 border-t">
