@@ -3010,7 +3010,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { bookId, pageNumber, dialogueId, audioUrl, text } = req.body;
 
-      if (!bookId || !pageNumber || !dialogueId || !audioUrl) {
+      if (bookId == null || pageNumber == null || !dialogueId || !audioUrl) {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
