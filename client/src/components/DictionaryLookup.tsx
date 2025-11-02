@@ -397,7 +397,7 @@ export function ClickableTextPopover({ text, isOpen, onClose, onWordClick, posit
     const target = e.target as HTMLElement;
     if (target.tagName === 'SPAN' && target.dataset.word) {
       const word = target.dataset.word;
-      if (word.length >= 3) {
+      if (word.length >= 1) {
         onWordClick(word);
         onClose();
       }
@@ -423,7 +423,7 @@ export function ClickableTextPopover({ text, isOpen, onClose, onWordClick, posit
           if (/\s/.test(segment)) {
             return <span key={idx}>{segment}</span>;
           }
-          if (cleanWord.length >= 3) {
+          if (cleanWord.length >= 1) {
             return (
               <span
                 key={idx}
