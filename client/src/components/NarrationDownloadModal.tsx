@@ -17,6 +17,7 @@ interface NarrationDownloadModalProps {
 interface DialogueProgress {
   pageNumber: number;
   dialogueIndex: number;
+  dialogueId: string;
   text: string;
   status: 'pending' | 'processing' | 'completed' | 'error';
   audioUrl?: string;
@@ -35,17 +36,20 @@ export function NarrationDownloadModal({
   const [isDownloading, setIsDownloading] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Initialize dialogue list when modal opens
+  // Initialize dialogue list when modal opens (or reinitialize on reopen)
   useEffect(() => {
-    if (open && dialogueProgress.length === 0) {
+    if (open) {
+      // Reinitialize to allow retries with a clean slate
+      setDialogueProgress([]);
       const allDialogues: DialogueProgress[] = [];
       
       pages.forEach(page => {
-        if (page.dialogueBoxImages && page.dialogueBoxImages.length > 0) {
+        const dialogueImages = (page.images || []).filter((img: any) => img.isDialogueBox && img.dialogueText);
+        if (dialogueImages.length > 0) {
           // Group by dialogueId to get unique dialogue boxes
-          const dialogueMap = new Map<string, typeof page.dialogueBoxImages[0]>();
-          page.dialogueBoxImages.forEach(img => {
-            if (img.dialogueId && img.text && img.text.trim()) {
+          const dialogueMap = new Map<string, any>();
+          dialogueImages.forEach((img: any) => {
+            if (img.dialogueId && img.dialogueText && img.dialogueText.trim()) {
               if (!dialogueMap.has(img.dialogueId)) {
                 dialogueMap.set(img.dialogueId, img);
               }
@@ -53,12 +57,13 @@ export function NarrationDownloadModal({
           });
 
           // Add each unique dialogue to the list
-          Array.from(dialogueMap.values()).forEach((dialogue, idx) => {
-            if (dialogue.text && dialogue.text.trim()) {
+          Array.from(dialogueMap.entries()).forEach(([dialogueId, dialogue]: [string, any], idx: number) => {
+            if (dialogue.dialogueText && dialogue.dialogueText.trim()) {
               allDialogues.push({
                 pageNumber: page.pageNumber,
                 dialogueIndex: idx,
-                text: dialogue.text,
+                dialogueId: dialogueId,
+                text: dialogue.dialogueText,
                 status: 'pending'
               });
             }
@@ -68,11 +73,14 @@ export function NarrationDownloadModal({
 
       setDialogueProgress(allDialogues);
     }
-  }, [open, pages, dialogueProgress.length]);
+  }, [open, pages]);
 
   const startDownload = async () => {
     setIsDownloading(true);
     setCurrentIndex(0);
+
+    // Track errors with a local flag
+    let encounteredError = false;
 
     // Process each dialogue box
     for (let i = 0; i < dialogueProgress.length; i++) {
@@ -115,7 +123,7 @@ export function NarrationDownloadModal({
         ));
 
         // Store the narration audio in the database
-        await fetch('/api/narration-audio', {
+        const storeResponse = await fetch('/api/narration-audio', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -123,14 +131,19 @@ export function NarrationDownloadModal({
           body: JSON.stringify({
             bookId,
             pageNumber: dialogue.pageNumber,
-            dialogueIndex: dialogue.dialogueIndex,
+            dialogueId: dialogue.dialogueId,
             audioUrl: data.audioUrl,
             text: dialogue.text
           }),
         });
 
+        if (!storeResponse.ok) {
+          throw new Error(`Failed to store audio: ${storeResponse.statusText}`);
+        }
+
       } catch (error) {
         console.error(`Error generating narration for dialogue ${i}:`, error);
+        encounteredError = true;
         setDialogueProgress(prev => prev.map((d, idx) => 
           idx === i ? { 
             ...d, 
@@ -142,7 +155,11 @@ export function NarrationDownloadModal({
     }
 
     setIsDownloading(false);
-    onComplete();
+    
+    // Only call onComplete if all dialogues succeeded (no errors)
+    if (!encounteredError) {
+      onComplete();
+    }
   };
 
   const completedCount = dialogueProgress.filter(d => d.status === 'completed').length;

@@ -3005,6 +3005,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Store narration audio for dialogue boxes
+  app.post("/api/narration-audio", requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const { bookId, pageNumber, dialogueId, audioUrl, text } = req.body;
+
+      if (!bookId || !pageNumber || !dialogueId || !audioUrl) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const db = await getDb();
+      const { sectionPages, images } = await import("@shared/schema");
+
+      // Find the page
+      const pages = await db.select().from(sectionPages).where(eq(sectionPages.bookId, bookId));
+      const page = pages.find(p => p.pageNumber === pageNumber);
+
+      if (!page) {
+        return res.status(404).json({ error: "Page not found" });
+      }
+
+      // Find all images in this dialogue group by dialogueId
+      const pageImages = await db.select().from(images).where(eq(images.sectionPageId, page.id));
+      const dialogueGroupImages = pageImages.filter((img: any) => 
+        img.isDialogueBox && img.dialogueId === dialogueId
+      );
+
+      if (dialogueGroupImages.length === 0) {
+        return res.status(404).json({ error: "Dialogue box not found" });
+      }
+
+      // Update all images in this dialogue group with the narration audio
+      for (const img of dialogueGroupImages) {
+        await db.update(images)
+          .set({
+            voiceFileUrl: audioUrl,
+            voiceSourceType: 'audio_file',
+            useNarration: true
+          })
+          .where(eq(images.id, img.id));
+      }
+
+      res.json({ success: true, message: "Narration audio stored successfully" });
+    } catch (error) {
+      console.error("Error storing narration audio:", error);
+      res.status(500).json({ error: "Failed to store narration audio" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

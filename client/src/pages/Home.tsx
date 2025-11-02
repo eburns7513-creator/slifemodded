@@ -1803,8 +1803,8 @@ export default function Home() {
   }, [narrationMode]);
 
   const handleNarrationModeChange = (mode: NarrationMode) => {
-    // Check if mode requires narration (full-auto or manual)
-    const requiresNarration = mode === "full-auto" || mode === "manual";
+    // Check if mode requires narration (full-auto or manual-page-turn)
+    const requiresNarration = mode === "full-auto" || mode === "manual-page-turn";
     
     if (requiresNarration && narrationInfo.type === 'none') {
       // Narration is required but not available - show modal to download
@@ -2513,7 +2513,7 @@ export default function Home() {
           open={showNarrationDownloadModal}
           onOpenChange={setShowNarrationDownloadModal}
           pages={pages}
-          bookId={selectedBook.id}
+          bookId={Number(selectedBook.id)}
           onComplete={handleNarrationDownloadComplete}
           sourceLanguage={translateFrom || "en-US"}
         />
