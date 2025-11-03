@@ -3022,11 +3022,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const db = getDb();
-      const { sectionPages } = await import("@shared/schema");
+      const { sectionPages, sections } = await import("@shared/schema");
 
-      // Find the page
-      const pages = await db.select().from(sectionPages).where(eq(sectionPages.bookId, bookId));
-      const page = pages.find(p => p.pageNumber === pageNumber);
+      // Find sections for this book
+      const bookSections = await db.select().from(sections).where(eq(sections.bookId, bookId));
+      
+      if (bookSections.length === 0) {
+        return res.status(404).json({ error: "No sections found for this book" });
+      }
+
+      // Find the page across all sections
+      let page = null;
+      for (const section of bookSections) {
+        const sectionPagesList = await db.select().from(sectionPages).where(eq(sectionPages.sectionId, section.id));
+        const foundPage = sectionPagesList.find(p => p.pageNumber === pageNumber);
+        if (foundPage) {
+          page = foundPage;
+          break;
+        }
+      }
 
       if (!page) {
         return res.status(404).json({ error: "Page not found" });
