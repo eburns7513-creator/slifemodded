@@ -3021,8 +3021,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
-      const db = await getDb();
-      const { sectionPages, images } = await import("@shared/schema");
+      const db = getDb();
+      const { sectionPages } = await import("@shared/schema");
 
       // Find the page
       const pages = await db.select().from(sectionPages).where(eq(sectionPages.bookId, bookId));
@@ -3032,9 +3032,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Page not found" });
       }
 
+      // Get the images array from the page
+      const images = page.images || [];
+      
       // Find all images in this dialogue group by dialogueId
-      const pageImages = await db.select().from(images).where(eq(images.sectionPageId, page.id));
-      const dialogueGroupImages = pageImages.filter((img: any) => 
+      const dialogueGroupImages = images.filter((img: any) => 
         img.isDialogueBox && img.dialogueId === dialogueId
       );
 
@@ -3043,15 +3045,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update all images in this dialogue group with the narration audio
-      for (const img of dialogueGroupImages) {
-        await db.update(images)
-          .set({
+      const updatedImages = images.map((img: any) => {
+        if (img.isDialogueBox && img.dialogueId === dialogueId) {
+          return {
+            ...img,
             voiceFileUrl: audioUrl,
-            voiceSourceType: 'audio_file',
+            voiceSourceType: 'audio_file' as const,
             useNarration: true
-          })
-          .where(eq(images.id, img.id));
-      }
+          };
+        }
+        return img;
+      });
+
+      // Save the updated images array back to the page
+      await db.update(sectionPages)
+        .set({ images: updatedImages })
+        .where(eq(sectionPages.id, page.id));
 
       res.json({ success: true, message: "Narration audio stored successfully" });
     } catch (error) {
