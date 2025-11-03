@@ -626,6 +626,11 @@ export default function Home() {
       
       // Process new dialogue box images
       for (const img of dialogueImages) {
+        // Only count dialogue boxes with text (consistent with download modal logic)
+        if (!img.dialogueText || !img.dialogueText.trim()) {
+          continue;
+        }
+        
         totalDialogueBoxes++;
         
         if (img.useNarration) {
@@ -1622,7 +1627,13 @@ export default function Home() {
     }
 
     if (voiceUrl) {
-      const audio = new Audio(voiceUrl);
+      // If this is a Google Translate TTS URL, use the proxy to avoid CORS issues
+      let audioUrl = voiceUrl;
+      if (voiceUrl.includes('translate.google.com/translate_tts')) {
+        audioUrl = `/api/translate/audio-proxy?url=${encodeURIComponent(voiceUrl)}`;
+      }
+      
+      const audio = new Audio(audioUrl);
       audioRef.current = audio;
 
       audio.onended = () => {
@@ -1930,7 +1941,13 @@ export default function Home() {
       const voiceUrl = segment?.voiceFileUrl;
       
       if (voiceUrl) {
-        const audio = new Audio(voiceUrl);
+        // If this is a Google Translate TTS URL, use the proxy to avoid CORS issues
+        let audioUrl = voiceUrl;
+        if (voiceUrl.includes('translate.google.com/translate_tts')) {
+          audioUrl = `/api/translate/audio-proxy?url=${encodeURIComponent(voiceUrl)}`;
+        }
+        
+        const audio = new Audio(audioUrl);
         audioRef.current = audio;
         
         audio.onended = () => {
