@@ -185,6 +185,7 @@ export default function Management() {
       tags?: string[];
       bookLanguage?: string | null;
       price?: string | null;
+      dialogueDelay?: number;
     }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -231,6 +232,9 @@ export default function Management() {
       if (data.price) {
         formData.append("price", data.price);
       }
+      if (data.dialogueDelay !== undefined) {
+        formData.append("dialogueDelay", (data.dialogueDelay * 1000).toString());
+      }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
       });
@@ -275,6 +279,7 @@ export default function Management() {
       tags?: string[];
       bookLanguage?: string | null;
       price?: string | null;
+      dialogueDelay?: number;
     } }) => {
       const formData = new FormData();
       formData.append("title", data.title);
@@ -322,6 +327,9 @@ export default function Management() {
       }
       if (data.price) {
         formData.append("price", data.price);
+      }
+      if (data.dialogueDelay !== undefined) {
+        formData.append("dialogueDelay", (data.dialogueDelay * 1000).toString());
       }
       data.coverFiles.forEach(file => {
         formData.append("coverImages", file);
