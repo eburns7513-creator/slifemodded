@@ -1328,9 +1328,32 @@ export function SectionPageEditor({
   };
 
   const handleUpdateImage = (index: number, field: keyof PositionedImage, value: any) => {
-    const updated = [...positionedImages];
-    updated[index] = { ...updated[index], [field]: value };
-    setPositionedImages(updated);
+    setPositionedImages(current => {
+      const updated = [...current];
+      const targetImage = updated[index];
+      
+      // Update the target image
+      updated[index] = { ...updated[index], [field]: value };
+      
+      // For width/height changes on dialogue boxes, ONLY update the box layer, not the text layer
+      // This allows the box to resize while keeping the text at its original size
+      if (field === 'width' || field === 'height') {
+        // Don't propagate width/height to paired layers
+        return updated;
+      }
+      
+      // For other fields (like position, rotation, etc), update all linked layers
+      if (targetImage.dialogueId) {
+        const dialogueId = targetImage.dialogueId;
+        updated.forEach((img, idx) => {
+          if (idx !== index && img.dialogueId === dialogueId) {
+            updated[idx] = { ...updated[idx], [field]: value };
+          }
+        });
+      }
+      
+      return updated;
+    });
   };
 
   const handleMoveImageUp = (index: number) => {
@@ -1803,11 +1826,17 @@ export function SectionPageEditor({
       updated[index] = { ...updated[index], ...updates };
       
       // If this image has a dialogueId, also update all linked layers (box and text)
+      // BUT exclude width/height from propagation - only the box layer should resize
       if (targetImage.dialogueId) {
         const dialogueId = targetImage.dialogueId;
+        // Create updates without width/height for paired layers
+        const { width, height, ...otherUpdates } = updates;
+        const hasSizeChanges = width !== undefined || height !== undefined;
+        
         updated.forEach((img, idx) => {
           if (idx !== index && img.dialogueId === dialogueId) {
-            updated[idx] = { ...updated[idx], ...updates };
+            // Only propagate non-size changes to paired layers
+            updated[idx] = { ...updated[idx], ...otherUpdates };
           }
         });
       }
@@ -2070,6 +2099,14 @@ export function SectionPageEditor({
   };
 
   const handlePreviewMouseUp = () => {
+    // If we were resizing a dialogue box, trigger regeneration
+    if (draggingIndex !== null && (interactionMode === 'resize-width' || interactionMode === 'resize-height')) {
+      const img = positionedImages[draggingIndex];
+      if (img?.isDialogueBox) {
+        handleRegenerateDialogueImage(draggingIndex);
+      }
+    }
+    
     setDraggingIndex(null);
     setDraggingType(null);
     setInteractionMode(null);
