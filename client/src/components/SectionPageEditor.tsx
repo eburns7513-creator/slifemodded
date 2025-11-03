@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images, Sparkles } from "lucide-react";
+import { Plus, Trash2, Save, Upload, X, Image as ImageIcon, Maximize2, ChevronDown, ChevronRight, ChevronUp, Play, Shapes, Images, Sparkles, ArrowLeftRight, ArrowUpDown } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight, renderDialogueBoxSurface, renderDialogueTextSurface } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
@@ -408,6 +408,8 @@ interface PositionedImageItemProps {
   onRemoveImage: (index: number) => void;
   onScaleStart: (index: number, e: React.MouseEvent) => void;
   onRotateStart: (index: number, e: React.MouseEvent) => void;
+  onWidthResizeStart?: (index: number, e: React.MouseEvent) => void;
+  onHeightResizeStart?: (index: number, e: React.MouseEvent) => void;
   onRemoveBackground?: (index: number) => void;
   onDoubleClick?: (index: number) => void;
   totalImages: number;
@@ -422,6 +424,8 @@ function PositionedImageItem({
   onRemoveImage,
   onScaleStart,
   onRotateStart,
+  onWidthResizeStart,
+  onHeightResizeStart,
   onRemoveBackground,
   onDoubleClick,
   totalImages,
@@ -548,6 +552,17 @@ function PositionedImageItem({
               >
                 ↻
               </button>
+              {img.isDialogueBox && onWidthResizeStart && (
+                <button
+                  type="button"
+                  className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
+                  onMouseDown={(e) => onWidthResizeStart(index, e)}
+                  title="Drag to resize width"
+                  data-testid={`button-resize-width-${index}`}
+                >
+                  <ArrowLeftRight className="w-4 h-4" />
+                </button>
+              )}
               {!img.isDialogueBox && !img.isTextField && !img.isShape && onRemoveBackground && (
                 <Button
                   type="button"
@@ -568,6 +583,27 @@ function PositionedImageItem({
             </>
           )}
         </div>
+        {/* Vertical resize handle at the bottom of dialogue box */}
+        {selectedIndex === index && img.isDialogueBox && onHeightResizeStart && (
+          <div
+            className="absolute flex justify-center pointer-events-auto"
+            style={{
+              bottom: '-20px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <button
+              type="button"
+              className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+              onMouseDown={(e) => onHeightResizeStart(index, e)}
+              title="Drag to resize height"
+              data-testid={`button-resize-height-${index}`}
+            >
+              <ArrowUpDown className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -615,7 +651,7 @@ export function SectionPageEditor({
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | 'resize' | null>(null);
+  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | 'resize' | 'resize-width' | 'resize-height' | null>(null);
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
@@ -1934,6 +1970,36 @@ export function SectionPageEditor({
     });
   };
 
+  const handleWidthResizeStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setDraggingType('image');
+    setInteractionMode('resize-width');
+    const img = positionedImagesRef.current[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: img?.width || 200
+    });
+  };
+
+  const handleHeightResizeStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setDraggingType('image');
+    setInteractionMode('resize-height');
+    const img = positionedImagesRef.current[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: img?.height || 100
+    });
+  };
+
   const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (draggingIndex === null || !previewRef.current || interactionMode === null) return;
 
@@ -1992,6 +2058,14 @@ export function SectionPageEditor({
       const rotateDelta = deltaX * 2;
       const newRotate = (interactionStart.value + rotateDelta) % 360;
       handleUpdateImage(draggingIndex, 'rotate', newRotate);
+    } else if (interactionMode === 'resize-width' && interactionStart && draggingType === 'image') {
+      const deltaX = e.clientX - interactionStart.x;
+      const newWidth = Math.max(100, Math.min(600, interactionStart.value + deltaX));
+      handleUpdateImage(draggingIndex, 'width', newWidth);
+    } else if (interactionMode === 'resize-height' && interactionStart && draggingType === 'image') {
+      const deltaY = e.clientY - interactionStart.y;
+      const newHeight = Math.max(50, Math.min(400, interactionStart.value + deltaY));
+      handleUpdateImage(draggingIndex, 'height', newHeight);
     }
   };
 
@@ -2518,6 +2592,8 @@ export function SectionPageEditor({
                 onRemoveImage={handleRemoveImage}
                 onScaleStart={handleScaleStart}
                 onRotateStart={handleRotateStart}
+                onWidthResizeStart={handleWidthResizeStart}
+                onHeightResizeStart={handleHeightResizeStart}
                 onRemoveBackground={handleRemoveBackground}
                 onDoubleClick={(index: number) => {
                   const img = positionedImages[index];
