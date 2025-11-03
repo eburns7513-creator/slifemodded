@@ -170,7 +170,7 @@ export function NarrationDownloadModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md !z-[100]" data-testid="modal-narration-download">
+      <DialogContent className="max-w-md !z-[9999]" data-testid="modal-narration-download">
         <DialogHeader>
           <DialogTitle data-testid="text-narration-download-title">Download Narration</DialogTitle>
           <DialogDescription data-testid="text-narration-download-description">

@@ -489,6 +489,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tags: req.body.tags ? JSON.parse(req.body.tags) : [],
         bookLanguage: req.body.bookLanguage || null,
         price: req.body.price || null,
+        dialogueDelay: req.body.dialogueDelay ? parseInt(req.body.dialogueDelay) : 0,
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -576,6 +577,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.price !== undefined) {
         updates.price = req.body.price || null;
+      }
+      if (req.body.dialogueDelay !== undefined) {
+        updates.dialogueDelay = req.body.dialogueDelay ? parseInt(req.body.dialogueDelay) : 0;
       }
       
       // Handle image updates: merge existing images with new uploads
