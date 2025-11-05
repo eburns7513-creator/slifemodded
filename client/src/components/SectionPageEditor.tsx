@@ -496,22 +496,22 @@ function PositionedImageItem({
               }
             }}
           />
+          {/* Order number badge - rotates with dialogue box but maintains size */}
+          {img.isDialogueBox && !img.hideOrderNumber && img.layerType !== "text" && (img.dialogueBoxOrderNumber !== undefined || img.order !== undefined) && (
+            <div
+              className="absolute top-1 right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center pointer-events-none"
+              style={{
+                zIndex: 1000,
+                transform: `scale(${1 / (img.scale || 1)})`,
+                transformOrigin: 'center',
+              }}
+            >
+              <span className="text-xs font-bold text-primary-foreground">
+                {(img.dialogueBoxOrderNumber !== undefined ? img.dialogueBoxOrderNumber : img.order) + 1}
+              </span>
+            </div>
+          )}
         </div>
-        {/* Order number badge - renders separately to avoid scaling */}
-        {img.isDialogueBox && !img.hideOrderNumber && img.layerType !== "text" && (img.dialogueBoxOrderNumber !== undefined || img.order !== undefined) && (
-          <div
-            className="absolute top-1 right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center pointer-events-none"
-            style={{
-              zIndex: 1000,
-              transform: `rotate(${img.rotate || 0}deg)`,
-              transformOrigin: 'center',
-            }}
-          >
-            <span className="text-xs font-bold text-primary-foreground">
-              {(img.dialogueBoxOrderNumber !== undefined ? img.dialogueBoxOrderNumber : img.order) + 1}
-            </span>
-          </div>
-        )}
         {/* Control buttons positioned outside the transformed element */}
         <div 
           className="absolute top-0 flex flex-col gap-2 pointer-events-auto"
