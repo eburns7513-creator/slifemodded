@@ -972,83 +972,54 @@ export function SectionPageEditor({
   };
 
   const createShape = async (shapeType: 'rectangle' | 'square' | 'circle' | 'oval') => {
-    const SCALE_FACTOR = 3;
     const width = shapeType === 'square' ? 200 : 300;
     const height = shapeType === 'square' || shapeType === 'circle' ? 200 : 150;
     
-    const darkerStroke = shapeColor.replace('#', '');
-    const r = Math.max(0, parseInt(darkerStroke.substring(0, 2), 16) - 40);
-    const g = Math.max(0, parseInt(darkerStroke.substring(2, 4), 16) - 40);
-    const b = Math.max(0, parseInt(darkerStroke.substring(4, 6), 16) - 40);
-    const strokeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-    
-    const canvas = document.createElement('canvas');
-    canvas.width = width * SCALE_FACTOR;
-    canvas.height = height * SCALE_FACTOR;
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) return;
-    
-    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    
-    ctx.fillStyle = shapeColor;
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 3;
-    
-    if (shapeType === 'rectangle' || shapeType === 'square') {
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeRect(0, 0, width, height);
-    } else {
-      ctx.beginPath();
-      const radiusX = width / 2;
-      const radiusY = height / 2;
-      ctx.ellipse(radiusX, radiusY, radiusX - 2, radiusY - 2, 0, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.stroke();
-    }
-    
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const fileName = `shape-${Date.now()}.png`;
-        const file = new File([blob], fileName, { type: 'image/png' });
-    
-        setPreviewUrls(prev => new Map(prev).set(fileName, url));
-        
-        const newShapeImage: PositionedImage = {
-          url,
-          order: positionedImages.length,
-          x: 50,
-          y: 50,
-          scale: 1,
-          rotate: 0,
-          isDialogueBox: false,
-          isTextField: false,
-          isShape: true,
-          shapeType,
-          shapeColor,
-          useNarration: false,
-          voiceSourceType: "audio_file",
-          speechifyVoiceId: null,
-          borderColor: "#000000",
-          backgroundColor: "rgba(255, 255, 255, 0.9)",
-          fontFamily: "Arial",
-          fontColor: "#000000",
-          fontSize: 14,
-          hideOrderNumber: false,
-          delay: 0,
-          layerType: "legacy" as const,
-          textPadding: 8,
-          isNew: true,
-          file,
-          fileName,
-        };
-        
-        setPositionedImages(prev => [...prev, newShapeImage]);
-      }
+    const blob = await renderShapeAsImage({
+      shapeType,
+      color: shapeColor,
+      width,
+      height,
+      borderColor: undefined // Use default border color calculation
     });
+    
+    const url = URL.createObjectURL(blob);
+    const fileName = `shape-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+
+    setPreviewUrls(prev => new Map(prev).set(fileName, url));
+    
+    const newShapeImage: PositionedImage = {
+      url,
+      order: positionedImages.length,
+      x: 50,
+      y: 50,
+      scale: 1,
+      rotate: 0,
+      isDialogueBox: false,
+      isTextField: false,
+      isShape: true,
+      shapeType,
+      shapeColor,
+      shapeBorderColor: undefined, // Will use default calculated border color
+      useNarration: false,
+      voiceSourceType: "audio_file",
+      speechifyVoiceId: null,
+      borderColor: "#000000",
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      hideOrderNumber: false,
+      delay: 0,
+      layerType: "legacy" as const,
+      textPadding: 8,
+      isNew: true,
+      file,
+      fileName,
+    };
+    
+    setPositionedImages(prev => [...prev, newShapeImage]);
   };
 
   const createTextField = async () => {
@@ -1211,7 +1182,8 @@ export function SectionPageEditor({
       shapeType: img.shapeType as 'rectangle' | 'square' | 'circle' | 'oval',
       color: img.shapeColor || '#3b82f6',
       width,
-      height
+      height,
+      borderColor: img.shapeBorderColor
     });
     
     const url = URL.createObjectURL(blob);
@@ -2795,33 +2767,65 @@ export function SectionPageEditor({
                   <div className="grid grid-cols-3 gap-2">
                     <div>
                       <Label htmlFor="edit-dialogue-border-color" className="text-xs">Border</Label>
-                      <Input
-                        id="edit-dialogue-border-color"
-                        type="color"
-                        value={positionedImages[editingDialogueIndex].borderColor || "#000000"}
-                        onChange={(e) => {
-                          handleDialoguePropertyChange(editingDialogueIndex, { borderColor: e.target.value });
-                        }}
-                        className="mt-1 h-8"
-                        data-testid="input-edit-dialogue-border-color"
-                      />
+                      <div className="flex gap-1 items-center mt-1">
+                        <Input
+                          id="edit-dialogue-border-color"
+                          type="color"
+                          value={positionedImages[editingDialogueIndex].borderColor === 'none' ? "#000000" : (positionedImages[editingDialogueIndex].borderColor || "#000000")}
+                          onChange={(e) => {
+                            handleDialoguePropertyChange(editingDialogueIndex, { borderColor: e.target.value });
+                          }}
+                          className="h-8 flex-1"
+                          disabled={positionedImages[editingDialogueIndex].borderColor === 'none'}
+                          data-testid="input-edit-dialogue-border-color"
+                        />
+                        <div className="flex items-center gap-1">
+                          <Checkbox
+                            id="edit-dialogue-no-border"
+                            checked={positionedImages[editingDialogueIndex].borderColor === 'none'}
+                            onCheckedChange={(checked) => {
+                              handleDialoguePropertyChange(editingDialogueIndex, { 
+                                borderColor: checked ? 'none' : '#000000' 
+                              });
+                            }}
+                            data-testid="checkbox-edit-dialogue-no-border"
+                          />
+                          <Label htmlFor="edit-dialogue-no-border" className="text-xs cursor-pointer">None</Label>
+                        </div>
+                      </div>
                     </div>
                     <div>
                       <Label htmlFor="edit-dialogue-bg-color" className="text-xs">Background</Label>
-                      <Input
-                        id="edit-dialogue-bg-color"
-                        type="color"
-                        value={positionedImages[editingDialogueIndex].backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff"}
-                        onChange={(e) => {
-                          const hex = e.target.value;
-                          const r = parseInt(hex.slice(1, 3), 16);
-                          const g = parseInt(hex.slice(3, 5), 16);
-                          const b = parseInt(hex.slice(5, 7), 16);
-                          handleDialoguePropertyChange(editingDialogueIndex, { backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)` });
-                        }}
-                        className="mt-1 h-8"
-                        data-testid="input-edit-dialogue-bg-color"
-                      />
+                      <div className="flex gap-1 items-center mt-1">
+                        <Input
+                          id="edit-dialogue-bg-color"
+                          type="color"
+                          value={positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? "#ffffff" : (positionedImages[editingDialogueIndex].backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff")}
+                          onChange={(e) => {
+                            const hex = e.target.value;
+                            const r = parseInt(hex.slice(1, 3), 16);
+                            const g = parseInt(hex.slice(3, 5), 16);
+                            const b = parseInt(hex.slice(5, 7), 16);
+                            handleDialoguePropertyChange(editingDialogueIndex, { backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)` });
+                          }}
+                          className="h-8 flex-1"
+                          disabled={positionedImages[editingDialogueIndex].backgroundColor === 'transparent'}
+                          data-testid="input-edit-dialogue-bg-color"
+                        />
+                        <div className="flex items-center gap-1">
+                          <Checkbox
+                            id="edit-dialogue-no-bg"
+                            checked={positionedImages[editingDialogueIndex].backgroundColor === 'transparent'}
+                            onCheckedChange={(checked) => {
+                              handleDialoguePropertyChange(editingDialogueIndex, { 
+                                backgroundColor: checked ? 'transparent' : 'rgba(255, 255, 255, 0.9)' 
+                              });
+                            }}
+                            data-testid="checkbox-edit-dialogue-no-bg"
+                          />
+                          <Label htmlFor="edit-dialogue-no-bg" className="text-xs cursor-pointer">None</Label>
+                        </div>
+                      </div>
                     </div>
                     <div>
                       <Label htmlFor="edit-dialogue-font-color" className="text-xs">Font</Label>
@@ -2946,6 +2950,35 @@ export function SectionPageEditor({
                       className="mt-1 h-8"
                       data-testid="input-edit-shape-color"
                     />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-shape-border-color" className="text-xs">Border Color</Label>
+                    <div className="flex gap-1 items-center mt-1">
+                      <Input
+                        id="edit-shape-border-color"
+                        type="color"
+                        value={positionedImages[editingShapeIndex].shapeBorderColor === 'none' ? "#000000" : (positionedImages[editingShapeIndex].shapeBorderColor || "#000000")}
+                        onChange={(e) => {
+                          handleShapePropertyChange(editingShapeIndex, { shapeBorderColor: e.target.value });
+                        }}
+                        className="h-8 flex-1"
+                        disabled={positionedImages[editingShapeIndex].shapeBorderColor === 'none'}
+                        data-testid="input-edit-shape-border-color"
+                      />
+                      <div className="flex items-center gap-1">
+                        <Checkbox
+                          id="edit-shape-no-border"
+                          checked={positionedImages[editingShapeIndex].shapeBorderColor === 'none'}
+                          onCheckedChange={(checked) => {
+                            handleShapePropertyChange(editingShapeIndex, { 
+                              shapeBorderColor: checked ? 'none' : '#000000' 
+                            });
+                          }}
+                          data-testid="checkbox-edit-shape-no-border"
+                        />
+                        <Label htmlFor="edit-shape-no-border" className="text-xs cursor-pointer">None</Label>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <div className="flex gap-2 justify-end mt-3">

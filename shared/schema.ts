@@ -72,11 +72,12 @@ export const imageSchema = z.object({
   isShape: z.boolean().optional().default(false),
   shapeType: z.enum(["rectangle", "square", "circle", "oval"]).optional(),
   shapeColor: z.string().optional(),
+  shapeBorderColor: z.string().optional(), // Border color for shapes (can be "none")
   // Voice source selection
   voiceSourceType: z.enum(["audio_file", "speechify_voice"]).optional().default("audio_file"),
   speechifyVoiceId: z.string().nullable().optional(),
-  borderColor: z.string().optional().default("#000000"),
-  backgroundColor: z.string().optional().default("rgba(255, 255, 255, 0.9)"),
+  borderColor: z.string().optional().default("#000000"), // Can be "none" for no border
+  backgroundColor: z.string().optional().default("rgba(255, 255, 255, 0.9)"), // Can be "transparent" for no background
   fontFamily: z.string().optional().default("Arial"),
   fontColor: z.string().optional().default("#000000"),
   fontSize: z.number().optional().default(14),

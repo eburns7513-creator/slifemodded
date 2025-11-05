@@ -194,24 +194,28 @@ export async function renderDialogueBoxAsImage(
     // Scale the context
     ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
 
-    // Draw background color
-    ctx.fillStyle = config.backgroundColor;
-    ctx.fillRect(
-      0,
-      0,
-      config.width,
-      config.height
-    );
+    // Draw background color (unless transparent)
+    if (config.backgroundColor !== 'transparent' && config.backgroundColor !== 'none') {
+      ctx.fillStyle = config.backgroundColor;
+      ctx.fillRect(
+        0,
+        0,
+        config.width,
+        config.height
+      );
+    }
 
-    // Draw border
-    ctx.strokeStyle = config.borderColor;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(
-      0,
-      0,
-      config.width,
-      config.height
-    );
+    // Draw border (unless set to 'none')
+    if (config.borderColor !== 'none') {
+      ctx.strokeStyle = config.borderColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        0,
+        0,
+        config.width,
+        config.height
+      );
+    }
 
     // Badge is now rendered separately as HTML overlay in editors
     // Skip rendering badge on canvas to avoid duplication
@@ -496,14 +500,18 @@ export async function renderDialogueBoxSurface(
     ctx.imageSmoothingQuality = 'high';
     ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
 
-    // Draw background
-    ctx.fillStyle = config.backgroundColor;
-    ctx.fillRect(0, 0, config.width, config.height);
+    // Draw background (unless transparent)
+    if (config.backgroundColor !== 'transparent' && config.backgroundColor !== 'none') {
+      ctx.fillStyle = config.backgroundColor;
+      ctx.fillRect(0, 0, config.width, config.height);
+    }
 
-    // Draw border
-    ctx.strokeStyle = config.borderColor;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, config.width, config.height);
+    // Draw border (unless set to 'none')
+    if (config.borderColor !== 'none') {
+      ctx.strokeStyle = config.borderColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, config.width, config.height);
+    }
 
     // Badge is now rendered separately as HTML overlay in editors
     // Skip rendering badge on canvas to avoid duplication

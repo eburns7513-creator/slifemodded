@@ -3,6 +3,7 @@ export interface ShapeConfig {
   width: number;
   height: number;
   color: string;
+  borderColor?: string; // Optional border color, can be "none" for no border
 }
 
 export async function renderShapeAsImage(config: ShapeConfig): Promise<Blob> {
@@ -22,27 +23,43 @@ export async function renderShapeAsImage(config: ShapeConfig): Promise<Blob> {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     
-    // Calculate stroke color (darker version of fill color)
-    const darkerStroke = config.color.replace('#', '');
-    const r = Math.max(0, parseInt(darkerStroke.substring(0, 2), 16) - 40);
-    const g = Math.max(0, parseInt(darkerStroke.substring(2, 4), 16) - 40);
-    const b = Math.max(0, parseInt(darkerStroke.substring(4, 6), 16) - 40);
-    const strokeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+    // Determine border color
+    let strokeColor: string;
+    if (config.borderColor && config.borderColor !== 'none') {
+      // Use specified border color
+      strokeColor = config.borderColor;
+    } else if (!config.borderColor) {
+      // Default: calculate darker version of fill color
+      const darkerStroke = config.color.replace('#', '');
+      const r = Math.max(0, parseInt(darkerStroke.substring(0, 2), 16) - 40);
+      const g = Math.max(0, parseInt(darkerStroke.substring(2, 4), 16) - 40);
+      const b = Math.max(0, parseInt(darkerStroke.substring(4, 6), 16) - 40);
+      strokeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+    } else {
+      // borderColor is 'none', don't draw border
+      strokeColor = '';
+    }
     
     ctx.fillStyle = config.color;
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 3;
     
     if (config.shapeType === 'rectangle' || config.shapeType === 'square') {
       ctx.fillRect(0, 0, config.width, config.height);
-      ctx.strokeRect(0, 0, config.width, config.height);
+      if (strokeColor && config.borderColor !== 'none') {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, config.width, config.height);
+      }
     } else {
       ctx.beginPath();
       const radiusX = config.width / 2;
       const radiusY = config.height / 2;
       ctx.ellipse(radiusX, radiusY, radiusX - 2, radiusY - 2, 0, 0, 2 * Math.PI);
       ctx.fill();
-      ctx.stroke();
+      if (strokeColor && config.borderColor !== 'none') {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
     }
     
     canvas.toBlob((blob) => {
