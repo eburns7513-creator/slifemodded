@@ -1335,10 +1335,15 @@ export function SectionPageEditor({
       // Update the target image
       updated[index] = { ...updated[index], [field]: value };
       
-      // For width/height changes on dialogue boxes, ONLY update the box layer, not the text layer
-      // This allows the box to resize while keeping the text at its original size
-      if (field === 'width' || field === 'height') {
-        // Don't propagate width/height to paired layers
+      // For width/height changes on dialogue boxes, update BOTH layers (box and text)
+      // so they stay synchronized
+      if ((field === 'width' || field === 'height') && targetImage.dialogueId) {
+        const dialogueId = targetImage.dialogueId;
+        updated.forEach((img, idx) => {
+          if (idx !== index && img.dialogueId === dialogueId) {
+            updated[idx] = { ...updated[idx], [field]: value };
+          }
+        });
         return updated;
       }
       
