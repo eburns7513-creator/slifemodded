@@ -468,7 +468,7 @@ function PositionedImageItem({
           }`}
           style={{
             transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
-            transformOrigin: 'top left',
+            transformOrigin: 'center',
           }}
           onMouseDown={(e) => onMouseDown(index, 'image', e)}
           onDoubleClick={(e) => {

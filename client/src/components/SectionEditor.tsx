@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, Maximize2, Play, Shapes, Images } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Trash2, Plus, ChevronDown, ChevronRight, Maximize2, Play, Shapes, Images, ArrowLeftRight, ArrowUpDown } from "lucide-react";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight, renderDialogueBoxSurface, renderDialogueTextSurface } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
 import { renderShapeAsImage } from "@/lib/shapeRenderer";
@@ -358,6 +358,8 @@ interface PositionedImageItemProps {
   onRemoveImage: (index: number) => void;
   onScaleStart: (index: number, e: React.MouseEvent) => void;
   onRotateStart: (index: number, e: React.MouseEvent) => void;
+  onWidthResizeStart?: (index: number, e: React.MouseEvent) => void;
+  onHeightResizeStart?: (index: number, e: React.MouseEvent) => void;
   onDoubleClick?: (index: number) => void;
   totalImages: number;
 }
@@ -370,6 +372,8 @@ function PositionedImageItem({
   onRemoveImage,
   onScaleStart,
   onRotateStart,
+  onWidthResizeStart,
+  onHeightResizeStart,
   onDoubleClick,
   totalImages,
 }: PositionedImageItemProps) {
@@ -406,7 +410,7 @@ function PositionedImageItem({
           }`}
           style={{
             transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
-            transformOrigin: 'top left',
+            transformOrigin: 'center',
           }}
           onMouseDown={(e) => onMouseDown(index, 'image', e)}
           onDoubleClick={(e) => {
@@ -479,6 +483,34 @@ function PositionedImageItem({
                   <Maximize2 className="w-4 h-4" />
                 </button>
               )}
+              {img.isDialogueBox && onWidthResizeStart && (
+                <button
+                  type="button"
+                  className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    onWidthResizeStart(index, e);
+                  }}
+                  title="Drag to resize width"
+                  data-testid={`button-resize-width-${index}`}
+                >
+                  <ArrowLeftRight className="w-4 h-4" />
+                </button>
+              )}
+              {img.isDialogueBox && onHeightResizeStart && (
+                <button
+                  type="button"
+                  className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    onHeightResizeStart(index, e);
+                  }}
+                  title="Drag to resize height"
+                  data-testid={`button-resize-height-${index}`}
+                >
+                  <ArrowUpDown className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -511,7 +543,7 @@ export function SectionEditor({
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | null>(null);
+  const [interactionMode, setInteractionMode] = useState<'move' | 'scale' | 'rotate' | 'resize-width' | 'resize-height' | null>(null);
   const [interactionStart, setInteractionStart] = useState<{x: number, y: number, value: number} | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(new Map());
@@ -1373,9 +1405,37 @@ export function SectionEditor({
   };
 
   const handleUpdateImage = (index: number, field: keyof PositionedImage, value: any) => {
-    const updated = [...positionedImages];
-    updated[index] = { ...updated[index], [field]: value };
-    setPositionedImages(updated);
+    setPositionedImages(current => {
+      const updated = [...current];
+      const targetImage = updated[index];
+      
+      // Update the target image
+      updated[index] = { ...updated[index], [field]: value };
+      
+      // For width/height changes on dialogue boxes, update BOTH layers (box and text)
+      // so they stay synchronized
+      if ((field === 'width' || field === 'height') && targetImage.dialogueId) {
+        const dialogueId = targetImage.dialogueId;
+        updated.forEach((img, idx) => {
+          if (idx !== index && img.dialogueId === dialogueId) {
+            updated[idx] = { ...updated[idx], [field]: value };
+          }
+        });
+        return updated;
+      }
+      
+      // For other fields (like position, rotation, etc), update all linked layers
+      if (targetImage.dialogueId) {
+        const dialogueId = targetImage.dialogueId;
+        updated.forEach((img, idx) => {
+          if (idx !== index && img.dialogueId === dialogueId) {
+            updated[idx] = { ...updated[idx], [field]: value };
+          }
+        });
+      }
+      
+      return updated;
+    });
   };
 
   const handleMouseDown = (index: number, type: 'dialogue' | 'image', e: React.MouseEvent) => {
@@ -1430,6 +1490,36 @@ export function SectionEditor({
       x: e.clientX,
       y: e.clientY,
       value: img?.rotate || 0
+    });
+  };
+
+  const handleWidthResizeStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setDraggingType('image');
+    setInteractionMode('resize-width');
+    const img = positionedImagesRef.current[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: img?.width || 300
+    });
+  };
+
+  const handleHeightResizeStart = (index: number, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedIndex(index);
+    setDraggingIndex(index);
+    setDraggingType('image');
+    setInteractionMode('resize-height');
+    const img = positionedImagesRef.current[index];
+    setInteractionStart({
+      x: e.clientX,
+      y: e.clientY,
+      value: img?.height || 150
     });
   };
 
@@ -1488,10 +1578,26 @@ export function SectionEditor({
       const rotateDelta = deltaX * 2;
       const newRotate = (interactionStart.value + rotateDelta) % 360;
       handleUpdateImage(draggingIndex, 'rotate', newRotate);
+    } else if (interactionMode === 'resize-width' && interactionStart && draggingType === 'image') {
+      const deltaX = e.clientX - interactionStart.x;
+      const newWidth = Math.max(100, Math.min(600, interactionStart.value + deltaX));
+      handleUpdateImage(draggingIndex, 'width', newWidth);
+    } else if (interactionMode === 'resize-height' && interactionStart && draggingType === 'image') {
+      const deltaY = e.clientY - interactionStart.y;
+      const newHeight = Math.max(50, Math.min(400, interactionStart.value + deltaY));
+      handleUpdateImage(draggingIndex, 'height', newHeight);
     }
   };
 
   const handlePreviewMouseUp = () => {
+    // If we were resizing a dialogue box, trigger regeneration
+    if (draggingIndex !== null && (interactionMode === 'resize-width' || interactionMode === 'resize-height')) {
+      const img = positionedImages[draggingIndex];
+      if (img?.isDialogueBox) {
+        handleRegenerateDialogueImage(draggingIndex);
+      }
+    }
+    
     setDraggingIndex(null);
     setDraggingType(null);
     setInteractionMode(null);
@@ -1985,6 +2091,8 @@ export function SectionEditor({
                 onRemoveImage={handleRemoveImage}
                 onScaleStart={handleScaleStart}
                 onRotateStart={handleRotateStart}
+                onWidthResizeStart={handleWidthResizeStart}
+                onHeightResizeStart={handleHeightResizeStart}
                 onDoubleClick={(index: number) => {
                   const img = positionedImages[index];
                   if (img.isTextField) {
