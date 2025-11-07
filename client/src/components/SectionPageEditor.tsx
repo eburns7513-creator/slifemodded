@@ -2884,7 +2884,7 @@ export function SectionPageEditor({
                         <SelectTrigger id="edit-dialogue-font-family" className="h-8" data-testid="select-edit-dialogue-font-family">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="z-[10000]">
                           <SelectItem value="Arial">Arial</SelectItem>
                           <SelectItem value="Georgia">Georgia</SelectItem>
                           <SelectItem value="Quicksand">Quicksand</SelectItem>
