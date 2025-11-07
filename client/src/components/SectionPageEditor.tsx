@@ -534,7 +534,7 @@ function PositionedImageItem({
           </Button>
           {selectedIndex === index && (
             <>
-              {!img.isDialogueBox && (
+              {!img.isDialogueBox && !img.isTextField && !img.isShape && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
@@ -554,7 +554,7 @@ function PositionedImageItem({
               >
                 ↻
               </button>
-              {img.isDialogueBox && onWidthResizeStart && (
+              {(img.isDialogueBox || img.isShape) && onWidthResizeStart && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -585,8 +585,8 @@ function PositionedImageItem({
             </>
           )}
         </div>
-        {/* Vertical resize handle at the bottom of dialogue box */}
-        {selectedIndex === index && img.isDialogueBox && onHeightResizeStart && (
+        {/* Vertical resize handle at the bottom of dialogue box or shape */}
+        {selectedIndex === index && (img.isDialogueBox || img.isShape) && onHeightResizeStart && (
           <div
             className="absolute flex justify-center pointer-events-auto"
             style={{
@@ -683,6 +683,7 @@ export function SectionPageEditor({
   const [contextMenu, setContextMenu] = useState<{x: number, y: number, show: boolean}>({x: 0, y: 0, show: false});
   const [editingShapeIndex, setEditingShapeIndex] = useState<number | null>(null);
   const regenerationTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+  const shapeRegenerationTimeoutRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const positionedImagesRef = useRef<PositionedImage[]>(positionedImages);
   const editInputRef = useRef<HTMLInputElement>(null);
   const dialogueEditInputRef = useRef<HTMLInputElement>(null);
@@ -1172,11 +1173,11 @@ export function SectionPageEditor({
   };
 
   const handleRegenerateShape = async (index: number) => {
-    const img = positionedImages[index];
-    if (!img.isShape) return;
+    const img = positionedImagesRef.current[index];
+    if (!img || !img.isShape) return;
     
-    const width = img.shapeType === 'square' ? 200 : 300;
-    const height = img.shapeType === 'square' || img.shapeType === 'circle' ? 200 : 150;
+    const width = img.width || (img.shapeType === 'square' ? 200 : 300);
+    const height = img.height || (img.shapeType === 'square' || img.shapeType === 'circle' ? 200 : 150);
     
     const blob = await renderShapeAsImage({
       shapeType: img.shapeType as 'rectangle' | 'square' | 'circle' | 'oval',
@@ -1219,23 +1220,33 @@ export function SectionPageEditor({
   };
 
   const handleShapePropertyChange = (index: number, updates: Partial<Image>) => {
+    const img = positionedImages[index];
+    if (!img || !img.isShape || !img.fileName) return;
+    
     setPositionedImages(prev => {
       const updated = [...prev];
       updated[index] = { ...updated[index], ...updates };
       return updated;
     });
     
-    const existingTimeout = regenerationTimeoutRef.current.get(index);
+    const shapeKey = img.fileName;
+    const existingTimeout = shapeRegenerationTimeoutRef.current.get(shapeKey);
     if (existingTimeout) {
       clearTimeout(existingTimeout);
     }
     
     const timeout = setTimeout(() => {
-      handleRegenerateShape(index);
-      regenerationTimeoutRef.current.delete(index);
+      setPositionedImages(currentImages => {
+        const currentIndex = currentImages.findIndex(img => img.fileName === shapeKey);
+        if (currentIndex !== -1) {
+          handleRegenerateShape(currentIndex);
+        }
+        shapeRegenerationTimeoutRef.current.delete(shapeKey);
+        return currentImages;
+      });
     }, 500);
     
-    regenerationTimeoutRef.current.set(index, timeout);
+    shapeRegenerationTimeoutRef.current.set(shapeKey, timeout);
   };
 
   const handleDialogueDoubleClick = (index: number) => {
@@ -1277,6 +1288,16 @@ export function SectionPageEditor({
 
   const handleRemoveImage = (index: number) => {
     const img = positionedImages[index];
+    
+    // Clear any pending regeneration timeout for this image if it's a shape
+    if (img.isShape && img.fileName) {
+      const existingTimeout = shapeRegenerationTimeoutRef.current.get(img.fileName);
+      if (existingTimeout) {
+        clearTimeout(existingTimeout);
+        shapeRegenerationTimeoutRef.current.delete(img.fileName);
+      }
+    }
+    
     if (img.isNew && img.file) {
       const url = previewUrls.get(img.file.name);
       if (url) {
@@ -1308,6 +1329,31 @@ export function SectionPageEditor({
       
       // Update the target image
       updated[index] = { ...updated[index], [field]: value };
+      
+      // For width/height changes on shapes, trigger regeneration
+      if ((field === 'width' || field === 'height') && targetImage.isShape && targetImage.fileName) {
+        // Use fileName as a stable identifier for debouncing
+        const shapeKey = targetImage.fileName;
+        const existingTimeout = shapeRegenerationTimeoutRef.current.get(shapeKey);
+        if (existingTimeout) {
+          clearTimeout(existingTimeout);
+        }
+        
+        const timeout = setTimeout(() => {
+          // Find the shape by fileName in the current state
+          setPositionedImages(currentImages => {
+            const currentIndex = currentImages.findIndex(img => img.fileName === shapeKey);
+            if (currentIndex !== -1) {
+              handleRegenerateShape(currentIndex);
+            }
+            shapeRegenerationTimeoutRef.current.delete(shapeKey);
+            return currentImages;
+          });
+        }, 100);
+        
+        shapeRegenerationTimeoutRef.current.set(shapeKey, timeout);
+        return updated;
+      }
       
       // For width/height changes on dialogue boxes, update BOTH layers (box and text)
       // so they stay synchronized
@@ -2886,7 +2932,13 @@ export function SectionPageEditor({
                         </SelectTrigger>
                         <SelectContent className="z-[10000]">
                           <SelectItem value="Arial">Arial</SelectItem>
+                          <SelectItem value="Helvetica">Helvetica</SelectItem>
+                          <SelectItem value="Times New Roman">Times New Roman</SelectItem>
                           <SelectItem value="Georgia">Georgia</SelectItem>
+                          <SelectItem value="Courier New">Courier New</SelectItem>
+                          <SelectItem value="Verdana">Verdana</SelectItem>
+                          <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                          <SelectItem value="Impact">Impact</SelectItem>
                           <SelectItem value="Quicksand">Quicksand</SelectItem>
                           <SelectItem value="Fredoka">Fredoka</SelectItem>
                         </SelectContent>
