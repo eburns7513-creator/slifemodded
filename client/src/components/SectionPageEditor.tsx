@@ -2742,63 +2742,64 @@ export function SectionPageEditor({
             {/* Inline dialogue editing overlay */}
             {editingDialogueIndex !== null && positionedImages[editingDialogueIndex]?.isDialogueBox && (
               <div
-                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-4 z-[1000]"
                 style={{
                   left: `${positionedImages[editingDialogueIndex].x}%`,
                   top: `${positionedImages[editingDialogueIndex].y}%`,
-                  minWidth: '300px',
+                  width: '500px',
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="edit-dialogue-text" className="text-xs">Dialogue Text</Label>
-                    <Textarea
-                      id="edit-dialogue-text"
-                      value={stripHTML(positionedImages[editingDialogueIndex].dialogueText || "")}
-                      onChange={(e) => {
-                        handleDialoguePropertyChange(editingDialogueIndex, { dialogueText: e.target.value });
-                      }}
-                      placeholder="Enter dialogue text..."
-                      className="mt-1 min-h-24"
-                      data-testid="input-inline-dialogue-edit"
-                    />
+                <div className="space-y-4">
+                  {/* Large preview area */}
+                  <div 
+                    className="border-2 rounded-md p-6 min-h-48 flex items-center justify-center text-center"
+                    style={{
+                      borderColor: positionedImages[editingDialogueIndex].borderColor === 'none' ? 'transparent' : (positionedImages[editingDialogueIndex].borderColor || '#000000'),
+                      backgroundColor: positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'transparent' : (positionedImages[editingDialogueIndex].backgroundColor || 'rgba(255, 255, 255, 0.9)'),
+                      color: positionedImages[editingDialogueIndex].fontColor || '#000000',
+                      fontFamily: positionedImages[editingDialogueIndex].fontFamily || 'Arial',
+                      fontSize: `${positionedImages[editingDialogueIndex].fontSize || 14}px`,
+                    }}
+                  >
+                    {stripHTML(positionedImages[editingDialogueIndex].dialogueText || "Dialogue Text")}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+
+                  {/* Color controls row */}
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label htmlFor="edit-dialogue-border-color" className="text-xs">Border</Label>
-                      <div className="flex gap-1 items-center mt-1">
+                      <Label className="text-sm font-medium mb-2 block">Border Color</Label>
+                      <div className="flex gap-2">
                         <Input
-                          id="edit-dialogue-border-color"
                           type="color"
                           value={positionedImages[editingDialogueIndex].borderColor === 'none' ? "#000000" : (positionedImages[editingDialogueIndex].borderColor || "#000000")}
                           onChange={(e) => {
                             handleDialoguePropertyChange(editingDialogueIndex, { borderColor: e.target.value });
                           }}
-                          className="h-8 flex-1"
+                          className="flex-1 h-10 cursor-pointer"
                           disabled={positionedImages[editingDialogueIndex].borderColor === 'none'}
                           data-testid="input-edit-dialogue-border-color"
                         />
-                        <div className="flex items-center gap-1">
-                          <Checkbox
-                            id="edit-dialogue-no-border"
-                            checked={positionedImages[editingDialogueIndex].borderColor === 'none'}
-                            onCheckedChange={(checked) => {
-                              handleDialoguePropertyChange(editingDialogueIndex, { 
-                                borderColor: checked ? 'none' : '#000000' 
-                              });
-                            }}
-                            data-testid="checkbox-edit-dialogue-no-border"
-                          />
-                          <Label htmlFor="edit-dialogue-no-border" className="text-xs cursor-pointer">None</Label>
-                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant={positionedImages[editingDialogueIndex].borderColor === 'none' ? 'default' : 'outline'}
+                          className="h-10 w-10"
+                          onClick={() => {
+                            handleDialoguePropertyChange(editingDialogueIndex, { 
+                              borderColor: positionedImages[editingDialogueIndex].borderColor === 'none' ? '#000000' : 'none'
+                            });
+                          }}
+                          data-testid="button-toggle-border"
+                        >
+                          <X className="w-5 h-5" />
+                        </Button>
                       </div>
                     </div>
                     <div>
-                      <Label htmlFor="edit-dialogue-bg-color" className="text-xs">Background</Label>
-                      <div className="flex gap-1 items-center mt-1">
+                      <Label className="text-sm font-medium mb-2 block">BG Color</Label>
+                      <div className="flex gap-2">
                         <Input
-                          id="edit-dialogue-bg-color"
                           type="color"
                           value={positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? "#ffffff" : (positionedImages[editingDialogueIndex].backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff")}
                           onChange={(e) => {
@@ -2808,49 +2809,65 @@ export function SectionPageEditor({
                             const b = parseInt(hex.slice(5, 7), 16);
                             handleDialoguePropertyChange(editingDialogueIndex, { backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)` });
                           }}
-                          className="h-8 flex-1"
+                          className="flex-1 h-10 cursor-pointer"
                           disabled={positionedImages[editingDialogueIndex].backgroundColor === 'transparent'}
                           data-testid="input-edit-dialogue-bg-color"
                         />
-                        <div className="flex items-center gap-1">
-                          <Checkbox
-                            id="edit-dialogue-no-bg"
-                            checked={positionedImages[editingDialogueIndex].backgroundColor === 'transparent'}
-                            onCheckedChange={(checked) => {
-                              handleDialoguePropertyChange(editingDialogueIndex, { 
-                                backgroundColor: checked ? 'transparent' : 'rgba(255, 255, 255, 0.9)' 
-                              });
-                            }}
-                            data-testid="checkbox-edit-dialogue-no-bg"
-                          />
-                          <Label htmlFor="edit-dialogue-no-bg" className="text-xs cursor-pointer">None</Label>
-                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant={positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'default' : 'outline'}
+                          className="h-10 w-10"
+                          onClick={() => {
+                            handleDialoguePropertyChange(editingDialogueIndex, { 
+                              backgroundColor: positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'rgba(255, 255, 255, 0.9)' : 'transparent'
+                            });
+                          }}
+                          data-testid="button-toggle-bg"
+                        >
+                          <X className="w-5 h-5" />
+                        </Button>
                       </div>
                     </div>
-                    <div>
-                      <Label htmlFor="edit-dialogue-font-color" className="text-xs">Font</Label>
+                  </div>
+
+                  {/* Font color - full width */}
+                  <div>
+                    <Label className="text-sm font-medium mb-2 block">Font Color</Label>
+                    <div className="flex gap-2">
                       <Input
-                        id="edit-dialogue-font-color"
                         type="color"
                         value={positionedImages[editingDialogueIndex].fontColor || "#000000"}
                         onChange={(e) => {
                           handleDialoguePropertyChange(editingDialogueIndex, { fontColor: e.target.value });
                         }}
-                        className="mt-1 h-8"
+                        className="flex-1 h-10 cursor-pointer"
                         data-testid="input-edit-dialogue-font-color"
                       />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        className="h-10 w-10 opacity-50 cursor-not-allowed"
+                        disabled
+                        data-testid="button-toggle-font-color"
+                      >
+                        <X className="w-5 h-5" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+
+                  {/* Font Style and Size */}
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label htmlFor="edit-dialogue-font-family" className="text-xs">Font Family</Label>
+                      <Label htmlFor="edit-dialogue-font-family" className="text-sm font-medium mb-2 block">Font Style</Label>
                       <Select
                         value={positionedImages[editingDialogueIndex].fontFamily || "Arial"}
                         onValueChange={(value) => {
                           handleDialoguePropertyChange(editingDialogueIndex, { fontFamily: value });
                         }}
                       >
-                        <SelectTrigger id="edit-dialogue-font-family" className="mt-1 h-8" data-testid="select-edit-dialogue-font-family">
+                        <SelectTrigger id="edit-dialogue-font-family" className="h-10" data-testid="select-edit-dialogue-font-family">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2862,7 +2879,7 @@ export function SectionPageEditor({
                       </Select>
                     </div>
                     <div>
-                      <Label htmlFor="edit-dialogue-font-size" className="text-xs">Font Size</Label>
+                      <Label htmlFor="edit-dialogue-font-size" className="text-sm font-medium mb-2 block">Font Size</Label>
                       <Input
                         id="edit-dialogue-font-size"
                         type="number"
@@ -2872,56 +2889,26 @@ export function SectionPageEditor({
                         onChange={(e) => {
                           handleDialoguePropertyChange(editingDialogueIndex, { fontSize: parseFloat(e.target.value) });
                         }}
-                        className="mt-1 h-8"
+                        className="h-10"
                         data-testid="input-edit-dialogue-font-size"
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label htmlFor="edit-dialogue-width" className="text-xs">Width</Label>
-                      <Input
-                        id="edit-dialogue-width"
-                        type="number"
-                        min="100"
-                        max="600"
-                        step="10"
-                        value={positionedImages[editingDialogueIndex].width || 200}
-                        onChange={(e) => {
-                          handleDialoguePropertyChange(editingDialogueIndex, { width: parseFloat(e.target.value) });
-                        }}
-                        className="mt-1 h-8"
-                        data-testid="input-edit-dialogue-width"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="edit-dialogue-height" className="text-xs">Height</Label>
-                      <Input
-                        id="edit-dialogue-height"
-                        type="number"
-                        min="50"
-                        max="400"
-                        step="10"
-                        value={positionedImages[editingDialogueIndex].height || 100}
-                        onChange={(e) => {
-                          handleDialoguePropertyChange(editingDialogueIndex, { height: parseFloat(e.target.value) });
-                        }}
-                        className="mt-1 h-8"
-                        data-testid="input-edit-dialogue-height"
-                      />
-                    </div>
+
+                  {/* Edit text area - collapsible */}
+                  <div>
+                    <Label htmlFor="edit-dialogue-text" className="text-sm font-medium mb-2 block">Edit Text</Label>
+                    <Textarea
+                      id="edit-dialogue-text"
+                      value={stripHTML(positionedImages[editingDialogueIndex].dialogueText || "")}
+                      onChange={(e) => {
+                        handleDialoguePropertyChange(editingDialogueIndex, { dialogueText: e.target.value });
+                      }}
+                      placeholder="Enter dialogue text..."
+                      className="min-h-20"
+                      data-testid="input-inline-dialogue-edit"
+                    />
                   </div>
-                </div>
-                <div className="flex gap-2 justify-end mt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setEditingDialogueIndex(null)}
-                    data-testid="button-close-dialogue-edit"
-                  >
-                    Close
-                  </Button>
                 </div>
               </div>
             )}
