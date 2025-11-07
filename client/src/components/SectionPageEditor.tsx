@@ -2751,6 +2751,20 @@ export function SectionPageEditor({
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="space-y-2.5">
+                  {/* Close button */}
+                  <div className="flex justify-end -mt-1 -mr-1">
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8"
+                      onClick={() => setEditingDialogueIndex(null)}
+                      data-testid="button-close-dialogue-edit"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+
                   {/* Preview area */}
                   <div 
                     className="border-2 rounded-md p-4 min-h-32 flex items-center justify-center text-center text-sm"
