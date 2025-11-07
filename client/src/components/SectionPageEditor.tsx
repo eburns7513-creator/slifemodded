@@ -2765,13 +2765,15 @@ export function SectionPageEditor({
                 <div className="space-y-1.5">
                   {/* Preview area */}
                   <div 
-                    className="border-2 rounded-md p-3 min-h-24 flex items-center justify-center text-center text-xs"
+                    className="border-2 rounded-md p-2 h-24 overflow-hidden text-left break-words"
                     style={{
                       borderColor: positionedImages[editingDialogueIndex].borderColor === 'none' ? 'transparent' : (positionedImages[editingDialogueIndex].borderColor || '#000000'),
                       backgroundColor: positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'transparent' : (positionedImages[editingDialogueIndex].backgroundColor || 'rgba(255, 255, 255, 0.9)'),
                       color: positionedImages[editingDialogueIndex].fontColor || '#000000',
                       fontFamily: positionedImages[editingDialogueIndex].fontFamily || 'Arial',
                       fontSize: `${positionedImages[editingDialogueIndex].fontSize || 14}px`,
+                      wordWrap: 'break-word',
+                      overflowWrap: 'break-word',
                     }}
                   >
                     {stripHTML(positionedImages[editingDialogueIndex].dialogueText || "Dialogue Text")}
