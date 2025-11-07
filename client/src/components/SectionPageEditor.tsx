@@ -2742,32 +2742,30 @@ export function SectionPageEditor({
             {/* Inline dialogue editing overlay */}
             {editingDialogueIndex !== null && positionedImages[editingDialogueIndex]?.isDialogueBox && (
               <div
-                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-3 z-[1000]"
+                className="absolute bg-background border-2 border-primary rounded-md shadow-lg p-2 z-[1000]"
                 style={{
                   left: `${positionedImages[editingDialogueIndex].x}%`,
                   top: `${positionedImages[editingDialogueIndex].y}%`,
-                  width: '420px',
+                  width: '315px',
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="space-y-2.5">
-                  {/* Close button */}
-                  <div className="flex justify-end -mt-1 -mr-1">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="h-8 w-8"
-                      onClick={() => setEditingDialogueIndex(null)}
-                      data-testid="button-close-dialogue-edit"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
+                {/* Close button - absolute position */}
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 absolute top-1 right-1 z-10"
+                  onClick={() => setEditingDialogueIndex(null)}
+                  data-testid="button-close-dialogue-edit"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </Button>
 
+                <div className="space-y-1.5">
                   {/* Preview area */}
                   <div 
-                    className="border-2 rounded-md p-4 min-h-32 flex items-center justify-center text-center text-sm"
+                    className="border-2 rounded-md p-3 min-h-24 flex items-center justify-center text-center text-xs"
                     style={{
                       borderColor: positionedImages[editingDialogueIndex].borderColor === 'none' ? 'transparent' : (positionedImages[editingDialogueIndex].borderColor || '#000000'),
                       backgroundColor: positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'transparent' : (positionedImages[editingDialogueIndex].backgroundColor || 'rgba(255, 255, 255, 0.9)'),
@@ -2780,17 +2778,17 @@ export function SectionPageEditor({
                   </div>
 
                   {/* Color controls row */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-1.5">
                     <div>
-                      <Label className="text-xs mb-1.5 block">Border Color</Label>
-                      <div className="flex gap-1.5">
+                      <Label className="text-xs mb-1 block">Border Color</Label>
+                      <div className="flex gap-1">
                         <Input
                           type="color"
                           value={positionedImages[editingDialogueIndex].borderColor === 'none' ? "#000000" : (positionedImages[editingDialogueIndex].borderColor || "#000000")}
                           onChange={(e) => {
                             handleDialoguePropertyChange(editingDialogueIndex, { borderColor: e.target.value });
                           }}
-                          className="flex-1 h-9 cursor-pointer"
+                          className="flex-1 h-8 cursor-pointer"
                           disabled={positionedImages[editingDialogueIndex].borderColor === 'none'}
                           data-testid="input-edit-dialogue-border-color"
                         />
@@ -2798,7 +2796,7 @@ export function SectionPageEditor({
                           type="button"
                           size="icon"
                           variant={positionedImages[editingDialogueIndex].borderColor === 'none' ? 'default' : 'outline'}
-                          className="h-9 w-9"
+                          className="h-8 w-8"
                           onClick={() => {
                             handleDialoguePropertyChange(editingDialogueIndex, { 
                               borderColor: positionedImages[editingDialogueIndex].borderColor === 'none' ? '#000000' : 'none'
@@ -2806,13 +2804,13 @@ export function SectionPageEditor({
                           }}
                           data-testid="button-toggle-border"
                         >
-                          <X className="w-4 h-4" />
+                          <X className="w-3.5 h-3.5" />
                         </Button>
                       </div>
                     </div>
                     <div>
-                      <Label className="text-xs mb-1.5 block">BG Color</Label>
-                      <div className="flex gap-1.5">
+                      <Label className="text-xs mb-1 block">BG Color</Label>
+                      <div className="flex gap-1">
                         <Input
                           type="color"
                           value={positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? "#ffffff" : (positionedImages[editingDialogueIndex].backgroundColor?.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+).*\)/, (_, r, g, b) => `#${parseInt(r).toString(16).padStart(2, '0')}${parseInt(g).toString(16).padStart(2, '0')}${parseInt(b).toString(16).padStart(2, '0')}`) || "#ffffff")}
@@ -2823,7 +2821,7 @@ export function SectionPageEditor({
                             const b = parseInt(hex.slice(5, 7), 16);
                             handleDialoguePropertyChange(editingDialogueIndex, { backgroundColor: `rgba(${r}, ${g}, ${b}, 0.9)` });
                           }}
-                          className="flex-1 h-9 cursor-pointer"
+                          className="flex-1 h-8 cursor-pointer"
                           disabled={positionedImages[editingDialogueIndex].backgroundColor === 'transparent'}
                           data-testid="input-edit-dialogue-bg-color"
                         />
@@ -2831,7 +2829,7 @@ export function SectionPageEditor({
                           type="button"
                           size="icon"
                           variant={positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'default' : 'outline'}
-                          className="h-9 w-9"
+                          className="h-8 w-8"
                           onClick={() => {
                             handleDialoguePropertyChange(editingDialogueIndex, { 
                               backgroundColor: positionedImages[editingDialogueIndex].backgroundColor === 'transparent' ? 'rgba(255, 255, 255, 0.9)' : 'transparent'
@@ -2839,7 +2837,7 @@ export function SectionPageEditor({
                           }}
                           data-testid="button-toggle-bg"
                         >
-                          <X className="w-4 h-4" />
+                          <X className="w-3.5 h-3.5" />
                         </Button>
                       </div>
                     </div>
@@ -2847,41 +2845,41 @@ export function SectionPageEditor({
 
                   {/* Font color - full width */}
                   <div>
-                    <Label className="text-xs mb-1.5 block">Font Color</Label>
-                    <div className="flex gap-1.5">
+                    <Label className="text-xs mb-1 block">Font Color</Label>
+                    <div className="flex gap-1">
                       <Input
                         type="color"
                         value={positionedImages[editingDialogueIndex].fontColor || "#000000"}
                         onChange={(e) => {
                           handleDialoguePropertyChange(editingDialogueIndex, { fontColor: e.target.value });
                         }}
-                        className="flex-1 h-9 cursor-pointer"
+                        className="flex-1 h-8 cursor-pointer"
                         data-testid="input-edit-dialogue-font-color"
                       />
                       <Button
                         type="button"
                         size="icon"
                         variant="outline"
-                        className="h-9 w-9 opacity-50 cursor-not-allowed"
+                        className="h-8 w-8 opacity-50 cursor-not-allowed"
                         disabled
                         data-testid="button-toggle-font-color"
                       >
-                        <X className="w-4 h-4" />
+                        <X className="w-3.5 h-3.5" />
                       </Button>
                     </div>
                   </div>
 
                   {/* Font Style and Size */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-1.5">
                     <div>
-                      <Label htmlFor="edit-dialogue-font-family" className="text-xs mb-1.5 block">Font Style</Label>
+                      <Label htmlFor="edit-dialogue-font-family" className="text-xs mb-1 block">Font Style</Label>
                       <Select
                         value={positionedImages[editingDialogueIndex].fontFamily || "Arial"}
                         onValueChange={(value) => {
                           handleDialoguePropertyChange(editingDialogueIndex, { fontFamily: value });
                         }}
                       >
-                        <SelectTrigger id="edit-dialogue-font-family" className="h-9" data-testid="select-edit-dialogue-font-family">
+                        <SelectTrigger id="edit-dialogue-font-family" className="h-8" data-testid="select-edit-dialogue-font-family">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2893,7 +2891,7 @@ export function SectionPageEditor({
                       </Select>
                     </div>
                     <div>
-                      <Label htmlFor="edit-dialogue-font-size" className="text-xs mb-1.5 block">Font Size</Label>
+                      <Label htmlFor="edit-dialogue-font-size" className="text-xs mb-1 block">Font Size</Label>
                       <Input
                         id="edit-dialogue-font-size"
                         type="number"
@@ -2903,7 +2901,7 @@ export function SectionPageEditor({
                         onChange={(e) => {
                           handleDialoguePropertyChange(editingDialogueIndex, { fontSize: parseFloat(e.target.value) });
                         }}
-                        className="h-9"
+                        className="h-8"
                         data-testid="input-edit-dialogue-font-size"
                       />
                     </div>
@@ -2911,7 +2909,7 @@ export function SectionPageEditor({
 
                   {/* Edit text area */}
                   <div>
-                    <Label htmlFor="edit-dialogue-text" className="text-xs mb-1.5 block">Edit Text</Label>
+                    <Label htmlFor="edit-dialogue-text" className="text-xs mb-1 block">Edit Text</Label>
                     <Textarea
                       id="edit-dialogue-text"
                       value={stripHTML(positionedImages[editingDialogueIndex].dialogueText || "")}
@@ -2919,7 +2917,7 @@ export function SectionPageEditor({
                         handleDialoguePropertyChange(editingDialogueIndex, { dialogueText: e.target.value });
                       }}
                       placeholder="Enter dialogue text..."
-                      className="min-h-16 text-sm"
+                      className="min-h-12 text-xs"
                       data-testid="input-inline-dialogue-edit"
                     />
                   </div>
