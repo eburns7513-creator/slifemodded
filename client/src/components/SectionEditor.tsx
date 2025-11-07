@@ -472,7 +472,7 @@ function PositionedImageItem({
           </Button>
           {selectedIndex === index && (
             <>
-              {!img.isDialogueBox && (
+              {!img.isDialogueBox && !img.isShape && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
@@ -483,7 +483,7 @@ function PositionedImageItem({
                   <Maximize2 className="w-4 h-4" />
                 </button>
               )}
-              {img.isDialogueBox && onWidthResizeStart && (
+              {(img.isDialogueBox || img.isShape) && onWidthResizeStart && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -497,7 +497,7 @@ function PositionedImageItem({
                   <ArrowLeftRight className="w-4 h-4" />
                 </button>
               )}
-              {img.isDialogueBox && onHeightResizeStart && (
+              {(img.isDialogueBox || img.isShape) && onHeightResizeStart && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
@@ -785,83 +785,56 @@ export function SectionEditor({
   };
 
   const createShape = async (shapeType: 'rectangle' | 'square' | 'circle' | 'oval') => {
-    const SCALE_FACTOR = 3;
     const width = shapeType === 'square' ? 200 : 300;
     const height = shapeType === 'square' || shapeType === 'circle' ? 200 : 150;
     
-    const darkerStroke = shapeColor.replace('#', '');
-    const r = Math.max(0, parseInt(darkerStroke.substring(0, 2), 16) - 40);
-    const g = Math.max(0, parseInt(darkerStroke.substring(2, 4), 16) - 40);
-    const b = Math.max(0, parseInt(darkerStroke.substring(4, 6), 16) - 40);
-    const strokeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-    
-    const canvas = document.createElement('canvas');
-    canvas.width = width * SCALE_FACTOR;
-    canvas.height = height * SCALE_FACTOR;
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) return;
-    
-    ctx.scale(SCALE_FACTOR, SCALE_FACTOR);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    
-    ctx.fillStyle = shapeColor;
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 3;
-    
-    if (shapeType === 'rectangle' || shapeType === 'square') {
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeRect(0, 0, width, height);
-    } else {
-      ctx.beginPath();
-      const radiusX = width / 2;
-      const radiusY = height / 2;
-      ctx.ellipse(radiusX, radiusY, radiusX - 2, radiusY - 2, 0, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.stroke();
-    }
-    
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const fileName = `shape-${Date.now()}.png`;
-        const file = new File([blob], fileName, { type: 'image/png' });
-        
-        setPreviewUrls(prev => new Map(prev).set(fileName, url));
-        
-        const newShapeImage: PositionedImage = {
-          url,
-          order: positionedImages.length,
-          x: 50,
-          y: 50,
-          scale: 1,
-          rotate: 0,
-          isDialogueBox: false,
-          isTextField: false,
-          isShape: true,
-          shapeType,
-          shapeColor,
-          useNarration: false,
-          voiceSourceType: "audio_file",
-          speechifyVoiceId: null,
-          borderColor: "#000000",
-          backgroundColor: "rgba(255, 255, 255, 0.9)",
-          fontFamily: "Arial",
-          fontColor: "#000000",
-          fontSize: 14,
-          hideOrderNumber: false,
-          delay: 0,
-          layerType: "legacy" as const,
-          textPadding: 8,
-          isNew: true,
-          file,
-          fileName,
-        };
-        
-        setPositionedImages(prev => [...prev, newShapeImage]);
-      }
+    const blob = await renderShapeAsImage({
+      shapeType,
+      color: shapeColor,
+      borderColor: 'none',
+      width,
+      height
     });
+    
+    const url = URL.createObjectURL(blob);
+    const fileName = `shape-${Date.now()}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    
+    setPreviewUrls(prev => new Map(prev).set(fileName, url));
+    
+    const newShapeImage: PositionedImage = {
+      url,
+      order: positionedImages.length,
+      x: 50,
+      y: 50,
+      scale: 1,
+      rotate: 0,
+      isDialogueBox: false,
+      isTextField: false,
+      isShape: true,
+      shapeType,
+      shapeColor,
+      shapeBorderColor: 'none',
+      width,
+      height,
+      useNarration: false,
+      voiceSourceType: "audio_file",
+      speechifyVoiceId: null,
+      borderColor: "#000000",
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
+      fontFamily: "Arial",
+      fontColor: "#000000",
+      fontSize: 14,
+      hideOrderNumber: false,
+      delay: 0,
+      layerType: "legacy" as const,
+      textPadding: 8,
+      isNew: true,
+      file,
+      fileName,
+    };
+    
+    setPositionedImages(prev => [...prev, newShapeImage]);
   };
 
   const createTextField = async () => {
@@ -997,12 +970,13 @@ export function SectionEditor({
     const img = positionedImagesRef.current[index];
     if (!img.isShape) return;
     
-    const width = img.shapeType === 'square' ? 200 : 300;
-    const height = img.shapeType === 'square' || img.shapeType === 'circle' ? 200 : 150;
+    const width = img.width || (img.shapeType === 'square' ? 200 : 300);
+    const height = img.height || (img.shapeType === 'square' || img.shapeType === 'circle' ? 200 : 150);
     
     const blob = await renderShapeAsImage({
       shapeType: img.shapeType as 'rectangle' | 'square' | 'circle' | 'oval',
       color: img.shapeColor || '#3b82f6',
+      borderColor: img.shapeBorderColor,
       width,
       height
     });
@@ -1590,11 +1564,13 @@ export function SectionEditor({
   };
 
   const handlePreviewMouseUp = () => {
-    // If we were resizing a dialogue box, trigger regeneration
+    // If we were resizing a dialogue box or shape, trigger regeneration
     if (draggingIndex !== null && (interactionMode === 'resize-width' || interactionMode === 'resize-height')) {
       const img = positionedImages[draggingIndex];
       if (img?.isDialogueBox) {
         handleRegenerateDialogueImage(draggingIndex);
+      } else if (img?.isShape) {
+        handleRegenerateShape(draggingIndex);
       }
     }
     
@@ -2305,7 +2281,13 @@ export function SectionEditor({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Arial">Arial</SelectItem>
+                          <SelectItem value="Helvetica">Helvetica</SelectItem>
+                          <SelectItem value="Times New Roman">Times New Roman</SelectItem>
                           <SelectItem value="Georgia">Georgia</SelectItem>
+                          <SelectItem value="Courier New">Courier New</SelectItem>
+                          <SelectItem value="Verdana">Verdana</SelectItem>
+                          <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
+                          <SelectItem value="Impact">Impact</SelectItem>
                           <SelectItem value="Quicksand">Quicksand</SelectItem>
                           <SelectItem value="Fredoka">Fredoka</SelectItem>
                         </SelectContent>
@@ -2385,24 +2367,88 @@ export function SectionEditor({
                 style={{
                   left: `${positionedImages[editingShapeIndex].x}%`,
                   top: `${positionedImages[editingShapeIndex].y}%`,
-                  minWidth: '200px',
+                  minWidth: '300px',
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="edit-shape-color" className="text-xs">Shape Color</Label>
-                    <Input
-                      id="edit-shape-color"
-                      type="color"
-                      value={positionedImages[editingShapeIndex].shapeColor || "#3b82f6"}
-                      onChange={(e) => {
-                        handleShapePropertyChange(editingShapeIndex, { shapeColor: e.target.value });
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <Label htmlFor="edit-shape-border-color" className="text-base">Border Color</Label>
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="w-10 h-10 rounded-full"
+                      onClick={() => {
+                        handleShapePropertyChange(editingShapeIndex, { shapeBorderColor: 'none' });
                       }}
-                      className="mt-1 h-8"
-                      data-testid="input-edit-shape-color"
-                    />
+                      title="Remove border"
+                      data-testid="button-remove-shape-border"
+                    >
+                      <svg className="w-6 h-6 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                      </svg>
+                    </Button>
                   </div>
+                  <Input
+                    id="edit-shape-border-color"
+                    type="color"
+                    value={
+                      positionedImages[editingShapeIndex].shapeBorderColor === 'none' 
+                        ? '#000000' 
+                        : (positionedImages[editingShapeIndex].shapeBorderColor || "#000000")
+                    }
+                    onChange={(e) => {
+                      handleShapePropertyChange(editingShapeIndex, { shapeBorderColor: e.target.value });
+                    }}
+                    disabled={positionedImages[editingShapeIndex].shapeBorderColor === 'none'}
+                    className="h-10"
+                    data-testid="input-edit-shape-border-color"
+                  />
+                  
+                  <div className="flex items-center gap-2 mt-4">
+                    <div className="flex-1">
+                      <Label htmlFor="edit-shape-bg-color" className="text-base">BG Color</Label>
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="w-10 h-10 rounded-full"
+                      onClick={() => {
+                        handleShapePropertyChange(editingShapeIndex, { shapeColor: 'transparent' });
+                      }}
+                      title="Remove background"
+                      data-testid="button-remove-shape-bg"
+                    >
+                      <svg className="w-6 h-6 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                      </svg>
+                    </Button>
+                  </div>
+                  <Input
+                    id="edit-shape-bg-color"
+                    type="color"
+                    value={
+                      positionedImages[editingShapeIndex].shapeColor === 'transparent' || 
+                      positionedImages[editingShapeIndex].shapeColor === 'none' 
+                        ? '#3b82f6' 
+                        : (positionedImages[editingShapeIndex].shapeColor || "#3b82f6")
+                    }
+                    onChange={(e) => {
+                      handleShapePropertyChange(editingShapeIndex, { shapeColor: e.target.value });
+                    }}
+                    disabled={
+                      positionedImages[editingShapeIndex].shapeColor === 'transparent' || 
+                      positionedImages[editingShapeIndex].shapeColor === 'none'
+                    }
+                    className="h-10"
+                    data-testid="input-edit-shape-bg-color"
+                  />
                 </div>
                 <div className="flex gap-2 justify-end mt-3">
                   <Button

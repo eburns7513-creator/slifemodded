@@ -23,6 +23,9 @@ export async function renderShapeAsImage(config: ShapeConfig): Promise<Blob> {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     
+    // Clear canvas to ensure transparent background
+    ctx.clearRect(0, 0, config.width, config.height);
+    
     // Determine border color
     let strokeColor: string;
     if (config.borderColor && config.borderColor !== 'none') {
@@ -40,10 +43,16 @@ export async function renderShapeAsImage(config: ShapeConfig): Promise<Blob> {
       strokeColor = '';
     }
     
-    ctx.fillStyle = config.color;
+    // Only set fill style and fill if color is not 'transparent' or 'none'
+    const shouldFill = config.color !== 'transparent' && config.color !== 'none';
+    if (shouldFill) {
+      ctx.fillStyle = config.color;
+    }
     
     if (config.shapeType === 'rectangle' || config.shapeType === 'square') {
-      ctx.fillRect(0, 0, config.width, config.height);
+      if (shouldFill) {
+        ctx.fillRect(0, 0, config.width, config.height);
+      }
       if (strokeColor && config.borderColor !== 'none') {
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 3;
@@ -54,7 +63,9 @@ export async function renderShapeAsImage(config: ShapeConfig): Promise<Blob> {
       const radiusX = config.width / 2;
       const radiusY = config.height / 2;
       ctx.ellipse(radiusX, radiusY, radiusX - 2, radiusY - 2, 0, 0, 2 * Math.PI);
-      ctx.fill();
+      if (shouldFill) {
+        ctx.fill();
+      }
       if (strokeColor && config.borderColor !== 'none') {
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 3;
