@@ -599,20 +599,6 @@ function PositionedImageItem({
                   <ArrowLeftRight className="w-4 h-4" />
                 </button>
               )}
-              {img.isDialogueBox && onHeightResizeStart && (
-                <button
-                  type="button"
-                  className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onHeightResizeStart(index, e);
-                  }}
-                  title="Drag to resize height"
-                  data-testid={`button-resize-height-${index}`}
-                >
-                  <ArrowUpDown className="w-4 h-4" />
-                </button>
-              )}
               <button
                 type="button"
                 className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -642,6 +628,30 @@ function PositionedImageItem({
             </>
           )}
         </div>
+        {/* Vertical resize handle at the bottom of dialogue box */}
+        {selectedIndex === index && img.isDialogueBox && onHeightResizeStart && (
+          <div
+            className="absolute flex justify-center pointer-events-auto"
+            style={{
+              bottom: '-20px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <button
+              type="button"
+              className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                onHeightResizeStart(index, e);
+              }}
+              title="Drag to resize height"
+              data-testid={`button-resize-height-${index}`}
+            >
+              <ArrowUpDown className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
