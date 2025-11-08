@@ -6,12 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, Play, Save, Download, FolderOpen } from "lucide-react";
+import { Plus, Trash2, Play, Save, Download, FolderOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { SavedReport, ReportField, ReportJoin } from "@shared/schema";
 
 interface TableInfo {
@@ -47,6 +49,8 @@ export function ReportBuilder() {
   const [reportDescription, setReportDescription] = useState("");
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
+  const [isFieldPickerOpen, setIsFieldPickerOpen] = useState(false);
+  const [expandedTables, setExpandedTables] = useState<Set<string>>(new Set());
 
   const { data: tables = [] } = useQuery<TableInfo[]>({
     queryKey: ["/api/reports/tables"],
@@ -128,19 +132,45 @@ export function ReportBuilder() {
     },
   });
 
-  const handleAddField = (table: string) => {
-    const tableFields = fieldsByTable[table] || [];
-    const field = tableFields[0]?.name || "";
-    if (field) {
+  const handleAddField = (table: string, fieldName: string) => {
+    const isAlreadySelected = selectedFields.some(
+      f => f.table === table && f.field === fieldName
+    );
+    
+    if (isAlreadySelected) {
+      // Remove the field
+      setSelectedFields(selectedFields.filter(
+        f => !(f.table === table && f.field === fieldName)
+      ));
+    } else {
+      // Add the field
       setSelectedFields([
         ...selectedFields,
         {
           table,
-          field,
+          field: fieldName,
           summaryFunction: "none",
         },
       ]);
     }
+  };
+
+  const isFieldSelected = (table: string, fieldName: string) => {
+    return selectedFields.some(f => f.table === table && f.field === fieldName);
+  };
+
+  const toggleTableExpanded = (tableName: string) => {
+    const newExpanded = new Set(expandedTables);
+    if (newExpanded.has(tableName)) {
+      newExpanded.delete(tableName);
+    } else {
+      newExpanded.add(tableName);
+    }
+    setExpandedTables(newExpanded);
+  };
+
+  const getSelectedFieldsCount = (tableName: string) => {
+    return selectedFields.filter(f => f.table === tableName).length;
   };
 
   const handleRemoveField = (index: number) => {
@@ -439,18 +469,14 @@ export function ReportBuilder() {
                     <CardTitle>3. Select Fields</CardTitle>
                     <CardDescription>Choose which fields to include in your report</CardDescription>
                   </div>
-                  <Select onValueChange={handleAddField}>
-                    <SelectTrigger className="w-48" data-testid="select-add-field">
-                      <SelectValue placeholder="Add field" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {allTables.map((table) => (
-                        <SelectItem key={table} value={table} data-testid={`option-add-field-${table}`}>
-                          Add from {table}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Button
+                    size="sm"
+                    onClick={() => setIsFieldPickerOpen(true)}
+                    data-testid="button-open-field-picker"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add/Remove Fields
+                  </Button>
                 </CardHeader>
                 <CardContent>
                   {selectedFields.length === 0 ? (
@@ -462,39 +488,21 @@ export function ReportBuilder() {
                           <div className="flex-1 grid grid-cols-4 gap-2">
                             <div>
                               <Label className="text-xs">Table</Label>
-                              <Select
+                              <Input
                                 value={field.table}
-                                onValueChange={(value) => handleUpdateField(index, { table: value })}
-                              >
-                                <SelectTrigger data-testid={`select-field-table-${index}`}>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {allTables.map((table) => (
-                                    <SelectItem key={table} value={table}>
-                                      {table}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                readOnly
+                                className="text-xs bg-muted"
+                                data-testid={`text-field-table-${index}`}
+                              />
                             </div>
                             <div>
                               <Label className="text-xs">Field</Label>
-                              <Select
+                              <Input
                                 value={field.field}
-                                onValueChange={(value) => handleUpdateField(index, { field: value })}
-                              >
-                                <SelectTrigger data-testid={`select-field-name-${index}`}>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {(fieldsByTable[field.table] || []).map((f) => (
-                                    <SelectItem key={f.name} value={f.name}>
-                                      {f.label} ({f.type})
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                readOnly
+                                className="text-xs bg-muted"
+                                data-testid={`text-field-name-${index}`}
+                              />
                             </div>
                             <div>
                               <Label className="text-xs">Summary Function</Label>
@@ -682,6 +690,123 @@ export function ReportBuilder() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Field Picker Dialog */}
+      <Dialog open={isFieldPickerOpen} onOpenChange={setIsFieldPickerOpen}>
+        <DialogContent className="max-w-5xl max-h-[80vh]">
+          <DialogHeader>
+            <DialogTitle>Add/Remove Fields</DialogTitle>
+            <DialogDescription>
+              Click fields on the left to add them, or click selected fields on the right to remove them
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 h-[60vh]">
+            {/* Left: Available Fields */}
+            <div className="border rounded-lg">
+              <div className="bg-muted p-3 border-b">
+                <h3 className="font-semibold">Available Fields</h3>
+                <p className="text-sm text-muted-foreground">Click to add</p>
+              </div>
+              <ScrollArea className="h-[calc(60vh-4rem)]">
+                <div className="p-2 space-y-1">
+                  {allTables.map((tableName) => {
+                    const tableFields = fieldsByTable[tableName] || [];
+                    const tableLabel = tables.find(t => t.name === tableName)?.label || tableName;
+                    const selectedCount = getSelectedFieldsCount(tableName);
+                    const isExpanded = expandedTables.has(tableName);
+                    
+                    return (
+                      <div key={tableName}>
+                        <button
+                          onClick={() => toggleTableExpanded(tableName)}
+                          className="w-full flex items-center justify-between p-2 hover-elevate active-elevate-2 rounded"
+                          data-testid={`toggle-table-${tableName}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            {isExpanded ? (
+                              <ChevronDown className="w-4 h-4" />
+                            ) : (
+                              <ChevronRight className="w-4 h-4" />
+                            )}
+                            <span className="font-medium">{tableLabel}</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            {selectedCount}/{tableFields.length}
+                          </span>
+                        </button>
+                        {isExpanded && (
+                          <div className="ml-6 space-y-0.5 mt-1">
+                            {tableFields.map((field) => {
+                              const selected = isFieldSelected(tableName, field.name);
+                              return (
+                                <button
+                                  key={field.name}
+                                  onClick={() => handleAddField(tableName, field.name)}
+                                  className={`w-full text-left px-3 py-2 rounded text-sm hover-elevate active-elevate-2 ${
+                                    selected ? 'bg-muted' : ''
+                                  }`}
+                                  data-testid={`field-${tableName}-${field.name}`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span>{field.label}</span>
+                                    <span className="text-xs text-muted-foreground">{field.type}</span>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            </div>
+
+            {/* Right: Selected Fields */}
+            <div className="border rounded-lg">
+              <div className="bg-muted p-3 border-b">
+                <h3 className="font-semibold">Selected Fields ({selectedFields.length})</h3>
+                <p className="text-sm text-muted-foreground">Click to remove</p>
+              </div>
+              <ScrollArea className="h-[calc(60vh-4rem)]">
+                <div className="p-2 space-y-1">
+                  {selectedFields.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-8">No fields selected</p>
+                  ) : (
+                    selectedFields.map((field, index) => {
+                      const tableLabel = tables.find(t => t.name === field.table)?.label || field.table;
+                      const fieldInfo = fieldsByTable[field.table]?.find(f => f.name === field.field);
+                      
+                      return (
+                        <button
+                          key={index}
+                          onClick={() => handleAddField(field.table, field.field)}
+                          className="w-full text-left px-3 py-2 rounded text-sm hover-elevate active-elevate-2 bg-card"
+                          data-testid={`selected-field-${index}`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="font-medium">{fieldInfo?.label || field.field}</div>
+                              <div className="text-xs text-muted-foreground">{tableLabel}</div>
+                            </div>
+                            <span className="text-xs text-muted-foreground">{fieldInfo?.type}</span>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </ScrollArea>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setIsFieldPickerOpen(false)} data-testid="button-close-field-picker">
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
