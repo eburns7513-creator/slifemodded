@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell } from "lucide-react";
+import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -328,13 +328,22 @@ export function TopBar() {
                       </DropdownMenuItem>
                     )}
                     {user.email === "jburnsep@gmail.com" && (
-                      <DropdownMenuItem
-                        onClick={() => setLocation("/admin-analytics")}
-                        data-testid="menu-item-admin-analytics"
-                      >
-                        <BarChart3 className="w-4 h-4 mr-2" />
-                        Admin Analytics
-                      </DropdownMenuItem>
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => setLocation("/admin-analytics")}
+                          data-testid="menu-item-admin-analytics"
+                        >
+                          <BarChart3 className="w-4 h-4 mr-2" />
+                          Admin Analytics
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setLocation("/manage?view=reports")}
+                          data-testid="menu-item-report-builder"
+                        >
+                          <FileText className="w-4 h-4 mr-2" />
+                          Report Builder
+                        </DropdownMenuItem>
+                      </>
                     )}
                     {user.isAdmin && (
                       <DropdownMenuItem

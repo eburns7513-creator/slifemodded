@@ -91,7 +91,11 @@ export default function Management() {
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
-  const [showReportBuilder, setShowReportBuilder] = useState(false);
+  
+  // Check URL for view parameter to auto-open report builder
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialView = urlParams.get('view');
+  const [showReportBuilder, setShowReportBuilder] = useState(initialView === 'reports');
   
   // Preview mode state
   const [isPreviewMode, setIsPreviewMode] = useState(false);
