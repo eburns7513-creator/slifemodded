@@ -3478,38 +3478,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (field.summaryFunction && field.summaryFunction !== "none") {
           const func = field.summaryFunction.toUpperCase();
           const alias = field.alias || `${func}_${field.field}`;
-          return sql.raw(`${func}(${fullFieldName}) as ${alias}`);
+          return `${func}(${fullFieldName}) as "${alias}"`;
         } else {
           const alias = field.alias || field.field;
-          return sql.raw(`${fullFieldName} as ${alias}`);
+          return `${fullFieldName} as "${alias}"`;
         }
       });
       
-      // Start building the query
-      let query = sql.raw(`SELECT ${selectParts.map(p => p.queryChunks[0]).join(', ')} FROM ${primaryTable}`);
+      // Start building the query as a string
+      let queryString = `SELECT ${selectParts.join(', ')} FROM ${primaryTable}`;
       
       // Add JOINs
       for (const join of joins) {
         const joinType = join.joinType.toUpperCase();
-        query = sql.raw(
-          `${query.queryChunks[0]} ${joinType} JOIN ${join.table} ON ${join.leftTable}.${join.leftField} = ${join.table}.${join.rightField}`
-        );
+        queryString += ` ${joinType} JOIN ${join.table} ON ${join.leftTable}.${join.leftField} = ${join.table}.${join.rightField}`;
       }
       
       // Add GROUP BY if there are summary functions
       const hasSummaryFunctions = fields.some((f: any) => f.summaryFunction && f.summaryFunction !== "none");
       if (hasSummaryFunctions && groupByFields.length > 0) {
         const groupByClause = groupByFields.join(', ');
-        query = sql.raw(`${query.queryChunks[0]} GROUP BY ${groupByClause}`);
+        queryString += ` GROUP BY ${groupByClause}`;
       }
       
       // Add ORDER BY
       if (orderByField) {
-        query = sql.raw(`${query.queryChunks[0]} ORDER BY ${orderByField} ${orderByDirection}`);
+        queryString += ` ORDER BY ${orderByField} ${orderByDirection}`;
       }
       
       // Execute the query
-      const result = await db.execute(query);
+      const result = await db.execute(sql.raw(queryString));
       
       res.json({
         data: result.rows,
