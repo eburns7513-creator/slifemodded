@@ -985,9 +985,9 @@ export function SectionPageEditor({
     const blob = await renderShapeAsImage({
       shapeType,
       color: shapeColor,
+      borderColor: 'none',
       width,
-      height,
-      borderColor: undefined // Use default border color calculation
+      height
     });
     
     const url = URL.createObjectURL(blob);
@@ -1008,7 +1008,9 @@ export function SectionPageEditor({
       isShape: true,
       shapeType,
       shapeColor,
-      shapeBorderColor: undefined, // Will use default calculated border color
+      shapeBorderColor: 'none',
+      width,
+      height,
       useNarration: false,
       voiceSourceType: "audio_file",
       speechifyVoiceId: null,
