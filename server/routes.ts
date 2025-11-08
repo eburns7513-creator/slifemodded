@@ -2119,6 +2119,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Helper function to fetch image as buffer
+  async function fetchImageAsBuffer(imageUrl: string): Promise<Buffer | null> {
+    try {
+      // Handle data URLs
+      if (imageUrl.startsWith('data:')) {
+        const base64Data = imageUrl.split(',')[1];
+        return Buffer.from(base64Data, 'base64');
+      }
+      
+      // Handle relative URLs (server-side files)
+      if (imageUrl.startsWith('/')) {
+        const fs = await import('fs/promises');
+        const filePath = path.join(process.cwd(), 'uploads', path.basename(imageUrl));
+        return await fs.readFile(filePath);
+      }
+      
+      // Handle absolute URLs
+      const response = await fetch(imageUrl);
+      if (!response.ok) return null;
+      const arrayBuffer = await response.arrayBuffer();
+      return Buffer.from(arrayBuffer);
+    } catch (error) {
+      console.error('Failed to fetch image:', imageUrl, error);
+      return null;
+    }
+  }
+
+  // Helper function to convert image to base64
+  async function imageToBase64(imageUrl: string): Promise<string | null> {
+    try {
+      // Handle data URLs
+      if (imageUrl.startsWith('data:')) {
+        return imageUrl;
+      }
+      
+      const buffer = await fetchImageAsBuffer(imageUrl);
+      if (!buffer) return null;
+      
+      // Detect image type from URL or default to PNG
+      let mimeType = 'image/png';
+      if (imageUrl.includes('.jpg') || imageUrl.includes('.jpeg')) {
+        mimeType = 'image/jpeg';
+      } else if (imageUrl.includes('.gif')) {
+        mimeType = 'image/gif';
+      } else if (imageUrl.includes('.webp')) {
+        mimeType = 'image/webp';
+      }
+      
+      return `data:${mimeType};base64,${buffer.toString('base64')}`;
+    } catch (error) {
+      console.error('Failed to convert image to base64:', imageUrl, error);
+      return null;
+    }
+  }
+
   // Export routes
   app.get("/api/books/:bookId/export/pdf", async (req, res) => {
     try {
@@ -2132,15 +2187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Access denied" });
       }
 
-      const sections = await storage.getSections(req.params.bookId);
-      const allPages: any[] = [];
-      
-      for (const section of sections.sort((a, b) => a.order - b.order)) {
-        const pages = await storage.getSectionPages(section.id);
-        allPages.push(...pages.sort((a, b) => a.pageNumber - b.pageNumber));
-      }
-
-      const doc = new PDFDocument();
+      const doc = new PDFDocument({ size: 'A4' });
       const chunks: Buffer[] = [];
 
       doc.on('data', (chunk) => chunks.push(chunk));
@@ -2151,25 +2198,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.send(pdfBuffer);
       });
 
+      // Add cover page with cover images
       doc.fontSize(24).text(book.title, { align: 'center' });
-      doc.moveDown(2);
-
-      for (const page of allPages) {
-        doc.fontSize(12).text(`Page ${page.pageNumber}`, { align: 'center' });
-        doc.moveDown(0.5);
-        
-        if (page.content) {
-          doc.fontSize(10).text(page.content);
-        }
-
-        for (const segment of page.audioSegments || []) {
-          if (segment.text) {
-            doc.moveDown(0.5);
-            doc.fontSize(10).text(segment.text);
+      doc.moveDown(1);
+      
+      if (book.coverImages && book.coverImages.length > 0) {
+        for (const image of book.coverImages) {
+          if (image.url) {
+            const imageBuffer = await fetchImageAsBuffer(image.url);
+            if (imageBuffer) {
+              try {
+                doc.image(imageBuffer, {
+                  fit: [500, 500],
+                  align: 'center',
+                  valign: 'center'
+                });
+                doc.moveDown(1);
+              } catch (err) {
+                console.error('Failed to add cover image to PDF:', err);
+              }
+            }
           }
         }
+      }
 
-        doc.addPage();
+      // Get sections
+      const sections = await storage.getSections(req.params.bookId);
+      const sortedSections = sections.sort((a, b) => a.order - b.order);
+      
+      for (const section of sortedSections) {
+        // Add section page if enabled
+        if (section.displaySectionPage) {
+          doc.addPage();
+          doc.fontSize(20).text(section.title, { align: 'center' });
+          doc.moveDown(1);
+          
+          if (section.images && section.images.length > 0) {
+            for (const image of section.images) {
+              if (image.url) {
+                const imageBuffer = await fetchImageAsBuffer(image.url);
+                if (imageBuffer) {
+                  try {
+                    doc.image(imageBuffer, {
+                      fit: [500, 500],
+                      align: 'center',
+                      valign: 'center'
+                    });
+                    doc.moveDown(1);
+                  } catch (err) {
+                    console.error('Failed to add section image to PDF:', err);
+                  }
+                }
+              }
+            }
+          }
+        }
+        
+        // Add section pages
+        const pages = await storage.getSectionPages(section.id);
+        const sortedPages = pages.sort((a, b) => a.pageNumber - b.pageNumber);
+        
+        for (const page of sortedPages) {
+          doc.addPage();
+          
+          // Add page images
+          if (page.images && page.images.length > 0) {
+            for (const image of page.images) {
+              if (image.url) {
+                const imageBuffer = await fetchImageAsBuffer(image.url);
+                if (imageBuffer) {
+                  try {
+                    doc.image(imageBuffer, {
+                      fit: [500, 500],
+                      align: 'center',
+                      valign: 'center'
+                    });
+                    doc.moveDown(0.5);
+                  } catch (err) {
+                    console.error('Failed to add page image to PDF:', err);
+                  }
+                }
+              }
+            }
+          }
+          
+          // Add text content if any
+          if (page.content) {
+            doc.fontSize(10).text(page.content);
+            doc.moveDown(0.5);
+          }
+          
+          // Add audio segments text
+          if (page.audioSegments && page.audioSegments.length > 0) {
+            for (const segment of page.audioSegments) {
+              if (segment.text) {
+                doc.fontSize(10).text(segment.text);
+                doc.moveDown(0.3);
+              }
+            }
+          }
+        }
       }
 
       doc.end();
@@ -2191,26 +2319,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Access denied" });
       }
 
-      const sections = await storage.getSections(req.params.bookId);
-      const allPages: any[] = [];
+      const content: any[] = [];
       
-      for (const section of sections.sort((a, b) => a.order - b.order)) {
-        const pages = await storage.getSectionPages(section.id);
-        allPages.push(...pages.sort((a, b) => a.pageNumber - b.pageNumber));
-      }
-
-      const content = allPages.map(page => {
-        let html = `<h2>Page ${page.pageNumber}</h2>`;
-        if (page.content) {
-          html += `<p>${page.content}</p>`;
-        }
-        for (const segment of page.audioSegments || []) {
-          if (segment.text) {
-            html += `<p>${segment.text}</p>`;
+      // Add cover page
+      let coverHtml = `<h1 style="text-align: center;">${book.title}</h1>`;
+      if (book.coverImages && book.coverImages.length > 0) {
+        for (const image of book.coverImages) {
+          if (image.url) {
+            const base64Image = await imageToBase64(image.url);
+            if (base64Image) {
+              coverHtml += `<div style="text-align: center;"><img src="${base64Image}" alt="Cover" style="max-width: 100%; height: auto;" /></div>`;
+            }
           }
         }
-        return { title: `Page ${page.pageNumber}`, data: html };
-      });
+      }
+      content.push({ title: 'Cover', data: coverHtml });
+
+      // Get sections
+      const sections = await storage.getSections(req.params.bookId);
+      const sortedSections = sections.sort((a, b) => a.order - b.order);
+      
+      for (const section of sortedSections) {
+        // Add section page if enabled
+        if (section.displaySectionPage) {
+          let sectionHtml = `<h2 style="text-align: center;">${section.title}</h2>`;
+          
+          if (section.images && section.images.length > 0) {
+            for (const image of section.images) {
+              if (image.url) {
+                const base64Image = await imageToBase64(image.url);
+                if (base64Image) {
+                  sectionHtml += `<div style="text-align: center;"><img src="${base64Image}" alt="Section" style="max-width: 100%; height: auto;" /></div>`;
+                }
+              }
+            }
+          }
+          
+          content.push({ title: section.title, data: sectionHtml });
+        }
+        
+        // Add section pages
+        const pages = await storage.getSectionPages(section.id);
+        const sortedPages = pages.sort((a, b) => a.pageNumber - b.pageNumber);
+        
+        for (const page of sortedPages) {
+          let pageHtml = '';
+          
+          // Add page images
+          if (page.images && page.images.length > 0) {
+            for (const image of page.images) {
+              if (image.url) {
+                const base64Image = await imageToBase64(image.url);
+                if (base64Image) {
+                  pageHtml += `<div style="text-align: center;"><img src="${base64Image}" alt="Page content" style="max-width: 100%; height: auto;" /></div>`;
+                }
+              }
+            }
+          }
+          
+          // Add text content
+          if (page.content) {
+            pageHtml += `<p>${page.content}</p>`;
+          }
+          
+          // Add audio segments text
+          if (page.audioSegments && page.audioSegments.length > 0) {
+            for (const segment of page.audioSegments) {
+              if (segment.text) {
+                pageHtml += `<p>${segment.text}</p>`;
+              }
+            }
+          }
+          
+          content.push({ 
+            title: `${section.title} - Page ${page.pageNumber}`, 
+            data: pageHtml 
+          });
+        }
+      }
 
       const epub = new Epub({
         title: book.title,
@@ -2240,26 +2426,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Access denied" });
       }
 
-      const sections = await storage.getSections(req.params.bookId);
-      const allPages: any[] = [];
+      const content: any[] = [];
       
-      for (const section of sections.sort((a, b) => a.order - b.order)) {
-        const pages = await storage.getSectionPages(section.id);
-        allPages.push(...pages.sort((a, b) => a.pageNumber - b.pageNumber));
-      }
-
-      const content = allPages.map(page => {
-        let html = `<h2>Page ${page.pageNumber}</h2>`;
-        if (page.content) {
-          html += `<p>${page.content}</p>`;
-        }
-        for (const segment of page.audioSegments || []) {
-          if (segment.text) {
-            html += `<p>${segment.text}</p>`;
+      // Add cover page
+      let coverHtml = `<h1 style="text-align: center;">${book.title}</h1>`;
+      if (book.coverImages && book.coverImages.length > 0) {
+        for (const image of book.coverImages) {
+          if (image.url) {
+            const base64Image = await imageToBase64(image.url);
+            if (base64Image) {
+              coverHtml += `<div style="text-align: center;"><img src="${base64Image}" alt="Cover" style="max-width: 100%; height: auto;" /></div>`;
+            }
           }
         }
-        return { title: `Page ${page.pageNumber}`, data: html };
-      });
+      }
+      content.push({ title: 'Cover', data: coverHtml });
+
+      // Get sections
+      const sections = await storage.getSections(req.params.bookId);
+      const sortedSections = sections.sort((a, b) => a.order - b.order);
+      
+      for (const section of sortedSections) {
+        // Add section page if enabled
+        if (section.displaySectionPage) {
+          let sectionHtml = `<h2 style="text-align: center;">${section.title}</h2>`;
+          
+          if (section.images && section.images.length > 0) {
+            for (const image of section.images) {
+              if (image.url) {
+                const base64Image = await imageToBase64(image.url);
+                if (base64Image) {
+                  sectionHtml += `<div style="text-align: center;"><img src="${base64Image}" alt="Section" style="max-width: 100%; height: auto;" /></div>`;
+                }
+              }
+            }
+          }
+          
+          content.push({ title: section.title, data: sectionHtml });
+        }
+        
+        // Add section pages
+        const pages = await storage.getSectionPages(section.id);
+        const sortedPages = pages.sort((a, b) => a.pageNumber - b.pageNumber);
+        
+        for (const page of sortedPages) {
+          let pageHtml = '';
+          
+          // Add page images
+          if (page.images && page.images.length > 0) {
+            for (const image of page.images) {
+              if (image.url) {
+                const base64Image = await imageToBase64(image.url);
+                if (base64Image) {
+                  pageHtml += `<div style="text-align: center;"><img src="${base64Image}" alt="Page content" style="max-width: 100%; height: auto;" /></div>`;
+                }
+              }
+            }
+          }
+          
+          // Add text content
+          if (page.content) {
+            pageHtml += `<p>${page.content}</p>`;
+          }
+          
+          // Add audio segments text
+          if (page.audioSegments && page.audioSegments.length > 0) {
+            for (const segment of page.audioSegments) {
+              if (segment.text) {
+                pageHtml += `<p>${segment.text}</p>`;
+              }
+            }
+          }
+          
+          content.push({ 
+            title: `${section.title} - Page ${page.pageNumber}`, 
+            data: pageHtml 
+          });
+        }
+      }
 
       const epub = new Epub({
         title: book.title,
