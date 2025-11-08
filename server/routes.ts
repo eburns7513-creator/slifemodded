@@ -3378,7 +3378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ORDER BY ordinal_position
       `);
       
-      const formattedFields = fields.rows.map((row: any) => ({
+      const formattedFields = (Array.isArray(fields) ? fields : []).map((row: any) => ({
         name: row.column_name,
         type: row.data_type,
         nullable: row.is_nullable === 'YES',
