@@ -103,10 +103,11 @@ export function ReportBuilder() {
         description: `${data.rowCount || 0} rows returned`,
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Execute report error:", error);
       toast({
         title: "Error",
-        description: "Failed to execute report",
+        description: error?.message || "Failed to execute report",
         variant: "destructive",
       });
     },
@@ -119,15 +120,18 @@ export function ReportBuilder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports/saved"] });
       setIsSaveDialogOpen(false);
+      setReportName("");
+      setReportDescription("");
       toast({
         title: "Report saved",
         description: "Your report configuration has been saved",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Save report error:", error);
       toast({
         title: "Error",
-        description: "Failed to save report",
+        description: error?.message || "Failed to save report",
         variant: "destructive",
       });
     },
