@@ -1,0 +1,687 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Plus, Trash2, Play, Save, Download, FolderOpen } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import type { SavedReport, ReportField, ReportJoin } from "@shared/schema";
+
+interface TableInfo {
+  name: string;
+  label: string;
+  description: string;
+}
+
+interface FieldInfo {
+  name: string;
+  type: string;
+  nullable: boolean;
+  label: string;
+}
+
+interface JoinInfo {
+  toTable: string;
+  fromField: string;
+  toField: string;
+  label: string;
+}
+
+export function ReportBuilder() {
+  const { toast } = useToast();
+  const [primaryTable, setPrimaryTable] = useState<string>("");
+  const [selectedJoins, setSelectedJoins] = useState<ReportJoin[]>([]);
+  const [selectedFields, setSelectedFields] = useState<ReportField[]>([]);
+  const [groupByFields, setGroupByFields] = useState<string[]>([]);
+  const [orderByField, setOrderByField] = useState<string>("");
+  const [orderByDirection, setOrderByDirection] = useState<"asc" | "desc">("asc");
+  const [reportResults, setReportResults] = useState<any[]>([]);
+  const [reportName, setReportName] = useState("");
+  const [reportDescription, setReportDescription] = useState("");
+  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
+  const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
+
+  const { data: tables = [] } = useQuery<TableInfo[]>({
+    queryKey: ["/api/reports/tables"],
+  });
+
+  const { data: primaryTableFields = [] } = useQuery<FieldInfo[]>({
+    queryKey: ["/api/reports/tables", primaryTable, "fields"],
+    enabled: !!primaryTable,
+  });
+
+  const { data: availableJoins = [] } = useQuery<JoinInfo[]>({
+    queryKey: ["/api/reports/tables", primaryTable, "joins"],
+    enabled: !!primaryTable,
+  });
+
+  // Fetch fields for all joined tables
+  const joinedTableFields = useQuery({
+    queryKey: ["/api/reports/join-fields", selectedJoins.map(j => j.table).join(",")],
+    queryFn: async () => {
+      const fieldsMap: Record<string, FieldInfo[]> = {};
+      for (const join of selectedJoins) {
+        const response = await fetch(`/api/reports/tables/${join.table}/fields`);
+        const fields = await response.json();
+        fieldsMap[join.table] = fields;
+      }
+      return fieldsMap;
+    },
+    enabled: selectedJoins.length > 0,
+  });
+
+  // Combine all available fields by table
+  const fieldsByTable: Record<string, FieldInfo[]> = {
+    [primaryTable]: primaryTableFields,
+    ...(joinedTableFields.data || {})
+  };
+
+  const { data: savedReports = [] } = useQuery<SavedReport[]>({
+    queryKey: ["/api/reports/saved"],
+  });
+
+  const executeReportMutation = useMutation({
+    mutationFn: async (config: any) => {
+      return await apiRequest("/api/reports/execute", "POST", config);
+    },
+    onSuccess: (data: any) => {
+      setReportResults(data.data || []);
+      toast({
+        title: "Report executed",
+        description: `${data.rowCount || 0} rows returned`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to execute report",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const saveReportMutation = useMutation({
+    mutationFn: async (config: any) => {
+      return await apiRequest("/api/reports/save", "POST", config);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports/saved"] });
+      setIsSaveDialogOpen(false);
+      toast({
+        title: "Report saved",
+        description: "Your report configuration has been saved",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save report",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAddField = (table: string) => {
+    const tableFields = fieldsByTable[table] || [];
+    const field = tableFields[0]?.name || "";
+    if (field) {
+      setSelectedFields([
+        ...selectedFields,
+        {
+          table,
+          field,
+          summaryFunction: "none",
+        },
+      ]);
+    }
+  };
+
+  const handleRemoveField = (index: number) => {
+    setSelectedFields(selectedFields.filter((_, i) => i !== index));
+  };
+
+  const handleUpdateField = (index: number, updates: Partial<ReportField>) => {
+    const newFields = [...selectedFields];
+    newFields[index] = { ...newFields[index], ...updates };
+    setSelectedFields(newFields);
+  };
+
+  const handleAddJoin = () => {
+    if (availableJoins.length > 0) {
+      const join = availableJoins[0];
+      setSelectedJoins([
+        ...selectedJoins,
+        {
+          table: join.toTable,
+          joinType: "inner",
+          leftTable: primaryTable,
+          leftField: join.fromField,
+          rightField: join.toField,
+        },
+      ]);
+    }
+  };
+
+  const handleRemoveJoin = (index: number) => {
+    setSelectedJoins(selectedJoins.filter((_, i) => i !== index));
+  };
+
+  const handleUpdateJoin = (index: number, updates: Partial<ReportJoin>) => {
+    const newJoins = [...selectedJoins];
+    newJoins[index] = { ...newJoins[index], ...updates };
+    setSelectedJoins(newJoins);
+  };
+
+  const handleExecuteReport = () => {
+    if (!primaryTable || selectedFields.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please select a primary table and at least one field",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    executeReportMutation.mutate({
+      primaryTable,
+      joins: selectedJoins,
+      fields: selectedFields,
+      groupByFields,
+      orderByField,
+      orderByDirection,
+    });
+  };
+
+  const handleSaveReport = () => {
+    if (!reportName) {
+      toast({
+        title: "Error",
+        description: "Please enter a report name",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    saveReportMutation.mutate({
+      name: reportName,
+      description: reportDescription,
+      primaryTable,
+      joins: selectedJoins,
+      fields: selectedFields,
+      groupByFields,
+      orderByField,
+      orderByDirection,
+    });
+  };
+
+  const handleLoadReport = (report: SavedReport) => {
+    setPrimaryTable(report.primaryTable);
+    setSelectedJoins(report.joins || []);
+    setSelectedFields(report.fields);
+    setGroupByFields(report.groupByFields || []);
+    setOrderByField(report.orderByField || "");
+    setOrderByDirection((report.orderByDirection as "asc" | "desc") || "asc");
+    setIsLoadDialogOpen(false);
+    toast({
+      title: "Report loaded",
+      description: `Loaded "${report.name}"`,
+    });
+  };
+
+  const handleExportCSV = () => {
+    if (reportResults.length === 0) return;
+
+    const headers = Object.keys(reportResults[0]);
+    const csvContent = [
+      headers.join(","),
+      ...reportResults.map((row) => headers.map((h) => `"${row[h] || ""}"`).join(",")),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `report_${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const allTables = [primaryTable, ...selectedJoins.map((j) => j.table)];
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold" data-testid="text-report-builder-title">
+            Report Builder
+          </h1>
+          <p className="text-muted-foreground">
+            Create custom reports by selecting tables, fields, and applying summary functions
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Dialog open={isLoadDialogOpen} onOpenChange={setIsLoadDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-load-report">
+                <FolderOpen className="w-4 h-4 mr-2" />
+                Load Report
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Load Saved Report</DialogTitle>
+                <DialogDescription>Select a saved report to load</DialogDescription>
+              </DialogHeader>
+              <ScrollArea className="h-96">
+                <div className="space-y-2">
+                  {savedReports.map((report) => (
+                    <Card
+                      key={report.id}
+                      className="cursor-pointer hover-elevate"
+                      onClick={() => handleLoadReport(report)}
+                      data-testid={`card-saved-report-${report.id}`}
+                    >
+                      <CardHeader className="p-4">
+                        <CardTitle className="text-sm">{report.name}</CardTitle>
+                        {report.description && (
+                          <CardDescription className="text-xs">{report.description}</CardDescription>
+                        )}
+                      </CardHeader>
+                    </Card>
+                  ))}
+                  {savedReports.length === 0 && (
+                    <p className="text-center text-muted-foreground py-4">No saved reports</p>
+                  )}
+                </div>
+              </ScrollArea>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      <Tabs defaultValue="config">
+        <TabsList>
+          <TabsTrigger value="config" data-testid="tab-config">
+            Configuration
+          </TabsTrigger>
+          <TabsTrigger value="results" data-testid="tab-results">
+            Results
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="config" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>1. Select Primary Table</CardTitle>
+              <CardDescription>Choose the main table for your report</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Select value={primaryTable} onValueChange={setPrimaryTable}>
+                <SelectTrigger data-testid="select-primary-table">
+                  <SelectValue placeholder="Select a table" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tables.map((table) => (
+                    <SelectItem key={table.name} value={table.name} data-testid={`option-table-${table.name}`}>
+                      {table.label} - {table.description}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+
+          {primaryTable && (
+            <>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <div>
+                    <CardTitle>2. Add Joins (Optional)</CardTitle>
+                    <CardDescription>Join additional tables to access more fields</CardDescription>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={handleAddJoin}
+                    disabled={availableJoins.length === 0}
+                    data-testid="button-add-join"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Join
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  {selectedJoins.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">No joins added</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {selectedJoins.map((join, index) => (
+                        <div key={index} className="flex gap-2 items-end">
+                          <div className="flex-1 grid grid-cols-3 gap-2">
+                            <div>
+                              <Label className="text-xs">Table</Label>
+                              <Select
+                                value={join.table}
+                                onValueChange={(value) => {
+                                  const selectedJoin = availableJoins.find((j) => j.toTable === value);
+                                  if (selectedJoin) {
+                                    handleUpdateJoin(index, {
+                                      table: value,
+                                      leftField: selectedJoin.fromField,
+                                      rightField: selectedJoin.toField,
+                                    });
+                                  }
+                                }}
+                              >
+                                <SelectTrigger data-testid={`select-join-table-${index}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {availableJoins.map((j) => (
+                                    <SelectItem key={j.toTable} value={j.toTable}>
+                                      {j.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">Join Type</Label>
+                              <Select
+                                value={join.joinType}
+                                onValueChange={(value: "inner" | "left" | "right") =>
+                                  handleUpdateJoin(index, { joinType: value })
+                                }
+                              >
+                                <SelectTrigger data-testid={`select-join-type-${index}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="inner">Inner Join</SelectItem>
+                                  <SelectItem value="left">Left Join</SelectItem>
+                                  <SelectItem value="right">Right Join</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">On</Label>
+                              <Input
+                                value={`${join.leftTable}.${join.leftField} = ${join.table}.${join.rightField}`}
+                                readOnly
+                                className="text-xs"
+                              />
+                            </div>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleRemoveJoin(index)}
+                            data-testid={`button-remove-join-${index}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <div>
+                    <CardTitle>3. Select Fields</CardTitle>
+                    <CardDescription>Choose which fields to include in your report</CardDescription>
+                  </div>
+                  <Select onValueChange={handleAddField}>
+                    <SelectTrigger className="w-48" data-testid="select-add-field">
+                      <SelectValue placeholder="Add field" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allTables.map((table) => (
+                        <SelectItem key={table} value={table} data-testid={`option-add-field-${table}`}>
+                          Add from {table}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CardHeader>
+                <CardContent>
+                  {selectedFields.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">No fields selected</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {selectedFields.map((field, index) => (
+                        <div key={index} className="flex gap-2 items-end">
+                          <div className="flex-1 grid grid-cols-4 gap-2">
+                            <div>
+                              <Label className="text-xs">Table</Label>
+                              <Select
+                                value={field.table}
+                                onValueChange={(value) => handleUpdateField(index, { table: value })}
+                              >
+                                <SelectTrigger data-testid={`select-field-table-${index}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {allTables.map((table) => (
+                                    <SelectItem key={table} value={table}>
+                                      {table}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">Field</Label>
+                              <Select
+                                value={field.field}
+                                onValueChange={(value) => handleUpdateField(index, { field: value })}
+                              >
+                                <SelectTrigger data-testid={`select-field-name-${index}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {(fieldsByTable[field.table] || []).map((f) => (
+                                    <SelectItem key={f.name} value={f.name}>
+                                      {f.label} ({f.type})
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">Summary Function</Label>
+                              <Select
+                                value={field.summaryFunction || "none"}
+                                onValueChange={(value: any) =>
+                                  handleUpdateField(index, { summaryFunction: value })
+                                }
+                              >
+                                <SelectTrigger data-testid={`select-field-function-${index}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">None</SelectItem>
+                                  <SelectItem value="count">COUNT</SelectItem>
+                                  <SelectItem value="sum">SUM</SelectItem>
+                                  <SelectItem value="avg">AVG</SelectItem>
+                                  <SelectItem value="min">MIN</SelectItem>
+                                  <SelectItem value="max">MAX</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">Alias (Optional)</Label>
+                              <Input
+                                value={field.alias || ""}
+                                onChange={(e) => handleUpdateField(index, { alias: e.target.value })}
+                                placeholder="Custom name"
+                                data-testid={`input-field-alias-${index}`}
+                              />
+                            </div>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleRemoveField(index)}
+                            data-testid={`button-remove-field-${index}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>4. Grouping & Sorting (Optional)</CardTitle>
+                  <CardDescription>Configure grouping and sorting options</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label>Group By Fields (comma-separated)</Label>
+                    <Input
+                      value={groupByFields.join(", ")}
+                      onChange={(e) =>
+                        setGroupByFields(e.target.value.split(",").map((f) => f.trim()).filter(Boolean))
+                      }
+                      placeholder="e.g., books.category, users.user_type"
+                      data-testid="input-group-by"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Order By Field</Label>
+                      <Input
+                        value={orderByField}
+                        onChange={(e) => setOrderByField(e.target.value)}
+                        placeholder="e.g., books.title"
+                        data-testid="input-order-by"
+                      />
+                    </div>
+                    <div>
+                      <Label>Direction</Label>
+                      <Select value={orderByDirection} onValueChange={(v: "asc" | "desc") => setOrderByDirection(v)}>
+                        <SelectTrigger data-testid="select-order-direction">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="asc">Ascending</SelectItem>
+                          <SelectItem value="desc">Descending</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="flex gap-2">
+                <Button onClick={handleExecuteReport} disabled={executeReportMutation.isPending} data-testid="button-execute-report">
+                  <Play className="w-4 h-4 mr-2" />
+                  {executeReportMutation.isPending ? "Executing..." : "Execute Report"}
+                </Button>
+
+                <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" data-testid="button-save-report">
+                      <Save className="w-4 h-4 mr-2" />
+                      Save Report
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Save Report Configuration</DialogTitle>
+                      <DialogDescription>Save this report for future use</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Report Name</Label>
+                        <Input
+                          value={reportName}
+                          onChange={(e) => setReportName(e.target.value)}
+                          placeholder="e.g., Monthly Sales Report"
+                          data-testid="input-report-name"
+                        />
+                      </div>
+                      <div>
+                        <Label>Description (Optional)</Label>
+                        <Input
+                          value={reportDescription}
+                          onChange={(e) => setReportDescription(e.target.value)}
+                          placeholder="Brief description of the report"
+                          data-testid="input-report-description"
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleSaveReport} disabled={saveReportMutation.isPending} data-testid="button-confirm-save">
+                        {saveReportMutation.isPending ? "Saving..." : "Save"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </>
+          )}
+        </TabsContent>
+
+        <TabsContent value="results">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <div>
+                <CardTitle>Report Results</CardTitle>
+                <CardDescription>
+                  {reportResults.length} row{reportResults.length !== 1 ? "s" : ""}
+                </CardDescription>
+              </div>
+              {reportResults.length > 0 && (
+                <Button onClick={handleExportCSV} variant="outline" data-testid="button-export-csv">
+                  <Download className="w-4 h-4 mr-2" />
+                  Export CSV
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              {reportResults.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8">
+                  No results yet. Execute a report to see data here.
+                </p>
+              ) : (
+                <ScrollArea className="h-96">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {Object.keys(reportResults[0]).map((header) => (
+                          <TableHead key={header}>{header}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {reportResults.map((row, index) => (
+                        <TableRow key={index}>
+                          {Object.values(row).map((value: any, cellIndex) => (
+                            <TableCell key={cellIndex}>{String(value || "")}</TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

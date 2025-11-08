@@ -9,17 +9,19 @@ import { SoundEffectsLibrary } from "@/components/SoundEffectsLibrary";
 import { ImageBank } from "@/components/ImageBank";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode } from "@/components/BookSidebar";
+import { ReportBuilder } from "@/components/ReportBuilder";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff, Unlock } from "lucide-react";
+import { ArrowLeft, Plus, BookOpen, FileText, Edit, Trash2, LogOut, Eye, EyeOff, Unlock, ChevronDown, BarChart3, User } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { generateHighlightedDialogueBoxes } from "@/lib/dialogueBoxRenderer";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /**
  * Schedule word-by-word highlighting based on audio duration
@@ -89,6 +91,7 @@ export default function Management() {
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [editingPage, setEditingPage] = useState<SectionPage | null>(null);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
+  const [showReportBuilder, setShowReportBuilder] = useState(false);
   
   // Preview mode state
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -103,6 +106,9 @@ export default function Management() {
   const sortedSegmentsRef = useRef<any[]>([]);
   const wordHighlightCleanupRef = useRef<(() => void) | null>(null);
   const [highlightedDialogueImages, setHighlightedDialogueImages] = useState<Map<number, string[]>>(new Map());
+
+  // Check if user is admin
+  const isAdmin = user?.email === "jburnsep@gmail.com";
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -954,20 +960,62 @@ export default function Management() {
                 </span>
               )}
             </div>
-            <Button variant="outline" onClick={handleLogout} data-testid="button-logout">
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" data-testid="button-user-menu">
+                  <User className="w-4 h-4 mr-2" />
+                  Menu
+                  <ChevronDown className="w-4 h-4 ml-2" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {isAdmin && (
+                  <>
+                    <DropdownMenuItem 
+                      onClick={() => {
+                        setShowReportBuilder(true);
+                        setSelectedBook(null);
+                        setEditingBook(null);
+                        setIsCreatingBook(false);
+                      }}
+                      data-testid="menu-report-builder"
+                    >
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Report Builder
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem onClick={handleLogout} data-testid="menu-logout">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
-        <Tabs defaultValue="books" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="books" data-testid="tab-books">Books</TabsTrigger>
-            <TabsTrigger value="voices" data-testid="tab-voices">Characters</TabsTrigger>
-            <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
-            <TabsTrigger value="images" data-testid="tab-images">My Images</TabsTrigger>
-          </TabsList>
+        {showReportBuilder ? (
+          <div>
+            <Button
+              variant="outline"
+              onClick={() => setShowReportBuilder(false)}
+              className="mb-4"
+              data-testid="button-back-to-management"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Story Management
+            </Button>
+            <ReportBuilder />
+          </div>
+        ) : (
+          <Tabs defaultValue="books" className="space-y-6">
+            <TabsList>
+              <TabsTrigger value="books" data-testid="tab-books">Books</TabsTrigger>
+              <TabsTrigger value="voices" data-testid="tab-voices">Characters</TabsTrigger>
+              <TabsTrigger value="sounds" data-testid="tab-sounds">Sound Effects</TabsTrigger>
+              <TabsTrigger value="images" data-testid="tab-images">My Images</TabsTrigger>
+            </TabsList>
 
           <TabsContent value="books" className="space-y-6">
             {!selectedBook && !isCreatingBook && !editingBook && (
@@ -1430,6 +1478,7 @@ export default function Management() {
             <ImageBank />
           </TabsContent>
         </Tabs>
+        )}
       </div>
     </div>
   );

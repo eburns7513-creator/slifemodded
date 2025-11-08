@@ -3331,6 +3331,269 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Report Builder API Endpoints (Admin Only)
+  
+  // Get available tables and their metadata
+  app.get("/api/reports/tables", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const tables = [
+        { name: "users", label: "Users", description: "User accounts and profiles" },
+        { name: "books", label: "Books", description: "Published books and stories" },
+        { name: "sections", label: "Sections", description: "Book sections" },
+        { name: "section_pages", label: "Section Pages", description: "Pages within sections" },
+        { name: "characters", label: "Characters", description: "Character voice assignments" },
+        { name: "sound_effects", label: "Sound Effects", description: "Sound effect library" },
+        { name: "reading_progress", label: "Reading Progress", description: "User reading progress" },
+        { name: "book_ratings", label: "Book Ratings", description: "User book ratings" },
+        { name: "book_comments", label: "Book Comments", description: "User book comments" },
+        { name: "favorites", label: "Favorites", description: "User favorite books" },
+        { name: "cart_items", label: "Cart Items", description: "Shopping cart items" },
+        { name: "orders", label: "Orders", description: "User orders" },
+        { name: "order_items", label: "Order Items", description: "Items in orders" },
+        { name: "book_read_events", label: "Book Read Events", description: "Book reading events" },
+        { name: "book_cart_events", label: "Book Cart Events", description: "Book cart addition events" },
+        { name: "api_usage", label: "API Usage", description: "External API usage tracking" },
+        { name: "notifications", label: "Notifications", description: "User notifications" },
+        { name: "user_book_access", label: "User Book Access", description: "User book access permissions" },
+      ];
+      
+      res.json(tables);
+    } catch (error) {
+      console.error("Error fetching tables:", error);
+      res.status(500).json({ error: "Failed to fetch tables" });
+    }
+  });
+
+  // Get fields for a specific table
+  app.get("/api/reports/tables/:tableName/fields", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const { tableName } = req.params;
+      
+      // Query the information schema to get column information
+      const db = getDb();
+      const fields = await db.execute(sql`
+        SELECT column_name, data_type, is_nullable
+        FROM information_schema.columns
+        WHERE table_name = ${tableName}
+        ORDER BY ordinal_position
+      `);
+      
+      const formattedFields = fields.rows.map((row: any) => ({
+        name: row.column_name,
+        type: row.data_type,
+        nullable: row.is_nullable === 'YES',
+        label: row.column_name.split('_').map((word: string) => 
+          word.charAt(0).toUpperCase() + word.slice(1)
+        ).join(' ')
+      }));
+      
+      res.json(formattedFields);
+    } catch (error) {
+      console.error("Error fetching fields:", error);
+      res.status(500).json({ error: "Failed to fetch fields" });
+    }
+  });
+
+  // Get possible joins for a table
+  app.get("/api/reports/tables/:tableName/joins", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const { tableName } = req.params;
+      
+      // Define common table relationships
+      const relationships: Record<string, Array<{toTable: string, fromField: string, toField: string, label: string}>> = {
+        books: [
+          { toTable: "users", fromField: "author_id", toField: "id", label: "Author (User)" },
+          { toTable: "sections", fromField: "id", toField: "book_id", label: "Sections" },
+          { toTable: "book_ratings", fromField: "id", toField: "book_id", label: "Ratings" },
+          { toTable: "book_comments", fromField: "id", toField: "book_id", label: "Comments" },
+          { toTable: "favorites", fromField: "id", toField: "book_id", label: "Favorites" },
+          { toTable: "order_items", fromField: "id", toField: "book_id", label: "Order Items" },
+          { toTable: "book_read_events", fromField: "id", toField: "book_id", label: "Read Events" },
+          { toTable: "book_cart_events", fromField: "id", toField: "book_id", label: "Cart Events" },
+        ],
+        sections: [
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+          { toTable: "section_pages", fromField: "id", toField: "section_id", label: "Pages" },
+        ],
+        section_pages: [
+          { toTable: "sections", fromField: "section_id", toField: "id", label: "Section" },
+        ],
+        users: [
+          { toTable: "books", fromField: "id", toField: "author_id", label: "Authored Books" },
+          { toTable: "orders", fromField: "id", toField: "user_id", label: "Orders" },
+          { toTable: "favorites", fromField: "id", toField: "user_id", label: "Favorites" },
+          { toTable: "book_ratings", fromField: "id", toField: "user_id", label: "Ratings" },
+          { toTable: "book_comments", fromField: "id", toField: "user_id", label: "Comments" },
+        ],
+        orders: [
+          { toTable: "users", fromField: "user_id", toField: "id", label: "User" },
+          { toTable: "order_items", fromField: "id", toField: "order_id", label: "Order Items" },
+        ],
+        order_items: [
+          { toTable: "orders", fromField: "order_id", toField: "id", label: "Order" },
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+        ],
+        favorites: [
+          { toTable: "users", fromField: "user_id", toField: "id", label: "User" },
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+        ],
+        book_ratings: [
+          { toTable: "users", fromField: "user_id", toField: "id", label: "User" },
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+        ],
+        book_comments: [
+          { toTable: "users", fromField: "user_id", toField: "id", label: "User" },
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+        ],
+        book_read_events: [
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+        ],
+        book_cart_events: [
+          { toTable: "books", fromField: "book_id", toField: "id", label: "Book" },
+        ],
+      };
+      
+      const joins = relationships[tableName] || [];
+      res.json(joins);
+    } catch (error) {
+      console.error("Error fetching joins:", error);
+      res.status(500).json({ error: "Failed to fetch joins" });
+    }
+  });
+
+  // Execute a custom report query
+  app.post("/api/reports/execute", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const { primaryTable, joins = [], fields, groupByFields = [], orderByField, orderByDirection = "asc" } = req.body;
+      
+      if (!primaryTable || !fields || fields.length === 0) {
+        return res.status(400).json({ error: "Primary table and fields are required" });
+      }
+      
+      const db = getDb();
+      
+      // Build the SELECT clause
+      const selectParts = fields.map((field: any) => {
+        const fullFieldName = `${field.table}.${field.field}`;
+        if (field.summaryFunction && field.summaryFunction !== "none") {
+          const func = field.summaryFunction.toUpperCase();
+          const alias = field.alias || `${func}_${field.field}`;
+          return sql.raw(`${func}(${fullFieldName}) as ${alias}`);
+        } else {
+          const alias = field.alias || field.field;
+          return sql.raw(`${fullFieldName} as ${alias}`);
+        }
+      });
+      
+      // Start building the query
+      let query = sql.raw(`SELECT ${selectParts.map(p => p.queryChunks[0]).join(', ')} FROM ${primaryTable}`);
+      
+      // Add JOINs
+      for (const join of joins) {
+        const joinType = join.joinType.toUpperCase();
+        query = sql.raw(
+          `${query.queryChunks[0]} ${joinType} JOIN ${join.table} ON ${join.leftTable}.${join.leftField} = ${join.table}.${join.rightField}`
+        );
+      }
+      
+      // Add GROUP BY if there are summary functions
+      const hasSummaryFunctions = fields.some((f: any) => f.summaryFunction && f.summaryFunction !== "none");
+      if (hasSummaryFunctions && groupByFields.length > 0) {
+        const groupByClause = groupByFields.join(', ');
+        query = sql.raw(`${query.queryChunks[0]} GROUP BY ${groupByClause}`);
+      }
+      
+      // Add ORDER BY
+      if (orderByField) {
+        query = sql.raw(`${query.queryChunks[0]} ORDER BY ${orderByField} ${orderByDirection}`);
+      }
+      
+      // Execute the query
+      const result = await db.execute(query);
+      
+      res.json({
+        data: result.rows,
+        rowCount: result.rowCount || 0
+      });
+    } catch (error) {
+      console.error("Error executing report:", error);
+      res.status(500).json({ error: "Failed to execute report" });
+    }
+  });
+
+  // Save a report configuration
+  app.post("/api/reports/save", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const reportData = insertSavedReportSchema.parse({
+        ...req.body,
+        createdBy: req.user.id
+      });
+      
+      const db = getDb();
+      const { savedReports } = await import("@shared/schema");
+      
+      const result = await db.insert(savedReports).values(reportData).returning();
+      
+      res.json(result[0]);
+    } catch (error) {
+      console.error("Error saving report:", error);
+      res.status(500).json({ error: "Failed to save report" });
+    }
+  });
+
+  // Get all saved reports
+  app.get("/api/reports/saved", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const db = getDb();
+      const { savedReports } = await import("@shared/schema");
+      
+      const reports = await db.select().from(savedReports).orderBy(savedReports.createdAt);
+      
+      res.json(reports);
+    } catch (error) {
+      console.error("Error fetching saved reports:", error);
+      res.status(500).json({ error: "Failed to fetch saved reports" });
+    }
+  });
+
+  // Get a specific saved report
+  app.get("/api/reports/saved/:id", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const db = getDb();
+      const { savedReports } = await import("@shared/schema");
+      
+      const report = await db.select().from(savedReports).where(eq(savedReports.id, req.params.id));
+      
+      if (report.length === 0) {
+        return res.status(404).json({ error: "Report not found" });
+      }
+      
+      res.json(report[0]);
+    } catch (error) {
+      console.error("Error fetching report:", error);
+      res.status(500).json({ error: "Failed to fetch report" });
+    }
+  });
+
+  // Delete a saved report
+  app.delete("/api/reports/saved/:id", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const db = getDb();
+      const { savedReports } = await import("@shared/schema");
+      
+      await db.delete(savedReports).where(eq(savedReports.id, req.params.id));
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting report:", error);
+      res.status(500).json({ error: "Failed to delete report" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
