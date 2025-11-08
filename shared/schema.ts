@@ -419,3 +419,43 @@ export const apiUsage = pgTable("api_usage", {
 export const insertApiUsageSchema = createInsertSchema(apiUsage).omit({ id: true, createdAt: true });
 export type InsertApiUsage = z.infer<typeof insertApiUsageSchema>;
 export type ApiUsage = typeof apiUsage.$inferSelect;
+
+// Report field configuration schema
+export const reportFieldSchema = z.object({
+  table: z.string(),
+  field: z.string(),
+  alias: z.string().optional(),
+  summaryFunction: z.enum(["none", "count", "sum", "avg", "min", "max"]).optional().default("none"),
+});
+
+export type ReportField = z.infer<typeof reportFieldSchema>;
+
+// Report join configuration schema
+export const reportJoinSchema = z.object({
+  table: z.string(),
+  joinType: z.enum(["inner", "left", "right"]),
+  leftTable: z.string(),
+  leftField: z.string(),
+  rightField: z.string(),
+});
+
+export type ReportJoin = z.infer<typeof reportJoinSchema>;
+
+// Saved reports table - stores custom report configurations for admin users
+export const savedReports = pgTable("saved_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  primaryTable: text("primary_table").notNull(),
+  joins: jsonb("joins").$type<ReportJoin[]>(),
+  fields: jsonb("fields").$type<ReportField[]>().notNull(),
+  groupByFields: text("group_by_fields").array(), // Field names to group by when using summary functions
+  orderByField: text("order_by_field"),
+  orderByDirection: text("order_by_direction").default("asc"),
+  createdBy: varchar("created_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertSavedReportSchema = createInsertSchema(savedReports).omit({ id: true, createdAt: true });
+export type InsertSavedReport = z.infer<typeof insertSavedReportSchema>;
+export type SavedReport = typeof savedReports.$inferSelect;
