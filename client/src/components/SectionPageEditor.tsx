@@ -558,7 +558,10 @@ function PositionedImageItem({
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
-                  onMouseDown={(e) => onWidthResizeStart(index, e)}
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    onWidthResizeStart(index, e);
+                  }}
                   title="Drag to resize width"
                   data-testid={`button-resize-width-${index}`}
                 >
@@ -598,7 +601,10 @@ function PositionedImageItem({
             <button
               type="button"
               className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
-              onMouseDown={(e) => onHeightResizeStart(index, e)}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                onHeightResizeStart(index, e);
+              }}
               title="Drag to resize height"
               data-testid={`button-resize-height-${index}`}
             >

@@ -1554,11 +1554,11 @@ export function SectionEditor({
       handleUpdateImage(draggingIndex, 'rotate', newRotate);
     } else if (interactionMode === 'resize-width' && interactionStart && draggingType === 'image') {
       const deltaX = e.clientX - interactionStart.x;
-      const newWidth = Math.max(100, Math.min(600, interactionStart.value + deltaX));
+      const newWidth = Math.max(100, Math.min(1200, interactionStart.value + deltaX));
       handleUpdateImage(draggingIndex, 'width', newWidth);
     } else if (interactionMode === 'resize-height' && interactionStart && draggingType === 'image') {
       const deltaY = e.clientY - interactionStart.y;
-      const newHeight = Math.max(50, Math.min(400, interactionStart.value + deltaY));
+      const newHeight = Math.max(50, Math.min(800, interactionStart.value + deltaY));
       handleUpdateImage(draggingIndex, 'height', newHeight);
     }
   };
@@ -2318,7 +2318,7 @@ export function SectionEditor({
                         id="edit-dialogue-width"
                         type="number"
                         min="100"
-                        max="600"
+                        max="1200"
                         step="10"
                         value={positionedImages[editingDialogueIndex].width || 200}
                         onChange={(e) => {
@@ -2334,7 +2334,7 @@ export function SectionEditor({
                         id="edit-dialogue-height"
                         type="number"
                         min="50"
-                        max="400"
+                        max="800"
                         step="10"
                         value={positionedImages[editingDialogueIndex].height || 100}
                         onChange={(e) => {
