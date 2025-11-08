@@ -1242,14 +1242,39 @@ export function SectionEditor({
   };
 
   const handleRegenerateDialogueImage = async (index: number) => {
+    // Read current dialogue config using functional update to avoid closure
     let dialogueConfig: any = null;
     let oldFileName: string | null = null;
+    let isLayered = false;
+    let layerType: "box" | "text" | "legacy" | undefined = undefined;
+    let dialogueId: string | undefined = undefined;
+    let pairedLayerIndex: number | null = null;
+    let oldPairedFileName: string | null = null;
     
     setPositionedImages(images => {
       const currentDialogue = images[index];
       
       if (!currentDialogue?.isDialogueBox) return images;
       
+      // Check if this is a layered dialogue box
+      isLayered = !!(currentDialogue.dialogueId && (currentDialogue.layerType === "box" || currentDialogue.layerType === "text"));
+      layerType = currentDialogue.layerType;
+      dialogueId = currentDialogue.dialogueId;
+      
+      // If layered, find the paired layer
+      if (isLayered && dialogueId) {
+        const targetLayerType = layerType === "box" ? "text" : "box";
+        pairedLayerIndex = images.findIndex((img, idx) => 
+          idx !== index && 
+          img.dialogueId === dialogueId && 
+          img.layerType === targetLayerType
+        );
+        if (pairedLayerIndex !== -1) {
+          oldPairedFileName = images[pairedLayerIndex].file?.name || null;
+        }
+      }
+      
+      // Count dialogue boxes to get the correct order number
       const dialogueBoxes = images.filter(img => img.isDialogueBox);
       const orderNumber = dialogueBoxes.findIndex(db => db === currentDialogue);
       
@@ -1272,47 +1297,245 @@ export function SectionEditor({
         height: currentDialogue.height || 100,
         orderNumber,
         hideOrderNumber: currentDialogue.hideOrderNumber || false,
+        padding: currentDialogue.textPadding || 8,
       };
       
-      oldFileName = currentDialogue.fileName || null;
+      oldFileName = currentDialogue.file?.name || null;
       
+      // Return unchanged for now
       return images;
     });
     
     if (!dialogueConfig) return;
     
     try {
-      const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
-      const imageUrl = URL.createObjectURL(imageBlob);
-      const fileName = `dialogue-${Date.now()}.png`;
-      const file = new File([imageBlob], fileName, { type: 'image/png' });
-      
-      if (oldFileName) {
-        const oldUrl = previewUrls.get(oldFileName);
-        if (oldUrl) {
-          URL.revokeObjectURL(oldUrl);
+      // Handle layered dialogue boxes (box + text layers)
+      if (isLayered && layerType && dialogueId) {
+        if (layerType === "box") {
+          // Regenerate box layer
+          const boxBlob = await renderDialogueBoxSurface({
+            borderColor: dialogueConfig.borderColor,
+            backgroundColor: dialogueConfig.backgroundColor,
+            width: dialogueConfig.width,
+            height: dialogueConfig.height,
+            orderNumber: dialogueConfig.orderNumber,
+            hideOrderNumber: dialogueConfig.hideOrderNumber,
+            useNarration: dialogueConfig.useNarration,
+            characterName: dialogueConfig.characterName,
+          });
+          const boxUrl = URL.createObjectURL(boxBlob);
+          const boxFileName = `dialogue-box-${Date.now()}.png`;
+          const boxFile = new File([boxBlob], boxFileName, { type: 'image/png' });
+          
+          // Clean up old preview URL
+          if (oldFileName) {
+            const oldUrl = previewUrls.get(oldFileName);
+            if (oldUrl) {
+              URL.revokeObjectURL(oldUrl);
+              setPreviewUrls(prev => {
+                const newMap = new Map(prev);
+                newMap.delete(oldFileName!);
+                return newMap;
+              });
+            }
+          }
+          
+          setPreviewUrls(prev => new Map(prev).set(boxFileName, boxUrl));
+          
+          // Update box layer
+          setPositionedImages(images => {
+            const current = images[index];
+            if (!current) return images;
+            
+            const updated = [...images];
+            updated[index] = {
+              ...current,
+              url: boxUrl,
+              file: boxFile,
+              fileName: boxFileName,
+            };
+            return updated;
+          });
+          
+          // Also regenerate paired text layer if it exists
+          if (pairedLayerIndex !== null && pairedLayerIndex !== -1) {
+            const textBlob = await renderDialogueTextSurface({
+              text: dialogueConfig.text,
+              fontFamily: dialogueConfig.fontFamily,
+              fontColor: dialogueConfig.fontColor,
+              fontSize: dialogueConfig.fontSize,
+              width: dialogueConfig.width,
+              height: dialogueConfig.height,
+              padding: dialogueConfig.padding,
+              useNarration: dialogueConfig.useNarration,
+              characterName: dialogueConfig.characterName,
+            });
+            const textUrl = URL.createObjectURL(textBlob);
+            const textFileName = `dialogue-text-${Date.now()}.png`;
+            const textFile = new File([textBlob], textFileName, { type: 'image/png' });
+            
+            // Clean up old paired preview URL
+            if (oldPairedFileName) {
+              const oldUrl = previewUrls.get(oldPairedFileName);
+              if (oldUrl) {
+                URL.revokeObjectURL(oldUrl);
+                setPreviewUrls(prev => {
+                  const newMap = new Map(prev);
+                  newMap.delete(oldPairedFileName!);
+                  return newMap;
+                });
+              }
+            }
+            
+            setPreviewUrls(prev => new Map(prev).set(textFileName, textUrl));
+            
+            // Update text layer
+            setPositionedImages(images => {
+              const current = images[pairedLayerIndex!];
+              if (!current) return images;
+              
+              const updated = [...images];
+              updated[pairedLayerIndex!] = {
+                ...current,
+                url: textUrl,
+                file: textFile,
+                fileName: textFileName,
+              };
+              return updated;
+            });
+          }
+        } else if (layerType === "text") {
+          // Regenerate text layer
+          const textBlob = await renderDialogueTextSurface({
+            text: dialogueConfig.text,
+            fontFamily: dialogueConfig.fontFamily,
+            fontColor: dialogueConfig.fontColor,
+            fontSize: dialogueConfig.fontSize,
+            width: dialogueConfig.width,
+            height: dialogueConfig.height,
+            padding: dialogueConfig.padding,
+            useNarration: dialogueConfig.useNarration,
+            characterName: dialogueConfig.characterName,
+          });
+          const textUrl = URL.createObjectURL(textBlob);
+          const textFileName = `dialogue-text-${Date.now()}.png`;
+          const textFile = new File([textBlob], textFileName, { type: 'image/png' });
+          
+          // Clean up old preview URL
+          if (oldFileName) {
+            const oldUrl = previewUrls.get(oldFileName);
+            if (oldUrl) {
+              URL.revokeObjectURL(oldUrl);
+              setPreviewUrls(prev => {
+                const newMap = new Map(prev);
+                newMap.delete(oldFileName!);
+                return newMap;
+              });
+            }
+          }
+          
+          setPreviewUrls(prev => new Map(prev).set(textFileName, textUrl));
+          
+          // Update text layer
+          setPositionedImages(images => {
+            const current = images[index];
+            if (!current) return images;
+            
+            const updated = [...images];
+            updated[index] = {
+              ...current,
+              url: textUrl,
+              file: textFile,
+              fileName: textFileName,
+            };
+            return updated;
+          });
+          
+          // Also regenerate paired box layer if it exists
+          if (pairedLayerIndex !== null && pairedLayerIndex !== -1) {
+            const boxBlob = await renderDialogueBoxSurface({
+              borderColor: dialogueConfig.borderColor,
+              backgroundColor: dialogueConfig.backgroundColor,
+              width: dialogueConfig.width,
+              height: dialogueConfig.height,
+              orderNumber: dialogueConfig.orderNumber,
+              hideOrderNumber: dialogueConfig.hideOrderNumber,
+              useNarration: dialogueConfig.useNarration,
+              characterName: dialogueConfig.characterName,
+            });
+            const boxUrl = URL.createObjectURL(boxBlob);
+            const boxFileName = `dialogue-box-${Date.now()}.png`;
+            const boxFile = new File([boxBlob], boxFileName, { type: 'image/png' });
+            
+            // Clean up old paired preview URL
+            if (oldPairedFileName) {
+              const oldUrl = previewUrls.get(oldPairedFileName);
+              if (oldUrl) {
+                URL.revokeObjectURL(oldUrl);
+                setPreviewUrls(prev => {
+                  const newMap = new Map(prev);
+                  newMap.delete(oldPairedFileName!);
+                  return newMap;
+                });
+              }
+            }
+            
+            setPreviewUrls(prev => new Map(prev).set(boxFileName, boxUrl));
+            
+            // Update box layer
+            setPositionedImages(images => {
+              const current = images[pairedLayerIndex!];
+              if (!current) return images;
+              
+              const updated = [...images];
+              updated[pairedLayerIndex!] = {
+                ...current,
+                url: boxUrl,
+                file: boxFile,
+                fileName: boxFileName,
+              };
+              return updated;
+            });
+          }
         }
-      }
-      
-      setPreviewUrls(prev => {
-        const newMap = new Map(prev);
+      } else {
+        // Handle legacy single-image dialogue boxes
+        const imageBlob = await renderDialogueBoxAsImage(dialogueConfig);
+        const imageUrl = URL.createObjectURL(imageBlob);
+        const fileName = `dialogue-${Date.now()}.png`;
+        const file = new File([imageBlob], fileName, { type: 'image/png' });
+        
+        // Clean up old preview URL if it exists
         if (oldFileName) {
-          newMap.delete(oldFileName);
+          const oldUrl = previewUrls.get(oldFileName);
+          if (oldUrl) {
+            URL.revokeObjectURL(oldUrl);
+            setPreviewUrls(prev => {
+              const newMap = new Map(prev);
+              newMap.delete(oldFileName!);
+              return newMap;
+            });
+          }
         }
-        newMap.set(fileName, imageUrl);
-        return newMap;
-      });
-      
-      setPositionedImages(images => {
-        const updated = [...images];
-        updated[index] = {
-          ...updated[index],
-          url: imageUrl,
-          file,
-          fileName,
-        };
-        return updated;
-      });
+        
+        setPreviewUrls(prev => new Map(prev).set(fileName, imageUrl));
+        
+        // Update with regenerated image - PRESERVE POSITION FROM CURRENT STATE
+        setPositionedImages(images => {
+          const current = images[index];
+          if (!current) return images;
+          
+          const updated = [...images];
+          // Preserve ALL current properties, only update url, file, and fileName
+          updated[index] = {
+            ...current,
+            url: imageUrl,
+            file,
+            fileName,
+          };
+          return updated;
+        });
+      }
     } catch (error) {
       console.error('Failed to regenerate dialogue box image:', error);
     }
