@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, Play, Save, Download, FolderOpen, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Play, Save, Download, FolderOpen, ChevronDown, ChevronRight, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,6 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Badge } from "@/components/ui/badge";
 import type { SavedReport, ReportField, ReportJoin } from "@shared/schema";
 
 interface TableInfo {
@@ -171,6 +172,26 @@ export function ReportBuilder() {
 
   const getSelectedFieldsCount = (tableName: string) => {
     return selectedFields.filter(f => f.table === tableName).length;
+  };
+
+  const handleAddGroupByField = (fieldIdentifier: string) => {
+    if (fieldIdentifier && !groupByFields.includes(fieldIdentifier)) {
+      setGroupByFields([...groupByFields, fieldIdentifier]);
+    }
+  };
+
+  const handleRemoveGroupByField = (fieldIdentifier: string) => {
+    setGroupByFields(groupByFields.filter(f => f !== fieldIdentifier));
+  };
+
+  const getFieldIdentifier = (field: ReportField) => {
+    return `${field.table}.${field.field}`;
+  };
+
+  const getFieldLabel = (field: ReportField) => {
+    const tableLabel = tables.find(t => t.name === field.table)?.label || field.table;
+    const fieldInfo = fieldsByTable[field.table]?.find(f => f.name === field.field);
+    return field.alias || `${tableLabel}.${fieldInfo?.label || field.field}`;
   };
 
   const handleRemoveField = (index: number) => {
@@ -557,25 +578,93 @@ export function ReportBuilder() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <Label>Group By Fields (comma-separated)</Label>
-                    <Input
-                      value={groupByFields.join(", ")}
-                      onChange={(e) =>
-                        setGroupByFields(e.target.value.split(",").map((f) => f.trim()).filter(Boolean))
-                      }
-                      placeholder="e.g., books.category, users.user_type"
-                      data-testid="input-group-by"
-                    />
+                    <Label>Group By Fields</Label>
+                    <div className="space-y-2">
+                      <Select 
+                        onValueChange={handleAddGroupByField}
+                        disabled={selectedFields.length === 0}
+                      >
+                        <SelectTrigger data-testid="select-add-group-by">
+                          <SelectValue placeholder={selectedFields.length === 0 ? "No fields selected" : "Add field to group by"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {selectedFields.map((field, index) => {
+                            const identifier = getFieldIdentifier(field);
+                            const label = getFieldLabel(field);
+                            return (
+                              <SelectItem 
+                                key={index} 
+                                value={identifier}
+                                disabled={groupByFields.includes(identifier)}
+                              >
+                                {label}
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                      {groupByFields.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {groupByFields.map((fieldIdentifier, index) => {
+                            const field = selectedFields.find(f => getFieldIdentifier(f) === fieldIdentifier);
+                            const label = field ? getFieldLabel(field) : fieldIdentifier;
+                            return (
+                              <Badge 
+                                key={index} 
+                                variant="secondary" 
+                                className="gap-1"
+                                data-testid={`badge-group-by-${index}`}
+                              >
+                                {label}
+                                <button
+                                  onClick={() => handleRemoveGroupByField(fieldIdentifier)}
+                                  className="ml-1 hover:text-destructive"
+                                  data-testid={`button-remove-group-by-${index}`}
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label>Order By Field</Label>
-                      <Input
-                        value={orderByField}
-                        onChange={(e) => setOrderByField(e.target.value)}
-                        placeholder="e.g., books.title"
-                        data-testid="input-order-by"
-                      />
+                      <div className="flex gap-2">
+                        <Select 
+                          value={orderByField} 
+                          onValueChange={setOrderByField}
+                          disabled={selectedFields.length === 0}
+                        >
+                          <SelectTrigger data-testid="select-order-by" className="flex-1">
+                            <SelectValue placeholder={selectedFields.length === 0 ? "No fields selected" : "Select a field"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {selectedFields.map((field, index) => {
+                              const identifier = getFieldIdentifier(field);
+                              const label = getFieldLabel(field);
+                              return (
+                                <SelectItem key={index} value={identifier}>
+                                  {label}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                        {orderByField && (
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setOrderByField("")}
+                            data-testid="button-clear-order-by"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     <div>
                       <Label>Direction</Label>
