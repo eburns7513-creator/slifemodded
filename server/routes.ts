@@ -3506,8 +3506,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         queryString += ` ORDER BY ${orderByField} ${orderByDirection}`;
       }
       
+      // Log the query for debugging
+      console.log("Executing SQL query:", queryString);
+      
       // Execute the query
       const result = await db.execute(sql.raw(queryString));
+      
+      console.log("Query result:", { rowCount: result.rowCount, rows: result.rows });
       
       res.json({
         data: result.rows,
