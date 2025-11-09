@@ -23,6 +23,7 @@ import {
   insertBookRatingSchema,
   insertBookCommentSchema,
   insertFavoriteSchema,
+  insertSavedReportSchema,
   bookReadEvents,
   bookCartEvents,
   cartItems,

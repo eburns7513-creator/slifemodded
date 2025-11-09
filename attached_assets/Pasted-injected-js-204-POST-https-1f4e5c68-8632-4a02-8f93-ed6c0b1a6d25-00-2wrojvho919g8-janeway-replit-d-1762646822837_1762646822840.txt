@@ -1,0 +1,53 @@
+injected.js:204  POST https://1f4e5c68-8632-4a02-8f93-ed6c0b1a6d25-00-2wrojvho919g8.janeway.replit.dev/api/reports/save 500 (Internal Server Error)
+apply @ injected.js:204
+apiRequest @ queryClient.ts:15
+mutationFn @ ReportBuilder.tsx:119
+fn @ @tanstack_react-query.js?v=a22f8635:1189
+run @ @tanstack_react-query.js?v=a22f8635:494
+start @ @tanstack_react-query.js?v=a22f8635:536
+execute @ @tanstack_react-query.js?v=a22f8635:1225
+await in execute
+mutate @ @tanstack_react-query.js?v=a22f8635:2630
+(anonymous) @ @tanstack_react-query.js?v=a22f8635:3295
+handleSaveReport @ ReportBuilder.tsx:269
+callCallback2 @ chunk-RPCDYKBN.js?v=a22f8635:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=a22f8635:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=a22f8635:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=a22f8635:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=a22f8635:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=a22f8635:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=a22f8635:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=a22f8635:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=a22f8635:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=a22f8635:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=a22f8635:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=a22f8635:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=a22f8635:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=a22f8635:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=a22f8635:5449
+injected.js:27 Save report error: Error: 500: {"error":"Failed to save report"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async apiRequest (queryClient.ts:22:3)
+    at async Object.mutationFn (ReportBuilder.tsx:119:19)
+(anonymous) @ injected.js:27
+onError @ ReportBuilder.tsx:133
+execute @ @tanstack_react-query.js?v=a22f8635:1254
+await in execute
+mutate @ @tanstack_react-query.js?v=a22f8635:2630
+(anonymous) @ @tanstack_react-query.js?v=a22f8635:3295
+handleSaveReport @ ReportBuilder.tsx:269
+callCallback2 @ chunk-RPCDYKBN.js?v=a22f8635:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=a22f8635:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=a22f8635:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=a22f8635:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=a22f8635:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=a22f8635:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=a22f8635:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=a22f8635:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=a22f8635:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=a22f8635:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=a22f8635:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=a22f8635:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=a22f8635:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=a22f8635:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=a22f8635:5449
