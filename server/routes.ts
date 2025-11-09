@@ -3512,11 +3512,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Execute the query
       const result = await db.execute(sql.raw(queryString));
       
-      console.log("Query result:", { rowCount: result.rowCount, rows: result.rows });
+      // With postgres library, result is an array directly
+      const rows = Array.isArray(result) ? result : [];
+      
+      console.log("Query result:", { rowCount: rows.length, rows });
       
       res.json({
-        data: result.rows,
-        rowCount: result.rowCount || 0
+        data: rows,
+        rowCount: rows.length
       });
     } catch (error) {
       console.error("Error executing report:", error);
