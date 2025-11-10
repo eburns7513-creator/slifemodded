@@ -3271,19 +3271,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const db = getDb();
-      const { sectionPages } = await import("@shared/schema");
+      const { sectionPages, books } = await import("@shared/schema");
 
-      // Find the page by ID
-      const pages = await db.select().from(sectionPages).where(eq(sectionPages.id, pageId));
-      
-      if (pages.length === 0) {
-        return res.status(404).json({ error: "Page not found" });
+      let images: any[] = [];
+      let isCoverPage = false;
+      let targetId = pageId;
+
+      // Check if this is a cover page (pageId starts with "cover-")
+      if (pageId.startsWith('cover-')) {
+        isCoverPage = true;
+        // Get images from the book's coverImages
+        const booksList = await db.select().from(books).where(eq(books.id, bookId));
+        if (booksList.length === 0) {
+          return res.status(404).json({ error: "Book not found" });
+        }
+        images = booksList[0].coverImages || [];
+      } else {
+        // Regular page - get from sectionPages
+        const pages = await db.select().from(sectionPages).where(eq(sectionPages.id, pageId));
+        if (pages.length === 0) {
+          return res.status(404).json({ error: "Page not found" });
+        }
+        images = pages[0].images || [];
+        targetId = pages[0].id;
       }
-
-      const page = pages[0];
-
-      // Get the images array from the page
-      const images = page.images || [];
       
       // Find all images in this dialogue group by dialogueId
       let dialogueGroupImages = images.filter((img: any) => 
@@ -3291,28 +3302,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // If no images found with this dialogueId, it might be a generated ID
-      // Try to find dialogue boxes by matching text and assign the dialogueId
+      // Try to find dialogue boxes by matching text (text layer only)
+      let matchedOrder: number | null = null;
       if (dialogueGroupImages.length === 0 && text) {
-        dialogueGroupImages = images.filter((img: any) => 
-          img.isDialogueBox && img.dialogueText === text && !img.dialogueId
+        const textLayer = images.find((img: any) => 
+          img.isDialogueBox && img.layerType === 'text' && img.dialogueText === text && !img.dialogueId
         );
         
-        if (dialogueGroupImages.length === 0) {
+        if (!textLayer) {
           return res.status(404).json({ error: "Dialogue box not found" });
         }
+        
+        // Found the text layer - now find ALL layers with the same order (box + text)
+        matchedOrder = textLayer.order;
+        dialogueGroupImages = images.filter((img: any) => 
+          img.isDialogueBox && img.order === matchedOrder
+        );
       }
 
       // Update all images in this dialogue group with the dialogueId and narration audio
       const updatedImages = images.map((img: any) => {
         const isTargetDialogue = img.isDialogueBox && (
           img.dialogueId === dialogueId || 
+          (matchedOrder !== null && img.order === matchedOrder) ||
           (dialogueGroupImages.some((dImg: any) => dImg === img))
         );
         
         if (isTargetDialogue) {
           return {
             ...img,
-            dialogueId: dialogueId, // Persist the dialogueId
+            dialogueId: dialogueId, // Persist the dialogueId to group box + text
             voiceFileUrl: audioUrl,
             voiceSourceType: 'audio_file' as const,
             useNarration: true
@@ -3321,10 +3340,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return img;
       });
 
-      // Save the updated images array back to the page
-      await db.update(sectionPages)
-        .set({ images: updatedImages })
-        .where(eq(sectionPages.id, page.id));
+      // Save the updated images array back to the correct location
+      if (isCoverPage) {
+        // Save to book's coverImages
+        await db.update(books)
+          .set({ coverImages: updatedImages })
+          .where(eq(books.id, bookId));
+      } else {
+        // Save to section page's images
+        await db.update(sectionPages)
+          .set({ images: updatedImages })
+          .where(eq(sectionPages.id, targetId));
+      }
 
       res.json({ success: true, message: "Narration audio stored successfully" });
     } catch (error) {

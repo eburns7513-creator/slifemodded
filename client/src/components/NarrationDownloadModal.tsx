@@ -45,14 +45,21 @@ export function NarrationDownloadModal({
       const allDialogues: DialogueProgress[] = [];
       
       pages.forEach(page => {
-        const dialogueImages = (page.images || []).filter((img: any) => img.isDialogueBox && img.dialogueText);
+        const dialogueImages = (page.images || []).filter((img: any) => img.isDialogueBox);
         if (dialogueImages.length > 0) {
-          // Group by dialogueId to get unique dialogue boxes
+          // Group dialogue boxes by dialogueId or order + text combination
           const dialogueMap = new Map<string, any>();
+          
           dialogueImages.forEach((img: any, imgIdx: number) => {
-            if (img.dialogueText && img.dialogueText.trim()) {
-              // Use dialogueId if available, otherwise generate a unique key
-              const key = img.dialogueId || `dialogue-${page.id}-${imgIdx}`;
+            // Only process text layers (they have the dialogue text)
+            if (img.layerType === 'text' && img.dialogueText && img.dialogueText.trim()) {
+              // Use dialogueId if available, otherwise generate a key based on order and text
+              let key = img.dialogueId;
+              if (!key) {
+                // For ungrouped dialogue boxes, use order + text as the key
+                key = `dialogue-${page.id}-${img.order || imgIdx}-${img.dialogueText.substring(0, 20)}`;
+              }
+              
               if (!dialogueMap.has(key)) {
                 dialogueMap.set(key, { ...img, dialogueId: key });
               }
@@ -61,16 +68,14 @@ export function NarrationDownloadModal({
 
           // Add each unique dialogue to the list
           Array.from(dialogueMap.entries()).forEach(([dialogueId, dialogue]: [string, any], idx: number) => {
-            if (dialogue.dialogueText && dialogue.dialogueText.trim()) {
-              allDialogues.push({
-                pageId: page.id,
-                pageNumber: page.pageNumber,
-                dialogueIndex: idx,
-                dialogueId: dialogueId,
-                text: dialogue.dialogueText,
-                status: 'pending'
-              });
-            }
+            allDialogues.push({
+              pageId: page.id,
+              pageNumber: page.pageNumber,
+              dialogueIndex: idx,
+              dialogueId: dialogueId,
+              text: dialogue.dialogueText,
+              status: 'pending'
+            });
           });
         }
       });
