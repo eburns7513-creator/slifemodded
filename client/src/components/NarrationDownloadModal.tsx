@@ -15,6 +15,7 @@ interface NarrationDownloadModalProps {
 }
 
 interface DialogueProgress {
+  pageId: string;
   pageNumber: number;
   dialogueIndex: number;
   dialogueId: string;
@@ -48,10 +49,12 @@ export function NarrationDownloadModal({
         if (dialogueImages.length > 0) {
           // Group by dialogueId to get unique dialogue boxes
           const dialogueMap = new Map<string, any>();
-          dialogueImages.forEach((img: any) => {
-            if (img.dialogueId && img.dialogueText && img.dialogueText.trim()) {
-              if (!dialogueMap.has(img.dialogueId)) {
-                dialogueMap.set(img.dialogueId, img);
+          dialogueImages.forEach((img: any, imgIdx: number) => {
+            if (img.dialogueText && img.dialogueText.trim()) {
+              // Use dialogueId if available, otherwise generate a unique key
+              const key = img.dialogueId || `dialogue-${page.id}-${imgIdx}`;
+              if (!dialogueMap.has(key)) {
+                dialogueMap.set(key, { ...img, dialogueId: key });
               }
             }
           });
@@ -60,6 +63,7 @@ export function NarrationDownloadModal({
           Array.from(dialogueMap.entries()).forEach(([dialogueId, dialogue]: [string, any], idx: number) => {
             if (dialogue.dialogueText && dialogue.dialogueText.trim()) {
               allDialogues.push({
+                pageId: page.id,
                 pageNumber: page.pageNumber,
                 dialogueIndex: idx,
                 dialogueId: dialogueId,
@@ -130,7 +134,7 @@ export function NarrationDownloadModal({
           },
           body: JSON.stringify({
             bookId,
-            pageNumber: dialogue.pageNumber,
+            pageId: dialogue.pageId,
             dialogueId: dialogue.dialogueId,
             audioUrl: data.audioUrl,
             text: dialogue.text

@@ -3257,13 +3257,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Store narration audio for dialogue boxes
   app.post("/api/narration-audio", requireAuth, async (req: AuthRequest, res: Response) => {
     try {
-      const { bookId, pageNumber, dialogueId, audioUrl, text } = req.body;
-      console.log("[Narration Audio] Received:", { bookId, pageNumber, dialogueId, audioUrl: audioUrl?.substring(0, 50) });
+      const { bookId, pageId, dialogueId, audioUrl, text } = req.body;
+      console.log("[Narration Audio] Received:", { bookId, pageId, dialogueId, audioUrl: audioUrl?.substring(0, 50) });
 
-      if (bookId == null || pageNumber == null || !dialogueId || !audioUrl) {
+      if (bookId == null || !pageId || !dialogueId || !audioUrl) {
         console.log("[Narration Audio] Validation failed:", { 
           bookIdNull: bookId == null, 
-          pageNumberNull: pageNumber == null, 
+          pageIdMissing: !pageId, 
           dialogueIdMissing: !dialogueId, 
           audioUrlMissing: !audioUrl 
         });
@@ -3271,47 +3271,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const db = getDb();
-      const { sectionPages, sections } = await import("@shared/schema");
+      const { sectionPages } = await import("@shared/schema");
 
-      // Find sections for this book
-      const bookSections = await db.select().from(sections).where(eq(sections.bookId, bookId));
+      // Find the page by ID
+      const pages = await db.select().from(sectionPages).where(eq(sectionPages.id, pageId));
       
-      if (bookSections.length === 0) {
-        return res.status(404).json({ error: "No sections found for this book" });
-      }
-
-      // Find the page across all sections
-      let page = null;
-      for (const section of bookSections) {
-        const sectionPagesList = await db.select().from(sectionPages).where(eq(sectionPages.sectionId, section.id));
-        const foundPage = sectionPagesList.find(p => p.pageNumber === pageNumber);
-        if (foundPage) {
-          page = foundPage;
-          break;
-        }
-      }
-
-      if (!page) {
+      if (pages.length === 0) {
         return res.status(404).json({ error: "Page not found" });
       }
+
+      const page = pages[0];
 
       // Get the images array from the page
       const images = page.images || [];
       
       // Find all images in this dialogue group by dialogueId
-      const dialogueGroupImages = images.filter((img: any) => 
+      let dialogueGroupImages = images.filter((img: any) => 
         img.isDialogueBox && img.dialogueId === dialogueId
       );
 
-      if (dialogueGroupImages.length === 0) {
-        return res.status(404).json({ error: "Dialogue box not found" });
+      // If no images found with this dialogueId, it might be a generated ID
+      // Try to find dialogue boxes by matching text and assign the dialogueId
+      if (dialogueGroupImages.length === 0 && text) {
+        dialogueGroupImages = images.filter((img: any) => 
+          img.isDialogueBox && img.dialogueText === text && !img.dialogueId
+        );
+        
+        if (dialogueGroupImages.length === 0) {
+          return res.status(404).json({ error: "Dialogue box not found" });
+        }
       }
 
-      // Update all images in this dialogue group with the narration audio
+      // Update all images in this dialogue group with the dialogueId and narration audio
       const updatedImages = images.map((img: any) => {
-        if (img.isDialogueBox && img.dialogueId === dialogueId) {
+        const isTargetDialogue = img.isDialogueBox && (
+          img.dialogueId === dialogueId || 
+          (dialogueGroupImages.some((dImg: any) => dImg === img))
+        );
+        
+        if (isTargetDialogue) {
           return {
             ...img,
+            dialogueId: dialogueId, // Persist the dialogueId
             voiceFileUrl: audioUrl,
             voiceSourceType: 'audio_file' as const,
             useNarration: true
