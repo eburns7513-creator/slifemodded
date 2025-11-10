@@ -209,7 +209,7 @@ export function NarrationDownloadModal({
           </Button>
           <Button
             onClick={startDownload}
-            disabled={isDownloading || dialogueProgress.length === 0 || completedCount === dialogueProgress.length}
+            disabled={isDownloading || completedCount === dialogueProgress.length}
             data-testid="button-start-download"
           >
             {isDownloading ? (
