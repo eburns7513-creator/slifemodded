@@ -416,7 +416,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             left: `${img.x}%`,
             top: `${img.y}%`,
             transform: `scale(${img.scale || 1}) rotate(${img.rotate || 0}deg)`,
-            transformOrigin: 'top left',
+            transformOrigin: 'center',
             zIndex: 10 + index,
           }}
           data-testid={`positioned-image-${page.pageNumber}-${index}`}
