@@ -1956,9 +1956,9 @@ export function SectionEditor({
             </div>
             {!imagesCollapsed && (
               <div className="space-y-3 max-h-64 overflow-y-auto">
-                {positionedImages.filter(img => !img.isDialogueBox).map((img, filteredIndex) => {
+                {positionedImages.filter(img => !img.isDialogueBox).slice().reverse().map((img, filteredIndex) => {
                   const actualIndex = positionedImages.indexOf(img);
-                  const displayName = img.fileName || `Image ${filteredIndex + 1}`;
+                  const displayName = img.fileName || `Image ${positionedImages.filter(i => !i.isDialogueBox).length - filteredIndex}`;
                   
                   return (
                     <Card key={actualIndex} className="p-3">
