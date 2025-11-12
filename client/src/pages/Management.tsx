@@ -246,10 +246,10 @@ export default function Management() {
         formData.append("dialogueDelay", (data.dialogueDelay * 1000).toString());
       }
       data.coverFiles.forEach(file => {
-        formData.append("coverImages", file);
+        formData.append("coverImageFiles", file);
       });
       if (data.coverImages.length > 0) {
-        formData.append("coverImages", JSON.stringify(data.coverImages));
+        formData.append("coverImagesMetadata", JSON.stringify(data.coverImages));
       }
       return fetch("/api/books", {
         method: "POST",
@@ -342,10 +342,10 @@ export default function Management() {
         formData.append("dialogueDelay", (data.dialogueDelay * 1000).toString());
       }
       data.coverFiles.forEach(file => {
-        formData.append("coverImages", file);
+        formData.append("coverImageFiles", file);
       });
       if (data.coverImages.length > 0) {
-        formData.append("coverImages", JSON.stringify(data.coverImages));
+        formData.append("coverImagesMetadata", JSON.stringify(data.coverImages));
       }
       return fetch(`/api/books/${id}`, {
         method: "PATCH",
@@ -417,10 +417,10 @@ export default function Management() {
         formData.append("backgroundColor", data.backgroundColor);
       }
       data.imageFiles.forEach(file => {
-        formData.append("images", file);
+        formData.append("imageFiles", file);
       });
       if (data.images.length > 0) {
-        formData.append("images", JSON.stringify(data.images));
+        formData.append("imagesMetadata", JSON.stringify(data.images));
       }
       return fetch("/api/sections", {
         method: "POST",
@@ -454,9 +454,9 @@ export default function Management() {
         formData.append("backgroundColor", data.backgroundColor);
       }
       data.imageFiles.forEach(file => {
-        formData.append("images", file);
+        formData.append("imageFiles", file);
       });
-      formData.append("images", JSON.stringify(data.images));
+      formData.append("imagesMetadata", JSON.stringify(data.images));
       return fetch(`/api/sections/${id}`, {
         method: "PATCH",
         body: formData,
@@ -498,10 +498,10 @@ export default function Management() {
       formData.append("pageNumber", data.pageNumber.toString());
       formData.append("content", data.content);
       data.imageFiles.forEach(file => {
-        formData.append("images", file);
+        formData.append("imageFiles", file);
       });
       if (data.images.length > 0) {
-        formData.append("images", JSON.stringify(data.images));
+        formData.append("imagesMetadata", JSON.stringify(data.images));
       }
       if (data.audioSegments) {
         formData.append("audioSegments", JSON.stringify(data.audioSegments));
@@ -537,9 +537,9 @@ export default function Management() {
       formData.append("pageNumber", data.pageNumber.toString());
       formData.append("content", data.content);
       data.imageFiles.forEach(file => {
-        formData.append("images", file);
+        formData.append("imageFiles", file);
       });
-      formData.append("images", JSON.stringify(data.images));
+      formData.append("imagesMetadata", JSON.stringify(data.images));
       if (data.audioSegments) {
         formData.append("audioSegments", JSON.stringify(data.audioSegments));
       }

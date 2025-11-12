@@ -420,12 +420,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/books", requireAuth as any, upload.array("coverImages", 10), async (req: AuthRequest, res) => {
+  app.post("/api/books", requireAuth as any, upload.array("coverImageFiles", 10), async (req: AuthRequest, res) => {
     try {
       const files = req.files as Express.Multer.File[] | undefined;
       
       // Parse the coverImages metadata from the request body
-      let coverImagesMetadata = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
+      let coverImagesMetadata = req.body.coverImagesMetadata ? JSON.parse(req.body.coverImagesMetadata) : [];
       
       // Create a map of uploaded files by their original filename
       const fileMap = new Map<string, Express.Multer.File>();
@@ -525,7 +525,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/books/:id", requireAuth as any, upload.array("coverImages", 10), async (req: AuthRequest, res) => {
+  app.patch("/api/books/:id", requireAuth as any, upload.array("coverImageFiles", 10), async (req: AuthRequest, res) => {
     try {
       const book = await storage.getBook(req.params.id);
       if (!book) {
@@ -606,7 +606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
-      const coverImagesMetadata = req.body.coverImages ? JSON.parse(req.body.coverImages) : [];
+      const coverImagesMetadata = req.body.coverImagesMetadata ? JSON.parse(req.body.coverImagesMetadata) : [];
       
       // Create a map of uploaded files by their original filename
       const fileMap = new Map<string, Express.Multer.File>();
@@ -813,7 +813,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/sections", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
+  app.post("/api/sections", requireAuth as any, upload.array("imageFiles", 10), async (req: AuthRequest, res) => {
     try {
       const book = await storage.getBook(req.body.bookId);
       if (!book) {
@@ -825,10 +825,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const files = req.files as Express.Multer.File[] | undefined;
-      const images = files ? files.map((file, index) => ({
-        url: `/uploads/${file.filename}`,
-        order: index
-      })) : [];
+      const imagesMetadata = req.body.imagesMetadata ? JSON.parse(req.body.imagesMetadata) : [];
+      
+      const fileMap = new Map<string, Express.Multer.File>();
+      if (files) {
+        files.forEach(file => {
+          fileMap.set(file.originalname, file);
+        });
+      }
+      
+      const images = imagesMetadata.map((imgMetadata: any) => {
+        if (imgMetadata.fileName && fileMap.has(imgMetadata.fileName)) {
+          const uploadedFile = fileMap.get(imgMetadata.fileName)!;
+          return {
+            ...imgMetadata,
+            url: `/uploads/${uploadedFile.filename}`,
+          };
+        }
+        
+        if (imgMetadata.url && imgMetadata.url.startsWith('blob:')) {
+          console.error(`Blob URL detected for section image with fileName: ${imgMetadata.fileName}`);
+          if (imgMetadata.fileName) {
+            const matchingFile = files?.find(f => 
+              f.originalname === imgMetadata.fileName || 
+              f.originalname.includes(imgMetadata.fileName) ||
+              imgMetadata.fileName.includes(f.originalname)
+            );
+            if (matchingFile) {
+              return {
+                ...imgMetadata,
+                url: `/uploads/${matchingFile.filename}`,
+              };
+            }
+          }
+          throw new Error(`Section image with blob URL could not be uploaded. FileName: ${imgMetadata.fileName}`);
+        }
+        
+        return imgMetadata;
+      });
 
       // Track uploaded images (exclude dialogue boxes by checking original filename)
       if (files) {
@@ -865,7 +899,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/sections/:id", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
+  app.patch("/api/sections/:id", requireAuth as any, upload.array("imageFiles", 10), async (req: AuthRequest, res) => {
     try {
       const section = await storage.getSection(req.params.id);
       if (!section) {
@@ -897,7 +931,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
-      const imagesMetadata = req.body.images ? JSON.parse(req.body.images) : [];
+      const imagesMetadata = req.body.imagesMetadata ? JSON.parse(req.body.imagesMetadata) : [];
       
       // Separate existing images (real URLs) from placeholders (blob URLs)
       const existingImages = imagesMetadata.filter((img: any) => !img.url?.startsWith('blob:'));
@@ -1023,7 +1057,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/section-pages", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
+  app.post("/api/section-pages", requireAuth as any, upload.array("imageFiles", 10), async (req: AuthRequest, res) => {
     try {
       const section = await storage.getSection(req.body.sectionId);
       if (!section) {
@@ -1040,7 +1074,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Parse images metadata sent from frontend
-      const imagesMetadata = req.body.images ? JSON.parse(req.body.images) : [];
+      const imagesMetadata = req.body.imagesMetadata ? JSON.parse(req.body.imagesMetadata) : [];
       const files = req.files as Express.Multer.File[] | undefined;
       
       // Separate existing images (real URLs) from placeholders (blob URLs)
@@ -1131,7 +1165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/section-pages/:id", requireAuth as any, upload.array("images", 10), async (req: AuthRequest, res) => {
+  app.patch("/api/section-pages/:id", requireAuth as any, upload.array("imageFiles", 10), async (req: AuthRequest, res) => {
     try {
       const page = await storage.getSectionPage(req.params.id);
       if (!page) {
@@ -1161,7 +1195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Handle image updates: merge existing images with new uploads, preserving positions
-      const imagesMetadata = req.body.images ? JSON.parse(req.body.images) : [];
+      const imagesMetadata = req.body.imagesMetadata ? JSON.parse(req.body.imagesMetadata) : [];
       const files = req.files as Express.Multer.File[] | undefined;
       
       // Separate existing images (real URLs) from placeholders (blob URLs)
