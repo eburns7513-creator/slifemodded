@@ -631,7 +631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Merge file URLs with metadata, preserving all properties
-      if (req.body.coverImages) {
+      if (coverImagesMetadata.length > 0) {
         updates.coverImages = coverImagesMetadata.map((imgMetadata: any) => {
           // If this image has a fileName and a matching uploaded file, use the new file URL
           if (imgMetadata.fileName && fileMap.has(imgMetadata.fileName)) {
@@ -660,6 +660,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             throw new Error(`Image with blob URL could not be uploaded. Please try again. FileName: ${imgMetadata.fileName}`);
+          }
+          
+          // If the URL is already a persisted URL (starts with /uploads/ or http), keep it
+          if (imgMetadata.url && (imgMetadata.url.startsWith('/uploads/') || imgMetadata.url.startsWith('http'))) {
+            return imgMetadata;
           }
           
           // Otherwise keep the existing metadata (for images that weren't re-uploaded)
