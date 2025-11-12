@@ -646,9 +646,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Merge file URLs with metadata, preserving all properties
       if (coverImagesMetadata.length > 0) {
         updates.coverImages = coverImagesMetadata.map((imgMetadata: any) => {
+          // Helper function to normalize filename for comparison (handle encoding issues)
+          const normalizeFilename = (name: string) => {
+            // Remove special characters and convert to lowercase for comparison
+            return name.replace(/[^\w\s.-]/g, '').toLowerCase().trim();
+          };
+          
           // If this image has a fileName and a matching uploaded file, use the new file URL
           if (imgMetadata.fileName && fileMap.has(imgMetadata.fileName)) {
             const uploadedFile = fileMap.get(imgMetadata.fileName)!;
+            console.log(`Exact match found for: ${imgMetadata.fileName}`);
             return {
               ...imgMetadata,
               url: `/uploads/${uploadedFile.filename}`,
@@ -657,15 +664,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // Reject blob URLs - they should have been uploaded
           if (imgMetadata.url && imgMetadata.url.startsWith('blob:')) {
-            console.error(`Blob URL detected for image with fileName: ${imgMetadata.fileName}`);
-            // Try to find the file by any means - check if fileName is in the fileMap
-            if (imgMetadata.fileName) {
-              const matchingFile = files?.find(f => 
-                f.originalname === imgMetadata.fileName || 
-                f.originalname.includes(imgMetadata.fileName) ||
-                imgMetadata.fileName.includes(f.originalname)
-              );
+            console.log(`Blob URL detected for image with fileName: ${imgMetadata.fileName}`);
+            // Try to find the file by normalizing filenames (handles encoding issues)
+            if (imgMetadata.fileName && files) {
+              const normalizedMetadataName = normalizeFilename(imgMetadata.fileName);
+              console.log(`  Normalized metadata name: "${normalizedMetadataName}"`);
+              
+              const matchingFile = files.find(f => {
+                const normalizedUploadName = normalizeFilename(f.originalname);
+                console.log(`  Comparing with uploaded file: "${normalizedUploadName}"`);
+                // Check if normalized names match
+                return normalizedUploadName === normalizedMetadataName;
+              });
+              
               if (matchingFile) {
+                console.log(`  Match found! Using: /uploads/${matchingFile.filename}`);
                 return {
                   ...imgMetadata,
                   url: `/uploads/${matchingFile.filename}`,
