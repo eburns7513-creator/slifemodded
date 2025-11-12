@@ -963,7 +963,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
         });
         updates.images = [...existingImages, ...newImages];
-      } else if (req.body.images) {
+      } else if (req.body.imagesMetadata) {
         // Only update ordering/removal of existing images (filter out blob URLs)
         updates.images = existingImages;
       }
@@ -1255,7 +1255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
         });
         updates.images = [...existingImages, ...newImages];
-      } else if (req.body.images) {
+      } else if (req.body.imagesMetadata) {
         // Only update ordering/removal/positions of existing images
         updates.images = existingImages;
       }
