@@ -608,6 +608,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const files = req.files as Express.Multer.File[] | undefined;
       const coverImagesMetadata = req.body.coverImagesMetadata ? JSON.parse(req.body.coverImagesMetadata) : [];
       
+      // DEBUG: Log what we received
+      console.log('=== PATCH /api/books/:id DEBUG ===');
+      console.log('Files uploaded:', files?.length || 0);
+      if (files) {
+        files.forEach((f, idx) => {
+          console.log(`  File ${idx}: originalname="${f.originalname}", filename="${f.filename}"`);
+        });
+      }
+      console.log('Metadata count:', coverImagesMetadata.length);
+      coverImagesMetadata.forEach((m: any, idx: number) => {
+        console.log(`  Metadata ${idx}: fileName="${m.fileName}", url="${m.url?.substring(0, 50)}..."`);
+      });
+      
       // Create a map of uploaded files by their original filename
       const fileMap = new Map<string, Express.Multer.File>();
       if (files) {
