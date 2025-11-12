@@ -1772,6 +1772,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const section of sortedSections) {
         // Add section page if displaySectionPage is true (navigation number but no content page number)
         if (section.displaySectionPage && section.images && section.images.length > 0) {
+          console.log(`[DEBUG] Section page for "${section.title}": backgroundColor=${section.backgroundColor}`);
           allPages.push({
             id: `section-${section.id}`,
             sectionId: section.id,

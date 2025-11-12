@@ -398,6 +398,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     console.log(`  [${i}] order=${d.order}, dialogueBoxOrderNumber=${orderNum}, text="${d.text}"`);
   });
 
+  console.log(`[BookPage] Page ${page.pageNumber} backgroundColor: ${page.backgroundColor}, isSectionPage: ${(page as any).isSectionPage}`);
+
   return (
     <div 
       ref={pageRef}
