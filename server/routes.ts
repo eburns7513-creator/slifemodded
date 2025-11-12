@@ -445,6 +445,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
             url: `/uploads/${uploadedFile.filename}`,
           };
         }
+        
+        // Reject blob URLs - they should have been uploaded
+        if (imgMetadata.url && imgMetadata.url.startsWith('blob:')) {
+          console.error(`Blob URL detected in new book for image with fileName: ${imgMetadata.fileName}`);
+          // Try to find the file by any means
+          if (imgMetadata.fileName) {
+            const matchingFile = files?.find(f => 
+              f.originalname === imgMetadata.fileName || 
+              f.originalname.includes(imgMetadata.fileName) ||
+              imgMetadata.fileName.includes(f.originalname)
+            );
+            if (matchingFile) {
+              return {
+                ...imgMetadata,
+                url: `/uploads/${matchingFile.filename}`,
+              };
+            }
+          }
+          throw new Error(`Image with blob URL could not be uploaded. Please try again. FileName: ${imgMetadata.fileName}`);
+        }
+        
         // Otherwise keep the existing metadata (for images that weren't re-uploaded)
         return imgMetadata;
       });
@@ -620,6 +641,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
               url: `/uploads/${uploadedFile.filename}`,
             };
           }
+          
+          // Reject blob URLs - they should have been uploaded
+          if (imgMetadata.url && imgMetadata.url.startsWith('blob:')) {
+            console.error(`Blob URL detected for image with fileName: ${imgMetadata.fileName}`);
+            // Try to find the file by any means - check if fileName is in the fileMap
+            if (imgMetadata.fileName) {
+              const matchingFile = files?.find(f => 
+                f.originalname === imgMetadata.fileName || 
+                f.originalname.includes(imgMetadata.fileName) ||
+                imgMetadata.fileName.includes(f.originalname)
+              );
+              if (matchingFile) {
+                return {
+                  ...imgMetadata,
+                  url: `/uploads/${matchingFile.filename}`,
+                };
+              }
+            }
+            throw new Error(`Image with blob URL could not be uploaded. Please try again. FileName: ${imgMetadata.fileName}`);
+          }
+          
           // Otherwise keep the existing metadata (for images that weren't re-uploaded)
           return imgMetadata;
         });
@@ -855,13 +897,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Handle image updates: merge existing images with new uploads
       const files = req.files as Express.Multer.File[] | undefined;
-      const existingImages = req.body.images ? JSON.parse(req.body.images) : [];
+      const imagesMetadata = req.body.images ? JSON.parse(req.body.images) : [];
+      
+      // Separate existing images (real URLs) from placeholders (blob URLs)
+      const existingImages = imagesMetadata.filter((img: any) => !img.url?.startsWith('blob:'));
+      const blobImages = imagesMetadata.filter((img: any) => img.url?.startsWith('blob:'));
       
       if (files && files.length > 0) {
         // Track uploaded images (exclude dialogue boxes by checking original filename)
         for (const file of files) {
           // Skip dialogue boxes (identified by original filename prefix)
-          if (!file.originalname.startsWith('dialogue-')) {
+          if (!file.originalname.startsWith('dialogue-') && 
+              !file.originalname.startsWith('text-') &&
+              !file.originalname.startsWith('shape-')) {
             await storage.addUploadedImage({
               userId: req.user!.id,
               url: `/uploads/${file.filename}`,
@@ -871,14 +919,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // Add new uploaded images to the existing ones
-        const newImages = files.map((file, index) => ({
-          url: `/uploads/${file.filename}`,
-          order: existingImages.length + index
-        }));
+        // Map uploaded files to replace blob URLs
+        const newImages = files.map((file, index) => {
+          const blobImg = blobImages[index] || {};
+          return {
+            url: `/uploads/${file.filename}`,
+            order: blobImg.order || (existingImages.length + index),
+            ...blobImg  // Preserve any other metadata
+          };
+        });
         updates.images = [...existingImages, ...newImages];
       } else if (req.body.images) {
-        // Only update ordering/removal of existing images
+        // Only update ordering/removal of existing images (filter out blob URLs)
         updates.images = existingImages;
       }
 

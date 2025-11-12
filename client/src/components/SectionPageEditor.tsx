@@ -2205,9 +2205,9 @@ export function SectionPageEditor({
       height: img.height,
     }));
 
-    // Collect only new image files for upload
+    // Collect all image files that have blob URLs (need to be uploaded)
     const imageFiles: File[] = positionedImages
-      .filter(img => img.isNew && img.file)
+      .filter(img => img.file && img.url.startsWith('blob:'))
       .map(img => img.file!);
 
     onSave({

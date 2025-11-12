@@ -2206,7 +2206,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
     }));
 
     const coverFiles: File[] = positionedImages
-      .filter(img => img.isNew && img.file)
+      .filter(img => img.file && img.url.startsWith('blob:'))
       .map(img => img.file!);
 
     onSave({ 

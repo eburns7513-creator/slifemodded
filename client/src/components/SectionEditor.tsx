@@ -1869,8 +1869,9 @@ export function SectionEditor({
       height: img.height,
     }));
 
+    // Collect all image files that have blob URLs (need to be uploaded)
     const imageFiles: File[] = positionedImages
-      .filter(img => img.isNew && img.file)
+      .filter(img => img.file && img.url.startsWith('blob:'))
       .map(img => img.file!);
 
     onSave({ bookId, title, order, images: allImages, imageFiles, backgroundColor, displaySectionPage });
