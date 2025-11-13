@@ -839,6 +839,7 @@ export default function Management() {
                 height: dialogue.height || 100,
                 orderNumber: dialogue.order,
                 hideOrderNumber: dialogue.hideOrderNumber || false,
+                backgroundColor: dialogue.backgroundColor || "rgba(255, 255, 255, 0.9)",
               });
               
               setHighlightedDialogueImages(prev => {
