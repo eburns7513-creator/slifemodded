@@ -1183,6 +1183,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dialogueDelay: req.body.dialogueDelay
           ? parseInt(req.body.dialogueDelay)
           : 0,
+        backgroundColor: req.body.backgroundColor || null,
       };
 
       const validatedData = insertSectionPageSchema.parse(pageData);
@@ -1223,6 +1224,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.content !== undefined) {
         updates.content = req.body.content;
+      }
+      if (req.body.backgroundColor !== undefined) {
+        updates.backgroundColor = req.body.backgroundColor || null;
       }
 
       // Handle image updates: merge existing images with new uploads, preserving positions
