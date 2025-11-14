@@ -3455,8 +3455,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ...img,
             dialogueId: dialogueId, // Persist the dialogueId to group box + text
             voiceFileUrl: audioUrl,
-            voiceSourceType: 'audio_file' as const,
-            useNarration: true
+            voiceSourceType: 'audio_file' as const
           };
         }
         return img;
