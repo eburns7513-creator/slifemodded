@@ -554,7 +554,7 @@ function PositionedImageItem({
               >
                 ↻
               </button>
-              {(img.isDialogueBox || img.isShape) && onWidthResizeStart && (
+              {(img.isDialogueBox || img.isTextField || img.isShape) && onWidthResizeStart && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -2132,11 +2132,13 @@ export function SectionPageEditor({
   };
 
   const handlePreviewMouseUp = () => {
-    // If we were resizing a dialogue box, trigger regeneration
+    // If we were resizing a dialogue box or text field, trigger regeneration
     if (draggingIndex !== null && (interactionMode === 'resize-width' || interactionMode === 'resize-height')) {
       const img = positionedImages[draggingIndex];
       if (img?.isDialogueBox) {
         handleRegenerateDialogueImage(draggingIndex);
+      } else if (img?.isTextField) {
+        handleRegenerateTextField(draggingIndex);
       }
     }
     
