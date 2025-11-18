@@ -574,7 +574,7 @@ function PositionedImageItem({
           </Button>
           {selectedIndex === index && (
             <>
-              {!img.isDialogueBox && (
+              {!img.isDialogueBox && !img.isTextField && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ns-resize hover-elevate w-8 h-8"
