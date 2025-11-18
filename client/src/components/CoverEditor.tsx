@@ -585,7 +585,7 @@ function PositionedImageItem({
                   <Maximize2 className="w-4 h-4" />
                 </button>
               )}
-              {img.isDialogueBox && onWidthResizeStart && (
+              {(img.isDialogueBox || img.isTextField) && onWidthResizeStart && (
                 <button
                   type="button"
                   className="bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs cursor-ew-resize hover-elevate w-8 h-8"
@@ -1865,6 +1865,31 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       // Update the target image
       updated[index] = { ...updated[index], [field]: value };
       
+      // For width changes on text fields, trigger regeneration to rewrap text
+      if (field === 'width' && targetImage.isTextField && targetImage.fileName) {
+        // Use fileName as a stable identifier for debouncing
+        const textFieldKey = targetImage.fileName;
+        const existingTimeout = regenerationTimeoutRef.current.get(index);
+        if (existingTimeout) {
+          clearTimeout(existingTimeout);
+        }
+        
+        const timeout = setTimeout(() => {
+          // Find the text field by fileName in the current state
+          setPositionedImages(currentImages => {
+            const currentIndex = currentImages.findIndex(img => img.fileName === textFieldKey);
+            if (currentIndex !== -1) {
+              handleRegenerateTextField(currentIndex);
+            }
+            regenerationTimeoutRef.current.delete(index);
+            return currentImages;
+          });
+        }, 100);
+        
+        regenerationTimeoutRef.current.set(index, timeout);
+        return updated;
+      }
+      
       // For width/height changes on dialogue boxes, update BOTH layers (box and text)
       // so they stay synchronized
       if ((field === 'width' || field === 'height') && targetImage.dialogueId) {
@@ -2134,11 +2159,13 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   };
 
   const handlePreviewMouseUp = () => {
-    // If we were resizing a dialogue box, trigger regeneration
+    // If we were resizing a dialogue box or text field, trigger regeneration
     if (draggingIndex !== null && (interactionMode === 'resize-width' || interactionMode === 'resize-height')) {
       const img = positionedImages[draggingIndex];
       if (img?.isDialogueBox) {
         handleRegenerateDialogueImage(draggingIndex);
+      } else if (img?.isTextField) {
+        handleRegenerateTextField(draggingIndex);
       }
     }
     
