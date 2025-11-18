@@ -1338,6 +1338,31 @@ export function SectionPageEditor({
       // Update the target image
       updated[index] = { ...updated[index], [field]: value };
       
+      // For width changes on text fields, trigger regeneration to rewrap text
+      if (field === 'width' && targetImage.isTextField && targetImage.fileName) {
+        // Use fileName as a stable identifier for debouncing
+        const textFieldKey = targetImage.fileName;
+        const existingTimeout = regenerationTimeoutRef.current.get(index);
+        if (existingTimeout) {
+          clearTimeout(existingTimeout);
+        }
+        
+        const timeout = setTimeout(() => {
+          // Find the text field by fileName in the current state
+          setPositionedImages(currentImages => {
+            const currentIndex = currentImages.findIndex(img => img.fileName === textFieldKey);
+            if (currentIndex !== -1) {
+              handleRegenerateTextField(currentIndex);
+            }
+            regenerationTimeoutRef.current.delete(index);
+            return currentImages;
+          });
+        }, 100);
+        
+        regenerationTimeoutRef.current.set(index, timeout);
+        return updated;
+      }
+      
       // For width/height changes on shapes, trigger regeneration
       if ((field === 'width' || field === 'height') && targetImage.isShape && targetImage.fileName) {
         // Use fileName as a stable identifier for debouncing
