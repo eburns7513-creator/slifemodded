@@ -2031,9 +2031,9 @@ export default function Home() {
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
                 </h3>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <div 
-                    className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors flex-1 min-w-0"
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors flex-1 min-w-0"
                     onClick={(e) => {
                       e.stopPropagation();
                       setRatingsModalBook(book);
@@ -2050,7 +2050,7 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
                     {user && (
                       <Button
                         size="icon"
@@ -2076,14 +2076,14 @@ export default function Home() {
                       <Button
                         size="sm"
                         variant="default"
-                        className="h-7 min-h-7 px-2"
+                        className="h-7 min-h-7 pl-1.5 pr-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleAddToCart(book);
                         }}
                         data-testid={`button-add-to-cart-${book.id}`}
                       >
-                        <ShoppingCart className="w-3 h-3 mr-0.5" />
+                        <ShoppingCart className="w-3 h-3 mr-1" />
                         ${book.price}
                       </Button>
                     )}
