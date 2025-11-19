@@ -2031,9 +2031,9 @@ export default function Home() {
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
                 </h3>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center">
                   <div 
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors flex-1 min-w-0"
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors flex-shrink overflow-hidden"
                     onClick={(e) => {
                       e.stopPropagation();
                       setRatingsModalBook(book);
@@ -2041,16 +2041,16 @@ export default function Home() {
                     data-testid={`ratings-trigger-${book.id}`}
                   >
                     <div className="flex items-center gap-1" data-testid={`rating-${book.id}`}>
-                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400 flex-shrink-0" />
                       <span>{bookRatings[book.id]?.averageRating?.toFixed(1) || "0.0"}</span>
                       <span className="opacity-70">({bookRatings[book.id]?.count || 0})</span>
                     </div>
                     <div className="flex items-center gap-1" data-testid={`comments-${book.id}`}>
-                      <MessageSquare className="w-3 h-3" />
+                      <MessageSquare className="w-3 h-3 flex-shrink-0" />
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto pl-3">
                     {user && (
                       <Button
                         size="icon"
