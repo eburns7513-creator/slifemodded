@@ -2026,14 +2026,14 @@ export default function Home() {
               </div>
             )}
 
-            <div className="absolute bottom-0 left-0 right-0 pl-5 pr-8 py-3 bg-background/90 backdrop-blur-sm">
+            <div className="absolute bottom-0 left-0 right-0 px-4 py-3 bg-background/90 backdrop-blur-sm">
               <div className="w-full">
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
                 </h3>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                   <div 
-                    className="flex items-center gap-3 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors flex-shrink min-w-0"
+                    className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors flex-1 min-w-0"
                     onClick={(e) => {
                       e.stopPropagation();
                       setRatingsModalBook(book);
@@ -2050,7 +2050,7 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
                     {user && (
                       <Button
                         size="icon"
