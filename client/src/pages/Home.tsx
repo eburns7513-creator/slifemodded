@@ -2050,12 +2050,12 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto pl-3">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto pl-2">
                     {user && (
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-7 w-7 min-h-7"
+                        className="h-7 w-7 min-h-7 -ml-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleToggleFavorite(book);
