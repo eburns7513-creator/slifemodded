@@ -180,20 +180,27 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
       const score = calculateScore();
       const totalQuestions = quizData.questions.length;
       
-      apiRequest<{result: QuizResult; isNewHighScore: boolean}>(`/api/books/${bookId}/quiz-result`, {
+      fetch(`/api/books/${bookId}/quiz-result`, {
         method: 'POST',
-        body: { score, totalQuestions }
-      }).then((response) => {
-        setSavedScore({ score, isNewHighScore: response.isNewHighScore });
-        if (response.isNewHighScore) {
-          toast({
-            title: "New High Score!",
-            description: `You scored ${score}/${totalQuestions}!`,
-          });
-        }
-      }).catch((error) => {
-        console.error('Failed to save quiz result:', error);
-      });
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ score, totalQuestions }),
+        credentials: 'include'
+      })
+        .then(res => res.json())
+        .then((data: {result: QuizResult; isNewHighScore: boolean}) => {
+          setSavedScore({ score, isNewHighScore: data.isNewHighScore });
+          if (data.isNewHighScore) {
+            toast({
+              title: "New High Score!",
+              description: `You scored ${score}/${totalQuestions}!`,
+            });
+          }
+        })
+        .catch((error) => {
+          console.error('Failed to save quiz result:', error);
+        });
     }
   }, [isQuizComplete, savedScore, quizData.questions.length, bookId, toast]);
 
@@ -344,27 +351,25 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
 
         <div className="space-y-3">
           {currentQuestion.options.map((option, index) => (
-            <Card
+            <div
               key={index}
-              className={`p-4 min-h-[60px] transition-all cursor-pointer border-2 ${getOptionClassName(index)}`}
+              className={`p-4 min-h-[72px] flex items-center gap-3 rounded-lg transition-all cursor-pointer border-2 bg-card ${getOptionClassName(index)}`}
               onClick={() => handleAnswerSelect(index)}
               data-testid={`option-${getAnswerLabel(index).toLowerCase()}`}
             >
-              <div className="flex items-center gap-3 h-full">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold">
-                  {getAnswerLabel(index)}
-                </div>
-                <div className="flex-1 flex items-center justify-between">
-                  <p className="text-base">{option}</p>
-                  {isAnswered && index === currentQuestion.correctAnswerIndex && (
-                    <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
-                  )}
-                  {isAnswered && index === selectedAnswer && index !== currentQuestion.correctAnswerIndex && (
-                    <XCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-                  )}
-                </div>
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold">
+                {getAnswerLabel(index)}
               </div>
-            </Card>
+              <div className="flex-1 flex items-center justify-between">
+                <p className="text-base">{option}</p>
+                {isAnswered && index === currentQuestion.correctAnswerIndex && (
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                )}
+                {isAnswered && index === selectedAnswer && index !== currentQuestion.correctAnswerIndex && (
+                  <XCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+                )}
+              </div>
+            </div>
           ))}
         </div>
 
