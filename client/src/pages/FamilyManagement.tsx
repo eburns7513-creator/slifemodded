@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Users, Send, Settings } from "lucide-react";
 
@@ -15,6 +16,7 @@ interface ChildAccount {
   email: string;
   firstName: string | null;
   lastName: string | null;
+  bookCreatorEnabled: boolean;
   displayPreferences: {
     visibleCategories: string[] | null;
     preferredLanguageOnly: boolean | null;
@@ -87,6 +89,26 @@ export default function FamilyManagement() {
       toast({
         title: "Error",
         description: error.message || "Failed to update child preferences.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateBookCreatorAccessMutation = useMutation({
+    mutationFn: async ({ childUserId, enabled }: { childUserId: string; enabled: boolean }) => {
+      return apiRequest("POST", "/api/family/child-book-access", { childUserId, enabled });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/family/children"] });
+      toast({
+        title: "Book creator access updated",
+        description: "Child account book creator access has been updated.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update book creator access.",
         variant: "destructive",
       });
     },
@@ -269,6 +291,28 @@ export default function FamilyManagement() {
 
                   {selectedChild === child.id && (
                     <div className="space-y-3 pt-3 border-t">
+                      <div className="space-y-3 pb-3 border-b">
+                        <p className="text-sm font-medium">Book Creator Access</p>
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-0.5">
+                            <Label htmlFor={`book-creator-${child.id}`} className="font-normal">
+                              Enable book creation
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                              Allow this child account to create and edit books
+                            </p>
+                          </div>
+                          <Switch
+                            id={`book-creator-${child.id}`}
+                            checked={child.bookCreatorEnabled}
+                            onCheckedChange={(enabled) =>
+                              updateBookCreatorAccessMutation.mutate({ childUserId: child.id, enabled })
+                            }
+                            disabled={updateBookCreatorAccessMutation.isPending}
+                            data-testid={`switch-book-creator-${child.id}`}
+                          />
+                        </div>
+                      </div>
                       <p className="text-sm font-medium">Visible Categories</p>
                       <div className="space-y-2">
                         {CATEGORIES.map((category) => (
