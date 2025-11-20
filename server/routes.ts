@@ -3750,11 +3750,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate reading comprehension quiz using Gemini API
-  app.post("/api/books/:bookId/generate-quiz", async (req, res) => {
+  // Get quiz result for a user and book
+  app.get("/api/books/:bookId/quiz-result", async (req: AuthRequest, res) => {
     try {
       const { bookId } = req.params;
-      const { storyContent } = req.body;
+      const db = getDb();
+      const { quizResults, books } = await import("@shared/schema");
+      
+      // Support both authenticated and unauthenticated users
+      const userId = req.user?.id || null;
+      
+      if (!userId) {
+        return res.json({ result: null });
+      }
+      
+      const results = await db
+        .select()
+        .from(quizResults)
+        .where(and(
+          eq(quizResults.bookId, bookId),
+          eq(quizResults.userId, userId)
+        ))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.json({ result: null });
+      }
+      
+      // Check if user is admin or book author
+      const book = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
+      const isAuthor = book.length > 0 && book[0].authorId === userId;
+      const isAdmin = req.user?.isAdmin || false;
+      const canRetakeImmediately = isAdmin || isAuthor;
+      
+      // Check if 24 hours have passed
+      const result = results[0];
+      const hoursSinceQuiz = (Date.now() - result.createdAt.getTime()) / (1000 * 60 * 60);
+      const canRetake = canRetakeImmediately || hoursSinceQuiz >= 24;
+      
+      res.json({ 
+        result,
+        canRetake,
+        hoursUntilRetake: canRetake ? 0 : Math.ceil(24 - hoursSinceQuiz)
+      });
+    } catch (error) {
+      console.error("Error fetching quiz result:", error);
+      res.status(500).json({ error: "Failed to fetch quiz result" });
+    }
+  });
+
+  // Save quiz result
+  app.post("/api/books/:bookId/quiz-result", async (req: AuthRequest, res) => {
+    try {
+      const { bookId } = req.params;
+      const { score, totalQuestions } = req.body;
+      const db = getDb();
+      const { quizResults } = await import("@shared/schema");
+      
+      // Support both authenticated and unauthenticated users
+      const userId = req.user?.id || null;
+      
+      if (typeof score !== 'number' || typeof totalQuestions !== 'number') {
+        return res.status(400).json({ error: "Score and totalQuestions are required" });
+      }
+      
+      // Check if user already has a result for this book
+      const existingResults = userId ? await db
+        .select()
+        .from(quizResults)
+        .where(and(
+          eq(quizResults.bookId, bookId),
+          eq(quizResults.userId, userId)
+        ))
+        .limit(1) : [];
+      
+      if (existingResults.length > 0) {
+        // Update only if new score is higher
+        const existingResult = existingResults[0];
+        if (score > existingResult.score) {
+          await db
+            .update(quizResults)
+            .set({ 
+              score, 
+              totalQuestions,
+              createdAt: new Date() // Update timestamp
+            })
+            .where(eq(quizResults.id, existingResult.id));
+          
+          return res.json({ 
+            result: { ...existingResult, score, totalQuestions, createdAt: new Date() },
+            isNewHighScore: true
+          });
+        } else {
+          return res.json({ 
+            result: existingResult,
+            isNewHighScore: false
+          });
+        }
+      }
+      
+      // Insert new result
+      const newResults = await db
+        .insert(quizResults)
+        .values({ userId, bookId, score, totalQuestions })
+        .returning();
+      
+      res.json({ 
+        result: newResults[0],
+        isNewHighScore: true
+      });
+    } catch (error) {
+      console.error("Error saving quiz result:", error);
+      res.status(500).json({ error: "Failed to save quiz result" });
+    }
+  });
+
+  // Generate reading comprehension quiz using Gemini API
+  app.post("/api/books/:bookId/generate-quiz", async (req: AuthRequest, res) => {
+    try {
+      const { bookId } = req.params;
+      const { storyContent, forceRegenerate } = req.body;
 
       if (!storyContent || typeof storyContent !== 'string') {
         return res.status(400).json({ error: "Story content is required" });
@@ -3763,6 +3878,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
         return res.status(500).json({ error: "Gemini API key not configured" });
+      }
+      
+      // Check if user has already taken the quiz
+      const db = getDb();
+      const { quizResults, books } = await import("@shared/schema");
+      const userId = req.user?.id || null;
+      
+      if (userId && !forceRegenerate) {
+        const existingResults = await db
+          .select()
+          .from(quizResults)
+          .where(and(
+            eq(quizResults.bookId, bookId),
+            eq(quizResults.userId, userId)
+          ))
+          .limit(1);
+        
+        if (existingResults.length > 0) {
+          const result = existingResults[0];
+          const hoursSinceQuiz = (Date.now() - result.createdAt.getTime()) / (1000 * 60 * 60);
+          
+          // Check if user is admin or book author
+          const book = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
+          const isAuthor = book.length > 0 && book[0].authorId === userId;
+          const isAdmin = req.user?.isAdmin || false;
+          const canRetakeImmediately = isAdmin || isAuthor;
+          
+          // Enforce 24-hour cooldown unless admin or author
+          if (hoursSinceQuiz < 24 && !canRetakeImmediately) {
+            return res.status(429).json({ 
+              error: "Quiz can only be retaken once every 24 hours",
+              existingResult: result,
+              hoursUntilRetake: Math.ceil(24 - hoursSinceQuiz)
+            });
+          }
+        }
       }
 
       const prompt = `Generate a reading comprehension quiz based on the following story.\n      \nStory:\n${storyContent}`;
