@@ -6,6 +6,8 @@ interface User {
   email: string;
   isAdmin: boolean;
   userType: string;
+  bookCreatorEnabled: boolean;
+  parentUserId?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   pseudonym?: string | null;

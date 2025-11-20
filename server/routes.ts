@@ -116,6 +116,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email: user.email, 
         isAdmin: user.isAdmin,
         userType: user.userType,
+        bookCreatorEnabled: user.bookCreatorEnabled,
+        parentUserId: user.parentUserId,
         firstName: user.firstName,
         lastName: user.lastName,
         pseudonym: user.pseudonym,
@@ -155,10 +157,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email: user.email, 
         isAdmin: user.isAdmin,
         userType: user.userType,
+        bookCreatorEnabled: user.bookCreatorEnabled,
+        parentUserId: user.parentUserId,
         firstName: user.firstName,
         lastName: user.lastName,
         pseudonym: user.pseudonym,
-        copyrightInfo: user.copyrightInfo
+        copyrightInfo: user.copyrightInfo,
+        preferredLanguage: user.preferredLanguage
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to login" });
@@ -217,6 +222,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       email: user.email, 
       isAdmin: user.isAdmin,
       userType: user.userType,
+      bookCreatorEnabled: user.bookCreatorEnabled,
+      parentUserId: user.parentUserId,
       firstName: user.firstName,
       lastName: user.lastName,
       pseudonym: user.pseudonym,
@@ -249,6 +256,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email: updatedUser.email,
         isAdmin: updatedUser.isAdmin,
         userType: updatedUser.userType,
+        bookCreatorEnabled: updatedUser.bookCreatorEnabled,
+        parentUserId: updatedUser.parentUserId,
         firstName: updatedUser.firstName,
         lastName: updatedUser.lastName,
         pseudonym: updatedUser.pseudonym,
