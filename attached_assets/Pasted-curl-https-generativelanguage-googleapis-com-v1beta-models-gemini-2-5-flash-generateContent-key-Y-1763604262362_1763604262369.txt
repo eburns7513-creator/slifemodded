@@ -1,0 +1,14 @@
+curl "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=YOUR_API_KEY" \
+-H 'Content-Type: application/json' \
+-X POST \
+-d '{
+  "contents": [{
+    "parts": [{
+      "text": "Generate a reading comprehension quiz based on the following story.\n      \nStory:\n\"The old lighthouse keeper, Elias, had watched the sea for forty years. He knew every mood of the Atlantic, from the whisper of calm summer tides to the roar of winter gales that shook the stone tower to its foundations. One peculiar Tuesday, however, the sea did something he had never seen before. The waves turned a vibrant, glowing violet.\n\nAt first, Elias thought it was a trick of the setting sun, but the sun had long since dipped below the horizon. He rubbed his eyes, cleaned his spectacles, and looked again. The violet glow remained, pulsating rhythmically like a heartbeat.\n\nHe climbed the spiral stairs to the lantern room, his knees protesting with every step. From this vantage point, he saw the phenomenon wasn't local. The purple hue stretched as far as his beam of light could reach.\n\nSuddenly, the radio crackled to life. It wasn't the coast guard or a passing ship. It was a rhythmic tapping sound. Tap-tap-pause. Tap-tap-tap. Elias froze. It was Morse code, a language he hadn't used since the war. He grabbed a pencil and began to decipher the message coming from the violet sea.\"\n\nRequirements:\n1. Create exactly 5 multiple-choice questions.\n2. Each question must have 4 options.\n3. Test the reader's ability to consume, understand, and remember details.\n4. Return the response in strict JSON format according to the schema."
+    }]
+  }],
+  "generationConfig": {
+    "response_mime_type": "application/json",
+    "response_schema": {"type":"OBJECT","properties":{"questions":{"type":"ARRAY","items":{"type":"OBJECT","properties":{"id":{"type":"INTEGER","description":"Unique identifier for the question"},"question":{"type":"STRING","description":"The question text based on the story"},"options":{"type":"ARRAY","items":{"type":"STRING"},"description":"An array of 4 possible answers. Just the text, no labels like A) or B)."},"correctAnswerIndex":{"type":"INTEGER","description":"The zero-based index (0-3) of the correct answer in the options array."},"explanation":{"type":"STRING","description":"A brief explanation citing the part of the story that supports this answer."}},"required":["id","question","options","correctAnswerIndex","explanation"]}}},"required":["questions"]}
+  }
+}'

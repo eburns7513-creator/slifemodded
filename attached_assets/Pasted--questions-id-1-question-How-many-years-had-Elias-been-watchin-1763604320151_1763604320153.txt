@@ -1,0 +1,64 @@
+{
+  "questions": [
+    {
+      "id": 1,
+      "question": "How many years had Elias been watching the sea as a lighthouse keeper?",
+      "options": [
+        "Twenty years",
+        "Thirty years",
+        "Forty years",
+        "Fifty years"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "The story states, 'The old lighthouse keeper, Elias, had watched the sea for forty years.'"
+    },
+    {
+      "id": 2,
+      "question": "What unusual phenomenon did Elias observe the sea doing on a peculiar Tuesday?",
+      "options": [
+        "The waves turned a deep red",
+        "The waves turned a vibrant, glowing violet",
+        "The sea became completely still",
+        "The tide receded unusually far"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "The story mentions, 'One peculiar Tuesday, however, the sea did something he had never seen before. The waves turned a vibrant, glowing violet.'"
+    },
+    {
+      "id": 3,
+      "question": "What was Elias's initial thought about the glowing violet waves?",
+      "options": [
+        "That it was a reflection from a passing ship",
+        "That it was a trick of the setting sun",
+        "That his eyesight was failing",
+        "That it was a new type of marine life"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "The story says, 'At first, Elias thought it was a trick of the setting sun, but the sun had long since dipped below the horizon.'"
+    },
+    {
+      "id": 4,
+      "question": "From the lantern room, how far did Elias see the purple hue extend?",
+      "options": [
+        "Only a few miles offshore",
+        "Just around the lighthouse island",
+        "As far as his beam of light could reach",
+        "To the distant continent"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "The story states, 'From this vantage point, he saw the phenomenon wasn't local. The purple hue stretched as far as his beam of light could reach.'"
+    },
+    {
+      "id": 5,
+      "question": "What kind of message did Elias receive over the radio?",
+      "options": [
+        "A distress call from a fishing boat",
+        "A weather report from the coast guard",
+        "A rhythmic tapping sound in Morse code",
+        "A garbled voice speaking an unknown language"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "The story explains, 'Suddenly, the radio crackled to life. It wasn't the coast guard or a passing ship. It was a rhythmic tapping sound. Tap-tap-pause. Tap-tap-tap. Elias froze. It was Morse code...'"
+    }
+  ]
+}
