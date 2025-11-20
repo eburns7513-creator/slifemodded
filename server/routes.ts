@@ -577,15 +577,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       let statusChangedToPending = false;
       if (req.body.isPublic !== undefined) {
-        const isPublicRequested = req.body.isPublic === "true";
-        if (isPublicRequested && !book.isPublic && book.approvalStatus !== "pending_approval") {
-          updates.isPublic = false;
-          updates.approvalStatus = "pending_approval";
-          statusChangedToPending = true;
-        } else if (!isPublicRequested) {
-          updates.isPublic = false;
-          updates.approvalStatus = "draft";
+        // Only parent accounts can mark books as public
+        // Child account books can only be made public by their parent
+        let canTogglePublic = false;
+        
+        if (book.authorId) {
+          const bookAuthor = await storage.getUser(book.authorId);
+          
+          // If book author is a child account (has parentUserId)
+          if (bookAuthor && bookAuthor.parentUserId) {
+            // Only the parent can toggle public status
+            canTogglePublic = req.user!.id === bookAuthor.parentUserId || req.user!.isAdmin;
+          } else {
+            // Book author is a parent account, they can toggle their own books
+            canTogglePublic = req.user!.id === book.authorId || req.user!.isAdmin;
+          }
         }
+        
+        if (canTogglePublic) {
+          const isPublicRequested = req.body.isPublic === "true";
+          if (isPublicRequested && !book.isPublic && book.approvalStatus !== "pending_approval") {
+            updates.isPublic = false;
+            updates.approvalStatus = "pending_approval";
+            statusChangedToPending = true;
+          } else if (!isPublicRequested) {
+            updates.isPublic = false;
+            updates.approvalStatus = "draft";
+          }
+        }
+        // Silently ignore if unauthorized to prevent errors for child accounts
       }
       if (req.body.backgroundColor !== undefined) {
         updates.backgroundColor = req.body.backgroundColor || null;
