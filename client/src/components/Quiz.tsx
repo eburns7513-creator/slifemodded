@@ -157,7 +157,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
 
   const getOptionClassName = (optionIndex: number) => {
     if (!isAnswered) {
-      return "hover-elevate active-elevate-2 cursor-pointer";
+      return "hover:border-primary/50 hover:bg-primary/5";
     }
     
     const isCorrect = optionIndex === currentQuestion.correctAnswerIndex;
