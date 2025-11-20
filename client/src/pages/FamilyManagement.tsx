@@ -145,7 +145,7 @@ export default function FamilyManagement() {
     } else {
       setChildCategories((prev) => ({
         ...prev,
-        [childId]: [...CATEGORIES],
+        [childId]: [...BOOK_CATEGORIES],
       }));
     }
   };
@@ -323,7 +323,7 @@ export default function FamilyManagement() {
                       </div>
                       <p className="text-sm font-medium">Visible Categories</p>
                       <div className="space-y-2">
-                        {CATEGORIES.map((category) => (
+                        {BOOK_CATEGORIES.map((category) => (
                           <div key={category} className="flex items-center gap-2">
                             <Checkbox
                               id={`${child.id}-${category}`}
