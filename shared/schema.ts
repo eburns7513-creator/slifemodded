@@ -459,3 +459,17 @@ export const savedReports = pgTable("saved_reports", {
 export const insertSavedReportSchema = createInsertSchema(savedReports).omit({ id: true, createdAt: true });
 export type InsertSavedReport = z.infer<typeof insertSavedReportSchema>;
 export type SavedReport = typeof savedReports.$inferSelect;
+
+// Quiz results table - tracks quiz scores for each user per book
+export const quizResults = pgTable("quiz_results", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  score: integer("score").notNull(), // Number of correct answers
+  totalQuestions: integer("total_questions").notNull(), // Total number of questions in the quiz
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertQuizResultSchema = createInsertSchema(quizResults).omit({ id: true, createdAt: true });
+export type InsertQuizResult = z.infer<typeof insertQuizResultSchema>;
+export type QuizResult = typeof quizResults.$inferSelect;
