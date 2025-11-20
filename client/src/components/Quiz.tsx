@@ -344,30 +344,34 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
             </span>
           </div>
 
-          <h3 className="text-2xl font-heading font-semibold" data-testid="text-question">
-            {currentQuestion.question}
-          </h3>
+          <div className="quiz-question">
+            <h3 className="text-2xl font-heading font-semibold line-clamp-2" data-testid="text-question">
+              {currentQuestion.question}
+            </h3>
+          </div>
         </div>
 
         <div className="space-y-3">
           {currentQuestion.options.map((option, index) => (
             <div
               key={index}
-              className={`w-full h-20 min-h-[5rem] max-h-[5rem] overflow-hidden flex items-stretch gap-3 p-4 rounded-lg transition-all cursor-pointer border-2 bg-card ${getOptionClassName(index)}`}
+              className={`quiz-option rounded-lg cursor-pointer border-2 bg-card overflow-hidden ${getOptionClassName(index)}`}
               onClick={() => handleAnswerSelect(index)}
               data-testid={`option-${getAnswerLabel(index).toLowerCase()}`}
             >
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold text-sm self-center">
+              <div className="flex-shrink-0 w-10 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold text-sm">
                 {getAnswerLabel(index)}
               </div>
-              <div className="flex-1 flex items-center justify-between gap-2 min-w-0 overflow-hidden">
-                <p className="text-sm line-clamp-2 flex-1">{option}</p>
-                {isAnswered && index === currentQuestion.correctAnswerIndex && (
-                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 self-center" />
-                )}
-                {isAnswered && index === selectedAnswer && index !== currentQuestion.correctAnswerIndex && (
-                  <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 self-center" />
-                )}
+              <div className="flex-1 flex items-center justify-between gap-2 overflow-hidden min-w-0">
+                <p className="text-sm line-clamp-2 flex-1 overflow-hidden">{option}</p>
+                <div className="flex-shrink-0 w-5">
+                  {isAnswered && index === currentQuestion.correctAnswerIndex && (
+                    <CheckCircle className="w-5 h-5 text-green-600" />
+                  )}
+                  {isAnswered && index === selectedAnswer && index !== currentQuestion.correctAnswerIndex && (
+                    <XCircle className="w-5 h-5 text-red-600" />
+                  )}
+                </div>
               </div>
             </div>
           ))}
