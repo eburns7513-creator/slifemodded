@@ -346,11 +346,11 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
           {currentQuestion.options.map((option, index) => (
             <Card
               key={index}
-              className={`p-4 transition-all cursor-pointer border-2 ${getOptionClassName(index)}`}
+              className={`p-4 min-h-[60px] transition-all cursor-pointer border-2 ${getOptionClassName(index)}`}
               onClick={() => handleAnswerSelect(index)}
               data-testid={`option-${getAnswerLabel(index).toLowerCase()}`}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-center gap-3 h-full">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold">
                   {getAnswerLabel(index)}
                 </div>
