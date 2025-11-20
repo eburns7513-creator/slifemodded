@@ -160,6 +160,8 @@ export interface IStorage {
   // Account Invitations (Family/Team Accounts)
   createAccountInvitation(parentUserId: string, email: string, expiresAt: Date): Promise<AccountInvitation>;
   getAccountInvitation(inviteCode: string): Promise<AccountInvitation | undefined>;
+  getInvitationByCode(inviteCode: string): Promise<AccountInvitation | undefined>;
+  updateInvitationStatus(invitationId: string, status: string): Promise<AccountInvitation | undefined>;
   getParentInvitations(parentUserId: string): Promise<AccountInvitation[]>;
   acceptAccountInvitation(inviteCode: string, userId: string): Promise<void>;
   getChildAccounts(parentUserId: string): Promise<User[]>;
@@ -1077,6 +1079,19 @@ export class PgStorage implements IStorage {
       .from(accountInvitations)
       .where(eq(accountInvitations.inviteCode, inviteCode));
     return invitation;
+  }
+
+  async getInvitationByCode(inviteCode: string): Promise<AccountInvitation | undefined> {
+    return this.getAccountInvitation(inviteCode);
+  }
+
+  async updateInvitationStatus(invitationId: string, status: string): Promise<AccountInvitation | undefined> {
+    const [updatedInvitation] = await getDb()
+      .update(accountInvitations)
+      .set({ status })
+      .where(eq(accountInvitations.id, invitationId))
+      .returning();
+    return updatedInvitation;
   }
 
   async getParentInvitations(parentUserId: string): Promise<AccountInvitation[]> {

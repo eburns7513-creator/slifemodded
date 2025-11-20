@@ -132,6 +132,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Register with invitation code (creates child account)
+  app.post("/api/auth/register-with-invite", async (req, res) => {
+    try {
+      const { inviteCode, password, preferredLanguage } = req.body;
+      
+      if (!inviteCode || !password) {
+        return res.status(400).json({ error: "Invite code and password are required" });
+      }
+
+      // Verify invitation exists and is valid
+      const invitation = await storage.getInvitationByCode(inviteCode);
+      
+      if (!invitation) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      if (invitation.status !== "pending") {
+        return res.status(400).json({ error: "Invitation has already been used or revoked" });
+      }
+
+      if (new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ error: "Invitation has expired" });
+      }
+
+      // Check if email is already registered
+      const existingUser = await storage.getUserByEmail(invitation.email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+
+      // Create child user account
+      const user = await storage.createUser({ 
+        email: invitation.email, 
+        password, 
+        isAdmin: false, 
+        userType: "Reader", // Child accounts are always readers
+        preferredLanguage: preferredLanguage || "en",
+        parentUserId: invitation.parentUserId, // Link to parent account
+        bookCreatorEnabled: false, // Parent can enable this later
+      });
+
+      // Mark invitation as accepted
+      await storage.updateInvitationStatus(invitation.id, "accepted");
+
+      // Don't auto-login - let the frontend handle login
+      res.json({ 
+        success: true,
+        message: "Child account created successfully"
+      });
+    } catch (error) {
+      console.error("Registration with invite failed:", error);
+      res.status(500).json({ error: "Failed to register with invitation" });
+    }
+  });
+
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
@@ -2486,6 +2541,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(invitation);
     } catch (error) {
       res.status(500).json({ error: "Failed to send invitation" });
+    }
+  });
+
+  // Verify invitation (public endpoint - no auth required)
+  app.get("/api/family/verify-invite/:code", async (req, res) => {
+    try {
+      const { code } = req.params;
+      
+      if (!code) {
+        return res.status(400).json({ error: "Invitation code is required" });
+      }
+
+      const invitation = await storage.getInvitationByCode(code);
+      
+      if (!invitation) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      if (invitation.status !== "pending") {
+        return res.status(400).json({ error: "Invitation has already been used or revoked" });
+      }
+
+      if (new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ error: "Invitation has expired" });
+      }
+
+      // Get parent user info
+      const parent = await storage.getUser(invitation.parentUserId);
+      
+      res.json({
+        email: invitation.email,
+        parentName: parent?.username || parent?.email || "a family account",
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to verify invitation" });
     }
   });
 

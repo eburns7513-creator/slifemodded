@@ -51,7 +51,7 @@ export async function sendChildAccountInvitation(
       ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}`
       : 'http://localhost:5000';
     
-    const inviteLink = `${baseUrl}/register?invite=${inviteCode}`;
+    const inviteLink = `${baseUrl}/invite-register?invite=${inviteCode}`;
     
     const { data, error } = await client.emails.send({
       from: fromEmail,

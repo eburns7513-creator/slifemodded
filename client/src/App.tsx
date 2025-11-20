@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import Management from "@/pages/Management";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import InviteRegister from "@/pages/InviteRegister";
 import CategoryView from "@/pages/CategoryView";
 import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
@@ -27,6 +28,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/invite-register" component={InviteRegister} />
       <Route path="/manage" component={Management} />
       <Route path="/category/:category" component={CategoryView} />
       <Route path="/cart" component={Cart} />
