@@ -3869,7 +3869,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/books/:bookId/generate-quiz", async (req: AuthRequest, res) => {
     try {
       const { bookId } = req.params;
-      const { storyContent, forceRegenerate } = req.body;
+      const { storyContent, forceRegenerate, targetLanguage } = req.body;
 
       if (!storyContent || typeof storyContent !== 'string') {
         return res.status(400).json({ error: "Story content is required" });
@@ -3916,7 +3916,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      const prompt = `Generate a reading comprehension quiz based on the following story.\n      \nStory:\n${storyContent}`;
+      // Build prompt with language instruction if targetLanguage is provided
+      let prompt = `Generate a reading comprehension quiz based on the following story.`;
+      if (targetLanguage && targetLanguage !== 'en') {
+        prompt += `\n\nIMPORTANT: Generate ALL questions, answer options, and explanations in the language with code "${targetLanguage}". Do NOT use English.`;
+      }
+      prompt += `\n\nStory:\n${storyContent}`;
 
       const requestBody = {
         contents: [{

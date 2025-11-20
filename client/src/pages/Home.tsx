@@ -1346,7 +1346,11 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ storyContent, forceRegenerate }),
+        body: JSON.stringify({ 
+          storyContent, 
+          forceRegenerate,
+          targetLanguage: translateTo 
+        }),
       });
       
       if (!response.ok) {

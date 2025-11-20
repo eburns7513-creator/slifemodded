@@ -29,12 +29,13 @@ interface QuizProps {
   previousResult?: QuizResult | null;
   canRetake?: boolean;
   hoursUntilRetake?: number;
+  targetLanguage?: string | null;
   onRegenerate: () => void;
   onGoBack: () => void;
   onReturnToBeginning: () => void;
 }
 
-export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
+export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, targetLanguage = null, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
   const [showExplanation, setShowExplanation] = useState(false);

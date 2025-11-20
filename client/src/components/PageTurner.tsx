@@ -113,6 +113,7 @@ export function PageTurner({
         previousResult={quizResult}
         canRetake={canRetakeQuiz}
         hoursUntilRetake={hoursUntilRetake}
+        targetLanguage={translateTo}
         onRegenerate={onRegenerateQuiz} 
         onGoBack={() => onPageChange(pages.length)}
         onReturnToBeginning={onReturnToBeginning}
