@@ -45,6 +45,8 @@ import {
   type InsertUploadedImage,
   type AccountInvitation,
   type InsertAccountInvitation,
+  type BookShare,
+  type InsertBookShare,
   books,
   characters,
   soundEffects,
@@ -68,6 +70,7 @@ import {
   downloadedImages,
   uploadedImages,
   accountInvitations,
+  bookShares,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
@@ -401,6 +404,122 @@ export class PgStorage implements IStorage {
       .returning();
     if (!book) throw new Error("Book not found");
     return book;
+  }
+
+  // Family Books - Books accessible to parent/child accounts
+  async getFamilyBooksForParent(parentUserId: string): Promise<Book[]> {
+    // Get all child user IDs for this parent
+    const children = await getDb()
+      .select()
+      .from(users)
+      .where(eq(users.parentUserId, parentUserId));
+    
+    const childIds = children.map(child => child.id);
+    
+    if (childIds.length === 0) {
+      // No children, return only parent's books
+      return this.getBooks(parentUserId);
+    }
+    
+    // Get books authored by parent OR any child
+    return getDb()
+      .select()
+      .from(books)
+      .where(
+        and(
+          or(
+            eq(books.authorId, parentUserId),
+            ...childIds.map(childId => eq(books.authorId, childId))
+          ),
+          eq(books.isDisabled, false)
+        )
+      );
+  }
+
+  async getBooksAvailableToChild(childUserId: string): Promise<Book[]> {
+    // Get the child's parent
+    const child = await this.getUser(childUserId);
+    if (!child || !child.parentUserId) {
+      // No parent, return only child's books
+      return this.getBooks(childUserId);
+    }
+    
+    // Get books that are:
+    // 1. Authored by the child
+    // 2. Authored by parent and marked as availableToChildren
+    // 3. Shared with this child
+    const sharedBookIds = await getDb()
+      .select({ bookId: bookShares.bookId })
+      .from(bookShares)
+      .where(eq(bookShares.childUserId, childUserId));
+    
+    const shareConditions = sharedBookIds.length > 0 
+      ? sharedBookIds.map(share => eq(books.id, share.bookId))
+      : [];
+    
+    return getDb()
+      .select()
+      .from(books)
+      .where(
+        and(
+          or(
+            eq(books.authorId, childUserId),
+            and(
+              eq(books.authorId, child.parentUserId),
+              eq(books.availableToChildren, true)
+            ),
+            ...(shareConditions.length > 0 ? shareConditions : [])
+          ),
+          eq(books.isDisabled, false)
+        )
+      );
+  }
+
+  // Book Shares - For sharing books for editing with child accounts
+  async createBookShare(share: InsertBookShare): Promise<BookShare> {
+    const [bookShare] = await getDb()
+      .insert(bookShares)
+      .values(share)
+      .returning();
+    return bookShare;
+  }
+
+  async getBookShare(bookId: string, childUserId: string): Promise<BookShare | undefined> {
+    const [share] = await getDb()
+      .select()
+      .from(bookShares)
+      .where(
+        and(
+          eq(bookShares.bookId, bookId),
+          eq(bookShares.childUserId, childUserId)
+        )
+      );
+    return share;
+  }
+
+  async getBookShares(bookId: string): Promise<BookShare[]> {
+    return getDb()
+      .select()
+      .from(bookShares)
+      .where(eq(bookShares.bookId, bookId));
+  }
+
+  async getSharesForUser(userId: string): Promise<BookShare[]> {
+    return getDb()
+      .select()
+      .from(bookShares)
+      .where(eq(bookShares.childUserId, userId));
+  }
+
+  async revokeBookShare(bookId: string, childUserId: string): Promise<void> {
+    await getDb()
+      .delete(bookShares)
+      .where(
+        and(
+          eq(bookShares.bookId, bookId),
+          eq(bookShares.childUserId, childUserId)
+        )
+      );
   }
 
   // Sections

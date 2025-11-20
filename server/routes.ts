@@ -541,7 +541,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Book not found" });
       }
       
-      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+      // Check if user is authorized to edit:
+      // 1. User is the author
+      // 2. User is an admin
+      // 3. User is a parent of the child author
+      // 4. Book is shared with the user for editing
+      let isAuthorized = book.authorId === req.user!.id || req.user!.isAdmin;
+      
+      if (!isAuthorized && book.authorId) {
+        // Check if book author is a child of current user (parent access)
+        const bookAuthor = await storage.getUser(book.authorId);
+        if (bookAuthor && bookAuthor.parentUserId === req.user!.id) {
+          isAuthorized = true;
+        }
+      }
+      
+      if (!isAuthorized) {
+        // Check if book is shared with this user for editing
+        const share = await storage.getBookShare(book.id, req.user!.id);
+        if (share && share.canEdit) {
+          isAuthorized = true;
+        }
+      }
+      
+      if (!isAuthorized) {
         return res.status(403).json({ error: "Not authorized to edit this book" });
       }
       
@@ -611,6 +634,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (req.body.dialogueDelay !== undefined) {
         updates.dialogueDelay = req.body.dialogueDelay ? parseInt(req.body.dialogueDelay) : 0;
+      }
+      if (req.body.availableToChildren !== undefined) {
+        // Only book authors who are not child accounts can toggle availableToChildren
+        if (book.authorId === req.user!.id && !req.user!.parentUserId) {
+          updates.availableToChildren = req.body.availableToChildren === "true";
+        }
+        // Silently ignore if unauthorized to prevent errors for child accounts
       }
       
       // Handle image updates: merge existing images with new uploads
@@ -731,7 +761,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Book not found" });
       }
       
-      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+      // Check if user is authorized to delete:
+      // 1. User is the author
+      // 2. User is an admin
+      // 3. User is a parent of the child author
+      let isAuthorized = book.authorId === req.user!.id || req.user!.isAdmin;
+      
+      if (!isAuthorized && book.authorId) {
+        // Check if book author is a child of current user (parent access)
+        const bookAuthor = await storage.getUser(book.authorId);
+        if (bookAuthor && bookAuthor.parentUserId === req.user!.id) {
+          isAuthorized = true;
+        }
+      }
+      
+      if (!isAuthorized) {
         return res.status(403).json({ error: "Not authorized to delete this book" });
       }
       
@@ -801,6 +845,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(rejectedBook);
     } catch (error) {
       res.status(500).json({ error: "Failed to reject book" });
+    }
+  });
+
+  // Family book access routes
+  app.get("/api/books/family/accessible", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const user = req.user!;
+      let books: Book[] = [];
+      
+      // If user has a parent (is a child account), get books available to children
+      if (user.parentUserId) {
+        books = await storage.getBooksAvailableToChild(user.id);
+      } else {
+        // If user is a parent, get all family books (parent + children's books)
+        books = await storage.getFamilyBooksForParent(user.id);
+      }
+      
+      res.json(books);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch family books" });
+    }
+  });
+
+  // Book sharing routes
+  app.post("/api/books/:id/share", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { childUserId } = req.body;
+      if (!childUserId) {
+        return res.status(400).json({ error: "Child user ID is required" });
+      }
+      
+      // Prevent users from sharing with themselves
+      if (childUserId === req.user!.id) {
+        return res.status(400).json({ error: "Cannot share book with yourself" });
+      }
+      
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      // Verify user is authorized to share this book:
+      // Only the book author, admin, or parent of the book author can share
+      if (!book.authorId) {
+        return res.status(400).json({ error: "Book has no author" });
+      }
+      
+      let canShare = false;
+      
+      // Check 1: User is the book author
+      if (book.authorId === req.user!.id) {
+        canShare = true;
+      }
+      
+      // Check 2: User is an admin
+      if (req.user!.isAdmin) {
+        canShare = true;
+      }
+      
+      // Check 3: User is the parent of the book author
+      if (!canShare) {
+        const bookAuthor = await storage.getUser(book.authorId);
+        if (bookAuthor && bookAuthor.parentUserId === req.user!.id) {
+          canShare = true;
+        }
+      }
+      
+      if (!canShare) {
+        return res.status(403).json({ error: "Not authorized to share this book" });
+      }
+      
+      // Verify target user exists
+      const targetUser = await storage.getUser(childUserId);
+      if (!targetUser) {
+        return res.status(404).json({ error: "Target user not found" });
+      }
+      
+      // Verify target is either current user's child or sibling (shares same parent)
+      const isMyChild = targetUser.parentUserId === req.user!.id;
+      const isSibling = req.user!.parentUserId && targetUser.parentUserId === req.user!.parentUserId;
+      
+      if (!isMyChild && !isSibling) {
+        return res.status(403).json({ error: "Can only share with child accounts or siblings" });
+      }
+      
+      // Check if already shared
+      const existingShare = await storage.getBookShare(book.id, childUserId);
+      if (existingShare) {
+        return res.status(400).json({ error: "Book is already shared with this user" });
+      }
+      
+      const share = await storage.createBookShare({
+        bookId: book.id,
+        childUserId,
+        sharedByUserId: req.user!.id,
+        canEdit: true,
+      });
+      
+      res.json(share);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to share book" });
+    }
+  });
+
+  app.delete("/api/books/:id/share/:childUserId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      // Verify user is authorized to revoke share:
+      // 1. User is the one who shared it
+      // 2. User is the book author
+      // 3. User is an admin
+      const share = await storage.getBookShare(req.params.id, req.params.childUserId);
+      if (!share) {
+        return res.status(404).json({ error: "Share not found" });
+      }
+      
+      const canRevoke = 
+        share.sharedByUserId === req.user!.id ||
+        book.authorId === req.user!.id ||
+        req.user!.isAdmin;
+      
+      if (!canRevoke) {
+        return res.status(403).json({ error: "Not authorized to revoke this share" });
+      }
+      
+      await storage.revokeBookShare(req.params.id, req.params.childUserId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to revoke book share" });
+    }
+  });
+
+  app.get("/api/books/:id/shares", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const book = await storage.getBook(req.params.id);
+      if (!book) {
+        return res.status(404).json({ error: "Book not found" });
+      }
+      
+      // Only author or admin can view shares
+      if (book.authorId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to view shares" });
+      }
+      
+      const shares = await storage.getBookShares(req.params.id);
+      
+      // Include user details for each share
+      const sharesWithUsers = await Promise.all(
+        shares.map(async (share) => {
+          const childUser = await storage.getUser(share.childUserId);
+          const sharedByUser = await storage.getUser(share.sharedByUserId);
+          return {
+            ...share,
+            childUser: childUser ? {
+              id: childUser.id,
+              email: childUser.email,
+              firstName: childUser.firstName,
+              lastName: childUser.lastName,
+            } : null,
+            sharedByUser: sharedByUser ? {
+              id: sharedByUser.id,
+              email: sharedByUser.email,
+              firstName: sharedByUser.firstName,
+              lastName: sharedByUser.lastName,
+            } : null,
+          };
+        })
+      );
+      
+      res.json(sharesWithUsers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch book shares" });
     }
   });
 

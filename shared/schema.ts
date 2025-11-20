@@ -118,12 +118,27 @@ export const books = pgTable("books", {
   bookLanguage: text("book_language").default("en"),
   price: text("price"), // Book price in dollars
   dialogueDelay: integer("dialogue_delay").default(0), // Global delay in milliseconds between dialogue boxes during narration
+  availableToChildren: boolean("available_to_children").notNull().default(false), // Parent can make books available to child accounts
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertBookSchema = createInsertSchema(books).omit({ id: true, createdAt: true });
 export type InsertBook = z.infer<typeof insertBookSchema>;
 export type Book = typeof books.$inferSelect;
+
+// Book shares table - for sharing books for editing with child accounts
+export const bookShares = pgTable("book_shares", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  sharedByUserId: varchar("shared_by_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  canEdit: boolean("can_edit").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertBookShareSchema = createInsertSchema(bookShares).omit({ id: true, createdAt: true });
+export type InsertBookShare = z.infer<typeof insertBookShareSchema>;
+export type BookShare = typeof bookShares.$inferSelect;
 
 // Notifications table for user notifications
 export const notifications = pgTable("notifications", {

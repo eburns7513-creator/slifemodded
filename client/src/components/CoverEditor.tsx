@@ -56,6 +56,7 @@ interface CoverEditorProps {
     coverImages: Image[];
     coverFiles: File[];
     isPublic: boolean;
+    availableToChildren?: boolean;
     backgroundColor?: string;
     accessType?: string;
     readLimitType?: string | null;
@@ -665,6 +666,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   const [price, setPrice] = useState(book?.price || "");
   const [positionedImages, setPositionedImages] = useState<PositionedImage[]>([]);
   const [isPublic, setIsPublic] = useState(book?.isPublic || book?.approvalStatus === "pending_approval" || false);
+  const [availableToChildren, setAvailableToChildren] = useState(book?.availableToChildren || false);
   const [backgroundColor, setBackgroundColor] = useState(book?.backgroundColor || "#ffffff");
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [draggingType, setDraggingType] = useState<'dialogue' | 'image' | null>(null);
@@ -827,6 +829,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       setDescription(book.description || "");
       setPrice(book.price || "");
       setIsPublic(book.isPublic || book.approvalStatus === "pending_approval" || false);
+      setAvailableToChildren(book.availableToChildren || false);
       setBackgroundColor(book.backgroundColor || "#ffffff");
       setAccessType(book.accessType || "unlimited");
       setReadLimitType(book.readLimitType || null);
@@ -2241,7 +2244,8 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       description: description || null,
       coverImages, 
       coverFiles, 
-      isPublic, 
+      isPublic,
+      availableToChildren,
       backgroundColor,
       accessType,
       readLimitType,
@@ -2471,6 +2475,24 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                   />
                 </div>
               </div>
+
+              {/* Available to Children - Only show for parent accounts */}
+              {user && !user.parentUserId && (user.userType === "Family/Team Account" || user.userType === "Content Creator") && (
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="children-toggle">Available to Child Accounts</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Make this book available to your child accounts (does not require approval)
+                    </p>
+                  </div>
+                  <Switch
+                    id="children-toggle"
+                    checked={availableToChildren}
+                    onCheckedChange={setAvailableToChildren}
+                    data-testid="switch-available-to-children"
+                  />
+                </div>
+              )}
 
               {/* Access Control - Only show when public */}
               {isPublic && (
