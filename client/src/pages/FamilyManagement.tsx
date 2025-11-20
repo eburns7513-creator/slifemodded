@@ -33,7 +33,15 @@ interface Invitation {
   expiresAt: string;
 }
 
-const CATEGORIES = ["Family Story", "Family Episode"];
+const BOOK_CATEGORIES = [
+  "Children's Books (Non-Readers Ages 1-5)",
+  "Children's Books (Kindergarten)",
+  "Children's Books (1st Grade)",
+  "Children's Books (2nd Grade)",
+  "Children's Books (3rd-5th Grades)",
+  "Children's Books (Middle School)",
+  "Faith Based Books",
+];
 
 export default function FamilyManagement() {
   const { user } = useAuth();
