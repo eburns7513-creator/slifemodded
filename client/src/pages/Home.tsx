@@ -336,6 +336,10 @@ export default function Home() {
   const [canRetakeQuiz, setCanRetakeQuiz] = useState(true);
   const [hoursUntilRetake, setHoursUntilRetake] = useState(0);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
+  const [translatedQuizModalText, setTranslatedQuizModalText] = useState<{
+    title: string;
+    subtitle: string;
+  } | null>(null);
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -1214,6 +1218,28 @@ export default function Home() {
     };
     
     translateModalText();
+  }, [translateTo]);
+
+  // Translate quiz modal text when destination language changes
+  useEffect(() => {
+    const translateQuizModalText = async () => {
+      if (translateTo) {
+        try {
+          const [title, subtitle] = await Promise.all([
+            translateText("Generating Quiz...", "en", translateTo),
+            translateText("Creating comprehension questions based on the story", "en", translateTo)
+          ]);
+          setTranslatedQuizModalText({ title, subtitle });
+        } catch (error) {
+          console.error("Error translating quiz modal text:", error);
+          setTranslatedQuizModalText(null);
+        }
+      } else {
+        setTranslatedQuizModalText(null);
+      }
+    };
+    
+    translateQuizModalText();
   }, [translateTo]);
 
   // Trigger translation when both languages are selected
@@ -2683,12 +2709,12 @@ export default function Home() {
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-[200]">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4">
             <h3 className="font-heading text-xl mb-4 text-center">
-              Generating Quiz...
+              {translatedQuizModalText?.title || "Generating Quiz..."}
             </h3>
             <div className="space-y-3">
               <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto" />
               <p className="text-sm text-muted-foreground text-center">
-                Creating comprehension questions based on the story
+                {translatedQuizModalText?.subtitle || "Creating comprehension questions based on the story"}
               </p>
             </div>
           </div>
