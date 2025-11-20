@@ -279,7 +279,7 @@ export function TopBar() {
                   )}
                 </Button>
 
-                {(user.isAdmin || user.userType !== "Reader") && (
+                {(user.isAdmin || user.bookCreatorEnabled) && (
                   <Button
                     size="sm"
                     onClick={() => setLocation("/manage")}
