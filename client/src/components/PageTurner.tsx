@@ -1,9 +1,20 @@
 import { useState } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
+import { Quiz } from "./Quiz";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
+
+interface QuizData {
+  questions: Array<{
+    id: number;
+    question: string;
+    options: string[];
+    correctAnswerIndex: number;
+    explanation: string;
+  }>;
+}
 
 interface PageTurnerProps {
   pages: ReaderPage[];
@@ -28,6 +39,9 @@ interface PageTurnerProps {
   translateFrom?: string;
   translateTo?: string | null;
   translatedTextMap?: Map<string, string>;
+  showQuiz?: boolean;
+  quizData?: QuizData | null;
+  onRegenerateQuiz?: () => void;
 }
 
 export function PageTurner({
@@ -53,6 +67,9 @@ export function PageTurner({
   translateFrom,
   translateTo,
   translatedTextMap,
+  showQuiz = false,
+  quizData = null,
+  onRegenerateQuiz,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -73,6 +90,10 @@ export function PageTurner({
   const canGoBack = currentPage > 1;
   const canGoForward = currentPage < pages.length;
   const isLastPage = currentPage === pages.length;
+  
+  if (showQuiz && quizData && onRegenerateQuiz) {
+    return <Quiz quizData={quizData} onRegenerate={onRegenerateQuiz} />;
+  }
 
   return (
     <div className="relative w-full h-full">

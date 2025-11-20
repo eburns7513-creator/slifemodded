@@ -328,6 +328,11 @@ export default function Home() {
   const [popularPage, setPopularPage] = useState(0);
   const [recentPage, setRecentPage] = useState(0);
   const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
+  
+  // Quiz state
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [quizData, setQuizData] = useState<any>(null);
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -1263,6 +1268,84 @@ export default function Home() {
     setTranslationProgress({ current: 0, total: 0 });
     setTranslationMode("both");
     setIsTranslationComplete(false);
+    
+    // Clean up quiz state
+    setShowQuiz(false);
+    setQuizData(null);
+    setIsGeneratingQuiz(false);
+  };
+
+  const extractStoryContent = (): string => {
+    const storyParagraphs: string[] = [];
+    
+    pages.forEach((page) => {
+      if (page.isCoverPage) return;
+      
+      const pageImages = page.images || [];
+      const dialogueBoxImages = pageImages.filter((img: any) => img.isDialogueBox);
+      
+      const groupedDialogues = groupDialogueBoxImages(pageImages);
+      
+      groupedDialogues.forEach((dialogue: any) => {
+        if (dialogue.dialogueText && dialogue.dialogueText.trim()) {
+          const cleanText = stripHTML(dialogue.dialogueText);
+          if (cleanText.trim()) {
+            storyParagraphs.push(cleanText);
+          }
+        }
+      });
+    });
+    
+    return storyParagraphs.join('\n\n');
+  };
+
+  const handleGenerateQuiz = async () => {
+    if (!selectedBook || !user) return;
+    
+    setIsGeneratingQuiz(true);
+    const storyContent = extractStoryContent();
+    
+    if (!storyContent.trim()) {
+      toast({
+        title: "Cannot generate quiz",
+        description: "No story content found in this book",
+        variant: "destructive",
+      });
+      setIsGeneratingQuiz(false);
+      return;
+    }
+    
+    try {
+      const response = await fetch(`/api/books/${selectedBook.id}/generate-quiz`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ storyContent }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate quiz');
+      }
+      
+      const quiz = await response.json();
+      setQuizData(quiz);
+      setShowQuiz(true);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate quiz. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingQuiz(false);
+    }
+  };
+
+  const handleRegenerateQuiz = () => {
+    setShowQuiz(false);
+    setQuizData(null);
+    handleGenerateQuiz();
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -1285,6 +1368,16 @@ export default function Home() {
     if (wordHighlightCleanupRef.current) {
       wordHighlightCleanupRef.current();
       wordHighlightCleanupRef.current = null;
+    }
+    
+    if (pageNumber > pages.length && !showQuiz) {
+      handleGenerateQuiz();
+      return;
+    }
+    
+    if (showQuiz && pageNumber <= pages.length) {
+      setShowQuiz(false);
+      setQuizData(null);
     }
     
     setCurrentPage(pageNumber);
@@ -2457,6 +2550,9 @@ export default function Home() {
           translateFrom={translateFrom}
           translateTo={translateTo}
           translatedTextMap={translatedTextRef.current}
+          showQuiz={showQuiz}
+          quizData={quizData}
+          onRegenerateQuiz={handleRegenerateQuiz}
         />
       </div>
       
@@ -2518,6 +2614,23 @@ export default function Home() {
               </p>
               <p className="text-xs text-muted-foreground text-center">
                 {translatedModalText?.subtitleText || "Generating translated images with word highlighting..."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Quiz Generation Loading Overlay */}
+      {isGeneratingQuiz && (
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-[200]">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4">
+            <h3 className="font-heading text-xl mb-4 text-center">
+              Generating Quiz...
+            </h3>
+            <div className="space-y-3">
+              <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto" />
+              <p className="text-sm text-muted-foreground text-center">
+                Creating comprehension questions based on the story
               </p>
             </div>
           </div>
