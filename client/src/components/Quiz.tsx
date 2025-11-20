@@ -349,19 +349,19 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
           </h3>
         </div>
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3">
           {currentQuestion.options.map((option, index) => (
             <div
               key={index}
-              className={`p-4 min-h-[72px] flex items-center gap-3 rounded-lg transition-all cursor-pointer border-2 bg-card ${getOptionClassName(index)}`}
+              className={`p-4 h-16 flex items-center gap-3 rounded-lg transition-all cursor-pointer border-2 bg-card ${getOptionClassName(index)}`}
               onClick={() => handleAnswerSelect(index)}
               data-testid={`option-${getAnswerLabel(index).toLowerCase()}`}
             >
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold text-sm">
                 {getAnswerLabel(index)}
               </div>
-              <div className="flex-1 flex items-center justify-between">
-                <p className="text-base">{option}</p>
+              <div className="flex-1 flex items-center justify-between min-w-0">
+                <p className="text-sm truncate pr-2">{option}</p>
                 {isAnswered && index === currentQuestion.correctAnswerIndex && (
                   <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
                 )}
