@@ -3,7 +3,7 @@ import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz } from "./Quiz";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface QuizData {
@@ -167,7 +167,11 @@ export function PageTurner({
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-next-page"
           >
-            <ChevronRight className="w-6 h-6 mx-auto" />
+            {isLastPage ? (
+              <FileQuestion className="w-6 h-6 mx-auto" />
+            ) : (
+              <ChevronRight className="w-6 h-6 mx-auto" />
+            )}
           </button>
         )}
       </div>
