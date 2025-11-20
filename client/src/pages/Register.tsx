@@ -124,6 +124,7 @@ export default function Register() {
                 <SelectContent>
                   <SelectItem value="Reader" data-testid="option-reader">Reader</SelectItem>
                   <SelectItem value="Content Creator" data-testid="option-content-creator">Content Creator</SelectItem>
+                  <SelectItem value="Family/Team Account" data-testid="option-family-account">Family/Team Account</SelectItem>
                 </SelectContent>
               </Select>
             </div>

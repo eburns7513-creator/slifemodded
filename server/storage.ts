@@ -43,6 +43,8 @@ import {
   type InsertDownloadedImage,
   type UploadedImage,
   type InsertUploadedImage,
+  type AccountInvitation,
+  type InsertAccountInvitation,
   books,
   characters,
   soundEffects,
@@ -65,6 +67,7 @@ import {
   notifications,
   downloadedImages,
   uploadedImages,
+  accountInvitations,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
@@ -149,6 +152,14 @@ export interface IStorage {
   // User Display Preferences
   getUserDisplayPreferences(userId: string): Promise<UserDisplayPreferences | undefined>;
   upsertUserDisplayPreferences(preferences: InsertUserDisplayPreferences): Promise<UserDisplayPreferences>;
+  updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[]): Promise<UserDisplayPreferences | undefined>;
+  
+  // Account Invitations (Family/Team Accounts)
+  createAccountInvitation(parentUserId: string, email: string, expiresAt: Date): Promise<AccountInvitation>;
+  getAccountInvitation(inviteCode: string): Promise<AccountInvitation | undefined>;
+  getParentInvitations(parentUserId: string): Promise<AccountInvitation[]>;
+  acceptAccountInvitation(inviteCode: string, userId: string): Promise<void>;
+  getChildAccounts(parentUserId: string): Promise<User[]>;
 
   // Tags
   getFrequentTags(limit?: number): Promise<{ tag: string; count: number }[]>;
@@ -883,6 +894,109 @@ export class PgStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  async updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[]): Promise<UserDisplayPreferences | undefined> {
+    const child = await this.getUser(childUserId);
+    if (!child || child.parentUserId !== parentUserId) {
+      throw new Error("Child account not found or not associated with this parent");
+    }
+
+    const existing = await this.getUserDisplayPreferences(childUserId);
+    
+    if (existing) {
+      const [updated] = await getDb()
+        .update(userDisplayPreferences)
+        .set({
+          visibleCategories,
+          lockedByParent: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(userDisplayPreferences.userId, childUserId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await getDb()
+        .insert(userDisplayPreferences)
+        .values({
+          userId: childUserId,
+          visibleCategories,
+          preferredLanguageOnly: false,
+          lockedByParent: true,
+        })
+        .returning();
+      return created;
+    }
+  }
+
+  // Account Invitations
+  async createAccountInvitation(parentUserId: string, email: string, expiresAt: Date): Promise<AccountInvitation> {
+    const inviteCode = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const [invitation] = await getDb()
+      .insert(accountInvitations)
+      .values({
+        parentUserId,
+        email,
+        inviteCode,
+        expiresAt,
+        status: "pending",
+      })
+      .returning();
+    return invitation;
+  }
+
+  async getAccountInvitation(inviteCode: string): Promise<AccountInvitation | undefined> {
+    const [invitation] = await getDb()
+      .select()
+      .from(accountInvitations)
+      .where(eq(accountInvitations.inviteCode, inviteCode));
+    return invitation;
+  }
+
+  async getParentInvitations(parentUserId: string): Promise<AccountInvitation[]> {
+    const invitations = await getDb()
+      .select()
+      .from(accountInvitations)
+      .where(eq(accountInvitations.parentUserId, parentUserId))
+      .orderBy(desc(accountInvitations.createdAt));
+    return invitations;
+  }
+
+  async acceptAccountInvitation(inviteCode: string, userId: string): Promise<void> {
+    const invitation = await this.getAccountInvitation(inviteCode);
+    if (!invitation) {
+      throw new Error("Invitation not found");
+    }
+
+    if (invitation.status !== "pending") {
+      throw new Error("Invitation already used or expired");
+    }
+
+    if (new Date() > new Date(invitation.expiresAt)) {
+      await getDb()
+        .update(accountInvitations)
+        .set({ status: "expired" })
+        .where(eq(accountInvitations.inviteCode, inviteCode));
+      throw new Error("Invitation expired");
+    }
+
+    await getDb()
+      .update(users)
+      .set({ parentUserId: invitation.parentUserId })
+      .where(eq(users.id, userId));
+
+    await getDb()
+      .update(accountInvitations)
+      .set({ status: "accepted" })
+      .where(eq(accountInvitations.inviteCode, inviteCode));
+  }
+
+  async getChildAccounts(parentUserId: string): Promise<User[]> {
+    const children = await getDb()
+      .select()
+      .from(users)
+      .where(eq(users.parentUserId, parentUserId));
+    return children;
   }
 
   // Tags

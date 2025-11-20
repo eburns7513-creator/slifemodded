@@ -2168,7 +2168,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      // Check if user's preferences are locked by parent account
+      const existingPreferences = await storage.getUserDisplayPreferences(req.user.id);
+      if (existingPreferences?.lockedByParent) {
+        return res.status(403).json({ error: "Display preferences are controlled by your parent account" });
+      }
+
       const visibleCategories = req.body.visibleCategories;
+      const preferredLanguageOnly = req.body.preferredLanguageOnly;
       
       // Validate that visibleCategories is a non-empty array
       if (!Array.isArray(visibleCategories)) {
@@ -2182,10 +2189,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const preferences = await storage.upsertUserDisplayPreferences({
         userId: req.user.id,
         visibleCategories: visibleCategories,
+        preferredLanguageOnly: preferredLanguageOnly !== undefined ? preferredLanguageOnly : false,
+        lockedByParent: false,
       });
       res.json(preferences);
     } catch (error) {
       res.status(500).json({ error: "Failed to save display preferences" });
+    }
+  });
+
+  // Family/Team Account routes
+  app.post("/api/family/send-invite", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can send invitations" });
+      }
+
+      const { email } = req.body;
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      // Set expiration to 7 days from now
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+
+      const invitation = await storage.createAccountInvitation(req.user.id, email, expiresAt);
+      res.json(invitation);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send invitation" });
+    }
+  });
+
+  app.get("/api/family/invitations", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can view invitations" });
+      }
+
+      const invitations = await storage.getParentInvitations(req.user.id);
+      res.json(invitations);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get invitations" });
+    }
+  });
+
+  app.get("/api/family/children", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can view child accounts" });
+      }
+
+      const children = await storage.getChildAccounts(req.user.id);
+      
+      // Fetch display preferences for each child and sanitize response
+      const childrenWithPreferences = await Promise.all(
+        children.map(async (child) => {
+          const prefs = await storage.getUserDisplayPreferences(child.id);
+          // Only return safe fields, excluding sensitive data like password, googleId
+          return {
+            id: child.id,
+            email: child.email,
+            firstName: child.firstName,
+            lastName: child.lastName,
+            preferredLanguage: child.preferredLanguage,
+            displayPreferences: prefs,
+          };
+        })
+      );
+      
+      res.json(childrenWithPreferences);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get child accounts" });
+    }
+  });
+
+  app.post("/api/family/child-preferences", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can manage child preferences" });
+      }
+
+      const { childUserId, visibleCategories } = req.body;
+      
+      if (!childUserId || !Array.isArray(visibleCategories)) {
+        return res.status(400).json({ error: "childUserId and visibleCategories array are required" });
+      }
+
+      if (visibleCategories.length === 0) {
+        return res.status(400).json({ error: "At least one category must be selected" });
+      }
+
+      // This method verifies the child belongs to the authenticated parent (req.user.id)
+      // and will throw an error if the relationship doesn't exist
+      const preferences = await storage.updateChildDisplayPreferences(
+        req.user.id,
+        childUserId,
+        visibleCategories
+      );
+      res.json(preferences);
+    } catch (error) {
+      if (error instanceof Error && (error.message.includes("not found") || error.message.includes("not associated"))) {
+        return res.status(403).json({ error: "Unauthorized: This child account is not associated with your parent account" });
+      }
+      res.status(500).json({ error: "Failed to update child preferences" });
+    }
+  });
+
+  app.post("/api/family/accept-invite", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { inviteCode } = req.body;
+      if (!inviteCode) {
+        return res.status(400).json({ error: "Invite code is required" });
+      }
+
+      await storage.acceptAccountInvitation(inviteCode, req.user.id);
+      
+      // Refresh user data to include parent relationship
+      const updatedUser = await storage.getUser(req.user.id);
+      res.json({ success: true, user: updatedUser });
+    } catch (error) {
+      if (error instanceof Error) {
+        return res.status(400).json({ error: error.message });
+      }
+      res.status(500).json({ error: "Failed to accept invitation" });
     }
   });
 

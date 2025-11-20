@@ -11,7 +11,8 @@ export const users = pgTable("users", {
   googleId: text("google_id").unique(),
   profileImageUrl: text("profile_image_url"),
   isAdmin: boolean("is_admin").notNull().default(false),
-  userType: text("user_type").notNull().default("Reader"),
+  userType: text("user_type").notNull().default("Reader"), // "Reader" | "Content Creator" | "Family/Team Account"
+  parentUserId: varchar("parent_user_id"),
   firstName: text("first_name"),
   lastName: text("last_name"),
   pseudonym: text("pseudonym"),
@@ -279,12 +280,28 @@ export const userDisplayPreferences = pgTable("user_display_preferences", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
   visibleCategories: text("visible_categories").array(), // Array of category names to display on home page
   preferredLanguageOnly: boolean("preferred_language_only").notNull().default(false),
+  lockedByParent: boolean("locked_by_parent").notNull().default(false), // True if display preferences are controlled by parent account
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true, updatedAt: true });
 export type InsertUserDisplayPreferences = z.infer<typeof insertUserDisplayPreferencesSchema>;
 export type UserDisplayPreferences = typeof userDisplayPreferences.$inferSelect;
+
+// Account invitations table for Family/Team Account invites
+export const accountInvitations = pgTable("account_invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  email: text("email").notNull(),
+  status: text("status").notNull().default("pending"), // "pending" | "accepted" | "expired"
+  inviteCode: text("invite_code").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const insertAccountInvitationSchema = createInsertSchema(accountInvitations).omit({ id: true, createdAt: true });
+export type InsertAccountInvitation = z.infer<typeof insertAccountInvitationSchema>;
+export type AccountInvitation = typeof accountInvitations.$inferSelect;
 
 // Cart items table
 export const cartItems = pgTable("cart_items", {

@@ -18,6 +18,7 @@ import Analytics from "@/pages/Analytics";
 import AdminAnalytics from "@/pages/AdminAnalytics";
 import BookApproval from "@/pages/BookApproval";
 import Notifications from "@/pages/Notifications";
+import FamilyManagement from "@/pages/FamilyManagement";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/admin-analytics" component={AdminAnalytics} />
       <Route path="/book-approval" component={BookApproval} />
       <Route path="/notifications" component={Notifications} />
+      <Route path="/family" component={FamilyManagement} />
       <Route component={NotFound} />
     </Switch>
   );

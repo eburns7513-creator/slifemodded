@@ -51,7 +51,7 @@ export function TopBar() {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null }>({
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean }>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
@@ -394,44 +394,100 @@ export function TopBar() {
           <DialogHeader>
             <DialogTitle>Display Settings</DialogTitle>
             <DialogDescription>
-              Select which categories to display on the home page
+              {displayPreferences?.lockedByParent
+                ? "Your display preferences are controlled by your parent account"
+                : user?.userType === "Family/Team Account"
+                ? "Manage your display settings or child account settings"
+                : "Select which categories to display on the home page"}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            {BOOK_CATEGORIES.map((category) => (
-              <div key={category} className="flex items-center space-x-2">
-                <Checkbox
-                  id={category}
-                  checked={selectedCategories.includes(category)}
-                  onCheckedChange={() => handleCategoryToggle(category)}
-                  data-testid={`checkbox-category-${category}`}
-                />
-                <Label htmlFor={category} className="text-sm cursor-pointer">
-                  {category}
-                </Label>
-              </div>
-            ))}
-            
-            <div className="border-t pt-4 mt-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label htmlFor="preferred-language-only" className="font-medium">
-                    Preferred Language Only
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    Only show books in your preferred language
-                  </p>
+          {displayPreferences?.lockedByParent ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Your parent account manages which categories you can view. Contact your parent account administrator to request changes.
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Current visible categories:</p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedCategories.map((category) => (
+                    <span key={category} className="px-2 py-1 bg-muted rounded text-sm">
+                      {category}
+                    </span>
+                  ))}
                 </div>
-                <Switch
-                  id="preferred-language-only"
-                  checked={preferredLanguageOnly}
-                  onCheckedChange={setPreferredLanguageOnly}
-                  data-testid="switch-preferred-language-only"
-                />
               </div>
             </div>
-          </div>
+          ) : user?.userType === "Family/Team Account" ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                As a Family/Team account, you can manage child account display settings from the Family Management page.
+              </p>
+              <Button
+                onClick={() => {
+                  setIsSettingsOpen(false);
+                  setLocation("/family");
+                }}
+                data-testid="button-family-management"
+                className="w-full"
+              >
+                Go to Family Management
+              </Button>
+              <div className="border-t pt-4">
+                <p className="text-sm font-medium mb-3">Your Personal Display Settings</p>
+                <div className="space-y-3">
+                  {BOOK_CATEGORIES.map((category) => (
+                    <div key={category} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={category}
+                        checked={selectedCategories.includes(category)}
+                        onCheckedChange={() => handleCategoryToggle(category)}
+                        data-testid={`checkbox-category-${category}`}
+                      />
+                      <Label htmlFor={category} className="text-sm cursor-pointer">
+                        {category}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {BOOK_CATEGORIES.map((category) => (
+                <div key={category} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={category}
+                    checked={selectedCategories.includes(category)}
+                    onCheckedChange={() => handleCategoryToggle(category)}
+                    data-testid={`checkbox-category-${category}`}
+                  />
+                  <Label htmlFor={category} className="text-sm cursor-pointer">
+                    {category}
+                  </Label>
+                </div>
+              ))}
+              
+              <div className="border-t pt-4 mt-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="preferred-language-only" className="font-medium">
+                      Preferred Language Only
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                      Only show books in your preferred language
+                    </p>
+                  </div>
+                  <Switch
+                    id="preferred-language-only"
+                    checked={preferredLanguageOnly}
+                    onCheckedChange={setPreferredLanguageOnly}
+                    data-testid="switch-preferred-language-only"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-4">
             <Button
@@ -439,15 +495,17 @@ export function TopBar() {
               onClick={() => setIsSettingsOpen(false)}
               data-testid="button-cancel-settings"
             >
-              Cancel
+              {displayPreferences?.lockedByParent ? "Close" : "Cancel"}
             </Button>
-            <Button
-              onClick={handleSaveSettings}
-              disabled={savePreferencesMutation.isPending}
-              data-testid="button-save-settings"
-            >
-              {savePreferencesMutation.isPending ? "Saving..." : "Save"}
-            </Button>
+            {!displayPreferences?.lockedByParent && (
+              <Button
+                onClick={handleSaveSettings}
+                disabled={savePreferencesMutation.isPending}
+                data-testid="button-save-settings"
+              >
+                {savePreferencesMutation.isPending ? "Saving..." : "Save"}
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>
