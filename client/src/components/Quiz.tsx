@@ -19,9 +19,10 @@ interface QuizProps {
   quizData: QuizData;
   onRegenerate: () => void;
   onGoBack: () => void;
+  onReturnToBeginning: () => void;
 }
 
-export function Quiz({ quizData, onRegenerate, onGoBack }: QuizProps) {
+export function Quiz({ quizData, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
   const [showExplanation, setShowExplanation] = useState(false);
@@ -107,7 +108,7 @@ export function Quiz({ quizData, onRegenerate, onGoBack }: QuizProps) {
 
           {/* Restart Button */}
           <button
-            onClick={onRegenerate}
+            onClick={onReturnToBeginning}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
             style={{
               width: '48px',
@@ -116,7 +117,7 @@ export function Quiz({ quizData, onRegenerate, onGoBack }: QuizProps) {
               borderColor: 'hsl(217 91% 50%)',
               color: 'white'
             }}
-            data-testid="button-restart-quiz"
+            data-testid="button-restart-book"
           >
             <RotateCcw className="w-6 h-6 mx-auto" />
           </button>
@@ -196,7 +197,7 @@ export function Quiz({ quizData, onRegenerate, onGoBack }: QuizProps) {
 
         {/* Restart Button */}
         <button
-          onClick={onRegenerate}
+          onClick={onReturnToBeginning}
           className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
           style={{
             width: '48px',
@@ -205,7 +206,7 @@ export function Quiz({ quizData, onRegenerate, onGoBack }: QuizProps) {
             borderColor: 'hsl(217 91% 50%)',
             color: 'white'
           }}
-          data-testid="button-restart-quiz"
+          data-testid="button-restart-book"
         >
           <RotateCcw className="w-6 h-6 mx-auto" />
         </button>
