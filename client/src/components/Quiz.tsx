@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CheckCircle, XCircle, ChevronRight, ChevronLeft, RotateCcw } from "lucide-react";
+import { CheckCircle, XCircle, ChevronRight, ChevronLeft, RotateCcw, Trophy } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface QuizQuestion {
   id: number;
@@ -15,17 +17,106 @@ interface QuizData {
   questions: QuizQuestion[];
 }
 
+interface QuizResult {
+  score: number;
+  totalQuestions: number;
+  createdAt: Date;
+}
+
 interface QuizProps {
-  quizData: QuizData;
+  quizData: QuizData | null;
+  bookId: string;
+  previousResult?: QuizResult | null;
+  canRetake?: boolean;
+  hoursUntilRetake?: number;
   onRegenerate: () => void;
   onGoBack: () => void;
   onReturnToBeginning: () => void;
 }
 
-export function Quiz({ quizData, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
+export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
   const [showExplanation, setShowExplanation] = useState(false);
+  const [savedScore, setSavedScore] = useState<{score: number; isNewHighScore: boolean} | null>(null);
+  const { toast } = useToast();
+  
+  // If no quiz data and there's a previous result, show the previous result screen
+  if (!quizData && previousResult) {
+    const percentage = Math.round((previousResult.score / previousResult.totalQuestions) * 100);
+    
+    return (
+      <div className="relative flex items-center justify-center min-h-screen p-4">
+        {/* Navigation Buttons */}
+        <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex gap-2">
+          <button
+            onClick={onGoBack}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(42 15% 98%)',
+              borderColor: 'hsl(42 15% 90%)'
+            }}
+            data-testid="button-previous-page"
+          >
+            <ChevronLeft className="w-6 h-6 mx-auto" />
+          </button>
+
+          <button
+            onClick={onReturnToBeginning}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(42 15% 98%)',
+              borderColor: 'hsl(42 15% 90%)'
+            }}
+            data-testid="button-restart"
+          >
+            <RotateCcw className="w-6 h-6 mx-auto" />
+          </button>
+        </div>
+
+        <Card className="w-full max-w-2xl p-8 text-center">
+          <Trophy className="w-16 h-16 mx-auto mb-4 text-yellow-500" />
+          <h2 className="text-3xl font-bold mb-4">Quiz Already Taken!</h2>
+          <p className="text-lg mb-6">
+            You've already completed this quiz with a score of{" "}
+            <span className="font-bold text-primary">
+              {previousResult.score}/{previousResult.totalQuestions}
+            </span>{" "}
+            ({percentage}%)
+          </p>
+
+          {canRetake ? (
+            <Button
+              onClick={onRegenerate}
+              size="lg"
+              className="mt-4"
+              data-testid="button-regenerate-quiz"
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Try Again to Beat Your Score
+            </Button>
+          ) : (
+            <div className="mt-4">
+              <p className="text-muted-foreground mb-4">
+                You can retake this quiz in <span className="font-bold">{hoursUntilRetake} hour{hoursUntilRetake !== 1 ? 's' : ''}</span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Quiz retakes are limited to once every 24 hours
+              </p>
+            </div>
+          )}
+        </Card>
+      </div>
+    );
+  }
+  
+  if (!quizData) {
+    return null;
+  }
 
   const currentQuestion = quizData.questions[currentQuestionIndex];
   const selectedAnswer = selectedAnswers.get(currentQuestionIndex);
@@ -82,6 +173,29 @@ export function Quiz({ quizData, onRegenerate, onGoBack, onReturnToBeginning }: 
     
     return "opacity-50";
   };
+
+  // Save quiz result when quiz is completed
+  useEffect(() => {
+    if (isQuizComplete && !savedScore) {
+      const score = calculateScore();
+      const totalQuestions = quizData.questions.length;
+      
+      apiRequest<{result: QuizResult; isNewHighScore: boolean}>(`/api/books/${bookId}/quiz-result`, {
+        method: 'POST',
+        body: { score, totalQuestions }
+      }).then((response) => {
+        setSavedScore({ score, isNewHighScore: response.isNewHighScore });
+        if (response.isNewHighScore) {
+          toast({
+            title: "New High Score!",
+            description: `You scored ${score}/${totalQuestions}!`,
+          });
+        }
+      }).catch((error) => {
+        console.error('Failed to save quiz result:', error);
+      });
+    }
+  }, [isQuizComplete, savedScore, quizData.questions.length, bookId, toast]);
 
   if (isQuizComplete && currentQuestionIndex === quizData.questions.length - 1 && isAnswered) {
     const score = calculateScore();

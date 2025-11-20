@@ -332,6 +332,9 @@ export default function Home() {
   // Quiz state
   const [showQuiz, setShowQuiz] = useState(false);
   const [quizData, setQuizData] = useState<any>(null);
+  const [quizResult, setQuizResult] = useState<any>(null);
+  const [canRetakeQuiz, setCanRetakeQuiz] = useState(true);
+  const [hoursUntilRetake, setHoursUntilRetake] = useState(0);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
@@ -1299,10 +1302,32 @@ export default function Home() {
     return storyParagraphs.join('\n\n');
   };
 
-  const handleGenerateQuiz = async () => {
-    if (!selectedBook || !user) return;
+  const handleGenerateQuiz = async (forceRegenerate = false) => {
+    if (!selectedBook) return;
     
     setIsGeneratingQuiz(true);
+    
+    try {
+      // First, check if quiz result already exists (only if not forcing regeneration)
+      if (!forceRegenerate) {
+        const resultResponse = await fetch(`/api/books/${selectedBook.id}/quiz-result`);
+        if (resultResponse.ok) {
+          const resultData = await resultResponse.json();
+          if (resultData.result) {
+            setQuizResult(resultData.result);
+            setCanRetakeQuiz(resultData.canRetake);
+            setHoursUntilRetake(resultData.hoursUntilRetake);
+            setQuizData(null); // No quiz data, show previous result
+            setShowQuiz(true);
+            setIsGeneratingQuiz(false);
+            return;
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch quiz result:', error);
+    }
+    
     const storyContent = extractStoryContent();
     
     if (!storyContent.trim()) {
@@ -1321,15 +1346,32 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ storyContent }),
+        body: JSON.stringify({ storyContent, forceRegenerate }),
       });
       
       if (!response.ok) {
+        const errorData = await response.json();
+        if (response.status === 429 && errorData.existingResult) {
+          // 24-hour cooldown in effect
+          setQuizResult(errorData.existingResult);
+          setCanRetakeQuiz(false);
+          setHoursUntilRetake(errorData.hoursUntilRetake);
+          setQuizData(null); // No quiz data, show previous result
+          setShowQuiz(true);
+          toast({
+            title: "Quiz Cooldown",
+            description: `You can retake this quiz in ${errorData.hoursUntilRetake} hours.`,
+            variant: "destructive",
+          });
+          setIsGeneratingQuiz(false);
+          return;
+        }
         throw new Error('Failed to generate quiz');
       }
       
       const quiz = await response.json();
       setQuizData(quiz);
+      setQuizResult(null); // Clear previous result when generating new quiz
       setShowQuiz(true);
     } catch (error) {
       toast({
@@ -1345,7 +1387,8 @@ export default function Home() {
   const handleRegenerateQuiz = () => {
     setShowQuiz(false);
     setQuizData(null);
-    handleGenerateQuiz();
+    setQuizResult(null);
+    handleGenerateQuiz(true); // Force regeneration
   };
 
   const handleReturnToBeginning = () => {
@@ -2559,6 +2602,9 @@ export default function Home() {
           translatedTextMap={translatedTextRef.current}
           showQuiz={showQuiz}
           quizData={quizData}
+          quizResult={quizResult}
+          canRetakeQuiz={canRetakeQuiz}
+          hoursUntilRetake={hoursUntilRetake}
           onRegenerateQuiz={handleRegenerateQuiz}
           onReturnToBeginning={handleReturnToBeginning}
         />

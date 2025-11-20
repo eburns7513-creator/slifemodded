@@ -16,6 +16,12 @@ interface QuizData {
   }>;
 }
 
+interface QuizResult {
+  score: number;
+  totalQuestions: number;
+  createdAt: Date;
+}
+
 interface PageTurnerProps {
   pages: ReaderPage[];
   currentPage: number;
@@ -41,6 +47,9 @@ interface PageTurnerProps {
   translatedTextMap?: Map<string, string>;
   showQuiz?: boolean;
   quizData?: QuizData | null;
+  quizResult?: QuizResult | null;
+  canRetakeQuiz?: boolean;
+  hoursUntilRetake?: number;
   onRegenerateQuiz?: () => void;
   onReturnToBeginning?: () => void;
 }
@@ -93,10 +102,14 @@ export function PageTurner({
   const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
   const isLastPage = currentPage === pages.length;
   
-  if (showQuiz && quizData && onRegenerateQuiz && onReturnToBeginning) {
+  if (showQuiz && onRegenerateQuiz && onReturnToBeginning && book) {
     return (
       <Quiz 
-        quizData={quizData} 
+        quizData={quizData || null}
+        bookId={book.id}
+        previousResult={quizResult}
+        canRetake={canRetakeQuiz}
+        hoursUntilRetake={hoursUntilRetake}
         onRegenerate={onRegenerateQuiz} 
         onGoBack={() => onPageChange(pages.length)}
         onReturnToBeginning={onReturnToBeginning}
