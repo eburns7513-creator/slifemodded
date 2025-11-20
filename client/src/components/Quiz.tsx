@@ -1,0 +1,210 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CheckCircle, XCircle, ChevronRight, RotateCcw } from "lucide-react";
+
+interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctAnswerIndex: number;
+  explanation: string;
+}
+
+interface QuizData {
+  questions: QuizQuestion[];
+}
+
+interface QuizProps {
+  quizData: QuizData;
+  onRegenerate: () => void;
+}
+
+export function Quiz({ quizData, onRegenerate }: QuizProps) {
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
+  const [showExplanation, setShowExplanation] = useState(false);
+
+  const currentQuestion = quizData.questions[currentQuestionIndex];
+  const selectedAnswer = selectedAnswers.get(currentQuestionIndex);
+  const isAnswered = selectedAnswer !== undefined;
+  const isLastQuestion = currentQuestionIndex === quizData.questions.length - 1;
+  const isQuizComplete = selectedAnswers.size === quizData.questions.length;
+
+  const handleAnswerSelect = (optionIndex: number) => {
+    if (isAnswered) return;
+    
+    const newAnswers = new Map(selectedAnswers);
+    newAnswers.set(currentQuestionIndex, optionIndex);
+    setSelectedAnswers(newAnswers);
+    setShowExplanation(true);
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < quizData.questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setShowExplanation(selectedAnswers.has(currentQuestionIndex + 1));
+    }
+  };
+
+  const calculateScore = () => {
+    let correct = 0;
+    quizData.questions.forEach((question, index) => {
+      const answer = selectedAnswers.get(index);
+      if (answer === question.correctAnswerIndex) {
+        correct++;
+      }
+    });
+    return correct;
+  };
+
+  const getAnswerLabel = (index: number) => {
+    return String.fromCharCode(65 + index);
+  };
+
+  const getOptionClassName = (optionIndex: number) => {
+    if (!isAnswered) {
+      return "hover-elevate active-elevate-2 cursor-pointer";
+    }
+    
+    const isCorrect = optionIndex === currentQuestion.correctAnswerIndex;
+    const isSelected = optionIndex === selectedAnswer;
+    
+    if (isSelected && isCorrect) {
+      return "bg-green-500/20 border-green-500 text-green-900 dark:text-green-100";
+    } else if (isSelected && !isCorrect) {
+      return "bg-red-500/20 border-red-500 text-red-900 dark:text-red-100";
+    } else if (isCorrect) {
+      return "bg-green-500/20 border-green-500 text-green-900 dark:text-green-100";
+    }
+    
+    return "opacity-50";
+  };
+
+  if (isQuizComplete && currentQuestionIndex === quizData.questions.length - 1 && isAnswered) {
+    const score = calculateScore();
+    const percentage = Math.round((score / quizData.questions.length) * 100);
+    
+    return (
+      <div className="flex items-center justify-center min-h-screen p-4">
+        <Card className="max-w-2xl w-full p-8 space-y-6">
+          <div className="text-center space-y-4">
+            <h2 className="text-3xl font-heading font-bold" data-testid="text-quiz-complete">
+              Quiz Complete!
+            </h2>
+            
+            <div className="space-y-2">
+              <div className="text-5xl font-bold text-primary" data-testid="text-quiz-score">
+                {score}/{quizData.questions.length}
+              </div>
+              <p className="text-xl text-muted-foreground">
+                {percentage}% correct
+              </p>
+            </div>
+
+            <div className="pt-4">
+              {percentage >= 80 ? (
+                <div className="space-y-2">
+                  <CheckCircle className="w-16 h-16 mx-auto text-green-500" />
+                  <p className="text-lg font-semibold text-green-700 dark:text-green-400">
+                    Excellent work! You have a great understanding of the story.
+                  </p>
+                </div>
+              ) : percentage >= 60 ? (
+                <div className="space-y-2">
+                  <p className="text-lg font-semibold text-blue-700 dark:text-blue-400">
+                    Good job! You understood most of the story.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-lg font-semibold text-orange-700 dark:text-orange-400">
+                    Keep practicing! Consider reading the story again.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <Button
+              onClick={onRegenerate}
+              size="lg"
+              className="mt-6"
+              data-testid="button-regenerate-quiz"
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Try Again
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-center min-h-screen p-4">
+      <Card className="max-w-2xl w-full p-8 space-y-6">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground" data-testid="text-question-number">
+              Question {currentQuestionIndex + 1} of {quizData.questions.length}
+            </span>
+            <span className="text-sm font-semibold" data-testid="text-current-score">
+              Score: {calculateScore()}/{selectedAnswers.size}
+            </span>
+          </div>
+
+          <h3 className="text-2xl font-heading font-semibold" data-testid="text-question">
+            {currentQuestion.question}
+          </h3>
+        </div>
+
+        <div className="space-y-3">
+          {currentQuestion.options.map((option, index) => (
+            <Card
+              key={index}
+              className={`p-4 transition-all cursor-pointer border-2 ${getOptionClassName(index)}`}
+              onClick={() => handleAnswerSelect(index)}
+              data-testid={`option-${getAnswerLabel(index).toLowerCase()}`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-semibold">
+                  {getAnswerLabel(index)}
+                </div>
+                <div className="flex-1 flex items-center justify-between">
+                  <p className="text-base">{option}</p>
+                  {isAnswered && index === currentQuestion.correctAnswerIndex && (
+                    <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  )}
+                  {isAnswered && index === selectedAnswer && index !== currentQuestion.correctAnswerIndex && (
+                    <XCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+                  )}
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {showExplanation && isAnswered && (
+          <Card className="p-4 bg-muted/50 border-primary/20">
+            <p className="text-sm font-semibold mb-2">Explanation:</p>
+            <p className="text-sm text-muted-foreground" data-testid="text-explanation">
+              {currentQuestion.explanation}
+            </p>
+          </Card>
+        )}
+
+        {isAnswered && !isLastQuestion && (
+          <Button
+            onClick={handleNextQuestion}
+            size="lg"
+            className="w-full"
+            data-testid="button-next-question"
+          >
+            Next Question
+            <ChevronRight className="w-4 h-4 ml-2" />
+          </Button>
+        )}
+      </Card>
+    </div>
+  );
+}
