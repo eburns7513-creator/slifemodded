@@ -2031,9 +2031,9 @@ export default function Home() {
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
                 </h3>
-                <div className="flex items-center pr-1">
+                <div className="flex w-full items-center justify-between gap-3 pr-2">
                   <div 
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors min-w-0 flex-shrink mr-3"
+                    className="flex items-center gap-1.5 pr-4 min-w-fit text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                     onClick={(e) => {
                       e.stopPropagation();
                       setRatingsModalBook(book);
@@ -2050,12 +2050,12 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
+                  <div className="flex items-center gap-2 shrink-0">
                     {user && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 min-h-7 shrink-0 px-2"
+                        className="h-7 min-h-7 shrink-0 px-1.5"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleToggleFavorite(book);
