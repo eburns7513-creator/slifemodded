@@ -79,6 +79,9 @@ export function PageTurner({
   translatedTextMap,
   showQuiz = false,
   quizData = null,
+  quizResult = null,
+  canRetakeQuiz = true,
+  hoursUntilRetake = 0,
   onRegenerateQuiz,
   onReturnToBeginning,
 }: PageTurnerProps) {
