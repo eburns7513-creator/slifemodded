@@ -2031,9 +2031,9 @@ export default function Home() {
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
                 </h3>
-                <div className="flex w-full items-center justify-between gap-2">
+                <div className="flex w-full items-center gap-2 pr-2.5">
                   <div 
-                    className="flex items-center gap-1.5 pr-2 min-w-fit text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                     onClick={(e) => {
                       e.stopPropagation();
                       setRatingsModalBook(book);
@@ -2050,7 +2050,7 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 pr-[10px]">
+                  <div className="flex items-center gap-2 shrink-0 ml-auto">
                     {user && (
                       <Button
                         size="sm"
