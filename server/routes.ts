@@ -3750,6 +3750,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate reading comprehension quiz using Gemini API
+  app.post("/api/books/:bookId/generate-quiz", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { bookId } = req.params;
+      const { storyContent } = req.body;
+
+      if (!storyContent || typeof storyContent !== 'string') {
+        return res.status(400).json({ error: "Story content is required" });
+      }
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Gemini API key not configured" });
+      }
+
+      const prompt = `Generate a reading comprehension quiz based on the following story.\n      \nStory:\n${storyContent}`;
+
+      const requestBody = {
+        contents: [{
+          parts: [{
+            text: prompt
+          }]
+        }],
+        generationConfig: {
+          response_mime_type: "application/json",
+          response_schema: {
+            type: "OBJECT",
+            properties: {
+              questions: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    id: { type: "INTEGER", description: "Unique identifier for the question" },
+                    question: { type: "STRING", description: "The question text based on the story" },
+                    options: { 
+                      type: "ARRAY", 
+                      items: { type: "STRING" },
+                      description: "An array of 4 possible answers. Just the text, no labels like A) or B)."
+                    },
+                    correctAnswerIndex: { 
+                      type: "INTEGER", 
+                      description: "The zero-based index of the correct answer in the options array"
+                    },
+                    explanation: { 
+                      type: "STRING", 
+                      description: "A brief explanation of why this is the correct answer, with a quote from the story if possible"
+                    }
+                  },
+                  required: ["id", "question", "options", "correctAnswerIndex", "explanation"]
+                }
+              }
+            },
+            required: ["questions"]
+          }
+        }
+      };
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody)
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Gemini API error:', errorText);
+        return res.status(response.status).json({ error: "Failed to generate quiz from Gemini API" });
+      }
+
+      const data = await response.json();
+      
+      // Extract the quiz from the response
+      const quizText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!quizText) {
+        return res.status(500).json({ error: "No quiz generated" });
+      }
+
+      const quiz = JSON.parse(quizText);
+      
+      // Log API usage
+      const requestSize = JSON.stringify(requestBody).length;
+      const responseSize = JSON.stringify(data).length;
+      await logApiUsage('gemini-quiz', requestSize, responseSize);
+
+      res.json(quiz);
+    } catch (error) {
+      console.error("Error generating quiz:", error);
+      res.status(500).json({ error: "Failed to generate quiz" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
