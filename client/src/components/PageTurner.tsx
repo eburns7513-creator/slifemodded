@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
-import { Quiz } from "./Quiz";
+import { Quiz, TranslatedStrings } from "./Quiz";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
@@ -50,6 +50,7 @@ interface PageTurnerProps {
   quizResult?: QuizResult | null;
   canRetakeQuiz?: boolean;
   hoursUntilRetake?: number;
+  translatedQuizStrings?: TranslatedStrings;
   onRegenerateQuiz?: () => void;
   onReturnToBeginning?: () => void;
 }
@@ -82,6 +83,7 @@ export function PageTurner({
   quizResult = null,
   canRetakeQuiz = true,
   hoursUntilRetake = 0,
+  translatedQuizStrings,
   onRegenerateQuiz,
   onReturnToBeginning,
 }: PageTurnerProps) {
@@ -114,6 +116,7 @@ export function PageTurner({
         canRetake={canRetakeQuiz}
         hoursUntilRetake={hoursUntilRetake}
         targetLanguage={translateTo}
+        translatedStrings={translatedQuizStrings}
         onRegenerate={onRegenerateQuiz} 
         onGoBack={() => onPageChange(pages.length)}
         onReturnToBeginning={onReturnToBeginning}

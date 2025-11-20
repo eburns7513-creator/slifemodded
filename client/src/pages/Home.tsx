@@ -340,6 +340,49 @@ export default function Home() {
     title: string;
     subtitle: string;
   } | null>(null);
+  const [translatedQuizStrings, setTranslatedQuizStrings] = useState<{
+    question: string;
+    of: string;
+    score: string;
+    explanation: string;
+    nextQuestion: string;
+    quizComplete: string;
+    correct: string;
+    excellentWork: string;
+    goodJob: string;
+    keepPracticing: string;
+    tryAgain: string;
+    quizAlreadyTaken: string;
+    completedWithScore: string;
+    tryAgainBeatScore: string;
+    retakeIn: string;
+    hour: string;
+    hours: string;
+    retakeLimited: string;
+    newHighScore: string;
+    youScored: string;
+  }>({
+    question: "Question",
+    of: "of",
+    score: "Score",
+    explanation: "Explanation:",
+    nextQuestion: "Next Question",
+    quizComplete: "Quiz Complete!",
+    correct: "correct",
+    excellentWork: "Excellent work! You have a great understanding of the story.",
+    goodJob: "Good job! You understood most of the story.",
+    keepPracticing: "Keep practicing! Consider reading the story again.",
+    tryAgain: "Try Again",
+    quizAlreadyTaken: "Quiz Already Taken!",
+    completedWithScore: "You've already completed this quiz with a score of",
+    tryAgainBeatScore: "Try Again to Beat Your Score",
+    retakeIn: "You can retake this quiz in",
+    hour: "hour",
+    hours: "hours",
+    retakeLimited: "Quiz retakes are limited to once every 24 hours",
+    newHighScore: "New High Score!",
+    youScored: "You scored"
+  });
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/books"],
@@ -1240,6 +1283,77 @@ export default function Home() {
     };
     
     translateQuizModalText();
+  }, [translateTo]);
+
+  // Translate quiz UI strings when destination language changes
+  useEffect(() => {
+    const translateQuizUIStrings = async () => {
+      if (translateTo && translateTo !== 'en') {
+        try {
+          const [
+            question, of, score, explanation, nextQuestion, quizComplete, correct,
+            excellentWork, goodJob, keepPracticing, tryAgain, quizAlreadyTaken,
+            completedWithScore, tryAgainBeatScore, retakeIn, hour, hours,
+            retakeLimited, newHighScore, youScored
+          ] = await Promise.all([
+            translateText("Question", "en", translateTo),
+            translateText("of", "en", translateTo),
+            translateText("Score", "en", translateTo),
+            translateText("Explanation:", "en", translateTo),
+            translateText("Next Question", "en", translateTo),
+            translateText("Quiz Complete!", "en", translateTo),
+            translateText("correct", "en", translateTo),
+            translateText("Excellent work! You have a great understanding of the story.", "en", translateTo),
+            translateText("Good job! You understood most of the story.", "en", translateTo),
+            translateText("Keep practicing! Consider reading the story again.", "en", translateTo),
+            translateText("Try Again", "en", translateTo),
+            translateText("Quiz Already Taken!", "en", translateTo),
+            translateText("You've already completed this quiz with a score of", "en", translateTo),
+            translateText("Try Again to Beat Your Score", "en", translateTo),
+            translateText("You can retake this quiz in", "en", translateTo),
+            translateText("hour", "en", translateTo),
+            translateText("hours", "en", translateTo),
+            translateText("Quiz retakes are limited to once every 24 hours", "en", translateTo),
+            translateText("New High Score!", "en", translateTo),
+            translateText("You scored", "en", translateTo)
+          ]);
+
+          setTranslatedQuizStrings({
+            question, of, score, explanation, nextQuestion, quizComplete, correct,
+            excellentWork, goodJob, keepPracticing, tryAgain, quizAlreadyTaken,
+            completedWithScore, tryAgainBeatScore, retakeIn, hour, hours,
+            retakeLimited, newHighScore, youScored
+          });
+        } catch (error) {
+          console.error("Error translating quiz UI strings:", error);
+        }
+      } else {
+        setTranslatedQuizStrings({
+          question: "Question",
+          of: "of",
+          score: "Score",
+          explanation: "Explanation:",
+          nextQuestion: "Next Question",
+          quizComplete: "Quiz Complete!",
+          correct: "correct",
+          excellentWork: "Excellent work! You have a great understanding of the story.",
+          goodJob: "Good job! You understood most of the story.",
+          keepPracticing: "Keep practicing! Consider reading the story again.",
+          tryAgain: "Try Again",
+          quizAlreadyTaken: "Quiz Already Taken!",
+          completedWithScore: "You've already completed this quiz with a score of",
+          tryAgainBeatScore: "Try Again to Beat Your Score",
+          retakeIn: "You can retake this quiz in",
+          hour: "hour",
+          hours: "hours",
+          retakeLimited: "Quiz retakes are limited to once every 24 hours",
+          newHighScore: "New High Score!",
+          youScored: "You scored"
+        });
+      }
+    };
+    
+    translateQuizUIStrings();
   }, [translateTo]);
 
   // Trigger translation when both languages are selected
@@ -2635,6 +2749,7 @@ export default function Home() {
           quizResult={quizResult}
           canRetakeQuiz={canRetakeQuiz}
           hoursUntilRetake={hoursUntilRetake}
+          translatedQuizStrings={translatedQuizStrings}
           onRegenerateQuiz={handleRegenerateQuiz}
           onReturnToBeginning={handleReturnToBeginning}
         />

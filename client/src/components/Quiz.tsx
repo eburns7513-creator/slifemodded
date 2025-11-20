@@ -4,7 +4,6 @@ import { Card } from "@/components/ui/card";
 import { CheckCircle, XCircle, ChevronRight, ChevronLeft, RotateCcw, Trophy } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { translateText } from "@/lib/translation";
 
 interface QuizQuestion {
   id: number;
@@ -24,19 +23,7 @@ interface QuizResult {
   createdAt: Date;
 }
 
-interface QuizProps {
-  quizData: QuizData | null;
-  bookId: string;
-  previousResult?: QuizResult | null;
-  canRetake?: boolean;
-  hoursUntilRetake?: number;
-  targetLanguage?: string | null;
-  onRegenerate: () => void;
-  onGoBack: () => void;
-  onReturnToBeginning: () => void;
-}
-
-interface TranslatedStrings {
+export interface TranslatedStrings {
   question: string;
   of: string;
   score: string;
@@ -59,13 +46,28 @@ interface TranslatedStrings {
   youScored: string;
 }
 
-export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, targetLanguage = null, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
+interface QuizProps {
+  quizData: QuizData | null;
+  bookId: string;
+  previousResult?: QuizResult | null;
+  canRetake?: boolean;
+  hoursUntilRetake?: number;
+  targetLanguage?: string | null;
+  translatedStrings?: TranslatedStrings;
+  onRegenerate: () => void;
+  onGoBack: () => void;
+  onReturnToBeginning: () => void;
+}
+
+export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, targetLanguage = null, translatedStrings, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
   const [showExplanation, setShowExplanation] = useState(false);
   const [savedScore, setSavedScore] = useState<{score: number; isNewHighScore: boolean} | null>(null);
   const { toast } = useToast();
-  const [translatedStrings, setTranslatedStrings] = useState<TranslatedStrings>({
+  
+  // Use provided translatedStrings or defaults
+  const strings = translatedStrings || {
     question: "Question",
     of: "of",
     score: "Score",
@@ -86,79 +88,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
     retakeLimited: "Quiz retakes are limited to once every 24 hours",
     newHighScore: "New High Score!",
     youScored: "You scored"
-  });
-
-  // Translate UI strings when targetLanguage changes
-  useEffect(() => {
-    if (!targetLanguage || targetLanguage === 'en') {
-      setTranslatedStrings({
-        question: "Question",
-        of: "of",
-        score: "Score",
-        explanation: "Explanation:",
-        nextQuestion: "Next Question",
-        quizComplete: "Quiz Complete!",
-        correct: "correct",
-        excellentWork: "Excellent work! You have a great understanding of the story.",
-        goodJob: "Good job! You understood most of the story.",
-        keepPracticing: "Keep practicing! Consider reading the story again.",
-        tryAgain: "Try Again",
-        quizAlreadyTaken: "Quiz Already Taken!",
-        completedWithScore: "You've already completed this quiz with a score of",
-        tryAgainBeatScore: "Try Again to Beat Your Score",
-        retakeIn: "You can retake this quiz in",
-        hour: "hour",
-        hours: "hours",
-        retakeLimited: "Quiz retakes are limited to once every 24 hours",
-        newHighScore: "New High Score!",
-        youScored: "You scored"
-      });
-      return;
-    }
-
-    const translateAllStrings = async () => {
-      try {
-        const [
-          question, of, score, explanation, nextQuestion, quizComplete, correct,
-          excellentWork, goodJob, keepPracticing, tryAgain, quizAlreadyTaken,
-          completedWithScore, tryAgainBeatScore, retakeIn, hour, hours,
-          retakeLimited, newHighScore, youScored
-        ] = await Promise.all([
-          translateText("Question", "en", targetLanguage),
-          translateText("of", "en", targetLanguage),
-          translateText("Score", "en", targetLanguage),
-          translateText("Explanation:", "en", targetLanguage),
-          translateText("Next Question", "en", targetLanguage),
-          translateText("Quiz Complete!", "en", targetLanguage),
-          translateText("correct", "en", targetLanguage),
-          translateText("Excellent work! You have a great understanding of the story.", "en", targetLanguage),
-          translateText("Good job! You understood most of the story.", "en", targetLanguage),
-          translateText("Keep practicing! Consider reading the story again.", "en", targetLanguage),
-          translateText("Try Again", "en", targetLanguage),
-          translateText("Quiz Already Taken!", "en", targetLanguage),
-          translateText("You've already completed this quiz with a score of", "en", targetLanguage),
-          translateText("Try Again to Beat Your Score", "en", targetLanguage),
-          translateText("You can retake this quiz in", "en", targetLanguage),
-          translateText("hour", "en", targetLanguage),
-          translateText("hours", "en", targetLanguage),
-          translateText("Quiz retakes are limited to once every 24 hours", "en", targetLanguage),
-          translateText("New High Score!", "en", targetLanguage),
-          translateText("You scored", "en", targetLanguage)
-        ]);
-
-        setTranslatedStrings({
-          question, of, score, explanation, nextQuestion, quizComplete, correct,
-          excellentWork, goodJob, keepPracticing, tryAgain, quizAlreadyTaken,
-          completedWithScore, tryAgainBeatScore, retakeIn, hour, hours,
-          retakeLimited, newHighScore, youScored
-        });
-      } catch (error) {
-        console.error("Failed to translate quiz UI strings:", error);
-      }
-    };
-
-    translateAllStrings();
-  }, [targetLanguage]);
+  };
   
   // If no quiz data and there's a previous result, show the previous result screen
   if (!quizData && previousResult) {
@@ -199,9 +129,9 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
 
         <Card className="w-full max-w-2xl p-8 text-center">
           <Trophy className="w-16 h-16 mx-auto mb-4 text-yellow-500" />
-          <h2 className="text-3xl font-bold mb-4">{translatedStrings.quizAlreadyTaken}</h2>
+          <h2 className="text-3xl font-bold mb-4">{strings.quizAlreadyTaken}</h2>
           <p className="text-lg mb-6">
-            {translatedStrings.completedWithScore}{" "}
+            {strings.completedWithScore}{" "}
             <span className="font-bold text-primary">
               {previousResult.score}/{previousResult.totalQuestions}
             </span>{" "}
@@ -216,15 +146,15 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
               data-testid="button-regenerate-quiz"
             >
               <RotateCcw className="w-4 h-4 mr-2" />
-              {translatedStrings.tryAgainBeatScore}
+              {strings.tryAgainBeatScore}
             </Button>
           ) : (
             <div className="mt-4">
               <p className="text-muted-foreground mb-4">
-                {translatedStrings.retakeIn} <span className="font-bold">{hoursUntilRetake} {hoursUntilRetake !== 1 ? translatedStrings.hours : translatedStrings.hour}</span>
+                {strings.retakeIn} <span className="font-bold">{hoursUntilRetake} {hoursUntilRetake !== 1 ? strings.hours : strings.hour}</span>
               </p>
               <p className="text-sm text-muted-foreground">
-                {translatedStrings.retakeLimited}
+                {strings.retakeLimited}
               </p>
             </div>
           )}
@@ -312,8 +242,8 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
           setSavedScore({ score, isNewHighScore: data.isNewHighScore });
           if (data.isNewHighScore) {
             toast({
-              title: translatedStrings.newHighScore,
-              description: `${translatedStrings.youScored} ${score}/${totalQuestions}!`,
+              title: strings.newHighScore,
+              description: `${strings.youScored} ${score}/${totalQuestions}!`,
             });
           }
         })
@@ -366,7 +296,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
         <Card className="max-w-2xl w-full p-8 space-y-6">
           <div className="text-center space-y-4">
             <h2 className="text-3xl font-heading font-bold" data-testid="text-quiz-complete">
-              {translatedStrings.quizComplete}
+              {strings.quizComplete}
             </h2>
             
             <div className="space-y-2">
@@ -374,7 +304,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
                 {score}/{quizData.questions.length}
               </div>
               <p className="text-xl text-muted-foreground">
-                {percentage}% {translatedStrings.correct}
+                {percentage}% {strings.correct}
               </p>
             </div>
 
@@ -383,19 +313,19 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
                 <div className="space-y-2">
                   <CheckCircle className="w-16 h-16 mx-auto text-green-500" />
                   <p className="text-lg font-semibold text-green-700 dark:text-green-400">
-                    {translatedStrings.excellentWork}
+                    {strings.excellentWork}
                   </p>
                 </div>
               ) : percentage >= 60 ? (
                 <div className="space-y-2">
                   <p className="text-lg font-semibold text-blue-700 dark:text-blue-400">
-                    {translatedStrings.goodJob}
+                    {strings.goodJob}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   <p className="text-lg font-semibold text-orange-700 dark:text-orange-400">
-                    {translatedStrings.keepPracticing}
+                    {strings.keepPracticing}
                   </p>
                 </div>
               )}
@@ -408,7 +338,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
               data-testid="button-regenerate-quiz"
             >
               <RotateCcw className="w-4 h-4 mr-2" />
-              {translatedStrings.tryAgain}
+              {strings.tryAgain}
             </Button>
           </div>
         </Card>
@@ -456,10 +386,10 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground" data-testid="text-question-number">
-              {translatedStrings.question} {currentQuestionIndex + 1} {translatedStrings.of} {quizData.questions.length}
+              {strings.question} {currentQuestionIndex + 1} {strings.of} {quizData.questions.length}
             </span>
             <span className="text-sm font-semibold" data-testid="text-current-score">
-              {translatedStrings.score}: {calculateScore()}/{selectedAnswers.size}
+              {strings.score}: {calculateScore()}/{selectedAnswers.size}
             </span>
           </div>
 
@@ -498,7 +428,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
 
         {showExplanation && isAnswered && (
           <Card className="p-4 bg-muted/50 border-primary/20">
-            <p className="text-sm font-semibold mb-2">{translatedStrings.explanation}</p>
+            <p className="text-sm font-semibold mb-2">{strings.explanation}</p>
             <p className="text-sm text-muted-foreground" data-testid="text-explanation">
               {currentQuestion.explanation}
             </p>
@@ -512,7 +442,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
             className="w-full"
             data-testid="button-next-question"
           >
-            {translatedStrings.nextQuestion}
+            {strings.nextQuestion}
             <ChevronRight className="w-4 h-4 ml-2" />
           </Button>
         )}
