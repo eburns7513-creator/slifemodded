@@ -2312,6 +2312,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/family/child-book-access", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can manage child book creator access" });
+      }
+
+      const { childUserId, enabled } = req.body;
+      
+      if (!childUserId || typeof enabled !== "boolean") {
+        return res.status(400).json({ error: "childUserId and enabled (boolean) are required" });
+      }
+
+      // This method verifies the child belongs to the authenticated parent (req.user.id)
+      // and will throw an error if the relationship doesn't exist
+      const updatedUser = await storage.updateChildBookCreatorAccess(
+        req.user.id,
+        childUserId,
+        enabled
+      );
+      res.json(updatedUser);
+    } catch (error) {
+      if (error instanceof Error && (error.message.includes("not found") || error.message.includes("not associated"))) {
+        return res.status(403).json({ error: "Unauthorized: This child account is not associated with your parent account" });
+      }
+      res.status(500).json({ error: "Failed to update child book creator access" });
+    }
+  });
+
   app.post("/api/family/accept-invite", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

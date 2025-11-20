@@ -160,6 +160,7 @@ export interface IStorage {
   getParentInvitations(parentUserId: string): Promise<AccountInvitation[]>;
   acceptAccountInvitation(inviteCode: string, userId: string): Promise<void>;
   getChildAccounts(parentUserId: string): Promise<User[]>;
+  updateChildBookCreatorAccess(parentUserId: string, childUserId: string, enabled: boolean): Promise<User | undefined>;
 
   // Tags
   getFrequentTags(limit?: number): Promise<{ tag: string; count: number }[]>;
@@ -251,9 +252,12 @@ export class PgStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const hashedPassword = insertUser.password ? await bcrypt.hash(insertUser.password, 10) : null;
+    // Set bookCreatorEnabled to true for Content Creator and Family/Team Account users
+    const bookCreatorEnabled = insertUser.userType === "Content Creator" || insertUser.userType === "Family/Team Account";
     const [user] = await getDb().insert(users).values({
       ...insertUser,
       password: hashedPassword,
+      bookCreatorEnabled,
     }).returning();
     return user;
   }
@@ -264,6 +268,8 @@ export class PgStorage implements IStorage {
   }
 
   async createUserFromGoogle(data: { googleId: string; email: string; firstName: string | null; lastName: string | null; profileImageUrl: string | null; userType: string; preferredLanguage: string }): Promise<User> {
+    // Set bookCreatorEnabled to true for Content Creator and Family/Team Account users
+    const bookCreatorEnabled = data.userType === "Content Creator" || data.userType === "Family/Team Account";
     const [user] = await getDb().insert(users).values({
       googleId: data.googleId,
       email: data.email,
@@ -272,6 +278,7 @@ export class PgStorage implements IStorage {
       profileImageUrl: data.profileImageUrl,
       userType: data.userType,
       preferredLanguage: data.preferredLanguage,
+      bookCreatorEnabled,
       password: null,
       isAdmin: false,
     }).returning();
@@ -997,6 +1004,22 @@ export class PgStorage implements IStorage {
       .from(users)
       .where(eq(users.parentUserId, parentUserId));
     return children;
+  }
+
+  async updateChildBookCreatorAccess(parentUserId: string, childUserId: string, enabled: boolean): Promise<User | undefined> {
+    // Verify the child belongs to this parent
+    const child = await this.getUser(childUserId);
+    if (!child || child.parentUserId !== parentUserId) {
+      throw new Error("Child account not found or not associated with this parent account");
+    }
+
+    const [updatedUser] = await getDb()
+      .update(users)
+      .set({ bookCreatorEnabled: enabled })
+      .where(eq(users.id, childUserId))
+      .returning();
+    
+    return updatedUser;
   }
 
   // Tags

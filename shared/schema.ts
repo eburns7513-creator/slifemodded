@@ -12,6 +12,7 @@ export const users = pgTable("users", {
   profileImageUrl: text("profile_image_url"),
   isAdmin: boolean("is_admin").notNull().default(false),
   userType: text("user_type").notNull().default("Reader"), // "Reader" | "Content Creator" | "Family/Team Account"
+  bookCreatorEnabled: boolean("book_creator_enabled").notNull().default(false), // Controls access to book creator features
   parentUserId: varchar("parent_user_id"),
   firstName: text("first_name"),
   lastName: text("last_name"),
