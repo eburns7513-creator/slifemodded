@@ -1348,6 +1348,12 @@ export default function Home() {
     handleGenerateQuiz();
   };
 
+  const handleReturnToBeginning = () => {
+    setShowQuiz(false);
+    setQuizData(null);
+    handlePageChange(1);
+  };
+
   const handlePageChange = (pageNumber: number) => {
     if (pageChangeTimeoutRef.current) {
       clearTimeout(pageChangeTimeoutRef.current);
@@ -2554,6 +2560,7 @@ export default function Home() {
           showQuiz={showQuiz}
           quizData={quizData}
           onRegenerateQuiz={handleRegenerateQuiz}
+          onReturnToBeginning={handleReturnToBeginning}
         />
       </div>
       

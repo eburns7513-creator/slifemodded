@@ -42,6 +42,7 @@ interface PageTurnerProps {
   showQuiz?: boolean;
   quizData?: QuizData | null;
   onRegenerateQuiz?: () => void;
+  onReturnToBeginning?: () => void;
 }
 
 export function PageTurner({
@@ -70,6 +71,7 @@ export function PageTurner({
   showQuiz = false,
   quizData = null,
   onRegenerateQuiz,
+  onReturnToBeginning,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -91,8 +93,15 @@ export function PageTurner({
   const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
   const isLastPage = currentPage === pages.length;
   
-  if (showQuiz && quizData && onRegenerateQuiz) {
-    return <Quiz quizData={quizData} onRegenerate={onRegenerateQuiz} onGoBack={() => handlePageTurn("back")} />;
+  if (showQuiz && quizData && onRegenerateQuiz && onReturnToBeginning) {
+    return (
+      <Quiz 
+        quizData={quizData} 
+        onRegenerate={onRegenerateQuiz} 
+        onGoBack={() => onPageChange(pages.length)}
+        onReturnToBeginning={onReturnToBeginning}
+      />
+    );
   }
 
   return (
