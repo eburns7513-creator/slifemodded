@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CheckCircle, XCircle, ChevronRight, RotateCcw } from "lucide-react";
+import { CheckCircle, XCircle, ChevronRight, ChevronLeft, RotateCcw } from "lucide-react";
 
 interface QuizQuestion {
   id: number;
@@ -18,9 +18,10 @@ interface QuizData {
 interface QuizProps {
   quizData: QuizData;
   onRegenerate: () => void;
+  onGoBack: () => void;
 }
 
-export function Quiz({ quizData, onRegenerate }: QuizProps) {
+export function Quiz({ quizData, onRegenerate, onGoBack }: QuizProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
   const [showExplanation, setShowExplanation] = useState(false);
@@ -86,7 +87,41 @@ export function Quiz({ quizData, onRegenerate }: QuizProps) {
     const percentage = Math.round((score / quizData.questions.length) * 100);
     
     return (
-      <div className="flex items-center justify-center min-h-screen p-4">
+      <div className="relative flex items-center justify-center min-h-screen p-4">
+        {/* Navigation Buttons */}
+        <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex gap-2">
+          {/* Previous Page Button */}
+          <button
+            onClick={onGoBack}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(42 15% 98%)',
+              borderColor: 'hsl(42 15% 90%)'
+            }}
+            data-testid="button-previous-page"
+          >
+            <ChevronLeft className="w-6 h-6 mx-auto" />
+          </button>
+
+          {/* Restart Button */}
+          <button
+            onClick={onRegenerate}
+            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+            style={{
+              width: '48px',
+              height: '48px',
+              backgroundColor: 'hsl(217 91% 60%)',
+              borderColor: 'hsl(217 91% 50%)',
+              color: 'white'
+            }}
+            data-testid="button-restart-quiz"
+          >
+            <RotateCcw className="w-6 h-6 mx-auto" />
+          </button>
+        </div>
+
         <Card className="max-w-2xl w-full p-8 space-y-6">
           <div className="text-center space-y-4">
             <h2 className="text-3xl font-heading font-bold" data-testid="text-quiz-complete">
@@ -141,7 +176,41 @@ export function Quiz({ quizData, onRegenerate }: QuizProps) {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4">
+    <div className="relative flex items-center justify-center min-h-screen p-4">
+      {/* Navigation Buttons */}
+      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex gap-2">
+        {/* Previous Page Button */}
+        <button
+          onClick={onGoBack}
+          className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+          style={{
+            width: '48px',
+            height: '48px',
+            backgroundColor: 'hsl(42 15% 98%)',
+            borderColor: 'hsl(42 15% 90%)'
+          }}
+          data-testid="button-previous-page"
+        >
+          <ChevronLeft className="w-6 h-6 mx-auto" />
+        </button>
+
+        {/* Restart Button */}
+        <button
+          onClick={onRegenerate}
+          className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
+          style={{
+            width: '48px',
+            height: '48px',
+            backgroundColor: 'hsl(217 91% 60%)',
+            borderColor: 'hsl(217 91% 50%)',
+            color: 'white'
+          }}
+          data-testid="button-restart-quiz"
+        >
+          <RotateCcw className="w-6 h-6 mx-auto" />
+        </button>
+      </div>
+
       <Card className="max-w-2xl w-full p-8 space-y-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">

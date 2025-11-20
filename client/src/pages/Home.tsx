@@ -1511,10 +1511,11 @@ export default function Home() {
           // Cover or section page without narration - display for 7 seconds then turn page
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             if (narrationMode === "full-auto") {
-              if (currentPage < pages.length) {
+              if (currentPage <= pages.length) {
+                // Progress forward (including to quiz if on last page)
                 setCurrentPage(currentPage + 1);
               } else {
-                // End of book - return to page 1 and stop narration
+                // End of quiz - return to page 1 and stop narration
                 setCurrentPage(1);
                 hasManuallyStartedRef.current = false;
                 lastAutoStartPageRef.current = null;
@@ -1539,15 +1540,15 @@ export default function Home() {
       
       // Handle page turn or end of book in full-auto mode
       if (narrationMode === "full-auto") {
-        if (currentPage < pages.length) {
-          // More pages to read - turn to next page after 3 seconds
+        if (currentPage <= pages.length) {
+          // More pages to read or quiz to show - turn to next page after 3 seconds
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             if (narrationMode === "full-auto") {
               setCurrentPage(currentPage + 1);
             }
           }, 3000);
         } else {
-          // End of book - return to page 1 and stop narration after 3 seconds
+          // End of quiz - return to page 1 and stop narration after 3 seconds
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             setCurrentPage(1);
             hasManuallyStartedRef.current = false;

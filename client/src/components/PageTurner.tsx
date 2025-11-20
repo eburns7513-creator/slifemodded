@@ -88,11 +88,11 @@ export function PageTurner({
   };
 
   const canGoBack = currentPage > 1;
-  const canGoForward = currentPage < pages.length;
+  const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
   const isLastPage = currentPage === pages.length;
   
   if (showQuiz && quizData && onRegenerateQuiz) {
-    return <Quiz quizData={quizData} onRegenerate={onRegenerateQuiz} />;
+    return <Quiz quizData={quizData} onRegenerate={onRegenerateQuiz} onGoBack={() => handlePageTurn("back")} />;
   }
 
   return (
@@ -125,24 +125,7 @@ export function PageTurner({
           </button>
         )}
 
-        {/* Refresh Button - Only on last page */}
-        {isLastPage && onRefresh && (
-          <button
-            onClick={onRefresh}
-            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            style={{
-              width: '48px',
-              height: '48px',
-              backgroundColor: 'hsl(217 91% 60%)',
-              borderColor: 'hsl(217 91% 50%)',
-              color: 'white'
-            }}
-            disabled={isAnimating || isPreloadingImages || isAccessRestricted}
-            data-testid="button-refresh"
-          >
-            <RotateCcw className="w-6 h-6 mx-auto" />
-          </button>
-        )}
+        {/* Refresh Button - Hidden on last page, will show on quiz instead */}
 
         {/* Next Page Button */}
         {canGoForward && (

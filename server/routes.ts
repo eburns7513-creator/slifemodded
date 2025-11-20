@@ -3751,7 +3751,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generate reading comprehension quiz using Gemini API
-  app.post("/api/books/:bookId/generate-quiz", requireAuth as any, async (req: AuthRequest, res) => {
+  app.post("/api/books/:bookId/generate-quiz", async (req, res) => {
     try {
       const { bookId } = req.params;
       const { storyContent } = req.body;
