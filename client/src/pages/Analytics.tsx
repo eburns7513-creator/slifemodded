@@ -43,7 +43,7 @@ export default function Analytics() {
       if (!res.ok) throw new Error("Failed to fetch analytics");
       return res.json();
     },
-    enabled: !!user && (user.isAdmin || user.userType !== "Reader"),
+    enabled: !!user && (user.isAdmin || user.bookCreatorEnabled),
   });
 
   const handleRefresh = () => {
