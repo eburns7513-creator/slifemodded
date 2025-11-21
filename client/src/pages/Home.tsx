@@ -1802,10 +1802,10 @@ export default function Home() {
             return orderA - orderB;
           });
           
-          // Delay playback start by 300ms to allow page content to fully render before showing highlighting
+          // Delay playback start by 600ms to allow page transition animation to complete before showing badges/highlighting
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             playNextAudioSegment(0);
-          }, 300);
+          }, 600);
         } else if (currentPageData.isCoverPage || currentPageData.isSectionPage) {
           // Cover or section page without narration - display for 7 seconds then turn page
           autoPageTurnTimeoutRef.current = setTimeout(() => {
