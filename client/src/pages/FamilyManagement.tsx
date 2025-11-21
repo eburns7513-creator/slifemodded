@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -189,9 +189,16 @@ export default function FamilyManagement() {
 
   return (
     <div className="container mx-auto p-4 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold" data-testid="text-page-title">Family Account Management</h1>
-        <p className="text-muted-foreground mt-2">Manage child accounts and their display settings</p>
+      <div className="flex items-center gap-4">
+        <Link href="/">
+          <Button variant="outline" size="icon" data-testid="button-back-home">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">Family Account Management</h1>
+          <p className="text-muted-foreground mt-2">Manage child accounts and their display settings</p>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
