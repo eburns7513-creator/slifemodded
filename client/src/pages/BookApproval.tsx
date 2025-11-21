@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Check, X } from "lucide-react";
+import { Check, X, BookOpen } from "lucide-react";
 import { Link } from "wouter";
 import {
   Dialog,
@@ -117,6 +117,15 @@ export default function BookApproval() {
                     )}
                   </div>
                   <div className="flex gap-2">
+                    <Link href={`/?bookId=${book.id}`}>
+                      <Button
+                        variant="outline"
+                        data-testid={`button-open-book-${book.id}`}
+                      >
+                        <BookOpen className="w-4 h-4 mr-2" />
+                        Open Book
+                      </Button>
+                    </Link>
                     <Button
                       onClick={() => approveMutation.mutate(book.id)}
                       disabled={approveMutation.isPending || rejectMutation.isPending}
