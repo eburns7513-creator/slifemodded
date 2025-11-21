@@ -753,7 +753,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
   const { data: bookShares = [] } = useQuery<any[]>({
     queryKey: ["/api/books", book?.id, "shares"],
-    enabled: !!book?.id && user?.accountType === "child",
+    enabled: !!book?.id && !!user?.parentUserId,
     queryFn: async () => {
       if (!book?.id) return [];
       const res = await fetch(`/api/books/${book.id}/shares`);
@@ -2421,7 +2421,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               </div>
 
               {/* Share with Siblings - Only show for child accounts */}
-              {user?.accountType === "child" && book && (
+              {!!user?.parentUserId && book && (
                 <div className="border-t pt-4">
                   <Label className="font-semibold text-sm">Share for Editing</Label>
                   <p className="text-xs text-muted-foreground mt-1 mb-3">
@@ -2558,7 +2558,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                 )}
               </div>
 
-              {user?.accountType !== "child" && (
+              {user && !user.parentUserId && (
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label htmlFor="public-toggle">Make Public</Label>
