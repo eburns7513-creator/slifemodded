@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, flushSync } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
@@ -1584,12 +1584,15 @@ export default function Home() {
       setQuizData(null);
     }
     
-    // Clear visual highlighting FIRST (before page change) to prevent artifacts during transition
-    setCurrentPlayingIndex(-1);
-    setCurrentWordIndex(-1);
-    setHighlightedDialogueImages(new Map());
+    // Force immediate clearing of visual highlighting BEFORE page change to prevent artifacts during transition
+    // Use flushSync to ensure this renders before the page change
+    flushSync(() => {
+      setCurrentPlayingIndex(-1);
+      setCurrentWordIndex(-1);
+      setHighlightedDialogueImages(new Map());
+    });
     
-    // Now change the page
+    // Now change the page (after highlighting is already cleared and rendered)
     setCurrentPage(pageNumber);
     
     // Only reset audio state if NOT in full-auto mode
