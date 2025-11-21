@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText } from "lucide-react";
+import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -65,6 +65,11 @@ export function TopBar() {
     queryKey: ["/api/notifications/unread-count"],
     enabled: !!user,
     refetchInterval: 30000,
+  });
+
+  const { data: userPoints } = useQuery<{ totalPoints: number }>({
+    queryKey: ["/api/user/points"],
+    enabled: !!user && !user.isAdmin && user.userType !== "Family/Team Account",
   });
 
   useEffect(() => {
@@ -263,6 +268,13 @@ export function TopBar() {
                     </span>
                   )}
                 </Button>
+
+                {userPoints && userPoints.totalPoints > 0 && (
+                  <div className="flex items-center gap-1 px-2">
+                    <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-points" />
+                    <span className="text-sm font-semibold" data-testid="text-points-count">{userPoints.totalPoints}</span>
+                  </div>
+                )}
 
                 <Button
                   variant="ghost"

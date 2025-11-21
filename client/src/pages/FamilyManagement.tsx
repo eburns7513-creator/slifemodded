@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings } from "lucide-react";
+import { Users, Send, Settings, Trash2 } from "lucide-react";
 
 interface ChildAccount {
   id: string;
@@ -23,6 +23,14 @@ interface ChildAccount {
     preferredLanguageOnly: boolean | null;
     lockedByParent: boolean;
   } | null;
+}
+
+interface PointsRange {
+  id: string;
+  childUserId: string;
+  fromPercentage: number;
+  toPercentage: number;
+  pointsValue: number;
 }
 
 interface Invitation {
@@ -50,6 +58,9 @@ export default function FamilyManagement() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [selectedChild, setSelectedChild] = useState<string | null>(null);
   const [childCategories, setChildCategories] = useState<Record<string, string[]>>({});
+  const [selectedChildForPoints, setSelectedChildForPoints] = useState<string | null>(null);
+  const [pointsRanges, setPointsRanges] = useState<PointsRange[]>([]);
+  const [newRange, setNewRange] = useState({ from: "", to: "", points: "" });
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
     queryKey: ["/api/family/children"],

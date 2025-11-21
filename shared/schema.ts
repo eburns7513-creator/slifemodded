@@ -506,3 +506,46 @@ export const quizResults = pgTable("quiz_results", {
 export const insertQuizResultSchema = createInsertSchema(quizResults).omit({ id: true, createdAt: true });
 export type InsertQuizResult = z.infer<typeof insertQuizResultSchema>;
 export type QuizResult = typeof quizResults.$inferSelect;
+
+// Points ranges table - parent sets score ranges and points for each child
+export const pointsRanges = pgTable("points_ranges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  fromPercentage: integer("from_percentage").notNull(), // From percentage (0-100)
+  toPercentage: integer("to_percentage").notNull(), // To percentage (0-100)
+  pointsValue: integer("points_value").notNull(), // Points earned for this range
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertPointsRangeSchema = createInsertSchema(pointsRanges).omit({ id: true, createdAt: true });
+export type InsertPointsRange = z.infer<typeof insertPointsRangeSchema>;
+export type PointsRange = typeof pointsRanges.$inferSelect;
+
+// Child points table - tracks total points earned by each child
+export const childPoints = pgTable("child_points", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
+  totalPoints: integer("total_points").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertChildPointsSchema = createInsertSchema(childPoints).omit({ id: true, updatedAt: true });
+export type InsertChildPoints = z.infer<typeof insertChildPointsSchema>;
+export type ChildPoints = typeof childPoints.$inferSelect;
+
+// Quiz points history table - tracks when points were earned
+export const quizPointsHistory = pgTable("quiz_points_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  quizResultId: varchar("quiz_result_id").notNull().references(() => quizResults.id, { onDelete: 'cascade' }),
+  pointsEarned: integer("points_earned").notNull(),
+  score: integer("score").notNull(),
+  percentage: integer("percentage").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertQuizPointsHistorySchema = createInsertSchema(quizPointsHistory).omit({ id: true, createdAt: true });
+export type InsertQuizPointsHistory = z.infer<typeof insertQuizPointsHistorySchema>;
+export type QuizPointsHistory = typeof quizPointsHistory.$inferSelect;

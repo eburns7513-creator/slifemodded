@@ -47,6 +47,12 @@ import {
   type InsertAccountInvitation,
   type BookShare,
   type InsertBookShare,
+  type PointsRange,
+  type InsertPointsRange,
+  type ChildPoints,
+  type InsertChildPoints,
+  type QuizPointsHistory,
+  type InsertQuizPointsHistory,
   books,
   characters,
   soundEffects,
@@ -71,6 +77,10 @@ import {
   uploadedImages,
   accountInvitations,
   bookShares,
+  pointsRanges,
+  childPoints,
+  quizPointsHistory,
+  quizResults,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
