@@ -529,7 +529,6 @@ export default function FamilyManagement() {
                       type="number"
                       min="0"
                       max="100"
-                      placeholder="100"
                       value={newRange.to}
                       onChange={(e) => setNewRange({ ...newRange, to: e.target.value })}
                       data-testid="input-to-percentage"
@@ -541,7 +540,6 @@ export default function FamilyManagement() {
                       id="points-value"
                       type="number"
                       min="1"
-                      placeholder="10"
                       value={newRange.points}
                       onChange={(e) => setNewRange({ ...newRange, points: e.target.value })}
                       data-testid="input-points-value"
