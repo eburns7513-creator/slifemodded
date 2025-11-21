@@ -748,7 +748,7 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
   
   const { data: siblings = [] } = useQuery<any[]>({
     queryKey: ["/api/siblings"],
-    enabled: user?.accountType === "child",
+    enabled: !!user?.parentUserId,
   });
 
   const { data: bookShares = [] } = useQuery<any[]>({
