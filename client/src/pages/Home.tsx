@@ -1965,6 +1965,12 @@ export default function Home() {
       pageChangeTimeoutRef.current = null;
     }
     
+    // Clear auto-start timer to prevent audio from playing twice
+    if (autoStartNarrationTimeoutRef.current) {
+      clearTimeout(autoStartNarrationTimeoutRef.current);
+      autoStartNarrationTimeoutRef.current = null;
+    }
+    
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
     
     // Support both legacy audioSegments and new dialogue box images (grouped by dialogueId)
