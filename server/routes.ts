@@ -3644,7 +3644,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "User not found" });
       }
       
-      // Only allow admin and content creators
+      // Only allow admin and content creators (not Readers)
       if (!user.isAdmin && user.userType === "Reader") {
         return res.status(403).json({ error: "Not authorized" });
       }
@@ -3657,15 +3657,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const endDate = new Date(endMonth + "-01");
       endDate.setMonth(endDate.getMonth() + 1); // End of the month
 
-      // Get books: admin sees all public books, non-admin sees only their own
+      // Get books: admin sees all public books, non-admin sees their own + shared books
       let booksToAnalyze: Book[];
       if (user.isAdmin) {
         const allBooks = await storage.getBooks(undefined, true);
         booksToAnalyze = allBooks.filter(book => book.isPublic);
       } else {
-        // Non-admin authors only see their own books
+        // Non-admin authors see their own books
         const userBooks = await storage.getBooks(userId, false);
-        booksToAnalyze = userBooks.filter(book => book.isPublic);
+        const publicUserBooks = userBooks.filter(book => book.isPublic);
+        
+        // Also get books shared with them
+        const sharedBooks = await storage.getSharesForUser(userId);
+        const sharedBookIds = new Set(sharedBooks.map(share => share.bookId));
+        
+        booksToAnalyze = [...publicUserBooks];
+        
+        // Add shared books (avoiding duplicates)
+        const userBookIds = new Set(publicUserBooks.map(b => b.id));
+        if (sharedBookIds.size > 0) {
+          for (const bookId of sharedBookIds) {
+            if (!userBookIds.has(bookId)) {
+              const sharedBook = await storage.getBook(bookId);
+              if (sharedBook && sharedBook.isPublic) {
+                booksToAnalyze.push(sharedBook);
+              }
+            }
+          }
+        }
       }
 
       const analytics = await Promise.all(booksToAnalyze.map(async (book) => {
