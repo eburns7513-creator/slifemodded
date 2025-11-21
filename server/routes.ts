@@ -424,16 +424,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Books
-  app.get("/api/books", async (req, res) => {
+  app.get("/api/books", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const userId = req.session.userId;
+      const userId = req.user?.id;
       const includePublic = req.query.includePublic === "true";
       const searchQuery = req.query.search as string | undefined;
       
-      let books = await storage.getBooks(userId, includePublic);
+      let books: Book[] = [];
       
-      // If user is logged in and not requesting public books, also include books shared with them
-      if (userId && !includePublic) {
+      // If requesting public books with auth, show owned + public
+      if (includePublic && userId) {
+        books = await storage.getBooks(userId, true);
+      }
+      // If not requesting public books, show only owned + shared
+      else if (userId) {
+        // Get user's own books
+        books = await storage.getBooks(userId, false);
+        
+        // Get books shared with the user
         const sharedBooks = await storage.getSharesForUser(userId);
         const sharedBookIds = new Set(sharedBooks.map(share => share.bookId));
         
@@ -449,6 +457,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
+      } else {
+        // No user, return empty
+        books = [];
       }
       
       // If search query is provided, filter books
