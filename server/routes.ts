@@ -430,25 +430,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const includePublic = req.query.includePublic === "true";
       const searchQuery = req.query.search as string | undefined;
       
-      console.log("[DEBUG] GET /api/books - userId:", userId, "includePublic:", includePublic);
+      // Disable caching to force fresh data
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       
       let books: Book[] = [];
       
       // If requesting public books with auth, show owned + public
       if (includePublic && userId) {
         books = await storage.getBooks(userId, true);
-        console.log("[DEBUG] Returning owned + public books:", books.length);
       }
       // If not requesting public books, show only owned + shared
       else if (userId) {
         // Get user's own books
         books = await storage.getBooks(userId, false);
-        console.log("[DEBUG] Got user's own books:", books.length);
         
         // Get books shared with the user
         const sharedBooks = await storage.getSharesForUser(userId);
         const sharedBookIds = new Set(sharedBooks.map(share => share.bookId));
-        console.log("[DEBUG] Books shared with user:", sharedBookIds.size);
         
         // Fetch all shared books and add them to the list (avoiding duplicates)
         const ownBookIds = new Set(books.map(b => b.id));
@@ -462,10 +462,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
-        console.log("[DEBUG] Total books after adding shared:", books.length);
       } else {
         // No user, return empty
-        console.log("[DEBUG] No userId found, returning empty");
         books = [];
       }
       
