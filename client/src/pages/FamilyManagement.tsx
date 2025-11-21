@@ -174,6 +174,26 @@ export default function FamilyManagement() {
     },
   });
 
+  const disableInvitationMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
+      return apiRequest("DELETE", `/api/family/invitations/${invitationId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/family/invitations"] });
+      toast({
+        title: "Invitation disabled",
+        description: "The invitation has been disabled.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to disable invitation.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const { data: childPointsRanges = [] } = useQuery<PointsRange[]>({
     queryKey: ["/api/family/points-ranges", selectedChildForPoints],
     enabled: !!selectedChildForPoints,
@@ -356,15 +376,25 @@ export default function FamilyManagement() {
                     className="flex items-center justify-between p-2 border rounded hover-elevate"
                     data-testid={`invitation-${inv.id}`}
                   >
-                    <div>
+                    <div className="flex-1">
                       <p className="text-sm font-medium" data-testid="text-invite-email">{inv.email}</p>
                       <p className="text-xs text-muted-foreground" data-testid="text-invite-status">
                         Status: {inv.status}
                       </p>
                     </div>
-                    {inv.status === "pending" && (
-                      <p className="text-xs text-muted-foreground">Code: {inv.inviteCode}</p>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {inv.status === "pending" && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => disableInvitationMutation.mutate(inv.id)}
+                          disabled={disableInvitationMutation.isPending}
+                          data-testid={`button-disable-invite-${inv.id}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -1139,6 +1139,22 @@ export class PgStorage implements IStorage {
       );
   }
 
+  async disableInvitationById(parentUserId: string, invitationId: string): Promise<void> {
+    const invitation = await getDb()
+      .select()
+      .from(accountInvitations)
+      .where(eq(accountInvitations.id, invitationId));
+    
+    if (!invitation.length || invitation[0].parentUserId !== parentUserId) {
+      throw new Error("Invitation not found or not authorized");
+    }
+
+    await getDb()
+      .update(accountInvitations)
+      .set({ status: "disabled" })
+      .where(eq(accountInvitations.id, invitationId));
+  }
+
   async acceptAccountInvitation(inviteCode: string, userId: string): Promise<void> {
     const invitation = await this.getAccountInvitation(inviteCode);
     if (!invitation) {

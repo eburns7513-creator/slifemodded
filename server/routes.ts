@@ -2637,6 +2637,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/family/invitations/:invitationId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can disable invitations" });
+      }
+
+      const { invitationId } = req.params;
+      await storage.disableInvitationById(req.user.id, invitationId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to disable invitation" });
+    }
+  });
+
   app.get("/api/family/children", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
