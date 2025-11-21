@@ -432,6 +432,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let books = await storage.getBooks(userId, includePublic);
       
+      // If user is logged in and not requesting public books, also include books shared with them
+      if (userId && !includePublic) {
+        const sharedBooks = await storage.getSharesForUser(userId);
+        const sharedBookIds = new Set(sharedBooks.map(share => share.bookId));
+        
+        // Fetch all shared books and add them to the list (avoiding duplicates)
+        const ownBookIds = new Set(books.map(b => b.id));
+        if (sharedBookIds.size > 0) {
+          for (const bookId of sharedBookIds) {
+            if (!ownBookIds.has(bookId)) {
+              const sharedBook = await storage.getBook(bookId);
+              if (sharedBook) {
+                books.push(sharedBook);
+              }
+            }
+          }
+        }
+      }
+      
       // If search query is provided, filter books
       if (searchQuery && searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
