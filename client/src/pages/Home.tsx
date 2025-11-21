@@ -408,10 +408,17 @@ export default function Home() {
   });
 
   // Fetch user display preferences
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null }>({
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean }>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
+
+  // Update selected categories from user display preferences
+  useEffect(() => {
+    if (displayPreferences?.visibleCategories) {
+      setSelectedCategories(displayPreferences.visibleCategories);
+    }
+  }, [displayPreferences]);
 
   // Add to cart mutation
   const addToCartMutation = useMutation({
