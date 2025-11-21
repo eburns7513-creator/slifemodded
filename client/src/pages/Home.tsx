@@ -1816,7 +1816,6 @@ export default function Home() {
   const playNextAudioSegment = async (index: number) => {
     const segments = sortedSegmentsRef.current;
     if (index >= segments.length || segments.length === 0) {
-      setIsPlayingAudio(false);
       setCurrentPlayingIndex(-1);
       setCurrentWordIndex(-1);
       currentAudioIndexRef.current = 0;
@@ -1828,6 +1827,7 @@ export default function Home() {
       if (narrationMode === "full-auto") {
         if (currentPage < pages.length) {
           // More pages to read - turn to next page after 3 seconds
+          // Keep isPlayingAudio true so UI buttons persist
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             if (narrationMode === "full-auto") {
               handlePageChange(currentPage + 1);
@@ -1835,19 +1835,24 @@ export default function Home() {
           }, 3000);
         } else if (currentPage === pages.length) {
           // Last page finished - generate quiz after 3 seconds
+          // Keep isPlayingAudio true so UI buttons persist
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             if (narrationMode === "full-auto") {
               handlePageChange(currentPage + 1);
             }
           }, 3000);
         } else {
-          // End of quiz - return to page 1 and stop narration after 3 seconds
+          // End of quiz - stop narration
+          setIsPlayingAudio(false);
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             handlePageChange(1);
             hasManuallyStartedRef.current = false;
             lastAutoStartPageRef.current = null;
           }, 3000);
         }
+      } else {
+        // Not in full-auto mode, stop playing
+        setIsPlayingAudio(false);
       }
       return;
     }
