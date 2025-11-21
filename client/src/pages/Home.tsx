@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useMemo, flushSync } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
