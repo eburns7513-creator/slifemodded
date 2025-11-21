@@ -1817,17 +1817,24 @@ export default function Home() {
       
       // Handle page turn or end of book in full-auto mode
       if (narrationMode === "full-auto") {
-        if (currentPage <= pages.length) {
-          // More pages to read or quiz to show - turn to next page after 3 seconds
+        if (currentPage < pages.length) {
+          // More pages to read - turn to next page after 3 seconds
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             if (narrationMode === "full-auto") {
-              setCurrentPage(currentPage + 1);
+              handlePageChange(currentPage + 1);
+            }
+          }, 3000);
+        } else if (currentPage === pages.length) {
+          // Last page finished - generate quiz after 3 seconds
+          autoPageTurnTimeoutRef.current = setTimeout(() => {
+            if (narrationMode === "full-auto") {
+              handlePageChange(currentPage + 1);
             }
           }, 3000);
         } else {
           // End of quiz - return to page 1 and stop narration after 3 seconds
           autoPageTurnTimeoutRef.current = setTimeout(() => {
-            setCurrentPage(1);
+            handlePageChange(1);
             hasManuallyStartedRef.current = false;
             lastAutoStartPageRef.current = null;
           }, 3000);
