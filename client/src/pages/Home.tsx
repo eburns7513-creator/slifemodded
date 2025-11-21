@@ -1620,6 +1620,57 @@ export default function Home() {
     }
   };
 
+  // Preload next page images in the background
+  useEffect(() => {
+    if (!selectedBook || currentPage > pages.length) return;
+    
+    const nextPageNumber = currentPage + 1;
+    if (nextPageNumber > pages.length) return;
+    
+    const nextPageData = pages.find((p) => p.pageNumber === nextPageNumber);
+    if (!nextPageData) return;
+    
+    // Preload next page images in background (but don't display them yet)
+    const preloadImages = async () => {
+      const dialogueSegments = nextPageData?.audioSegments || [];
+      const imageSegments = groupDialogueBoxImages(nextPageData?.images || []);
+      
+      const legacySegments = dialogueSegments;
+      const allSegments = [...legacySegments, ...imageSegments].sort((a, b) => {
+        const orderA = a.dialogueBoxOrderNumber !== undefined ? a.dialogueBoxOrderNumber : a.order || 0;
+        const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
+        return orderA - orderB;
+      });
+      
+      // Preload images for next page
+      for (let index = 0; index < allSegments.length; index++) {
+        const key = `${nextPageNumber}-${index}`;
+        
+        // Check if images exist and preload them
+        const highlightedUrls = allHighlightedImagesRef.current.get(key);
+        const translatedImages = translatedImagesRef.current.get(key);
+        
+        if (highlightedUrls) {
+          // Preload original images
+          highlightedUrls.forEach((url) => {
+            const img = new Image();
+            img.src = url;
+          });
+        }
+        
+        if (translatedImages && translatedImages.length > 0) {
+          // Preload translated images
+          translatedImages.forEach((url) => {
+            const img = new Image();
+            img.src = url;
+          });
+        }
+      }
+    };
+    
+    preloadImages();
+  }, [currentPage, selectedBook, pages]);
+
   // Load pre-generated highlighted dialogue images for current page
   useEffect(() => {
     if (!selectedBook) return;
