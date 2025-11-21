@@ -1584,7 +1584,13 @@ export default function Home() {
     }
     
     setCurrentPage(pageNumber);
-    setIsPlayingAudio(false);
+    
+    // Only reset audio state if NOT in full-auto mode
+    // In full-auto, we keep the playing state and set up new segments on the new page
+    if (narrationMode !== "full-auto") {
+      setIsPlayingAudio(false);
+    }
+    
     setCurrentPlayingIndex(-1);
     setCurrentWordIndex(-1);
     if (audioRef.current) {
