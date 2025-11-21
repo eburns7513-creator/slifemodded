@@ -2854,6 +2854,7 @@ export default function Home() {
           translatedQuizStrings={translatedQuizStrings}
           onRegenerateQuiz={handleRegenerateQuiz}
           onReturnToBeginning={handleReturnToBeginning}
+          pageOpacity={pageOpacity}
         />
       </div>
       

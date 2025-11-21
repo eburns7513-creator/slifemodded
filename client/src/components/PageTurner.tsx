@@ -53,6 +53,7 @@ interface PageTurnerProps {
   translatedQuizStrings?: TranslatedStrings;
   onRegenerateQuiz?: () => void;
   onReturnToBeginning?: () => void;
+  pageOpacity?: number;
 }
 
 export function PageTurner({
@@ -86,6 +87,7 @@ export function PageTurner({
   translatedQuizStrings,
   onRegenerateQuiz,
   onReturnToBeginning,
+  pageOpacity = 1,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -262,19 +264,21 @@ export function PageTurner({
                 </div>
               </div>
             ) : (
-              <BookPage
-                page={currentPageData}
-                onSoundButtonClick={onSoundButtonClick}
-                characters={characters}
-                currentPlayingIndex={currentPlayingIndex}
-                currentWordIndex={currentWordIndex}
-                narrationMode={narrationMode}
-                onDialogueBoxClick={onDialogueBoxClick}
-                highlightedDialogueImages={highlightedDialogueImages}
-                translateFrom={translateFrom}
-                translateTo={translateTo}
-                translatedTextMap={translatedTextMap}
-              />
+              <div style={{ opacity: pageOpacity, transition: 'opacity 200ms ease-in-out' }}>
+                <BookPage
+                  page={currentPageData}
+                  onSoundButtonClick={onSoundButtonClick}
+                  characters={characters}
+                  currentPlayingIndex={currentPlayingIndex}
+                  currentWordIndex={currentWordIndex}
+                  narrationMode={narrationMode}
+                  onDialogueBoxClick={onDialogueBoxClick}
+                  highlightedDialogueImages={highlightedDialogueImages}
+                  translateFrom={translateFrom}
+                  translateTo={translateTo}
+                  translatedTextMap={translatedTextMap}
+                />
+              </div>
             )}
           </>
         ) : (
