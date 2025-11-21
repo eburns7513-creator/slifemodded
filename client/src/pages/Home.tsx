@@ -1585,6 +1585,15 @@ export default function Home() {
       setQuizData(null);
     }
     
+    // Clear ref data first so no highlighting data is available
+    sortedSegmentsRef.current = [];
+    currentAudioIndexRef.current = 0;
+    
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    
     // Force immediate clearing of visual highlighting BEFORE page change to prevent artifacts during transition
     // Use flushSync to ensure this renders before the page change
     flushSync(() => {
@@ -1601,12 +1610,6 @@ export default function Home() {
     if (narrationMode !== "full-auto") {
       setIsPlayingAudio(false);
     }
-    
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-    sortedSegmentsRef.current = [];
     
     // Auto-start narration after 5 seconds on manual page turn (if in manual-page-turn mode)
     if (narrationMode === "manual-page-turn") {
