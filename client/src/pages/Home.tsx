@@ -1801,7 +1801,11 @@ export default function Home() {
             const orderB = b.dialogueBoxOrderNumber !== undefined ? b.dialogueBoxOrderNumber : b.order || 0;
             return orderA - orderB;
           });
-          playNextAudioSegment(0);
+          
+          // Delay playback start by 300ms to allow page content to fully render before showing highlighting
+          autoPageTurnTimeoutRef.current = setTimeout(() => {
+            playNextAudioSegment(0);
+          }, 300);
         } else if (currentPageData.isCoverPage || currentPageData.isSectionPage) {
           // Cover or section page without narration - display for 7 seconds then turn page
           autoPageTurnTimeoutRef.current = setTimeout(() => {
