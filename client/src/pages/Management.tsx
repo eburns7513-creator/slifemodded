@@ -126,7 +126,11 @@ export default function Management() {
   }
 
   const { data: books = [] } = useQuery<Book[]>({
-    queryKey: ["/api/books"],
+    queryKey: ["/api/books", "management"],
+    queryFn: async () => {
+      const res = await fetch("/api/books");
+      return res.json();
+    },
   });
 
   const { data: characters = [] } = useQuery<Character[]>({
