@@ -219,6 +219,19 @@ export interface IStorage {
   
   getUploadedImages(userId: string): Promise<UploadedImage[]>;
   addUploadedImage(image: InsertUploadedImage): Promise<UploadedImage>;
+
+  // Points Management
+  createPointsRange(range: InsertPointsRange): Promise<PointsRange>;
+  getPointsRanges(childUserId: string): Promise<PointsRange[]>;
+  updatePointsRange(id: string, range: Partial<PointsRange>): Promise<PointsRange>;
+  deletePointsRange(id: string): Promise<void>;
+  
+  getChildPoints(childUserId: string): Promise<ChildPoints | undefined>;
+  updateChildPoints(childUserId: string, pointsToAdd: number): Promise<ChildPoints>;
+  
+  createQuizPointsHistory(history: InsertQuizPointsHistory): Promise<QuizPointsHistory>;
+  getQuizPointsHistory(childUserId: string): Promise<QuizPointsHistory[]>;
+  getHighestQuizScore(userId: string, bookId: string): Promise<number | null>;
 }
 
 export class PgStorage implements IStorage {
@@ -1493,6 +1506,106 @@ export class PgStorage implements IStorage {
       .values(image)
       .returning();
     return newImage;
+  }
+
+  // Points Management
+  async createPointsRange(range: InsertPointsRange): Promise<PointsRange> {
+    const [newRange] = await getDb()
+      .insert(pointsRanges)
+      .values(range)
+      .returning();
+    return newRange;
+  }
+
+  async getPointsRanges(childUserId: string): Promise<PointsRange[]> {
+    return await getDb()
+      .select()
+      .from(pointsRanges)
+      .where(eq(pointsRanges.childUserId, childUserId))
+      .orderBy(pointsRanges.fromPercentage);
+  }
+
+  async updatePointsRange(id: string, range: Partial<PointsRange>): Promise<PointsRange> {
+    const [updatedRange] = await getDb()
+      .update(pointsRanges)
+      .set(range)
+      .where(eq(pointsRanges.id, id))
+      .returning();
+    return updatedRange;
+  }
+
+  async deletePointsRange(id: string): Promise<void> {
+    await getDb()
+      .delete(pointsRanges)
+      .where(eq(pointsRanges.id, id));
+  }
+
+  async getChildPoints(childUserId: string): Promise<ChildPoints | undefined> {
+    const [points] = await getDb()
+      .select()
+      .from(childPoints)
+      .where(eq(childPoints.childUserId, childUserId));
+    return points;
+  }
+
+  async updateChildPoints(childUserId: string, pointsToAdd: number): Promise<ChildPoints> {
+    const existing = await this.getChildPoints(childUserId);
+    
+    if (existing) {
+      const [updated] = await getDb()
+        .update(childPoints)
+        .set({ 
+          totalPoints: existing.totalPoints + pointsToAdd,
+          updatedAt: new Date()
+        })
+        .where(eq(childPoints.childUserId, childUserId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await getDb()
+        .insert(childPoints)
+        .values({
+          childUserId,
+          totalPoints: pointsToAdd,
+        })
+        .returning();
+      return created;
+    }
+  }
+
+  async createQuizPointsHistory(history: InsertQuizPointsHistory): Promise<QuizPointsHistory> {
+    const [newHistory] = await getDb()
+      .insert(quizPointsHistory)
+      .values(history)
+      .returning();
+    return newHistory;
+  }
+
+  async getQuizPointsHistory(childUserId: string): Promise<QuizPointsHistory[]> {
+    return await getDb()
+      .select()
+      .from(quizPointsHistory)
+      .where(eq(quizPointsHistory.childUserId, childUserId))
+      .orderBy(desc(quizPointsHistory.createdAt));
+  }
+
+  async getHighestQuizScore(userId: string, bookId: string): Promise<number | null> {
+    const results = await getDb()
+      .select()
+      .from(quizResults)
+      .where(
+        and(
+          eq(quizResults.userId, userId),
+          eq(quizResults.bookId, bookId)
+        )
+      );
+    
+    if (results.length === 0) {
+      return null;
+    }
+    
+    const percentages = results.map(r => (r.score / r.totalQuestions) * 100);
+    return Math.max(...percentages);
   }
 }
 
