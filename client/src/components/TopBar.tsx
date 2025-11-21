@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star } from "lucide-react";
+import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
