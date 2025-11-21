@@ -1126,6 +1126,19 @@ export class PgStorage implements IStorage {
     return invitations;
   }
 
+  async disablePendingInvitationsByEmail(parentUserId: string, email: string): Promise<void> {
+    await getDb()
+      .update(accountInvitations)
+      .set({ status: "disabled" })
+      .where(
+        and(
+          eq(accountInvitations.parentUserId, parentUserId),
+          eq(accountInvitations.email, email),
+          eq(accountInvitations.status, "pending")
+        )
+      );
+  }
+
   async acceptAccountInvitation(inviteCode: string, userId: string): Promise<void> {
     const invitation = await this.getAccountInvitation(inviteCode);
     if (!invitation) {

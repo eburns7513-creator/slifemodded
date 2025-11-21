@@ -2556,6 +2556,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Email is required" });
       }
 
+      // Disable any existing pending invitations for this email
+      await storage.disablePendingInvitationsByEmail(req.user.id, email);
+
       // Set expiration to 7 days from now
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
