@@ -269,7 +269,7 @@ export function TopBar() {
                   )}
                 </Button>
 
-                {userPoints && userPoints.totalPoints > 0 && (
+                {userPoints && (
                   <div className="flex items-center gap-1 px-2">
                     <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-points" />
                     <span className="text-sm font-semibold" data-testid="text-points-count">{userPoints.totalPoints}</span>
