@@ -517,7 +517,6 @@ export default function FamilyManagement() {
                       type="number"
                       min="0"
                       max="100"
-                      placeholder="0"
                       value={newRange.from}
                       onChange={(e) => setNewRange({ ...newRange, from: e.target.value })}
                       data-testid="input-from-percentage"
