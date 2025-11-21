@@ -154,6 +154,16 @@ export default function BookApproval() {
                       <span data-testid={`text-book-category-${book.id}`}>{book.category}</span>
                     </div>
                   )}
+                  <div>
+                    <span className="text-muted-foreground">Language: </span>
+                    <span data-testid={`text-book-language-${book.id}`}>{book.bookLanguage || "English"}</span>
+                  </div>
+                  {book.maxPages && (
+                    <div>
+                      <span className="text-muted-foreground">Pages: </span>
+                      <span data-testid={`text-book-pages-${book.id}`}>{book.maxPages}</span>
+                    </div>
+                  )}
                   {book.tags && book.tags.length > 0 && (
                     <div>
                       <span className="text-muted-foreground">Tags: </span>
