@@ -512,14 +512,10 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
-                {/* Order Number Badge - Fixed Size Overlay */}
-                {!dialogue.hideOrderNumber && (
+                {/* Order Number Badge - Only show when currently playing */}
+                {!dialogue.hideOrderNumber && isCurrentlyPlaying && (
                   <div 
-                    className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
-                      isCurrentlyPlaying 
-                        ? 'bg-green-500 text-white' 
-                        : 'bg-primary text-primary-foreground'
-                    }`}
+                    className="absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold bg-green-500 text-white"
                     data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
                   >
                     {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
@@ -578,14 +574,10 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
-                {/* Order Number Badge - Fixed Size Overlay */}
-                {!dialogue.hideOrderNumber && (
+                {/* Order Number Badge - Only show when currently playing */}
+                {!dialogue.hideOrderNumber && isCurrentlyPlaying && (
                   <div 
-                    className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
-                      isCurrentlyPlaying 
-                        ? 'bg-green-500 text-white' 
-                        : 'bg-primary text-primary-foreground'
-                    }`}
+                    className="absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold bg-green-500 text-white"
                     data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
                   >
                     {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
