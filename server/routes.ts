@@ -3636,8 +3636,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Analytics routes
   app.get("/api/analytics/books", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      const userId = req.session.userId;
+      
+      // Get user to check if admin
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(403).json({ error: "User not found" });
+      }
+      
       // Only allow admin and content creators
-      if (!req.user!.isAdmin && req.user!.userType === "Reader") {
+      if (!user.isAdmin && user.userType === "Reader") {
         return res.status(403).json({ error: "Not authorized" });
       }
 
@@ -3649,11 +3657,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const endDate = new Date(endMonth + "-01");
       endDate.setMonth(endDate.getMonth() + 1); // End of the month
 
-      // Get all public books
-      const allBooks = await storage.getBooks(undefined, true);
-      const publicBooks = allBooks.filter(book => book.isPublic);
+      // Get books: admin sees all public books, non-admin sees only their own
+      let booksToAnalyze: Book[];
+      if (user.isAdmin) {
+        const allBooks = await storage.getBooks(undefined, true);
+        booksToAnalyze = allBooks.filter(book => book.isPublic);
+      } else {
+        // Non-admin authors only see their own books
+        const userBooks = await storage.getBooks(userId, false);
+        booksToAnalyze = userBooks.filter(book => book.isPublic);
+      }
 
-      const analytics = await Promise.all(publicBooks.map(async (book) => {
+      const analytics = await Promise.all(booksToAnalyze.map(async (book) => {
         // Count reads
         const readEvents = await getDb()
           .select({ count: sql<number>`count(*)` })
