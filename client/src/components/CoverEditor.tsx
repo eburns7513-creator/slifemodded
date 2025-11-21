@@ -2421,57 +2421,63 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
               </div>
 
               {/* Share with Siblings - Only show for child accounts */}
-              {user?.accountType === "child" && book && siblings.length > 0 && (
+              {user?.accountType === "child" && book && (
                 <div className="border-t pt-4">
                   <Label className="font-semibold text-sm">Share for Editing</Label>
                   <p className="text-xs text-muted-foreground mt-1 mb-3">
                     Share this book with sibling accounts
                   </p>
                   
-                  <div className="flex gap-2 mb-3">
-                    <Select value={selectedSiblingId} onValueChange={setSelectedSiblingId}>
-                      <SelectTrigger className="text-sm" data-testid="select-sibling">
-                        <SelectValue placeholder="Select sibling" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {siblings.map((sibling: any) => (
-                          <SelectItem key={sibling.id} value={sibling.id} data-testid={`option-sibling-${sibling.id}`}>
-                            {sibling.firstName || sibling.email}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => selectedSiblingId && shareBookMutation.mutate(selectedSiblingId)}
-                      disabled={!selectedSiblingId || shareBookMutation.isPending || bookShares.some((s: any) => s.childUserId === selectedSiblingId)}
-                      data-testid="button-share-with-sibling"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </Button>
-                  </div>
+                  {siblings.length > 0 ? (
+                    <>
+                      <div className="flex gap-2 mb-3">
+                        <Select value={selectedSiblingId} onValueChange={setSelectedSiblingId}>
+                          <SelectTrigger className="text-sm" data-testid="select-sibling">
+                            <SelectValue placeholder="Select sibling" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {siblings.map((sibling: any) => (
+                              <SelectItem key={sibling.id} value={sibling.id} data-testid={`option-sibling-${sibling.id}`}>
+                                {sibling.firstName || sibling.email}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => selectedSiblingId && shareBookMutation.mutate(selectedSiblingId)}
+                          disabled={!selectedSiblingId || shareBookMutation.isPending || bookShares.some((s: any) => s.childUserId === selectedSiblingId)}
+                          data-testid="button-share-with-sibling"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                      </div>
 
-                  {bookShares.length > 0 && (
-                    <div className="space-y-2 text-xs">
-                      <p className="font-medium">Shared with:</p>
-                      {bookShares.map((share: any) => (
-                        <div key={share.childUserId} className="flex items-center justify-between p-1.5 bg-muted rounded">
-                          <span>{share.childUser?.firstName || share.childUser?.email}</span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => revokeShareMutation.mutate(share.childUserId)}
-                            disabled={revokeShareMutation.isPending}
-                            className="h-6 w-6 p-0"
-                            data-testid={`button-revoke-share-${share.childUserId}`}
-                          >
-                            <X className="w-3 h-3" />
-                          </Button>
+                      {bookShares.length > 0 && (
+                        <div className="space-y-2 text-xs">
+                          <p className="font-medium">Shared with:</p>
+                          {bookShares.map((share: any) => (
+                            <div key={share.childUserId} className="flex items-center justify-between p-1.5 bg-muted rounded">
+                              <span>{share.childUser?.firstName || share.childUser?.email}</span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => revokeShareMutation.mutate(share.childUserId)}
+                                disabled={revokeShareMutation.isPending}
+                                className="h-6 w-6 p-0"
+                                data-testid={`button-revoke-share-${share.childUserId}`}
+                              >
+                                <X className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No sibling accounts available to share with</p>
                   )}
                 </div>
               )}
