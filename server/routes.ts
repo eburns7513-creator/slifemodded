@@ -441,10 +441,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (includePublic && userId) {
         books = await storage.getBooks(userId, true);
       }
-      // If not requesting public books AND user is logged in, show only owned + shared
+      // If not requesting public books AND user is logged in, show only owned + shared + child books (for parent accounts)
       else if (userId && !includePublic) {
-        // Get user's own books
-        books = await storage.getBooks(userId, false);
+        // Get user's own books and child books (if user is a parent)
+        const childAccounts = await storage.getChildAccounts(userId);
+        if (childAccounts.length > 0) {
+          // User is a parent, get all family books (own + children's)
+          books = await storage.getFamilyBooksForParent(userId);
+        } else {
+          // User is not a parent, just get their own books
+          books = await storage.getBooks(userId, false);
+        }
         
         // Get books shared with the user
         const sharedBooks = await storage.getSharesForUser(userId);
