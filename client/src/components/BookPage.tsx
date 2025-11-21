@@ -432,6 +432,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             src={img.url}
             alt={`Image ${index + 1}`}
             className="block rounded"
+            loading="eager"
+            fetchPriority="high"
             style={
               img.isTextField || img.isShape
                 ? { width: `${img.width}px`, height: `${img.height}px` }
@@ -488,6 +490,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   src={dialogue.boxUrl}
                   alt={`Dialogue box ${idx + 1}`}
                   className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
+                  loading="eager"
+                  fetchPriority="high"
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',
@@ -500,6 +504,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   src={textImageUrl}
                   alt={`Dialogue text ${idx + 1}`}
                   className="block rounded absolute top-0 left-0 crisp-text"
+                  loading="eager"
+                  fetchPriority="high"
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',
@@ -563,6 +569,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   src={imageUrl}
                   alt={`Dialogue ${idx + 1}`}
                   className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
+                  loading="eager"
+                  fetchPriority="high"
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',

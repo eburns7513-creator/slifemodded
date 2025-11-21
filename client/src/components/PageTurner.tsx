@@ -263,6 +263,7 @@ export function PageTurner({
               </div>
             ) : (
               <BookPage
+                key={`page-${currentPage}`}
                 page={currentPageData}
                 onSoundButtonClick={onSoundButtonClick}
                 characters={characters}
