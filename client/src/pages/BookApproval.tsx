@@ -186,41 +186,45 @@ export default function BookApproval() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  {book.category && (
+                <div className="space-y-3 text-sm">
+                  <div className="flex gap-6">
                     <div>
-                      <span className="text-muted-foreground">Category: </span>
-                      <span data-testid={`text-book-category-${book.id}`}>{book.category}</span>
+                      <span className="text-muted-foreground">Language: </span>
+                      <span data-testid={`text-book-language-${book.id}`}>
+                        {getLanguageDisplay(book.bookLanguage).name}
+                      </span>
                     </div>
-                  )}
-                  <div>
-                    <span className="text-muted-foreground">Language: </span>
-                    <span data-testid={`text-book-language-${book.id}`}>
-                      {getLanguageDisplay(book.bookLanguage).flag} {getLanguageDisplay(book.bookLanguage).name}
-                    </span>
+                    <div>
+                      <span className="text-muted-foreground">Access Type: </span>
+                      <span data-testid={`text-book-access-type-${book.id}`}>{book.accessType}</span>
+                    </div>
                   </div>
-                  {book.maxPages && (
-                    <div>
-                      <span className="text-muted-foreground">Pages: </span>
-                      <span data-testid={`text-book-pages-${book.id}`}>{book.maxPages}</span>
-                    </div>
-                  )}
-                  <div>
-                    <span className="text-muted-foreground">Access Type: </span>
-                    <span data-testid={`text-book-access-type-${book.id}`}>{book.accessType}</span>
+                  <div className="grid grid-cols-2 gap-4">
+                    {book.category && (
+                      <div>
+                        <span className="text-muted-foreground">Category: </span>
+                        <span data-testid={`text-book-category-${book.id}`}>{book.category}</span>
+                      </div>
+                    )}
+                    {book.maxPages && (
+                      <div>
+                        <span className="text-muted-foreground">Pages: </span>
+                        <span data-testid={`text-book-pages-${book.id}`}>{book.maxPages}</span>
+                      </div>
+                    )}
+                    {book.tags && book.tags.length > 0 && (
+                      <div className="col-span-2">
+                        <span className="text-muted-foreground">Tags: </span>
+                        <span data-testid={`text-book-tags-${book.id}`}>{book.tags.join(", ")}</span>
+                      </div>
+                    )}
+                    {book.price && (
+                      <div>
+                        <span className="text-muted-foreground">Price: </span>
+                        <span data-testid={`text-book-price-${book.id}`}>${book.price}</span>
+                      </div>
+                    )}
                   </div>
-                  {book.tags && book.tags.length > 0 && (
-                    <div className="col-span-2">
-                      <span className="text-muted-foreground">Tags: </span>
-                      <span data-testid={`text-book-tags-${book.id}`}>{book.tags.join(", ")}</span>
-                    </div>
-                  )}
-                  {book.price && (
-                    <div>
-                      <span className="text-muted-foreground">Price: </span>
-                      <span data-testid={`text-book-price-${book.id}`}>${book.price}</span>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>
