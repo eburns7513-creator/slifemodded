@@ -426,7 +426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Books
   app.get("/api/books", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.session.userId;
       const includePublic = req.query.includePublic === "true";
       const searchQuery = req.query.search as string | undefined;
       
