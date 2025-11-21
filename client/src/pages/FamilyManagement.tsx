@@ -134,6 +134,52 @@ export default function FamilyManagement() {
     },
   });
 
+  const createPointsRangeMutation = useMutation({
+    mutationFn: async (range: { childUserId: string; fromPercentage: number; toPercentage: number; pointsValue: number }) => {
+      return apiRequest("POST", "/api/family/points-ranges", range);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/family/points-ranges", selectedChildForPoints] });
+      toast({
+        title: "Points range created",
+        description: "Quiz points range has been created successfully.",
+      });
+      setNewRange({ from: "", to: "", points: "" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create points range.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deletePointsRangeMutation = useMutation({
+    mutationFn: async (rangeId: string) => {
+      return apiRequest("DELETE", `/api/family/points-ranges/${rangeId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/family/points-ranges", selectedChildForPoints] });
+      toast({
+        title: "Points range deleted",
+        description: "Quiz points range has been deleted.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete points range.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const { data: childPointsRanges = [] } = useQuery<PointsRange[]>({
+    queryKey: ["/api/family/points-ranges", selectedChildForPoints],
+    enabled: !!selectedChildForPoints,
+  });
+
   const handleSendInvite = () => {
     if (!inviteEmail || !inviteEmail.includes("@")) {
       toast({
@@ -184,6 +230,57 @@ export default function FamilyManagement() {
       return;
     }
     updateChildPreferencesMutation.mutate({ childUserId: childId, visibleCategories });
+  };
+
+  const handleCreatePointsRange = () => {
+    if (!selectedChildForPoints) return;
+
+    const from = parseInt(newRange.from);
+    const to = parseInt(newRange.to);
+    const points = parseInt(newRange.points);
+
+    if (isNaN(from) || isNaN(to) || isNaN(points)) {
+      toast({
+        title: "Validation error",
+        description: "All fields must be valid numbers.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (from < 0 || from > 100 || to < 0 || to > 100) {
+      toast({
+        title: "Validation error",
+        description: "Percentages must be between 0 and 100.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (from >= to) {
+      toast({
+        title: "Validation error",
+        description: "From percentage must be less than To percentage.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (points <= 0) {
+      toast({
+        title: "Validation error",
+        description: "Points must be greater than 0.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createPointsRangeMutation.mutate({
+      childUserId: selectedChildForPoints,
+      fromPercentage: from,
+      toPercentage: to,
+      pointsValue: points,
+    });
   };
 
   if (user?.userType !== "Family/Team Account") {
@@ -376,6 +473,127 @@ export default function FamilyManagement() {
                 </div>
               ))}
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Quiz Points Management
+          </CardTitle>
+          <CardDescription>Set quiz score ranges and points rewards for child accounts</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="child-select-points">Select Child Account</Label>
+            <select
+              id="child-select-points"
+              className="w-full rounded-md border border-input bg-background px-3 py-2"
+              value={selectedChildForPoints || ""}
+              onChange={(e) => setSelectedChildForPoints(e.target.value || null)}
+              data-testid="select-child-points"
+            >
+              <option value="">-- Select a child account --</option>
+              {children.map((child) => (
+                <option key={child.id} value={child.id}>
+                  {child.firstName && child.lastName
+                    ? `${child.firstName} ${child.lastName} (${child.email})`
+                    : child.email}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedChildForPoints && (
+            <>
+              <div className="space-y-3 pt-3 border-t">
+                <p className="text-sm font-medium">Add Points Range</p>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="from-percentage">From %</Label>
+                    <Input
+                      id="from-percentage"
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="0"
+                      value={newRange.from}
+                      onChange={(e) => setNewRange({ ...newRange, from: e.target.value })}
+                      data-testid="input-from-percentage"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="to-percentage">To %</Label>
+                    <Input
+                      id="to-percentage"
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="100"
+                      value={newRange.to}
+                      onChange={(e) => setNewRange({ ...newRange, to: e.target.value })}
+                      data-testid="input-to-percentage"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="points-value">Points</Label>
+                    <Input
+                      id="points-value"
+                      type="number"
+                      min="1"
+                      placeholder="10"
+                      value={newRange.points}
+                      onChange={(e) => setNewRange({ ...newRange, points: e.target.value })}
+                      data-testid="input-points-value"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleCreatePointsRange}
+                  disabled={createPointsRangeMutation.isPending}
+                  data-testid="button-add-range"
+                  className="w-full"
+                >
+                  {createPointsRangeMutation.isPending ? "Adding..." : "Add Range"}
+                </Button>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t">
+                <p className="text-sm font-medium">Current Points Ranges</p>
+                {childPointsRanges.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No points ranges set for this child account.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {childPointsRanges.map((range) => (
+                      <div
+                        key={range.id}
+                        className="flex items-center justify-between p-3 border rounded-md"
+                        data-testid={`range-item-${range.id}`}
+                      >
+                        <div className="flex-1">
+                          <p className="text-sm">
+                            <span className="font-medium">{range.fromPercentage}% - {range.toPercentage}%</span>
+                            {" = "}
+                            <span className="text-primary font-semibold">{range.pointsValue} points</span>
+                          </p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => deletePointsRangeMutation.mutate(range.id)}
+                          disabled={deletePointsRangeMutation.isPending}
+                          data-testid={`button-delete-range-${range.id}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
