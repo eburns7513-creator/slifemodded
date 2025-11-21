@@ -1584,6 +1584,12 @@ export default function Home() {
       setQuizData(null);
     }
     
+    // Clear visual highlighting FIRST (before page change) to prevent artifacts during transition
+    setCurrentPlayingIndex(-1);
+    setCurrentWordIndex(-1);
+    setHighlightedDialogueImages(new Map());
+    
+    // Now change the page
     setCurrentPage(pageNumber);
     
     // Only reset audio state if NOT in full-auto mode
@@ -1592,16 +1598,11 @@ export default function Home() {
       setIsPlayingAudio(false);
     }
     
-    setCurrentPlayingIndex(-1);
-    setCurrentWordIndex(-1);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     sortedSegmentsRef.current = [];
-    
-    // Clear highlighted dialogue images when changing pages
-    setHighlightedDialogueImages(new Map());
     
     // Auto-start narration after 5 seconds on manual page turn (if in manual-page-turn mode)
     if (narrationMode === "manual-page-turn") {
