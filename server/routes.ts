@@ -424,7 +424,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Books
-  app.get("/api/books", requireAuth as any, async (req: AuthRequest, res) => {
+  app.get("/api/books", async (req: AuthRequest, res) => {
     try {
       const userId = req.session.userId;
       const includePublic = req.query.includePublic === "true";
@@ -441,8 +441,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (includePublic && userId) {
         books = await storage.getBooks(userId, true);
       }
-      // If not requesting public books, show only owned + shared
-      else if (userId) {
+      // If not requesting public books AND user is logged in, show only owned + shared
+      else if (userId && !includePublic) {
         // Get user's own books
         books = await storage.getBooks(userId, false);
         
@@ -462,8 +462,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
+      } else if (!userId && includePublic) {
+        // Not logged in but requesting public books (Home page unauthenticated)
+        books = await storage.getBooks(undefined, true);
       } else {
-        // No user, return empty
+        // Default: no user and not requesting public, return empty
         books = [];
       }
       
