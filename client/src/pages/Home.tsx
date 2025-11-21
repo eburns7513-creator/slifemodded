@@ -1545,6 +1545,9 @@ export default function Home() {
   const handleReturnToBeginning = () => {
     setShowQuiz(false);
     setQuizData(null);
+    // Reset auto-play flags so narration won't start until user hits play
+    hasManuallyStartedRef.current = false;
+    lastAutoStartPageRef.current = null;
     handlePageChange(1);
   };
 
