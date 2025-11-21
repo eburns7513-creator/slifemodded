@@ -29,7 +29,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [clickableText, setClickableText] = useState<string>("");
   const [clickableTextDialogueKey, setClickableTextDialogueKey] = useState<string>("");
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
-  const [loadedDialogueBoxes, setLoadedDialogueBoxes] = useState<Set<number>>(new Set());
   const pageRef = useRef<HTMLDivElement>(null);
 
   // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
@@ -493,9 +492,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                   loading="eager"
                   fetchPriority="high"
-                  onLoad={() => {
-                    setLoadedDialogueBoxes(prev => new Set([...prev, idx]));
-                  }}
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',
@@ -516,10 +512,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
-                {/* Order Number Badge - Only show when currently playing */}
-                {!dialogue.hideOrderNumber && isCurrentlyPlaying && (
+                {/* Order Number Badge - Fixed Size Overlay */}
+                {!dialogue.hideOrderNumber && (
                   <div 
-                    className="absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold bg-green-500 text-white"
+                    className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
+                      isCurrentlyPlaying 
+                        ? 'bg-green-500 text-white' 
+                        : 'bg-primary text-primary-foreground'
+                    }`}
                     data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
                   >
                     {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}
@@ -578,10 +578,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
-                {/* Order Number Badge - Only show when currently playing */}
-                {!dialogue.hideOrderNumber && isCurrentlyPlaying && (
+                {/* Order Number Badge - Fixed Size Overlay */}
+                {!dialogue.hideOrderNumber && (
                   <div 
-                    className="absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold bg-green-500 text-white"
+                    className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
+                      isCurrentlyPlaying 
+                        ? 'bg-green-500 text-white' 
+                        : 'bg-primary text-primary-foreground'
+                    }`}
                     data-testid={`dialogue-number-${page.pageNumber}-${idx}`}
                   >
                     {(dialogue.dialogueBoxOrderNumber !== undefined ? dialogue.dialogueBoxOrderNumber : idx) + 1}

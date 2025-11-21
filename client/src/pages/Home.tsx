@@ -1985,13 +1985,8 @@ export default function Home() {
           }
           currentAudioIndexRef.current = index + 1;
           
-          // Apply global page delay between dialogue boxes
-          const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-          const delay = currentPageData?.dialogueDelay || 0;
-          
-          setTimeout(() => {
-            playNextAudioSegment(index + 1);
-          }, delay);
+          // Move to next segment immediately
+          playNextAudioSegment(index + 1);
         };
 
         audio.onerror = (e) => {
@@ -2270,7 +2265,7 @@ export default function Home() {
     // Click-to-play disabled - narration off mode should not allow clicking dialogue boxes
     return;
     
-    if (audioRef.current) {
+    if (audioRef.current !== null) {
       audioRef.current.pause();
       audioRef.current = null;
     }
