@@ -346,11 +346,11 @@ export default function FamilyManagement() {
             <CardDescription>View pending and accepted invitations</CardDescription>
           </CardHeader>
           <CardContent>
-            {invitations.filter(i => i.status === "pending").length === 0 ? (
-              <p className="text-sm text-muted-foreground">No pending invitations</p>
+            {invitations.filter(i => i.status !== "disabled").length === 0 ? (
+              <p className="text-sm text-muted-foreground">No invitations</p>
             ) : (
               <div className="space-y-2">
-                {invitations.filter(i => i.status === "pending").map((inv) => (
+                {invitations.filter(i => i.status !== "disabled").map((inv) => (
                   <div
                     key={inv.id}
                     className="flex items-center justify-between p-2 border rounded hover-elevate"
