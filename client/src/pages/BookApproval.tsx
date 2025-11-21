@@ -18,6 +18,45 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 
+const languageMap: Record<string, { name: string; flag: string }> = {
+  en: { name: "English", flag: "🇬🇧" },
+  es: { name: "Spanish", flag: "🇪🇸" },
+  fr: { name: "French", flag: "🇫🇷" },
+  de: { name: "German", flag: "🇩🇪" },
+  it: { name: "Italian", flag: "🇮🇹" },
+  pt: { name: "Portuguese", flag: "🇵🇹" },
+  ru: { name: "Russian", flag: "🇷🇺" },
+  ja: { name: "Japanese", flag: "🇯🇵" },
+  zh: { name: "Chinese", flag: "🇨🇳" },
+  ko: { name: "Korean", flag: "🇰🇷" },
+  ar: { name: "Arabic", flag: "🇸🇦" },
+  hi: { name: "Hindi", flag: "🇮🇳" },
+  nl: { name: "Dutch", flag: "🇳🇱" },
+  pl: { name: "Polish", flag: "🇵🇱" },
+  tr: { name: "Turkish", flag: "🇹🇷" },
+  sv: { name: "Swedish", flag: "🇸🇪" },
+  no: { name: "Norwegian", flag: "🇳🇴" },
+  da: { name: "Danish", flag: "🇩🇰" },
+  fi: { name: "Finnish", flag: "🇫🇮" },
+  he: { name: "Hebrew", flag: "🇮🇱" },
+  th: { name: "Thai", flag: "🇹🇭" },
+  vi: { name: "Vietnamese", flag: "🇻🇳" },
+  id: { name: "Indonesian", flag: "🇮🇩" },
+  ms: { name: "Malay", flag: "🇲🇾" },
+  tl: { name: "Filipino", flag: "🇵🇭" },
+  uk: { name: "Ukrainian", flag: "🇺🇦" },
+  cs: { name: "Czech", flag: "🇨🇿" },
+  hu: { name: "Hungarian", flag: "🇭🇺" },
+  ro: { name: "Romanian", flag: "🇷🇴" },
+  el: { name: "Greek", flag: "🇬🇷" },
+};
+
+const getLanguageDisplay = (languageCode?: string) => {
+  if (!languageCode) return { name: "English", flag: "🇬🇧" };
+  const lang = languageMap[languageCode.toLowerCase()];
+  return lang || { name: languageCode.toUpperCase(), flag: "🌐" };
+};
+
 export default function BookApproval() {
   const { toast } = useToast();
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
@@ -156,7 +195,9 @@ export default function BookApproval() {
                   )}
                   <div>
                     <span className="text-muted-foreground">Language: </span>
-                    <span data-testid={`text-book-language-${book.id}`}>{book.bookLanguage || "English"}</span>
+                    <span data-testid={`text-book-language-${book.id}`}>
+                      {getLanguageDisplay(book.bookLanguage).flag} {getLanguageDisplay(book.bookLanguage).name}
+                    </span>
                   </div>
                   {book.maxPages && (
                     <div>
@@ -164,8 +205,12 @@ export default function BookApproval() {
                       <span data-testid={`text-book-pages-${book.id}`}>{book.maxPages}</span>
                     </div>
                   )}
+                  <div>
+                    <span className="text-muted-foreground">Access Type: </span>
+                    <span data-testid={`text-book-access-type-${book.id}`}>{book.accessType}</span>
+                  </div>
                   {book.tags && book.tags.length > 0 && (
-                    <div>
+                    <div className="col-span-2">
                       <span className="text-muted-foreground">Tags: </span>
                       <span data-testid={`text-book-tags-${book.id}`}>{book.tags.join(", ")}</span>
                     </div>
@@ -176,10 +221,6 @@ export default function BookApproval() {
                       <span data-testid={`text-book-price-${book.id}`}>${book.price}</span>
                     </div>
                   )}
-                  <div>
-                    <span className="text-muted-foreground">Access Type: </span>
-                    <span data-testid={`text-book-access-type-${book.id}`}>{book.accessType}</span>
-                  </div>
                 </div>
               </CardContent>
             </Card>
