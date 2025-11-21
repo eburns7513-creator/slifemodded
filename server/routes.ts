@@ -2760,6 +2760,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Points Management routes
+  app.post("/api/family/points-ranges", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can create points ranges" });
+      }
+
+      const { childUserId, fromPercentage, toPercentage, pointsValue } = req.body;
+      
+      if (!childUserId || typeof fromPercentage !== "number" || typeof toPercentage !== "number" || typeof pointsValue !== "number") {
+        return res.status(400).json({ error: "childUserId, fromPercentage, toPercentage, and pointsValue are required" });
+      }
+
+      if (fromPercentage < 0 || fromPercentage > 100 || toPercentage < 0 || toPercentage > 100) {
+        return res.status(400).json({ error: "Percentages must be between 0 and 100" });
+      }
+
+      if (fromPercentage >= toPercentage) {
+        return res.status(400).json({ error: "From percentage must be less than to percentage" });
+      }
+
+      const range = await storage.createPointsRange({
+        parentUserId: req.user.id,
+        childUserId,
+        fromPercentage,
+        toPercentage,
+        pointsValue,
+      });
+      
+      res.json(range);
+    } catch (error) {
+      console.error("Error creating points range:", error);
+      res.status(500).json({ error: "Failed to create points range" });
+    }
+  });
+
+  app.get("/api/family/points-ranges/:childUserId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can view points ranges" });
+      }
+
+      const { childUserId } = req.params;
+      const ranges = await storage.getPointsRanges(childUserId);
+      res.json(ranges);
+    } catch (error) {
+      console.error("Error fetching points ranges:", error);
+      res.status(500).json({ error: "Failed to fetch points ranges" });
+    }
+  });
+
+  app.delete("/api/family/points-ranges/:rangeId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can delete points ranges" });
+      }
+
+      const { rangeId } = req.params;
+      await storage.deletePointsRange(rangeId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting points range:", error);
+      res.status(500).json({ error: "Failed to delete points range" });
+    }
+  });
+
+  app.get("/api/user/points", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const points = await storage.getChildPoints(req.user.id);
+      res.json({ totalPoints: points?.totalPoints || 0 });
+    } catch (error) {
+      console.error("Error fetching user points:", error);
+      res.status(500).json({ error: "Failed to fetch user points" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth as any, async (req: AuthRequest, res) => {
     try {
@@ -4419,6 +4511,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Score and totalQuestions are required" });
       }
       
+      // Calculate percentage
+      const percentage = Math.round((score / totalQuestions) * 100);
+      
       // Check if user already has a result for this book
       const existingResults = userId ? await db
         .select()
@@ -4429,9 +4524,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ))
         .limit(1) : [];
       
+      let quizResultId: string;
+      let isNewHighScore = false;
+      let pointsEarned = 0;
+      
       if (existingResults.length > 0) {
         // Update only if new score is higher
         const existingResult = existingResults[0];
+        const existingPercentage = Math.round((existingResult.score / existingResult.totalQuestions) * 100);
+        
         if (score > existingResult.score) {
           await db
             .update(quizResults)
@@ -4442,14 +4543,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
             })
             .where(eq(quizResults.id, existingResult.id));
           
+          quizResultId = existingResult.id;
+          isNewHighScore = true;
+          
+          // Award points for new high score if user is a child account
+          if (userId && req.user?.parentUserId) {
+            const ranges = await storage.getPointsRanges(userId);
+            const matchingRange = ranges.find(r => percentage >= r.fromPercentage && percentage <= r.toPercentage);
+            
+            if (matchingRange) {
+              pointsEarned = matchingRange.pointsValue;
+              await storage.updateChildPoints(userId, pointsEarned);
+              await storage.createQuizPointsHistory({
+                childUserId: userId,
+                bookId,
+                quizResultId: existingResult.id,
+                pointsEarned,
+                score,
+                percentage,
+              });
+            }
+          }
+          
           return res.json({ 
             result: { ...existingResult, score, totalQuestions, createdAt: new Date() },
-            isNewHighScore: true
+            isNewHighScore: true,
+            pointsEarned
           });
         } else {
           return res.json({ 
             result: existingResult,
-            isNewHighScore: false
+            isNewHighScore: false,
+            pointsEarned: 0
           });
         }
       }
@@ -4460,9 +4585,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .values({ userId, bookId, score, totalQuestions })
         .returning();
       
+      quizResultId = newResults[0].id;
+      isNewHighScore = true;
+      
+      // Award points for first time taking quiz if user is a child account
+      if (userId && req.user?.parentUserId) {
+        const ranges = await storage.getPointsRanges(userId);
+        const matchingRange = ranges.find(r => percentage >= r.fromPercentage && percentage <= r.toPercentage);
+        
+        if (matchingRange) {
+          pointsEarned = matchingRange.pointsValue;
+          await storage.updateChildPoints(userId, pointsEarned);
+          await storage.createQuizPointsHistory({
+            childUserId: userId,
+            bookId,
+            quizResultId,
+            pointsEarned,
+            score,
+            percentage,
+          });
+        }
+      }
+      
       res.json({ 
         result: newResults[0],
-        isNewHighScore: true
+        isNewHighScore: true,
+        pointsEarned
       });
     } catch (error) {
       console.error("Error saving quiz result:", error);
