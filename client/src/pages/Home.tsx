@@ -272,6 +272,7 @@ export default function Home() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [pageOpacity, setPageOpacity] = useState(1); // For fade transitions
   const [currentPlayingIndex, setCurrentPlayingIndex] = useState(-1);
   const [currentWordIndex, setCurrentWordIndex] = useState(-1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -1580,18 +1581,29 @@ export default function Home() {
       setQuizData(null);
     }
     
-    setCurrentPage(pageNumber);
-    setIsPlayingAudio(false);
-    setCurrentPlayingIndex(-1);
-    setCurrentWordIndex(-1);
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-    sortedSegmentsRef.current = [];
+    // Fade out current page
+    setPageOpacity(0);
     
-    // Clear highlighted dialogue images when changing pages
-    setHighlightedDialogueImages(new Map());
+    // Wait for fade, then load new page and fade in
+    pageChangeTimeoutRef.current = setTimeout(() => {
+      setCurrentPage(pageNumber);
+      setIsPlayingAudio(false);
+      setCurrentPlayingIndex(-1);
+      setCurrentWordIndex(-1);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      sortedSegmentsRef.current = [];
+      
+      // Clear highlighted dialogue images when changing pages
+      setHighlightedDialogueImages(new Map());
+      
+      // Wait for images to load, then fade in
+      setTimeout(() => {
+        setPageOpacity(1);
+      }, 50); // Let React update DOM first
+    }, 200); // 200ms fade out
     
     // Auto-start narration after 5 seconds on manual page turn (if in manual-page-turn mode)
     if (narrationMode === "manual-page-turn") {
