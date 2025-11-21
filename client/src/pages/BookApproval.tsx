@@ -156,7 +156,7 @@ export default function BookApproval() {
                     )}
                   </div>
                   <div className="flex gap-2">
-                    <Link href={`/?bookId=${book.id}`}>
+                    <Link href={`/?book=${book.id}`}>
                       <Button
                         className="bg-green-600 hover:bg-green-700 text-white"
                         data-testid={`button-open-book-${book.id}`}
