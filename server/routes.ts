@@ -988,6 +988,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get sibling accounts (child accounts with same parent)
+  app.get("/api/siblings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.parentUserId) {
+        // User is not a child account, no siblings
+        return res.json([]);
+      }
+      
+      // Get all children of this user's parent
+      const siblings = await storage.getChildAccounts(user.parentUserId);
+      
+      // Filter out self
+      const otherSiblings = siblings
+        .filter(sibling => sibling.id !== userId)
+        .map(sibling => ({
+          id: sibling.id,
+          email: sibling.email,
+          firstName: sibling.firstName,
+          lastName: sibling.lastName,
+        }));
+      
+      res.json(otherSiblings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch siblings" });
+    }
+  });
+
   // Book sharing routes
   app.post("/api/books/:id/share", requireAuth as any, async (req: AuthRequest, res) => {
     try {

@@ -26,9 +26,10 @@ import { Badge } from "@/components/ui/badge";
 import { renderDialogueBoxAsImage, calculateDialogueBoxHeight, renderDialogueBoxSurface, renderDialogueTextSurface } from "@/lib/dialogueBoxRenderer";
 import { renderTextFieldAsImage, calculateTextFieldHeight } from "@/lib/textFieldRenderer";
 import { renderShapeAsImage } from "@/lib/shapeRenderer";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { languages } from "@/lib/languages";
 import type { Book, Image, Character } from "@shared/schema";
 import { ImageBankSelector } from "@/components/ImageBankSelector";
@@ -740,6 +741,54 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
 
   const { data: characters = [] } = useQuery<Character[]>({
     queryKey: ["/api/characters"],
+  });
+
+  // For child accounts: fetch siblings and book shares
+  const [selectedSiblingId, setSelectedSiblingId] = useState<string>("");
+  
+  const { data: siblings = [] } = useQuery<any[]>({
+    queryKey: ["/api/siblings"],
+    enabled: user?.accountType === "child",
+  });
+
+  const { data: bookShares = [] } = useQuery<any[]>({
+    queryKey: ["/api/books", book?.id, "shares"],
+    enabled: !!book?.id && user?.accountType === "child",
+    queryFn: async () => {
+      if (!book?.id) return [];
+      const res = await fetch(`/api/books/${book.id}/shares`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  const shareBookMutation = useMutation({
+    mutationFn: async (siblingId: string) => {
+      if (!book?.id) throw new Error("Book not found");
+      return apiRequest("POST", `/api/books/${book.id}/share`, { childUserId: siblingId });
+    },
+    onSuccess: async () => {
+      await (window as any).queryClient?.invalidateQueries({ queryKey: ["/api/books", book?.id, "shares"] });
+      toast({ title: "Book shared successfully!" });
+      setSelectedSiblingId("");
+    },
+    onError: () => {
+      toast({ title: "Failed to share book", variant: "destructive" });
+    },
+  });
+
+  const revokeShareMutation = useMutation({
+    mutationFn: async (siblingId: string) => {
+      if (!book?.id) throw new Error("Book not found");
+      return fetch(`/api/books/${book.id}/share/${siblingId}`, { method: "DELETE" }).then(r => r.json());
+    },
+    onSuccess: async () => {
+      await (window as any).queryClient?.invalidateQueries({ queryKey: ["/api/books", book?.id, "shares"] });
+      toast({ title: "Share revoked successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to revoke share", variant: "destructive" });
+    },
   });
 
   useEffect(() => {
@@ -2493,6 +2542,69 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     onCheckedChange={setAvailableToChildren}
                     data-testid="switch-available-to-children"
                   />
+                </div>
+              )}
+
+              {/* Share with Siblings - Only show for child accounts */}
+              {user?.accountType === "child" && book && (
+                <div className="border-t pt-4 space-y-4">
+                  <div>
+                    <Label className="text-base font-semibold">Share for Editing</Label>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Share this book with sibling accounts for collaborative editing
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {siblings.length > 0 ? (
+                      <>
+                        <div className="flex gap-2">
+                          <Select value={selectedSiblingId} onValueChange={setSelectedSiblingId}>
+                            <SelectTrigger data-testid="select-sibling">
+                              <SelectValue placeholder="Select a sibling to share with" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {siblings.map((sibling: any) => (
+                                <SelectItem key={sibling.id} value={sibling.id} data-testid={`option-sibling-${sibling.id}`}>
+                                  {sibling.firstName || sibling.email}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            onClick={() => selectedSiblingId && shareBookMutation.mutate(selectedSiblingId)}
+                            disabled={!selectedSiblingId || shareBookMutation.isPending || bookShares.some((s: any) => s.childUserId === selectedSiblingId)}
+                            data-testid="button-share-with-sibling"
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Share
+                          </Button>
+                        </div>
+
+                        {bookShares.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">Shared with:</p>
+                            {bookShares.map((share: any) => (
+                              <div key={share.childUserId} className="flex items-center justify-between p-2 bg-muted rounded">
+                                <span className="text-sm">{share.childUser?.firstName || share.childUser?.email}</span>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => revokeShareMutation.mutate(share.childUserId)}
+                                  disabled={revokeShareMutation.isPending}
+                                  data-testid={`button-revoke-share-${share.childUserId}`}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No sibling accounts to share with</p>
+                    )}
+                  </div>
                 </div>
               )}
 
