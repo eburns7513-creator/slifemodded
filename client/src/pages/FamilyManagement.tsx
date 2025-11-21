@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, ArrowLeft } from "lucide-react";
+import { Users, Send, Settings } from "lucide-react";
 
 interface ChildAccount {
   id: string;
@@ -189,16 +189,16 @@ export default function FamilyManagement() {
 
   return (
     <div className="container mx-auto p-4 space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href="/">
-          <Button variant="outline" size="icon" data-testid="button-back-home">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-        </Link>
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold" data-testid="text-page-title">Family Account Management</h1>
           <p className="text-muted-foreground mt-2">Manage child accounts and their display settings</p>
         </div>
+        <Link href="/">
+          <Button variant="outline" data-testid="button-back-home">
+            Back to Home
+          </Button>
+        </Link>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
