@@ -59,7 +59,6 @@ export default function FamilyManagement() {
   const [selectedChild, setSelectedChild] = useState<string | null>(null);
   const [childCategories, setChildCategories] = useState<Record<string, string[]>>({});
   const [selectedChildForPoints, setSelectedChildForPoints] = useState<string | null>(null);
-  const [pointsRanges, setPointsRanges] = useState<PointsRange[]>([]);
   const [newRange, setNewRange] = useState({ from: "", to: "", points: "" });
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
