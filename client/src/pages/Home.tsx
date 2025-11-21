@@ -1620,7 +1620,7 @@ export default function Home() {
     }
   };
 
-  // Preload next page images in the background
+  // Preload next page images in the background and wait for them to load
   useEffect(() => {
     if (!selectedBook || currentPage > pages.length) return;
     
@@ -1630,7 +1630,7 @@ export default function Home() {
     const nextPageData = pages.find((p) => p.pageNumber === nextPageNumber);
     if (!nextPageData) return;
     
-    // Preload next page images in background (but don't display them yet)
+    // Preload next page images in background
     const preloadImages = async () => {
       const dialogueSegments = nextPageData?.audioSegments || [];
       const imageSegments = groupDialogueBoxImages(nextPageData?.images || []);
@@ -1642,28 +1642,54 @@ export default function Home() {
         return orderA - orderB;
       });
       
-      // Preload images for next page
+      // Collect all image URLs to preload
+      const imageLoadPromises: Promise<void>[] = [];
+      
       for (let index = 0; index < allSegments.length; index++) {
         const key = `${nextPageNumber}-${index}`;
         
-        // Check if images exist and preload them
+        // Check if images exist
         const highlightedUrls = allHighlightedImagesRef.current.get(key);
         const translatedImages = translatedImagesRef.current.get(key);
         
         if (highlightedUrls) {
-          // Preload original images
+          // Queue original images for loading
           highlightedUrls.forEach((url) => {
-            const img = new Image();
-            img.src = url;
+            imageLoadPromises.push(
+              new Promise<void>((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve();
+                img.onerror = () => resolve(); // Resolve on error too, don't block
+                img.src = url;
+              })
+            );
           });
         }
         
         if (translatedImages && translatedImages.length > 0) {
-          // Preload translated images
+          // Queue translated images for loading
           translatedImages.forEach((url) => {
-            const img = new Image();
-            img.src = url;
+            imageLoadPromises.push(
+              new Promise<void>((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve();
+                img.onerror = () => resolve(); // Resolve on error too, don't block
+                img.src = url;
+              })
+            );
           });
+        }
+      }
+      
+      // Wait for all images to load (with a timeout to not block forever)
+      if (imageLoadPromises.length > 0) {
+        try {
+          await Promise.race([
+            Promise.all(imageLoadPromises),
+            new Promise<void>((resolve) => setTimeout(resolve, 3000)) // 3 second timeout
+          ]);
+        } catch (e) {
+          // Silently ignore preload errors
         }
       }
     };
