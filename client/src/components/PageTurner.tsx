@@ -185,7 +185,7 @@ export function PageTurner({
         (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
         (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
       ) && (
-        <div className="fixed bottom-8 right-8 z-50 flex gap-2">
+        <div className="fixed bottom-8 right-8 flex gap-2" style={{ zIndex: 9999 }}>
           <Button
             size="icon"
             variant="default"
