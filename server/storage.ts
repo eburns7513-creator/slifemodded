@@ -1794,18 +1794,24 @@ export class PgStorage implements IStorage {
 
   async getReadingListItems(listId: string): Promise<(ReadingListItem & { book?: Book })[]> {
     const result = await getDb()
-      .select({
-        id: readingListItems.id,
-        readingListId: readingListItems.readingListId,
-        bookId: readingListItems.bookId,
-        addedAt: readingListItems.addedAt,
-        book: books,
-      })
+      .select()
       .from(readingListItems)
       .leftJoin(books, eq(readingListItems.bookId, books.id))
       .where(eq(readingListItems.readingListId, listId))
       .orderBy(desc(readingListItems.addedAt));
-    return result as (ReadingListItem & { book?: Book })[];
+    
+    // Transform the result to the expected format
+    return result.map((row: any) => ({
+      id: row.reading_list_items.id,
+      readingListId: row.reading_list_items.reading_list_id,
+      bookId: row.reading_list_items.book_id,
+      addedAt: row.reading_list_items.added_at,
+      book: row.books ? {
+        id: row.books.id,
+        title: row.books.title,
+        coverImageUrl: row.books.cover_image_url,
+      } : undefined,
+    }));
   }
 
   async addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem> {
