@@ -2485,14 +2485,13 @@ export default function Home() {
                       <Button
                         size="sm"
                         variant="default"
-                        className="h-7 min-h-7 gap-1 pl-1.5 pr-1.5"
+                        className="h-7 min-h-7 px-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleAddToCart(book);
                         }}
                         data-testid={`button-add-to-cart-${book.id}`}
                       >
-                        <ShoppingCart className="w-3 h-3" />
                         ${book.price}
                       </Button>
                     )}
