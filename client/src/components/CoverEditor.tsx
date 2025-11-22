@@ -2297,9 +2297,9 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
       availableToChildren,
       backgroundColor,
       accessType,
-      readLimitType,
-      maxReads: readLimitType === 'reads' ? maxReads : null,
-      maxPages: readLimitType === 'pages' ? maxPages : null,
+      readLimitType: accessType === 'unlimited' ? null : readLimitType,
+      maxReads: accessType === 'unlimited' || readLimitType === 'reads' ? null : (readLimitType === 'reads' ? maxReads : null),
+      maxPages: accessType === 'unlimited' || readLimitType === 'pages' ? null : (readLimitType === 'pages' ? maxPages : null),
       enablePdfExport,
       pdfExportRequiresPurchase: exportRequiresPurchase,
       enableEbookExport,
@@ -2623,7 +2623,12 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                     <select
                       id="access-type"
                       value={accessType}
-                      onChange={(e) => setAccessType(e.target.value)}
+                      onChange={(e) => {
+                        setAccessType(e.target.value);
+                        if (e.target.value === "unlimited") {
+                          setReadLimitType(null);
+                        }
+                      }}
                       className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                       data-testid="select-access-type"
                     >
@@ -2646,11 +2651,12 @@ export function CoverEditor({ book, onSave, onCancel }: CoverEditorProps) {
                         <Label htmlFor="limit-type">Reading Limit Type</Label>
                         <select
                           id="limit-type"
-                          value={readLimitType || "reads"}
-                          onChange={(e) => setReadLimitType(e.target.value)}
+                          value={readLimitType || "none"}
+                          onChange={(e) => setReadLimitType(e.target.value === "none" ? null : e.target.value)}
                           className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                           data-testid="select-limit-type"
                         >
+                          <option value="none">None</option>
                           <option value="reads">Limit Number of Reads</option>
                           <option value="pages">Limit Number of Pages</option>
                         </select>
