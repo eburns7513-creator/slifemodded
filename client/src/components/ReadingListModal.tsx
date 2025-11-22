@@ -58,8 +58,16 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
       toast({ title: "Error", description: "Please enter a list name", variant: "destructive" });
       return;
     }
-    const newList = await createListMutation.mutateAsync(newListName);
-    await addBookMutation.mutateAsync(newList.id);
+    try {
+      const newList = await createListMutation.mutateAsync(newListName);
+      if (newList?.id) {
+        setNewListName("");
+        await addBookMutation.mutateAsync(newList.id);
+      }
+    } catch (error) {
+      console.error("Error creating and adding to list:", error);
+      toast({ title: "Error", description: "Failed to create and add to list", variant: "destructive" });
+    }
   };
 
   const handleAddToExisting = () => {
