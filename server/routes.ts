@@ -5041,6 +5041,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const item = await storage.addBookToReadingList(req.params.id, bookId);
       res.json(item);
     } catch (error) {
+      console.error("Error adding book to reading list:", error);
       res.status(500).json({ error: "Failed to add book to reading list" });
     }
   });

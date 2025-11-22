@@ -1809,6 +1809,17 @@ export class PgStorage implements IStorage {
   }
 
   async addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem> {
+    // Check if the book already exists in the list
+    const existing = await getDb()
+      .select()
+      .from(readingListItems)
+      .where(and(eq(readingListItems.readingListId, listId), eq(readingListItems.bookId, bookId)))
+      .limit(1);
+    
+    if (existing.length > 0) {
+      return existing[0];
+    }
+
     const [item] = await getDb()
       .insert(readingListItems)
       .values({ readingListId: listId, bookId })
