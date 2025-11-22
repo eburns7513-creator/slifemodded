@@ -2460,20 +2460,22 @@ export default function Home() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-auto">
-                    {user && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 min-h-7 shrink-0 px-1.5"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 min-h-7 shrink-0 px-1.5"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (user) {
                           handleToggleFavorite(book);
-                        }}
-                        data-testid={`button-favorite-${book.id}`}
-                      >
-                        <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-                      </Button>
-                    )}
+                        } else {
+                          setLocation("/login");
+                        }
+                      }}
+                      data-testid={`button-favorite-${book.id}`}
+                    >
+                      <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+                    </Button>
                     {(() => {
                       const numericPrice = typeof book.price === 'string' 
                         ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
