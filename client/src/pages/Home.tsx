@@ -2435,7 +2435,7 @@ export default function Home() {
               </div>
             )}
 
-            <div className="absolute bottom-0 left-0 right-0 px-2 py-3 bg-background/90 backdrop-blur-sm">
+            <div className="absolute bottom-0 left-0 right-0 px-[0.45rem] py-3 bg-background/90 backdrop-blur-sm">
               <div className="w-full">
                 <h3 className="font-heading text-base mb-1 line-clamp-2" data-testid={`text-book-title-${book.id}`}>
                   {book.title}
