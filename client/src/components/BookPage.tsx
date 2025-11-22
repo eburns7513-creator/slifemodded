@@ -29,7 +29,13 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [clickableText, setClickableText] = useState<string>("");
   const [clickableTextDialogueKey, setClickableTextDialogueKey] = useState<string>("");
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
+  const [loadedImageIndices, setLoadedImageIndices] = useState<Record<number, boolean>>({});
   const pageRef = useRef<HTMLDivElement>(null);
+
+  // Reset loaded images when page changes
+  useEffect(() => {
+    setLoadedImageIndices({});
+  }, [page.pageNumber]);
 
   // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
   useEffect(() => {
@@ -492,6 +498,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                   loading="eager"
                   fetchPriority="high"
+                  onLoad={() => {
+                    setLoadedImageIndices(prev => ({ ...prev, [idx]: true }));
+                  }}
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',
@@ -512,8 +521,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
-                {/* Order Number Badge - Fixed Size Overlay */}
-                {!dialogue.hideOrderNumber && (
+                {/* Order Number Badge - Only show after image loads */}
+                {!dialogue.hideOrderNumber && loadedImageIndices[idx] && (
                   <div 
                     className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
                       isCurrentlyPlaying 
@@ -571,6 +580,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   className={`block rounded ${isCurrentlyPlaying ? 'ring-4 ring-green-400' : ''}`}
                   loading="eager"
                   fetchPriority="high"
+                  onLoad={() => {
+                    setLoadedImageIndices(prev => ({ ...prev, [idx]: true }));
+                  }}
                   style={{
                     width: dialogue.width ? `${dialogue.width}px` : 'auto',
                     height: dialogue.height ? `${dialogue.height}px` : 'auto',
@@ -578,8 +590,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                   }}
                 />
                 
-                {/* Order Number Badge - Fixed Size Overlay */}
-                {!dialogue.hideOrderNumber && (
+                {/* Order Number Badge - Only show after image loads */}
+                {!dialogue.hideOrderNumber && loadedImageIndices[idx] && (
                   <div 
                     className={`absolute top-1 right-1 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold ${
                       isCurrentlyPlaying 
