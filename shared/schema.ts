@@ -29,6 +29,7 @@ export type User = typeof users.$inferSelect;
 // Characters table for voice assignments
 export const characters = pgTable("characters", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text("name").notNull(),
   voiceFileUrl: text("voice_file_url"),
 });

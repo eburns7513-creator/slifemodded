@@ -1723,30 +1723,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Characters
-  app.get("/api/characters", async (req, res) => {
+  app.get("/api/characters", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const characters = await storage.getCharacters();
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const characters = await storage.getCharacters(req.user.id);
       res.json(characters);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch characters" });
     }
   });
 
-  app.get("/api/characters/:id", async (req, res) => {
+  app.get("/api/characters/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
       const character = await storage.getCharacter(req.params.id);
       if (!character) {
         return res.status(404).json({ error: "Character not found" });
       }
+      
+      if (character.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to access this character" });
+      }
+
       res.json(character);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch character" });
     }
   });
 
-  app.post("/api/characters", async (req, res) => {
+  app.post("/api/characters", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
       const characterData = {
+        userId: req.user.id,
         name: req.body.name,
         voiceFileUrl: null,
       };
@@ -1762,22 +1780,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/characters/:id", upload.single("voice"), async (req, res) => {
+  app.patch("/api/characters/:id", requireAuth as any, upload.single("voice"), async (req: AuthRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const character = await storage.getCharacter(req.params.id);
+      if (!character) {
+        return res.status(404).json({ error: "Character not found" });
+      }
+
+      if (character.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to update this character" });
+      }
+
       const updates: any = { name: req.body.name };
       if (req.file) {
         updates.voiceFileUrl = `/uploads/${req.file.filename}`;
       }
 
-      const character = await storage.updateCharacter(req.params.id, updates);
-      res.json(character);
+      const updatedCharacter = await storage.updateCharacter(req.params.id, updates);
+      res.json(updatedCharacter);
     } catch (error) {
       res.status(500).json({ error: "Failed to update character" });
     }
   });
 
-  app.delete("/api/characters/:id", async (req, res) => {
+  app.delete("/api/characters/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const character = await storage.getCharacter(req.params.id);
+      if (!character) {
+        return res.status(404).json({ error: "Character not found" });
+      }
+
+      if (character.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to delete this character" });
+      }
+
       await storage.deleteCharacter(req.params.id);
       res.json({ success: true });
     } catch (error) {

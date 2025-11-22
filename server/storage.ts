@@ -251,25 +251,6 @@ export interface IStorage {
 
 export class PgStorage implements IStorage {
   async initDefaults() {
-    await getDb().delete(characters).where(eq(characters.name, "Narrator"));
-    
-    const existingCharacters = await getDb().select().from(characters);
-    if (existingCharacters.length === 0) {
-      const defaultCharacters = [
-        { name: "Howl", voiceFileUrl: null },
-        { name: "Growl", voiceFileUrl: null },
-        { name: "Yowl", voiceFileUrl: null },
-        { name: "Momma", voiceFileUrl: null },
-        { name: "Pappa", voiceFileUrl: null },
-        { name: "Grandma Luna", voiceFileUrl: null },
-        { name: "Grandpa Fang", voiceFileUrl: null },
-      ];
-
-      for (const char of defaultCharacters) {
-        await getDb().insert(characters).values(char);
-      }
-    }
-
     const adminEmail = "jburnsep@gmail.com";
     const existingAdmin = await this.getUserByEmail(adminEmail);
     if (!existingAdmin) {
@@ -635,8 +616,8 @@ export class PgStorage implements IStorage {
   }
 
   // Characters
-  async getCharacters(): Promise<Character[]> {
-    return getDb().select().from(characters);
+  async getCharacters(userId: string): Promise<Character[]> {
+    return getDb().select().from(characters).where(eq(characters.userId, userId));
   }
 
   async getCharacter(id: string): Promise<Character | undefined> {
