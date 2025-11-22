@@ -656,7 +656,7 @@ export default function Home() {
 
   // Analyze narration across all pages (excluding cover and section pages)
   const narrationInfo = useMemo(() => {
-    if (pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
+    if (!Array.isArray(pages) || pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
     
     // Filter to only section pages (exclude cover page and section title pages)
     const sectionPages = pages.filter(page => !page.isCoverPage && !page.isSectionPage);
