@@ -304,9 +304,10 @@ export default function FamilyManagement() {
     setSelectedChild(childId);
     const child = children.find((c) => c.id === childId);
     if (child?.displayPreferences?.visibleCategories) {
+      const visibleCategories = child.displayPreferences.visibleCategories;
       setChildCategories((prev) => ({
         ...prev,
-        [childId]: child.displayPreferences.visibleCategories,
+        [childId]: visibleCategories,
       }));
     } else {
       setChildCategories((prev) => ({
