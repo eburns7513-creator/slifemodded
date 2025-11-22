@@ -36,6 +36,7 @@ export default function ReadingLists() {
   const { toast } = useToast();
   const [newListName, setNewListName] = useState("");
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  const [completedBooks, setCompletedBooks] = useState<Set<string>>(new Set());
 
   if (!user) {
     setLocation("/login");
@@ -58,6 +59,28 @@ export default function ReadingLists() {
   });
 
   const selectedListItems: ReadingListItem[] = Array.isArray(selectedListItemsData) ? selectedListItemsData : [];
+
+  // Fetch quiz results for all books in the reading list
+  const bookIds = selectedListItems.map(item => item.bookId);
+  useQuery({
+    queryKey: ["/api/quiz-results", bookIds],
+    enabled: bookIds.length > 0,
+    queryFn: async () => {
+      const completed = new Set<string>();
+      for (const bookId of bookIds) {
+        try {
+          const result = await apiRequest("GET", `/api/books/${bookId}/quiz-result`);
+          if (result?.result) {
+            completed.add(bookId);
+          }
+        } catch (error) {
+          console.error(`Failed to fetch quiz result for book ${bookId}:`, error);
+        }
+      }
+      setCompletedBooks(completed);
+      return completed;
+    },
+  });
 
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
@@ -193,15 +216,20 @@ export default function ReadingLists() {
                     <p className="text-muted-foreground">No books in this list yet. Click the list icon on any book to add it!</p>
                   ) : (
                     <div className="space-y-3">
-                      {selectedListItems.map((item: ReadingListItem) => (
+                      {selectedListItems.map((item: ReadingListItem) => {
+                        const isCompleted = completedBooks.has(item.bookId);
+                        return (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between p-3 border rounded-md"
+                          className={`flex items-center justify-between p-3 border rounded-md ${isCompleted ? 'bg-green-50 dark:bg-green-950 border-green-300 dark:border-green-700' : ''}`}
                           data-testid={`item-book-${item.bookId}`}
                         >
                           <div className="flex-1">
                             <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
                             <div className="flex gap-2 mt-1">
+                              {isCompleted && (
+                                <p className="text-xs bg-green-200 dark:bg-green-800 px-2 py-1 rounded font-medium text-green-800 dark:text-green-200">Completed</p>
+                              )}
                               {item.book?.category && (
                                 <p className="text-xs bg-muted px-2 py-1 rounded">{item.book.category}</p>
                               )}
@@ -228,7 +256,8 @@ export default function ReadingLists() {
                             </Button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </Card>
