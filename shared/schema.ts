@@ -127,138 +127,102 @@ export const insertBookSchema = createInsertSchema(books).omit({ id: true, creat
 export type InsertBook = z.infer<typeof insertBookSchema>;
 export type Book = typeof books.$inferSelect;
 
-// Book shares table - for sharing books for editing with child accounts
-export const bookShares = pgTable("book_shares", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  sharedByUserId: varchar("shared_by_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  canEdit: boolean("can_edit").notNull().default(true),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
-
-export const insertBookShareSchema = createInsertSchema(bookShares).omit({ id: true, createdAt: true });
-export type InsertBookShare = z.infer<typeof insertBookShareSchema>;
-export type BookShare = typeof bookShares.$inferSelect;
-
-// Notifications table for user notifications
-export const notifications = pgTable("notifications", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  bookId: varchar("book_id").references(() => books.id, { onDelete: 'cascade' }),
-  type: text("type").notNull(), // "book_approved" | "book_rejected"
-  message: text("message").notNull(),
-  isRead: boolean("is_read").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
-
-export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
-export type InsertNotification = z.infer<typeof insertNotificationSchema>;
-export type Notification = typeof notifications.$inferSelect;
-
-// Sections table - new hierarchy level
+// Sections table
 export const sections = pgTable("sections", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   title: text("title").notNull(),
   order: integer("order").notNull(),
-  images: jsonb("images").$type<Image[]>(),
-  backgroundColor: text("background_color"),
-  displaySectionPage: boolean("display_section_page").notNull().default(false),
 });
 
 export const insertSectionSchema = createInsertSchema(sections).omit({ id: true });
 export type InsertSection = z.infer<typeof insertSectionSchema>;
 export type Section = typeof sections.$inferSelect;
 
-// Audio segment for page narration with positioning for dialogue boxes
-export const audioSegmentSchema = z.object({
-  characterId: z.string().nullable(),
-  text: z.string(),
-  voiceFileUrl: z.string().nullable(),
-  x: z.number().optional(),
-  y: z.number().optional(),
-  width: z.number().optional(),
-  height: z.number().optional(),
-  order: z.number(),
-  useNarration: z.boolean().optional().default(false),
-  borderColor: z.string().optional().default("#000000"),
-  fontFamily: z.string().optional().default("Arial"),
-  fontColor: z.string().optional().default("#000000"),
-  fontSize: z.number().optional().default(14),
-  hideOrderNumber: z.boolean().optional().default(false),
-});
-
-export type AudioSegment = z.infer<typeof audioSegmentSchema>;
-
-// Sound button for interactive page elements
-export const soundButtonSchema = z.object({
-  soundEffectId: z.string(),
-  x: z.number(),
-  y: z.number(),
-  label: z.string(),
-});
-
-export type SoundButton = z.infer<typeof soundButtonSchema>;
-
-// Section Pages table - renamed from pages, now linked to sections
+// Section Pages table
 export const sectionPages = pgTable("section_pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   sectionId: varchar("section_id").notNull().references(() => sections.id, { onDelete: 'cascade' }),
-  pageNumber: integer("page_number").notNull(),
-  images: jsonb("images").$type<Image[]>(),
-  audioSegments: jsonb("audio_segments").$type<AudioSegment[]>(),
-  soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
-  backgroundColor: text("background_color"),
-  content: text("content"),
-  thumbnailUrl: text("thumbnail_url"), // Screenshot of the page for preview thumbnails
+  order: integer("order").notNull(),
 });
 
 export const insertSectionPageSchema = createInsertSchema(sectionPages).omit({ id: true });
 export type InsertSectionPage = z.infer<typeof insertSectionPageSchema>;
 export type SectionPage = typeof sectionPages.$inferSelect;
 
-// Reader page type for display in reader mode (includes cover and section pages)
-export type ReaderPage = SectionPage & {
-  isCoverPage?: boolean;
-  isSectionPage?: boolean;
-};
+// Audio segment schema for pages
+export const audioSegmentSchema = z.object({
+  id: z.string(),
+  characterId: z.string().nullable(),
+  voiceFileUrl: z.string().nullable(),
+  text: z.string(),
+  useNarration: z.boolean().optional().default(false),
+  voiceSourceType: z.enum(["audio_file", "speechify_voice"]).optional().default("audio_file"),
+  speechifyVoiceId: z.string().nullable().optional(),
+});
 
-// Keep old pages table for backward compatibility during migration
+export type AudioSegment = z.infer<typeof audioSegmentSchema>;
+
+// Sound button schema for pages
+export const soundButtonSchema = z.object({
+  id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  label: z.string(),
+  soundId: z.string().nullable(),
+  soundFileUrl: z.string().nullable(),
+  radius: z.number().optional(),
+});
+
+export type SoundButton = z.infer<typeof soundButtonSchema>;
+
+// Pages table
 export const pages = pgTable("pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  pageNumber: integer("page_number").notNull(),
-  content: text("content").notNull(),
-  imageUrl: text("image_url"),
+  sectionPageId: varchar("section_page_id").notNull().references(() => sectionPages.id, { onDelete: 'cascade' }),
   images: jsonb("images").$type<Image[]>(),
   audioSegments: jsonb("audio_segments").$type<AudioSegment[]>(),
   soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
+  backgroundColor: text("background_color"),
+  backgroundMusic: text("background_music"),
+  backgroundMusicVolume: integer("background_music_volume").default(50),
+  textLayers: jsonb("text_layers").$type<Image[]>(),
+  order: integer("order").notNull(),
 });
 
 export const insertPageSchema = createInsertSchema(pages).omit({ id: true });
 export type InsertPage = z.infer<typeof insertPageSchema>;
 export type Page = typeof pages.$inferSelect;
 
+// Reader page enum
+export type ReaderPage = SectionPage | Page;
+
 // Reading progress table
 export const readingProgress = pgTable("reading_progress", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  currentPage: integer("current_page").notNull().default(0),
-});
+  pageId: varchar("page_id"),
+  progress: integer("progress").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  userBookUnique: unique().on(table.userId, table.bookId),
+}));
 
-export const insertReadingProgressSchema = createInsertSchema(readingProgress).omit({ id: true });
+export const insertReadingProgressSchema = createInsertSchema(readingProgress).omit({ id: true, updatedAt: true });
 export type InsertReadingProgress = z.infer<typeof insertReadingProgressSchema>;
 export type ReadingProgress = typeof readingProgress.$inferSelect;
 
 // Book ratings table
 export const bookRatings = pgTable("book_ratings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  rating: integer("rating").notNull(), // 1-5 stars
+  rating: integer("rating").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (table) => ({
+  userBookUnique: unique().on(table.userId, table.bookId),
+}));
 
 export const insertBookRatingSchema = createInsertSchema(bookRatings).omit({ id: true, createdAt: true });
 export type InsertBookRating = z.infer<typeof insertBookRatingSchema>;
@@ -267,8 +231,8 @@ export type BookRating = typeof bookRatings.$inferSelect;
 // Book comments table
 export const bookComments = pgTable("book_comments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  userId: varchar("user_id").notNull().references(() => users.id),
   comment: text("comment").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
@@ -277,17 +241,18 @@ export const insertBookCommentSchema = createInsertSchema(bookComments).omit({ i
 export type InsertBookComment = z.infer<typeof insertBookCommentSchema>;
 export type BookComment = typeof bookComments.$inferSelect;
 
-// User book access tracking table
+// User book access table - for purchase tracking
 export const userBookAccess = pgTable("user_book_access", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  readsCount: integer("reads_count").notNull().default(0),
-  maxPageReached: integer("max_page_reached").notNull().default(0),
-  lastAccessedAt: timestamp("last_accessed_at").notNull().defaultNow(),
-});
+  accessType: text("access_type").notNull().default("purchased"), // "purchased" | "gifted"
+  purchasedAt: timestamp("purchased_at").notNull().defaultNow(),
+}, (table) => ({
+  userBookUnique: unique().on(table.userId, table.bookId),
+}));
 
-export const insertUserBookAccessSchema = createInsertSchema(userBookAccess).omit({ id: true, lastAccessedAt: true });
+export const insertUserBookAccessSchema = createInsertSchema(userBookAccess).omit({ id: true, purchasedAt: true });
 export type InsertUserBookAccess = z.infer<typeof insertUserBookAccessSchema>;
 export type UserBookAccess = typeof userBookAccess.$inferSelect;
 
@@ -295,50 +260,33 @@ export type UserBookAccess = typeof userBookAccess.$inferSelect;
 export const userDisplayPreferences = pgTable("user_display_preferences", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
-  visibleCategories: text("visible_categories").array(), // Array of category names to display on home page
+  visibleCategories: text("visible_categories").array(),
   preferredLanguageOnly: boolean("preferred_language_only").notNull().default(false),
-  lockedByParent: boolean("locked_by_parent").notNull().default(false), // True if display preferences are controlled by parent account
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true, updatedAt: true });
+export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true });
 export type InsertUserDisplayPreferences = z.infer<typeof insertUserDisplayPreferencesSchema>;
 export type UserDisplayPreferences = typeof userDisplayPreferences.$inferSelect;
-
-// Account invitations table for Family/Team Account invites
-export const accountInvitations = pgTable("account_invitations", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  email: text("email").notNull(),
-  status: text("status").notNull().default("pending"), // "pending" | "accepted" | "expired"
-  inviteCode: text("invite_code").notNull().unique(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  expiresAt: timestamp("expires_at").notNull(),
-});
-
-export const insertAccountInvitationSchema = createInsertSchema(accountInvitations).omit({ id: true, createdAt: true });
-export type InsertAccountInvitation = z.infer<typeof insertAccountInvitationSchema>;
-export type AccountInvitation = typeof accountInvitations.$inferSelect;
 
 // Cart items table
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  quantity: integer("quantity").notNull().default(1),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (table) => ({
+  userBookUnique: unique().on(table.userId, table.bookId),
+}));
 
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, createdAt: true });
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 
-// Orders table for completed purchases
+// Orders table
 export const orders = pgTable("orders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  totalAmount: text("total_amount").notNull(),
-  status: text("status").notNull().default("completed"), // completed, pending, failed
+  totalPrice: text("total_price").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -351,162 +299,131 @@ export const orderItems = pgTable("order_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   orderId: varchar("order_id").notNull().references(() => orders.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  quantity: integer("quantity").notNull(),
-  price: text("price").notNull(), // Price at time of purchase
+  price: text("price").notNull(),
 });
 
 export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
 export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type OrderItem = typeof orderItems.$inferSelect;
 
-// Book read events table - tracks each time a book is read/opened
+// Book read events table - for tracking when users read books
 export const bookReadEvents = pgTable("book_read_events", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  readAt: timestamp("read_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, readAt: true });
+export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, createdAt: true });
 export type InsertBookReadEvent = z.infer<typeof insertBookReadEventSchema>;
 export type BookReadEvent = typeof bookReadEvents.$inferSelect;
 
-// Book cart events table - tracks each time a book is added to cart
+// Book cart events table - for tracking when users add books to cart
 export const bookCartEvents = pgTable("book_cart_events", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  addedAt: timestamp("added_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const insertBookCartEventSchema = createInsertSchema(bookCartEvents).omit({ id: true, addedAt: true });
+export const insertBookCartEventSchema = createInsertSchema(bookCartEvents).omit({ id: true, createdAt: true });
 export type InsertBookCartEvent = z.infer<typeof insertBookCartEventSchema>;
 export type BookCartEvent = typeof bookCartEvents.$inferSelect;
 
-// Favorites table - tracks user's favorite books
+// Favorites table - user's favorite books
 export const favorites = pgTable("favorites", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => ({
-  uniqueUserBook: unique().on(table.userId, table.bookId),
+  userBookUnique: unique().on(table.userId, table.bookId),
 }));
 
 export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true, createdAt: true });
 export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
 export type Favorite = typeof favorites.$inferSelect;
 
-// Recently viewed books table - tracks books a user has recently opened/viewed
+// Recently viewed books table
 export const recentlyViewedBooks = pgTable("recently_viewed_books", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   viewedAt: timestamp("viewed_at").notNull().defaultNow(),
 }, (table) => ({
-  uniqueUserBook: unique().on(table.userId, table.bookId),
+  userBookUnique: unique().on(table.userId, table.bookId),
 }));
 
 export const insertRecentlyViewedBookSchema = createInsertSchema(recentlyViewedBooks).omit({ id: true, viewedAt: true });
 export type InsertRecentlyViewedBook = z.infer<typeof insertRecentlyViewedBookSchema>;
 export type RecentlyViewedBook = typeof recentlyViewedBooks.$inferSelect;
 
-// Downloaded images table - stores images downloaded from image search (Pixabay)
-export const downloadedImages = pgTable("downloaded_images", {
+// Notifications table
+export const notifications = pgTable("notifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  pixabayId: integer("pixabay_id").notNull(),
-  url: text("url").notNull(),
-  tags: text("tags").notNull(),
-  user: text("user").notNull(),
-  downloadedUrl: text("downloaded_url").notNull(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: text("type").notNull(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const insertDownloadedImageSchema = createInsertSchema(downloadedImages).omit({ id: true, createdAt: true });
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;
+
+// Downloaded images table - for tracking downloaded book images
+export const downloadedImages = pgTable("downloaded_images", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  imageUrl: text("image_url").notNull(),
+  downloadedAt: timestamp("downloaded_at").notNull().defaultNow(),
+});
+
+export const insertDownloadedImageSchema = createInsertSchema(downloadedImages).omit({ id: true, downloadedAt: true });
 export type InsertDownloadedImage = z.infer<typeof insertDownloadedImageSchema>;
 export type DownloadedImage = typeof downloadedImages.$inferSelect;
 
-// Uploaded images table - stores images uploaded by users (excluding dialogue boxes)
+// Uploaded images table - for tracking uploaded book cover images
 export const uploadedImages = pgTable("uploaded_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  url: text("url").notNull(),
-  filename: text("filename").notNull(),
-  uploadSource: text("upload_source").notNull(), // "cover", "section", "page"
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  imageUrl: text("image_url").notNull(),
+  uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
 });
 
-export const insertUploadedImageSchema = createInsertSchema(uploadedImages).omit({ id: true, createdAt: true });
+export const insertUploadedImageSchema = createInsertSchema(uploadedImages).omit({ id: true, uploadedAt: true });
 export type InsertUploadedImage = z.infer<typeof insertUploadedImageSchema>;
 export type UploadedImage = typeof uploadedImages.$inferSelect;
 
-// API usage tracking table - tracks external API calls for admin analytics
-export const apiUsage = pgTable("api_usage", {
+// Account invitations table - for Family/Team Account invites
+export const accountInvitations = pgTable("account_invitations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  integration: text("integration").notNull(), // "Speechify", "Pixabay", "Clipdrop", "Merriam-Webster", "Translation"
-  callCount: integer("call_count").notNull().default(1),
-  requestSize: integer("request_size").notNull().default(0), // in bytes
-  responseSize: integer("response_size").notNull().default(0), // in bytes
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  invitedEmail: text("invited_email").notNull(),
+  status: text("status").notNull().default("pending"), // "pending" | "accepted" | "rejected"
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const insertApiUsageSchema = createInsertSchema(apiUsage).omit({ id: true, createdAt: true });
-export type InsertApiUsage = z.infer<typeof insertApiUsageSchema>;
-export type ApiUsage = typeof apiUsage.$inferSelect;
+export const insertAccountInvitationSchema = createInsertSchema(accountInvitations).omit({ id: true, createdAt: true });
+export type InsertAccountInvitation = z.infer<typeof insertAccountInvitationSchema>;
+export type AccountInvitation = typeof accountInvitations.$inferSelect;
 
-// Report field configuration schema
-export const reportFieldSchema = z.object({
-  table: z.string(),
-  field: z.string(),
-  alias: z.string().optional(),
-  summaryFunction: z.enum(["none", "count", "sum", "avg", "min", "max"]).optional().default("none"),
-});
-
-export type ReportField = z.infer<typeof reportFieldSchema>;
-
-// Report join configuration schema
-export const reportJoinSchema = z.object({
-  table: z.string(),
-  joinType: z.enum(["inner", "left", "right"]),
-  leftTable: z.string(),
-  leftField: z.string(),
-  rightField: z.string(),
-});
-
-export type ReportJoin = z.infer<typeof reportJoinSchema>;
-
-// Saved reports table - stores custom report configurations for admin users
-export const savedReports = pgTable("saved_reports", {
+// Book shares table - for sharing books between child accounts
+export const bookShares = pgTable("book_shares", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
-  description: text("description"),
-  primaryTable: text("primary_table").notNull(),
-  joins: jsonb("joins").$type<ReportJoin[]>(),
-  fields: jsonb("fields").$type<ReportField[]>().notNull(),
-  groupByFields: text("group_by_fields").array(), // Field names to group by when using summary functions
-  orderByField: text("order_by_field"),
-  orderByDirection: text("order_by_direction").default("asc"),
-  createdBy: varchar("created_by").notNull().references(() => users.id),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
-
-export const insertSavedReportSchema = createInsertSchema(savedReports).omit({ id: true, createdAt: true });
-export type InsertSavedReport = z.infer<typeof insertSavedReportSchema>;
-export type SavedReport = typeof savedReports.$inferSelect;
-
-// Quiz results table - tracks quiz scores for each user per book
-export const quizResults = pgTable("quiz_results", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  score: integer("score").notNull(), // Number of correct answers
-  totalQuestions: integer("total_questions").notNull(), // Total number of questions in the quiz
+  fromUserId: varchar("from_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  toUserId: varchar("to_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const insertQuizResultSchema = createInsertSchema(quizResults).omit({ id: true, createdAt: true });
-export type InsertQuizResult = z.infer<typeof insertQuizResultSchema>;
-export type QuizResult = typeof quizResults.$inferSelect;
+export const insertBookShareSchema = createInsertSchema(bookShares).omit({ id: true, createdAt: true });
+export type InsertBookShare = z.infer<typeof insertBookShareSchema>;
+export type BookShare = typeof bookShares.$inferSelect;
 
 // Points ranges table - parent sets score ranges and points for each child
 export const pointsRanges = pgTable("points_ranges", {
@@ -577,3 +494,81 @@ export const rewardsPurchases = pgTable("rewards_purchases", {
 export const insertRewardsPurchaseSchema = createInsertSchema(rewardsPurchases).omit({ id: true, purchasedAt: true });
 export type InsertRewardsPurchase = z.infer<typeof insertRewardsPurchaseSchema>;
 export type RewardsPurchase = typeof rewardsPurchases.$inferSelect;
+
+// Reading lists table - user's reading lists (to-read, reading, completed, etc)
+export const readingLists = pgTable("reading_lists", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  listName: text("list_name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertReadingListSchema = createInsertSchema(readingLists).omit({ id: true, createdAt: true });
+export type InsertReadingList = z.infer<typeof insertReadingListSchema>;
+export type ReadingList = typeof readingLists.$inferSelect;
+
+// Reading list items table - books in reading lists
+export const readingListItems = pgTable("reading_list_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  readingListId: varchar("reading_list_id").notNull().references(() => readingLists.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  addedAt: timestamp("added_at").notNull().defaultNow(),
+}, (table) => ({
+  listBookUnique: unique().on(table.readingListId, table.bookId),
+}));
+
+export const insertReadingListItemSchema = createInsertSchema(readingListItems).omit({ id: true, addedAt: true });
+export type InsertReadingListItem = z.infer<typeof insertReadingListItemSchema>;
+export type ReadingListItem = typeof readingListItems.$inferSelect;
+
+// Quiz results table - tracks quiz scores for each user per book
+export const quizResults = pgTable("quiz_results", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  score: integer("score").notNull(), // Number of correct answers
+  totalQuestions: integer("total_questions").notNull(), // Total number of questions in the quiz
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertQuizResultSchema = createInsertSchema(quizResults).omit({ id: true, createdAt: true });
+export type InsertQuizResult = z.infer<typeof insertQuizResultSchema>;
+export type QuizResult = typeof quizResults.$inferSelect;
+
+// Saved reports table - stores custom report configurations for admin users
+export const reportFieldSchema = z.object({
+  name: z.string(),
+  type: z.enum(["text", "number", "date", "boolean", "array"]),
+  aggregation: z.enum(["count", "sum", "avg", "min", "max", "none"]).optional(),
+});
+
+export type ReportField = z.infer<typeof reportFieldSchema>;
+
+export const reportJoinSchema = z.object({
+  leftTable: z.string(),
+  rightTable: z.string(),
+  leftField: z.string(),
+  rightField: z.string(),
+  joinType: z.enum(["inner", "left", "right", "full"]),
+});
+
+export type ReportJoin = z.infer<typeof reportJoinSchema>;
+
+// Saved reports table - stores custom report configurations for admin users
+export const savedReports = pgTable("saved_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  primaryTable: text("primary_table").notNull(),
+  joins: jsonb("joins").$type<ReportJoin[]>(),
+  fields: jsonb("fields").$type<ReportField[]>().notNull(),
+  groupByFields: text("group_by_fields").array(), // Field names to group by when using summary functions
+  orderByField: text("order_by_field"),
+  orderByDirection: text("order_by_direction").default("asc"),
+  createdBy: varchar("created_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertSavedReportSchema = createInsertSchema(savedReports).omit({ id: true, createdAt: true });
+export type InsertSavedReport = z.infer<typeof insertSavedReportSchema>;
+export type SavedReport = typeof savedReports.$inferSelect;
