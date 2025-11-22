@@ -116,7 +116,21 @@ export default function RewardsStore() {
   }
 
   const currentPoints = userPoints?.totalPoints || 0;
-  const purchasedItemIds = new Set(purchaseHistory.map((p) => p.itemId));
+  
+  // Group purchases by item ID and count quantities
+  const purchaseCountByItem = purchaseHistory.reduce((acc, purchase) => {
+    acc[purchase.itemId] = (acc[purchase.itemId] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  // Get unique items from purchase history
+  const ownedItems = Array.from(
+    new Map(
+      purchaseHistory
+        .filter((p) => p.item)
+        .map((p) => [p.itemId, p.item])
+    ).values()
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -163,7 +177,6 @@ export default function RewardsStore() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {rewardItems.map((item) => {
                 const canAfford = currentPoints >= item.pointsCost;
-                const alreadyPurchased = purchasedItemIds.has(item.id);
 
                 return (
                   <Card key={item.id} className="overflow-hidden">
@@ -174,11 +187,6 @@ export default function RewardsStore() {
                         className="w-full h-full object-cover"
                         data-testid={`img-reward-${item.id}`}
                       />
-                      {alreadyPurchased && (
-                        <div className="absolute top-2 right-2 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
-                          Purchased
-                        </div>
-                      )}
                     </div>
                     <CardHeader>
                       <CardTitle className="text-lg" data-testid={`text-item-name-${item.id}`}>
@@ -194,12 +202,12 @@ export default function RewardsStore() {
                     <CardFooter>
                       <Button
                         onClick={() => handlePurchase(item)}
-                        disabled={!canAfford || alreadyPurchased}
+                        disabled={!canAfford}
                         className="w-full"
                         data-testid={`button-purchase-${item.id}`}
                       >
                         <ShoppingCart className="w-4 h-4 mr-2" />
-                        {alreadyPurchased ? "Already Purchased" : canAfford ? "Purchase" : "Not Enough Points"}
+                        {canAfford ? "Purchase" : "Not Enough Points"}
                       </Button>
                     </CardFooter>
                   </Card>
@@ -209,30 +217,32 @@ export default function RewardsStore() {
           )}
         </div>
 
-        {/* Purchase History */}
-        {purchaseHistory.length > 0 && (
+        {/* Your Rewards */}
+        {ownedItems.length > 0 && (
           <div>
             <h2 className="text-2xl font-bold mb-4">Your Rewards</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {purchaseHistory.map((purchase) => {
-                const item = purchase.item;
+              {ownedItems.map((item) => {
                 if (!item) return null;
+                const count = purchaseCountByItem[item.id];
 
                 return (
-                  <Card key={purchase.id} className="overflow-hidden">
+                  <Card key={item.id} className="overflow-hidden">
                     <div className="aspect-square relative bg-muted">
                       <img
                         src={item.imageUrl}
                         alt={item.itemName}
                         className="w-full h-full object-cover"
-                        data-testid={`img-purchased-${purchase.id}`}
+                        data-testid={`img-owned-${item.id}`}
                       />
+                      <div className="absolute top-2 right-2 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-semibold">
+                        Owned: {count}
+                      </div>
                     </div>
                     <CardHeader>
-                      <CardTitle className="text-lg">{item.itemName}</CardTitle>
-                      <CardDescription>
-                        Purchased on {new Date(purchase.purchasedAt).toLocaleDateString()}
-                      </CardDescription>
+                      <CardTitle className="text-lg" data-testid={`text-owned-name-${item.id}`}>
+                        {item.itemName}
+                      </CardTitle>
                     </CardHeader>
                   </Card>
                 );
