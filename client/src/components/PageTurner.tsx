@@ -142,8 +142,8 @@ export function PageTurner({
             onClick={() => handlePageTurn("back")}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
             style={{
-              width: '48px',
-              height: '48px',
+              width: '41px',
+              height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)'
             }}
@@ -162,8 +162,8 @@ export function PageTurner({
             onClick={() => handlePageTurn("forward")}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
             style={{
-              width: '48px',
-              height: '48px',
+              width: '41px',
+              height: '41px',
               backgroundColor: 'hsl(217 91% 60%)',
               borderColor: 'hsl(217 91% 50%)',
               color: 'white'

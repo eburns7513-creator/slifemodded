@@ -102,8 +102,8 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
             onClick={onGoBack}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
             style={{
-              width: '48px',
-              height: '48px',
+              width: '41px',
+              height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)'
             }}
@@ -116,8 +116,8 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
             onClick={onReturnToBeginning}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
             style={{
-              width: '48px',
-              height: '48px',
+              width: '41px',
+              height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)'
             }}
@@ -266,8 +266,8 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
             onClick={onGoBack}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
             style={{
-              width: '48px',
-              height: '48px',
+              width: '41px',
+              height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)'
             }}
@@ -281,8 +281,8 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
             onClick={onReturnToBeginning}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
             style={{
-              width: '48px',
-              height: '48px',
+              width: '41px',
+              height: '41px',
               backgroundColor: 'hsl(217 91% 60%)',
               borderColor: 'hsl(217 91% 50%)',
               color: 'white'
