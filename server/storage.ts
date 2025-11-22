@@ -1813,6 +1813,7 @@ export class PgStorage implements IStorage {
             id: books.id,
             title: books.title,
             coverImages: books.coverImages,
+            category: books.category,
           })
           .from(books)
           .where(eq(books.id, item.bookId));
@@ -1827,6 +1828,7 @@ export class PgStorage implements IStorage {
           book: book ? {
             id: book.id,
             title: book.title,
+            category: book.category,
             coverImageUrl: book.coverImages?.[0]?.url,
           } : undefined,
         };
