@@ -215,7 +215,7 @@ export default function ReadingLists() {
                               data-testid={`button-open-book-${item.bookId}`}
                             >
                               <BookOpen className="w-4 h-4 mr-2" />
-                              Open
+                              Open Book
                             </Button>
                             <Button
                               variant="ghost"
