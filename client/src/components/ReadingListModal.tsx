@@ -43,10 +43,11 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
     mutationFn: async (listId: string) => {
       return apiRequest("POST", `/api/reading-lists/${listId}/books`, { bookId });
     },
-    onSuccess: () => {
+    onSuccess: (_, listId) => {
       toast({ title: "Book added to reading list!" });
       onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ["/api/reading-lists"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-lists", listId, "items"] });
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to add book to list", variant: "destructive" });
