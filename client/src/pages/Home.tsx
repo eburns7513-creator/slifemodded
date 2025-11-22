@@ -2461,7 +2461,7 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-auto">
                     {user && (
-                      <>
+                      <div className="flex items-center gap-0.5">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -2485,7 +2485,7 @@ export default function Home() {
                         >
                           <List className="w-3 h-3" />
                         </Button>
-                      </>
+                      </div>
                     )}
                     {(() => {
                       const numericPrice = typeof book.price === 'string' 
