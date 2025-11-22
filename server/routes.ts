@@ -4990,6 +4990,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const lists = await storage.getReadingLists(req.user!.id);
       res.json(lists);
     } catch (error) {
+      console.error("Error fetching reading lists:", error);
       res.status(500).json({ error: "Failed to fetch reading lists" });
     }
   });
@@ -5003,6 +5004,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const list = await storage.createReadingList(req.user!.id, listName);
       res.json(list);
     } catch (error) {
+      console.error("Error creating reading list:", error);
       res.status(500).json({ error: "Failed to create reading list" });
     }
   });
