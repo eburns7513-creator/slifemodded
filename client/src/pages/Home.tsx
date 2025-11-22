@@ -2461,7 +2461,7 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-auto">
                     {user && (
-                      <div className="flex items-center gap-0.5">
+                      <div className="flex items-center gap-0">
                         <Button
                           size="sm"
                           variant="ghost"
