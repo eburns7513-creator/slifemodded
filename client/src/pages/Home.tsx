@@ -5,7 +5,7 @@ import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@sh
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check, List } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
@@ -2461,18 +2461,31 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-auto">
                     {user && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 min-h-7 shrink-0 px-1.5"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleFavorite(book);
-                        }}
-                        data-testid={`button-favorite-${book.id}`}
-                      >
-                        <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 min-h-7 shrink-0 px-1.5"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleFavorite(book);
+                          }}
+                          data-testid={`button-favorite-${book.id}`}
+                        >
+                          <Heart className={`w-3 h-3 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 min-h-7 shrink-0 px-1.5"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          data-testid={`button-list-${book.id}`}
+                        >
+                          <List className="w-3 h-3" />
+                        </Button>
+                      </>
                     )}
                     {(() => {
                       const numericPrice = typeof book.price === 'string' 
