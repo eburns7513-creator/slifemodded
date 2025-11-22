@@ -195,11 +195,7 @@ export function PageTurner({
             disabled={isPreloadingImages || isAccessRestricted}
             data-testid="button-play-narration"
           >
-            {isPlayingAudio ? (
-              <Pause className="w-5 h-5" />
-            ) : (
-              <Play className="w-5 h-5" />
-            )}
+            <Play className="w-5 h-5" />
           </Button>
           {isPlayingAudio && (
             <Button
