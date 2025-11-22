@@ -5,7 +5,7 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Trash2, Plus, BookOpen } from "lucide-react";
+import { Trash2, Plus, BookOpen, ChevronLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
@@ -140,7 +140,17 @@ export default function ReadingLists() {
       <TopBar />
       <div className="flex-1 p-6">
         <div className="max-w-6xl mx-auto">
-          <h1 className="text-3xl font-bold mb-8">Reading Lists</h1>
+          <div className="flex items-center justify-between mb-8">
+            <h1 className="text-3xl font-bold">Reading Lists</h1>
+            <Button 
+              variant="outline"
+              onClick={() => setLocation("/")}
+              data-testid="button-back-to-home-reading-lists"
+            >
+              <ChevronLeft className="w-4 h-4 mr-2" />
+              Back to Home
+            </Button>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Left Panel - Create and List Your Lists */}
