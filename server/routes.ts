@@ -4984,9 +4984,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  const httpServer = createServer(app);
-
-  return httpServer;
   // Reading Lists routes
   app.get("/api/reading-lists", requireAuth as any, async (req: AuthRequest, res) => {
     try {
