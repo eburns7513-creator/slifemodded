@@ -814,10 +814,10 @@ export default function FamilyManagement() {
                 ) : rewardItems.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No reward items yet.</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="flex flex-wrap gap-4">
                     {rewardItems.map((item) => (
-                      <Card key={item.id} className="overflow-hidden">
-                        <div className="aspect-square relative bg-muted">
+                      <div key={item.id} className="flex flex-col gap-2">
+                        <div className="w-[100px] h-[100px] relative bg-muted rounded-md overflow-hidden">
                           <img
                             src={item.imageUrl}
                             alt={item.itemName}
@@ -825,27 +825,25 @@ export default function FamilyManagement() {
                             data-testid={`img-reward-${item.id}`}
                           />
                         </div>
-                        <CardHeader className="pb-2">
-                          <CardTitle className="text-sm" data-testid={`text-reward-name-${item.id}`}>
+                        <div className="flex flex-col gap-1 w-[100px]">
+                          <p className="text-xs font-medium truncate" data-testid={`text-reward-name-${item.id}`}>
                             {item.itemName}
-                          </CardTitle>
-                          <CardDescription className="flex items-center gap-1 text-xs">
-                            <Star className="w-3 h-3 text-yellow-500" />
-                            <span data-testid={`text-reward-cost-${item.id}`}>{item.pointsCost} points</span>
-                          </CardDescription>
-                        </CardHeader>
-                        <CardFooter>
+                          </p>
+                          <div className="flex items-center gap-1 text-xs">
+                            <Star className="w-3 h-3 text-yellow-500 flex-shrink-0" />
+                            <span className="truncate" data-testid={`text-reward-cost-${item.id}`}>{item.pointsCost} pts</span>
+                          </div>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="w-full"
+                            className="h-auto p-1 text-xs"
                             onClick={() => handleDeleteRewardItem(item.id)}
                             data-testid={`button-delete-reward-${item.id}`}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3 h-3" />
                           </Button>
-                        </CardFooter>
-                      </Card>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 )}
