@@ -2459,7 +2459,7 @@ export default function Home() {
                       <span>{bookCommentCounts[book.id] || 0}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 ml-auto">
+                  <div className="flex items-center gap-1 shrink-0 ml-auto -mr-0.5">
                     {user && (
                       <div className="flex items-center gap-0">
                         <Button
