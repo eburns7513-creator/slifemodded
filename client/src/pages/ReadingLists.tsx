@@ -212,7 +212,7 @@ export default function ReadingLists() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => setLocation("/")}
+                              onClick={() => setLocation(`/?book=${item.bookId}`)}
                               data-testid={`button-open-book-${item.bookId}`}
                             >
                               <BookOpen className="w-4 h-4" />
