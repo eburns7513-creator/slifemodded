@@ -4987,4 +4987,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
 
   return httpServer;
+  // Reading Lists routes
+  app.get("/api/reading-lists", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const lists = await storage.getReadingLists(req.user!.id);
+      res.json(lists);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reading lists" });
+    }
+  });
+
+  app.post("/api/reading-lists", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { listName } = req.body;
+      if (!listName || typeof listName !== "string") {
+        return res.status(400).json({ error: "List name is required" });
+      }
+      const list = await storage.createReadingList(req.user!.id, listName);
+      res.json(list);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create reading list" });
+    }
+  });
+
+  app.get("/api/reading-lists/:id/books", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to view this list" });
+      }
+      const items = await storage.getReadingListItems(req.params.id);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reading list items" });
+    }
+  });
+
+  app.post("/api/reading-lists/:id/books", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { bookId } = req.body;
+      if (!bookId) {
+        return res.status(400).json({ error: "Book ID is required" });
+      }
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to edit this list" });
+      }
+      const item = await storage.addBookToReadingList(req.params.id, bookId);
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add book to reading list" });
+    }
+  });
+
+  app.delete("/api/reading-lists/:id/books/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to edit this list" });
+      }
+      await storage.removeBookFromReadingList(req.params.id, req.params.bookId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove book from reading list" });
+    }
+  });
+
+  app.delete("/api/reading-lists/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to delete this list" });
+      }
+      await storage.deleteReadingList(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete reading list" });
+    }
+  });
+
+  const httpServer = createServer(app);
+
+  return httpServer;
 }

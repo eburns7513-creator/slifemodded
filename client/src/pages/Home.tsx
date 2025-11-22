@@ -316,6 +316,7 @@ export default function Home() {
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
   const [ratingsModalBook, setRatingsModalBook] = useState<Book | null>(null);
+  const [readingListModalBook, setReadingListModalBook] = useState<string | null>(null);
   
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   

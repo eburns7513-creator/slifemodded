@@ -41,11 +41,11 @@ export default function ReadingLists() {
     return null;
   }
 
-  const { data: lists = [], isLoading: listsLoading } = useQuery({
+  const { data: lists = [] as ReadingList[], isLoading: listsLoading } = useQuery<ReadingList[]>({
     queryKey: ["/api/reading-lists"],
   });
 
-  const { data: selectedListItems = [], isLoading: itemsLoading } = useQuery({
+  const { data: selectedListItems = [] as ReadingListItem[], isLoading: itemsLoading } = useQuery<ReadingListItem[]>({
     queryKey: ["/api/reading-lists", selectedListId, "items"],
     enabled: !!selectedListId,
     queryFn: async () => {
