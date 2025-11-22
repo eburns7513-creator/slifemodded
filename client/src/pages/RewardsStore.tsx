@@ -244,7 +244,7 @@ export default function RewardsStore() {
 
       {/* Purchase Confirmation Dialog */}
       <Dialog open={showPurchaseDialog} onOpenChange={setShowPurchaseDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-sm max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Confirm Purchase</DialogTitle>
             <DialogDescription>
@@ -254,7 +254,7 @@ export default function RewardsStore() {
           
           {selectedItem && (
             <div className="py-4">
-              <div className="aspect-square relative bg-muted rounded-lg overflow-hidden mb-4">
+              <div className="w-40 h-40 relative bg-muted rounded-lg overflow-hidden mx-auto mb-4">
                 <img
                   src={selectedItem.imageUrl}
                   alt={selectedItem.itemName}
