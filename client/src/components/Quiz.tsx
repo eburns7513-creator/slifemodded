@@ -21,6 +21,7 @@ interface QuizResult {
   score: number;
   totalQuestions: number;
   createdAt: Date;
+  pointsEarned?: number;
 }
 
 export interface TranslatedStrings {
@@ -54,12 +55,13 @@ interface QuizProps {
   hoursUntilRetake?: number;
   targetLanguage?: string | null;
   translatedStrings?: TranslatedStrings;
+  pointsEarned?: number;
   onRegenerate: () => void;
   onGoBack: () => void;
   onReturnToBeginning: () => void;
 }
 
-export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, targetLanguage = null, translatedStrings, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
+export function Quiz({ quizData, bookId, previousResult, canRetake = true, hoursUntilRetake = 0, targetLanguage = null, translatedStrings, pointsEarned = 0, onRegenerate, onGoBack, onReturnToBeginning }: QuizProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Map<number, number>>(new Map());
   const [showExplanation, setShowExplanation] = useState(false);
@@ -238,7 +240,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
         credentials: 'include'
       })
         .then(res => res.json())
-        .then((data: {result: QuizResult; isNewHighScore: boolean}) => {
+        .then((data: {result: QuizResult; isNewHighScore: boolean; pointsEarned: number}) => {
           setSavedScore({ score, isNewHighScore: data.isNewHighScore });
           if (data.isNewHighScore) {
             toast({
@@ -306,6 +308,11 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
               <p className="text-xl text-muted-foreground">
                 {percentage}% {strings.correct}
               </p>
+              {pointsEarned > 0 && (
+                <p className="text-lg font-semibold text-yellow-600 dark:text-yellow-400" data-testid="text-points-earned">
+                  +{pointsEarned} points earned!
+                </p>
+              )}
             </div>
 
             <div className="pt-4">

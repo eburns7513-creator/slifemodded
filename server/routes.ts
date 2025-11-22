@@ -4722,21 +4722,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ result: null });
       }
       
-      // Check if user is admin or book author
-      const book = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
-      const isAuthor = book.length > 0 && book[0].authorId === userId;
-      const isAdmin = req.user?.isAdmin || false;
-      const canRetakeImmediately = isAdmin || isAuthor;
-      
-      // Check if 24 hours have passed
       const result = results[0];
-      const hoursSinceQuiz = (Date.now() - result.createdAt.getTime()) / (1000 * 60 * 60);
-      const canRetake = canRetakeImmediately || hoursSinceQuiz >= 24;
       
       res.json({ 
         result,
-        canRetake,
-        hoursUntilRetake: canRetake ? 0 : Math.ceil(24 - hoursSinceQuiz)
+        canRetake: true,
+        hoursUntilRetake: 0
       });
     } catch (error) {
       console.error("Error fetching quiz result:", error);
@@ -4897,23 +4888,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .limit(1);
         
         if (existingResults.length > 0) {
-          const result = existingResults[0];
-          const hoursSinceQuiz = (Date.now() - result.createdAt.getTime()) / (1000 * 60 * 60);
-          
-          // Check if user is admin or book author
-          const book = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
-          const isAuthor = book.length > 0 && book[0].authorId === userId;
-          const isAdmin = req.user?.isAdmin || false;
-          const canRetakeImmediately = isAdmin || isAuthor;
-          
-          // Enforce 24-hour cooldown unless admin or author
-          if (hoursSinceQuiz < 24 && !canRetakeImmediately) {
-            return res.status(429).json({ 
-              error: "Quiz can only be retaken once every 24 hours",
-              existingResult: result,
-              hoursUntilRetake: Math.ceil(24 - hoursSinceQuiz)
-            });
-          }
+          // Allow retaking quiz without time limit
         }
       }
 
