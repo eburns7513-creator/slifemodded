@@ -45,12 +45,13 @@ export default function ReadingLists() {
     queryKey: ["/api/reading-lists"],
   });
 
-  const { data: selectedListItemsData, isLoading: itemsLoading } = useQuery({
+  const { data: selectedListItemsData, isLoading: itemsLoading, refetch: refetchItems } = useQuery({
     queryKey: ["/api/reading-lists", selectedListId, "items"],
     enabled: !!selectedListId,
     queryFn: async () => {
       if (!selectedListId) return [];
       const result = await apiRequest("GET", `/api/reading-lists/${selectedListId}/books`);
+      console.log("Fetched reading list items:", result, "for list:", selectedListId);
       return Array.isArray(result) ? result : [];
     },
   });
