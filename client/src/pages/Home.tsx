@@ -2637,17 +2637,17 @@ export default function Home() {
               </div>
               <div className="relative flex items-center gap-4">
                 {/* Left Arrow */}
-                {popularPage > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setPopularPage(popularPage - 1)}
-                    className="absolute left-0 -translate-x-12 z-10"
-                    data-testid="button-popular-prev"
-                  >
-                    <ChevronLeft className="w-6 h-6" />
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setPopularPage(popularPage - 1)}
+                  className="absolute left-0 -translate-x-12 z-10"
+                  disabled={popularPage === 0}
+                  style={{ visibility: popularPage === 0 ? 'hidden' : 'visible' }}
+                  data-testid="button-popular-prev"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </Button>
                 
                 {/* Books Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
@@ -2657,17 +2657,17 @@ export default function Home() {
                 </div>
                 
                 {/* Right Arrow */}
-                {popularPage < getTotalPages(popularBooks.length) - 1 && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setPopularPage(popularPage + 1)}
-                    className="absolute right-0 translate-x-12 z-10"
-                    data-testid="button-popular-next"
-                  >
-                    <ChevronRight className="w-6 h-6" />
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setPopularPage(popularPage + 1)}
+                  className="absolute right-0 translate-x-12 z-10"
+                  disabled={popularPage >= getTotalPages(popularBooks.length) - 1}
+                  style={{ visibility: popularPage >= getTotalPages(popularBooks.length) - 1 ? 'hidden' : 'visible' }}
+                  data-testid="button-popular-next"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </Button>
               </div>
             </div>
           )}
@@ -2680,17 +2680,17 @@ export default function Home() {
               </div>
               <div className="relative flex items-center gap-4">
                 {/* Left Arrow */}
-                {recentPage > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setRecentPage(recentPage - 1)}
-                    className="absolute left-0 -translate-x-12 z-10"
-                    data-testid="button-recent-prev"
-                  >
-                    <ChevronLeft className="w-6 h-6" />
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setRecentPage(recentPage - 1)}
+                  className="absolute left-0 -translate-x-12 z-10"
+                  disabled={recentPage === 0}
+                  style={{ visibility: recentPage === 0 ? 'hidden' : 'visible' }}
+                  data-testid="button-recent-prev"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </Button>
                 
                 {/* Books Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
@@ -2700,17 +2700,17 @@ export default function Home() {
                 </div>
                 
                 {/* Right Arrow */}
-                {recentPage < getTotalPages(recentBooks.length) - 1 && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setRecentPage(recentPage + 1)}
-                    className="absolute right-0 translate-x-12 z-10"
-                    data-testid="button-recent-next"
-                  >
-                    <ChevronRight className="w-6 h-6" />
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setRecentPage(recentPage + 1)}
+                  className="absolute right-0 translate-x-12 z-10"
+                  disabled={recentPage >= getTotalPages(recentBooks.length) - 1}
+                  style={{ visibility: recentPage >= getTotalPages(recentBooks.length) - 1 ? 'hidden' : 'visible' }}
+                  data-testid="button-recent-next"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </Button>
               </div>
             </div>
           )}
@@ -2753,17 +2753,17 @@ export default function Home() {
                 </div>
                 <div className="relative flex items-center gap-4">
                   {/* Left Arrow */}
-                  {currentPage > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setCategoryPages({ ...categoryPages, [category]: currentPage - 1 })}
-                      className="absolute left-0 -translate-x-12 z-10"
-                      data-testid={`button-category-prev-${category}`}
-                    >
-                      <ChevronLeft className="w-6 h-6" />
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setCategoryPages({ ...categoryPages, [category]: currentPage - 1 })}
+                    className="absolute left-0 -translate-x-12 z-10"
+                    disabled={currentPage === 0}
+                    style={{ visibility: currentPage === 0 ? 'hidden' : 'visible' }}
+                    data-testid={`button-category-prev-${category}`}
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </Button>
                   
                   {/* Books Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
@@ -2773,17 +2773,17 @@ export default function Home() {
                   </div>
                   
                   {/* Right Arrow */}
-                  {currentPage < getTotalPages(categoryBooks.length) - 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setCategoryPages({ ...categoryPages, [category]: currentPage + 1 })}
-                      className="absolute right-0 translate-x-12 z-10"
-                      data-testid={`button-category-next-${category}`}
-                    >
-                      <ChevronRight className="w-6 h-6" />
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setCategoryPages({ ...categoryPages, [category]: currentPage + 1 })}
+                    className="absolute right-0 translate-x-12 z-10"
+                    disabled={currentPage >= getTotalPages(categoryBooks.length) - 1}
+                    style={{ visibility: currentPage >= getTotalPages(categoryBooks.length) - 1 ? 'hidden' : 'visible' }}
+                    data-testid={`button-category-next-${category}`}
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </Button>
                 </div>
               </div>
             );
