@@ -2953,6 +2953,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      // Only child accounts (with parentUserId) have points
+      if (!req.user.parentUserId) {
+        return res.json({ totalPoints: 0 });
+      }
+
       const points = await storage.getChildPoints(req.user.id);
       res.json({ totalPoints: points?.totalPoints || 0 });
     } catch (error) {

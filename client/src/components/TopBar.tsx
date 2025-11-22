@@ -69,7 +69,7 @@ export function TopBar() {
 
   const { data: userPoints } = useQuery<{ totalPoints: number }>({
     queryKey: ["/api/user/points"],
-    enabled: !!user && !user.isAdmin && user.userType !== "Family/Team Account",
+    enabled: !!user && !!user.parentUserId,
   });
 
   useEffect(() => {
