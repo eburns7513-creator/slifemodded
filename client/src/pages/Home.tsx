@@ -2477,7 +2477,7 @@ export default function Home() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 min-h-7 shrink-0 px-1.5"
+                          className="h-7 min-h-7 shrink-0 px-1 -ml-1"
                           onClick={(e) => {
                             e.stopPropagation();
                           }}
