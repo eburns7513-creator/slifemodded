@@ -24,6 +24,7 @@ import {
   insertBookCommentSchema,
   insertFavoriteSchema,
   insertSavedReportSchema,
+  insertRewardStoreItemSchema,
   bookReadEvents,
   bookCartEvents,
   cartItems,
@@ -2913,6 +2914,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user points:", error);
       res.status(500).json({ error: "Failed to fetch user points" });
+    }
+  });
+
+  // Reward Store routes
+  app.get("/api/rewards/items", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const items = await storage.getRewardStoreItems(req.user.id);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching reward items:", error);
+      res.status(500).json({ error: "Failed to fetch reward items" });
+    }
+  });
+
+  app.post("/api/rewards/items", requireAuth as any, upload.single("image"), async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can create reward items" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ error: "Image is required" });
+      }
+
+      const { childUserId, itemName, pointsCost } = req.body;
+
+      if (!childUserId || !itemName || !pointsCost) {
+        return res.status(400).json({ error: "childUserId, itemName, and pointsCost are required" });
+      }
+
+      const imageUrl = `/uploads/${req.file.filename}`;
+
+      const item = await storage.createRewardStoreItem({
+        parentUserId: req.user.id,
+        childUserId,
+        itemName,
+        imageUrl,
+        pointsCost: parseInt(pointsCost, 10),
+      });
+
+      res.json(item);
+    } catch (error) {
+      console.error("Error creating reward item:", error);
+      res.status(500).json({ error: "Failed to create reward item" });
+    }
+  });
+
+  app.delete("/api/rewards/items/:itemId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can delete reward items" });
+      }
+
+      const { itemId } = req.params;
+      
+      // Verify ownership before deleting
+      const item = await storage.getRewardStoreItemById(itemId);
+      
+      if (!item) {
+        return res.status(404).json({ error: "Reward item not found" });
+      }
+      
+      if (item.parentUserId !== req.user.id) {
+        return res.status(403).json({ error: "You can only delete your own reward items" });
+      }
+
+      await storage.deleteRewardStoreItem(itemId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting reward item:", error);
+      res.status(500).json({ error: "Failed to delete reward item" });
+    }
+  });
+
+  app.post("/api/rewards/purchase", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { itemId } = req.body;
+
+      if (!itemId) {
+        return res.status(400).json({ error: "itemId is required" });
+      }
+
+      const purchase = await storage.purchaseRewardItem(req.user.id, itemId);
+      res.json(purchase);
+    } catch (error) {
+      if (error instanceof Error) {
+        return res.status(400).json({ error: error.message });
+      }
+      console.error("Error purchasing reward:", error);
+      res.status(500).json({ error: "Failed to purchase reward" });
+    }
+  });
+
+  app.get("/api/rewards/history", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const history = await storage.getRewardsPurchaseHistory(req.user.id);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching purchase history:", error);
+      res.status(500).json({ error: "Failed to fetch purchase history" });
+    }
+  });
+
+  app.get("/api/rewards/parent/:childId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can view child reward items" });
+      }
+
+      const { childId } = req.params;
+      const items = await storage.getParentRewardItems(req.user.id, childId);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching parent reward items:", error);
+      res.status(500).json({ error: "Failed to fetch parent reward items" });
     }
   });
 

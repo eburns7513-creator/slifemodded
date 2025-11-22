@@ -549,3 +549,30 @@ export const quizPointsHistory = pgTable("quiz_points_history", {
 export const insertQuizPointsHistorySchema = createInsertSchema(quizPointsHistory).omit({ id: true, createdAt: true });
 export type InsertQuizPointsHistory = z.infer<typeof insertQuizPointsHistorySchema>;
 export type QuizPointsHistory = typeof quizPointsHistory.$inferSelect;
+
+// Reward store items table - parents create reward items that children can purchase with points
+export const rewardStoreItems = pgTable("reward_store_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itemName: text("item_name").notNull(),
+  imageUrl: text("image_url").notNull(),
+  pointsCost: integer("points_cost").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertRewardStoreItemSchema = createInsertSchema(rewardStoreItems).omit({ id: true, createdAt: true });
+export type InsertRewardStoreItem = z.infer<typeof insertRewardStoreItemSchema>;
+export type RewardStoreItem = typeof rewardStoreItems.$inferSelect;
+
+// Rewards purchases table - tracks when children redeem reward items
+export const rewardsPurchases = pgTable("rewards_purchases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itemId: varchar("item_id").notNull().references(() => rewardStoreItems.id, { onDelete: 'cascade' }),
+  purchasedAt: timestamp("purchased_at").notNull().defaultNow(),
+});
+
+export const insertRewardsPurchaseSchema = createInsertSchema(rewardsPurchases).omit({ id: true, purchasedAt: true });
+export type InsertRewardsPurchase = z.infer<typeof insertRewardsPurchaseSchema>;
+export type RewardsPurchase = typeof rewardsPurchases.$inferSelect;

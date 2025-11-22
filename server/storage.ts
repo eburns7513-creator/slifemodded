@@ -81,6 +81,12 @@ import {
   childPoints,
   quizPointsHistory,
   quizResults,
+  rewardStoreItems,
+  rewardsPurchases,
+  type RewardStoreItem,
+  type InsertRewardStoreItem,
+  type RewardsPurchase,
+  type InsertRewardsPurchase,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc } from "drizzle-orm";
@@ -232,6 +238,15 @@ export interface IStorage {
   createQuizPointsHistory(history: InsertQuizPointsHistory): Promise<QuizPointsHistory>;
   getQuizPointsHistory(childUserId: string): Promise<QuizPointsHistory[]>;
   getHighestQuizScore(userId: string, bookId: string): Promise<number | null>;
+
+  // Reward Store
+  getRewardStoreItems(childUserId: string): Promise<RewardStoreItem[]>;
+  getRewardStoreItemById(id: string): Promise<RewardStoreItem | undefined>;
+  createRewardStoreItem(item: InsertRewardStoreItem): Promise<RewardStoreItem>;
+  deleteRewardStoreItem(id: string): Promise<void>;
+  purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase>;
+  getRewardsPurchaseHistory(childUserId: string): Promise<(RewardsPurchase & { item?: RewardStoreItem })[]>;
+  getParentRewardItems(parentUserId: string, childUserId: string): Promise<RewardStoreItem[]>;
 }
 
 export class PgStorage implements IStorage {
@@ -1635,6 +1650,121 @@ export class PgStorage implements IStorage {
     
     const percentages = results.map(r => (r.score / r.totalQuestions) * 100);
     return Math.max(...percentages);
+  }
+
+  // Reward Store Methods
+  async getRewardStoreItems(childUserId: string): Promise<RewardStoreItem[]> {
+    return await getDb()
+      .select()
+      .from(rewardStoreItems)
+      .where(eq(rewardStoreItems.childUserId, childUserId))
+      .orderBy(desc(rewardStoreItems.createdAt));
+  }
+
+  async getRewardStoreItemById(id: string): Promise<RewardStoreItem | undefined> {
+    const [item] = await getDb()
+      .select()
+      .from(rewardStoreItems)
+      .where(eq(rewardStoreItems.id, id));
+    return item;
+  }
+
+  async createRewardStoreItem(item: InsertRewardStoreItem): Promise<RewardStoreItem> {
+    const [newItem] = await getDb()
+      .insert(rewardStoreItems)
+      .values(item)
+      .returning();
+    return newItem;
+  }
+
+  async deleteRewardStoreItem(id: string): Promise<void> {
+    await getDb()
+      .delete(rewardStoreItems)
+      .where(eq(rewardStoreItems.id, id));
+  }
+
+  async purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase> {
+    const db = getDb();
+    
+    // Get the item to check points cost and ownership
+    const [item] = await db
+      .select()
+      .from(rewardStoreItems)
+      .where(eq(rewardStoreItems.id, itemId));
+    
+    if (!item) {
+      throw new Error("Reward item not found");
+    }
+    
+    // Verify the reward belongs to this child
+    if (item.childUserId !== childUserId) {
+      throw new Error("You can only purchase rewards created for your account");
+    }
+    
+    // Get child's current points
+    const [childPointsRecord] = await db
+      .select()
+      .from(childPoints)
+      .where(eq(childPoints.childUserId, childUserId));
+    
+    if (!childPointsRecord || childPointsRecord.totalPoints < item.pointsCost) {
+      throw new Error("Insufficient points");
+    }
+    
+    // Deduct points
+    await db
+      .update(childPoints)
+      .set({ 
+        totalPoints: childPointsRecord.totalPoints - item.pointsCost,
+        updatedAt: new Date()
+      })
+      .where(eq(childPoints.childUserId, childUserId));
+    
+    // Create purchase record
+    const [purchase] = await db
+      .insert(rewardsPurchases)
+      .values({
+        childUserId,
+        itemId,
+      })
+      .returning();
+    
+    return purchase;
+  }
+
+  async getRewardsPurchaseHistory(childUserId: string): Promise<(RewardsPurchase & { item?: RewardStoreItem })[]> {
+    const purchases = await getDb()
+      .select()
+      .from(rewardsPurchases)
+      .where(eq(rewardsPurchases.childUserId, childUserId))
+      .orderBy(desc(rewardsPurchases.purchasedAt));
+    
+    // Fetch associated items
+    const purchasesWithItems = await Promise.all(
+      purchases.map(async (purchase) => {
+        const [item] = await getDb()
+          .select()
+          .from(rewardStoreItems)
+          .where(eq(rewardStoreItems.id, purchase.itemId));
+        
+        return { ...purchase, item };
+      })
+    );
+    
+    return purchasesWithItems;
+  }
+
+  async getParentRewardItems(parentUserId: string, childUserId: string): Promise<RewardStoreItem[]> {
+    return await getDb()
+      .select()
+      .from(rewardStoreItems)
+      .where(
+        and(
+          eq(rewardStoreItems.parentUserId, parentUserId),
+          eq(rewardStoreItems.childUserId, childUserId)
+        )
+      )
+      .orderBy(desc(rewardStoreItems.createdAt));
   }
 }
 

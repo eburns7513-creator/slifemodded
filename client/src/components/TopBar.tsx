@@ -270,10 +270,16 @@ export function TopBar() {
                 </Button>
 
                 {userPoints && (
-                  <div className="flex items-center gap-1 px-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setLocation("/rewards")}
+                    className="flex items-center gap-1"
+                    data-testid="button-rewards-store"
+                  >
                     <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-points" />
                     <span className="text-sm font-semibold" data-testid="text-points-count">{userPoints.totalPoints}</span>
-                  </div>
+                  </Button>
                 )}
 
                 <Button
@@ -367,13 +373,22 @@ export function TopBar() {
                       </DropdownMenuItem>
                     )}
                     {user.userType === "Family/Team Account" && (
-                      <DropdownMenuItem
-                        onClick={() => setLocation("/family")}
-                        data-testid="menu-item-family-management"
-                      >
-                        <Users className="w-4 h-4 mr-2" />
-                        Family Management
-                      </DropdownMenuItem>
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => setLocation("/family")}
+                          data-testid="menu-item-family-management"
+                        >
+                          <Users className="w-4 h-4 mr-2" />
+                          Family Management
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setLocation("/rewards-management")}
+                          data-testid="menu-item-rewards-management"
+                        >
+                          <Star className="w-4 h-4 mr-2" />
+                          Rewards Management
+                        </DropdownMenuItem>
+                      </>
                     )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} data-testid="menu-item-logout">
