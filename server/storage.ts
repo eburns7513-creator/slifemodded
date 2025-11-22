@@ -1793,23 +1793,32 @@ export class PgStorage implements IStorage {
   }
 
   async getReadingListItems(listId: string): Promise<any[]> {
-    // Get items with book data
+    // First get all items for this list
     const items = await getDb()
-      .select()
+      .select({
+        id: readingListItems.id,
+        readingListId: readingListItems.readingListId,
+        bookId: readingListItems.bookId,
+        addedAt: readingListItems.addedAt,
+      })
       .from(readingListItems)
       .where(eq(readingListItems.readingListId, listId))
       .orderBy(desc(readingListItems.addedAt));
 
-    // Fetch book details for each item
-    const itemsWithBooks = await Promise.all(
-      items.map(async (item: any) => {
-        const book = await getDb()
-          .select()
+    // For each item, get the book details
+    const result = await Promise.all(
+      items.map(async (item) => {
+        const bookResults = await getDb()
+          .select({
+            id: books.id,
+            title: books.title,
+            coverImages: books.coverImages,
+          })
           .from(books)
-          .where(eq(books.id, item.bookId))
-          .limit(1)
-          .then((results) => results[0] || null);
-        
+          .where(eq(books.id, item.bookId));
+
+        const book = bookResults[0];
+
         return {
           id: item.id,
           readingListId: item.readingListId,
@@ -1818,13 +1827,13 @@ export class PgStorage implements IStorage {
           book: book ? {
             id: book.id,
             title: book.title,
-            coverImageUrl: book.coverImageUrl,
+            coverImageUrl: book.coverImages?.[0]?.url,
           } : undefined,
         };
       })
     );
 
-    return itemsWithBooks;
+    return result;
   }
 
   async addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem> {

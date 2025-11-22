@@ -5019,8 +5019,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Not authorized to view this list" });
       }
       const items = await storage.getReadingListItems(req.params.id);
+      console.log("Reading list items result:", items);
       res.json(items);
     } catch (error) {
+      console.error("Error fetching reading list items:", error);
       res.status(500).json({ error: "Failed to fetch reading list items" });
     }
   });
