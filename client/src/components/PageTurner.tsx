@@ -190,7 +190,8 @@ export function PageTurner({
             size="icon"
             variant="default"
             onClick={onReadPage}
-            className="w-12 h-12 rounded-full shadow-lg"
+            className="rounded-full shadow-lg"
+            style={{ width: '43px', height: '43px' }}
             disabled={isPreloadingImages || isAccessRestricted}
             data-testid="button-play-narration"
           >
@@ -205,7 +206,8 @@ export function PageTurner({
               size="icon"
               variant="secondary"
               onClick={onStopNarration}
-              className="w-12 h-12 rounded-full shadow-lg"
+              className="rounded-full shadow-lg"
+              style={{ width: '43px', height: '43px' }}
               disabled={isAccessRestricted}
               data-testid="button-stop-narration"
             >
