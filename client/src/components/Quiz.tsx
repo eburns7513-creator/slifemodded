@@ -97,7 +97,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
     return (
       <div className="relative flex items-center justify-center min-h-screen p-4">
         {/* Navigation Buttons */}
-        <div className="fixed top-1/2 -translate-y-1/2 z-40 flex gap-2" style={{ right: '31px' }}>
+        <div className="fixed top-1/2 -translate-y-1/2 z-40 flex gap-2" style={{ right: '16px' }}>
           <button
             onClick={onGoBack}
             className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95"
@@ -260,7 +260,7 @@ export function Quiz({ quizData, bookId, previousResult, canRetake = true, hours
     return (
       <div className="relative flex items-center justify-center min-h-screen p-4">
         {/* Navigation Buttons */}
-        <div className="fixed top-1/2 -translate-y-1/2 z-40 flex gap-2" style={{ right: '31px' }}>
+        <div className="fixed top-1/2 -translate-y-1/2 z-40 flex gap-2" style={{ right: '16px' }}>
           {/* Previous Page Button */}
           <button
             onClick={onGoBack}
