@@ -186,18 +186,19 @@ export function PageTurner({
         (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
       ) && (
         <div className="fixed flex gap-2" style={{ right: '12px', bottom: '20px', zIndex: 9999 }}>
-          <Button
-            size="icon"
-            variant="default"
-            onClick={onReadPage}
-            className="rounded-full shadow-lg"
-            style={{ width: '43px', height: '43px' }}
-            disabled={isPreloadingImages || isAccessRestricted}
-            data-testid="button-play-narration"
-          >
-            <Play className="w-5 h-5" />
-          </Button>
-          {isPlayingAudio && (
+          {!isPlayingAudio ? (
+            <Button
+              size="icon"
+              variant="default"
+              onClick={onReadPage}
+              className="rounded-full shadow-lg"
+              style={{ width: '43px', height: '43px' }}
+              disabled={isPreloadingImages || isAccessRestricted}
+              data-testid="button-play-narration"
+            >
+              <Play className="w-5 h-5" />
+            </Button>
+          ) : (
             <Button
               size="icon"
               variant="secondary"
