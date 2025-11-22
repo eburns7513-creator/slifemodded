@@ -336,6 +336,13 @@ export function TopBar() {
                       <Package className="w-4 h-4 mr-2" />
                       My Orders
                     </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setLocation("/reading-lists")}
+                      data-testid="menu-item-reading-lists"
+                    >
+                      <List className="w-4 h-4 mr-2" />
+                      Reading Lists
+                    </DropdownMenuItem>
                     {(user.isAdmin || user.bookCreatorEnabled) && (
                       <DropdownMenuItem
                         onClick={() => setLocation("/analytics")}

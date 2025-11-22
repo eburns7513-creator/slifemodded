@@ -15,6 +15,7 @@ import Checkout from "@/pages/Checkout";
 import PurchaseComplete from "@/pages/PurchaseComplete";
 import OrderHistory from "@/pages/OrderHistory";
 import Favorites from "@/pages/Favorites";
+import ReadingLists from "@/pages/ReadingLists";
 import Analytics from "@/pages/Analytics";
 import AdminAnalytics from "@/pages/AdminAnalytics";
 import BookApproval from "@/pages/BookApproval";
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/purchase-complete" component={PurchaseComplete} />
       <Route path="/orders" component={OrderHistory} />
       <Route path="/favorites" component={Favorites} />
+      <Route path="/reading-lists" component={ReadingLists} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/admin-analytics" component={AdminAnalytics} />
       <Route path="/book-approval" component={BookApproval} />

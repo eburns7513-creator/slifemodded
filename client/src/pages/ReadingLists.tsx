@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { TopBar } from "@/components/TopBar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Trash2, Plus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
+import { useLocation } from "wouter";
+
+interface ReadingList {
+  id: string;
+  userId: string;
+  listName: string;
+  createdAt: Date;
+}
+
+interface ReadingListItem {
+  id: string;
+  readingListId: string;
+  bookId: string;
+  addedAt: Date;
+  book?: {
+    id: string;
+    title: string;
+    coverImageUrl?: string;
+  };
+}
+
+export default function ReadingLists() {
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [newListName, setNewListName] = useState("");
+  const [selectedListId, setSelectedListId] = useState<string | null>(null);
+
+  if (!user) {
+    setLocation("/login");
+    return null;
+  }
+
+  const { data: lists = [], isLoading: listsLoading } = useQuery({
+    queryKey: ["/api/reading-lists"],
+  });
+
+  const { data: selectedListItems = [], isLoading: itemsLoading } = useQuery({
+    queryKey: ["/api/reading-lists", selectedListId, "items"],
+    enabled: !!selectedListId,
+    queryFn: async () => {
+      if (!selectedListId) return [];
+      return apiRequest("GET", `/api/reading-lists/${selectedListId}/books`);
+    },
+  });
+
+  const createListMutation = useMutation({
+    mutationFn: async (listName: string) => {
+      return apiRequest("POST", "/api/reading-lists", { listName });
+    },
+    onSuccess: (newList) => {
+      setNewListName("");
+      setSelectedListId(newList.id);
+      toast({ title: "Reading list created!" });
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-lists"] });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create list", variant: "destructive" });
+    },
+  });
+
+  const deleteListMutation = useMutation({
+    mutationFn: async (listId: string) => {
+      await apiRequest("DELETE", `/api/reading-lists/${listId}`);
+    },
+    onSuccess: () => {
+      setSelectedListId(null);
+      toast({ title: "List deleted" });
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-lists"] });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete list", variant: "destructive" });
+    },
+  });
+
+  const removeBookMutation = useMutation({
+    mutationFn: async (bookId: string) => {
+      if (!selectedListId) return;
+      await apiRequest("DELETE", `/api/reading-lists/${selectedListId}/books/${bookId}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Book removed from list" });
+      if (selectedListId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/reading-lists", selectedListId, "items"] });
+      }
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to remove book", variant: "destructive" });
+    },
+  });
+
+  const handleCreateList = async () => {
+    if (!newListName.trim()) {
+      toast({ title: "Error", description: "Please enter a list name", variant: "destructive" });
+      return;
+    }
+    await createListMutation.mutateAsync(newListName);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <TopBar />
+      <div className="flex-1 p-6">
+        <div className="max-w-6xl mx-auto">
+          <h1 className="text-3xl font-bold mb-8">Reading Lists</h1>
+
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* Left Panel - Create and List Your Lists */}
+            <div className="lg:col-span-1">
+              <Card className="p-4">
+                <h2 className="font-semibold text-lg mb-4">My Lists</h2>
+
+                {/* Create New List */}
+                <div className="space-y-3 mb-6">
+                  <Input
+                    placeholder="New list name..."
+                    value={newListName}
+                    onChange={(e) => setNewListName(e.target.value)}
+                    data-testid="input-new-list-name"
+                  />
+                  <Button
+                    onClick={handleCreateList}
+                    disabled={!newListName.trim() || createListMutation.isPending}
+                    className="w-full"
+                    data-testid="button-create-list"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create List
+                  </Button>
+                </div>
+
+                {/* Lists */}
+                {listsLoading ? (
+                  <p className="text-sm text-muted-foreground">Loading lists...</p>
+                ) : lists.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No reading lists yet. Create one!</p>
+                ) : (
+                  <div className="space-y-2">
+                    {lists.map((list: ReadingList) => (
+                      <div key={list.id}>
+                        <Button
+                          variant={selectedListId === list.id ? "default" : "outline"}
+                          className="w-full justify-start"
+                          onClick={() => setSelectedListId(list.id)}
+                          data-testid={`button-select-list-${list.id}`}
+                        >
+                          {list.listName}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            {/* Right Panel - List Contents */}
+            <div className="lg:col-span-3">
+              {selectedListId ? (
+                <Card className="p-6">
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="font-semibold text-lg">
+                      {lists.find((l: ReadingList) => l.id === selectedListId)?.listName}
+                    </h2>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => deleteListMutation.mutate(selectedListId)}
+                      disabled={deleteListMutation.isPending}
+                      data-testid="button-delete-list"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+
+                  {itemsLoading ? (
+                    <p className="text-muted-foreground">Loading books...</p>
+                  ) : selectedListItems.length === 0 ? (
+                    <p className="text-muted-foreground">No books in this list yet. Click the list icon on any book to add it!</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {selectedListItems.map((item: ReadingListItem) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between p-3 border rounded-md"
+                          data-testid={`item-book-${item.bookId}`}
+                        >
+                          <div className="flex-1">
+                            <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
+                            <p className="text-sm text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeBookMutation.mutate(item.bookId)}
+                            disabled={removeBookMutation.isPending}
+                            data-testid={`button-remove-book-${item.bookId}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              ) : (
+                <Card className="p-6 text-center text-muted-foreground">
+                  Select a list to view and manage books
+                </Card>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

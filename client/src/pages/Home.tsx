@@ -2481,6 +2481,7 @@ export default function Home() {
                           className="h-7 min-h-7 shrink-0 px-1 -ml-1.5"
                           onClick={(e) => {
                             e.stopPropagation();
+                            setReadingListModalBook(book.id);
                           }}
                           data-testid={`button-list-${book.id}`}
                         >
@@ -2810,6 +2811,14 @@ export default function Home() {
             book={ratingsModalBook}
             open={!!ratingsModalBook}
             onOpenChange={(open) => !open && setRatingsModalBook(null)}
+          />
+        )}
+        {/* Reading List Modal */}
+        {readingListModalBook && (
+          <ReadingListModal
+            open={!!readingListModalBook}
+            onOpenChange={(open) => !open && setReadingListModalBook(null)}
+            bookId={readingListModalBook}
           />
         )}
       </div>
