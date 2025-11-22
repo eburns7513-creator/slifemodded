@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ interface PurchaseHistoryItem {
 export default function RewardsStore() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [selectedItem, setSelectedItem] = useState<RewardItem | null>(null);
   const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
 
@@ -136,6 +138,19 @@ export default function RewardsStore() {
     <div className="min-h-screen bg-background">
       <TopBar />
       <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold" data-testid="text-rewards-store-title">
+            Rewards Store
+          </h1>
+          <Button
+            variant="outline"
+            onClick={() => setLocation("/")}
+            data-testid="button-back-home"
+          >
+            Back to Home
+          </Button>
+        </div>
+
         {/* Points Display */}
         <Card className="mb-8">
           <CardHeader>
