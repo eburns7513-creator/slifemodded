@@ -1458,7 +1458,9 @@ export default function Home() {
     try {
       // First, check if quiz result already exists (only if not forcing regeneration)
       if (!forceRegenerate) {
-        const resultResponse = await fetch(`/api/books/${selectedBook.id}/quiz-result`);
+        const resultResponse = await fetch(`/api/books/${selectedBook.id}/quiz-result`, {
+          credentials: 'include'
+        });
         if (resultResponse.ok) {
           const resultData = await resultResponse.json();
           if (resultData.result) {
@@ -1499,6 +1501,7 @@ export default function Home() {
           forceRegenerate,
           targetLanguage: translateTo 
         }),
+        credentials: 'include'
       });
       
       if (!response.ok) {
