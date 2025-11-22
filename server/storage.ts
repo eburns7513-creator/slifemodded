@@ -53,6 +53,10 @@ import {
   type InsertChildPoints,
   type QuizPointsHistory,
   type InsertQuizPointsHistory,
+  type ReadingList,
+  type InsertReadingList,
+  type ReadingListItem,
+  type InsertReadingListItem,
   books,
   characters,
   soundEffects,
@@ -83,6 +87,8 @@ import {
   quizResults,
   rewardStoreItems,
   rewardsPurchases,
+  readingLists,
+  readingListItems,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
@@ -247,6 +253,15 @@ export interface IStorage {
   purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase>;
   getRewardsPurchaseHistory(childUserId: string): Promise<(RewardsPurchase & { item?: RewardStoreItem })[]>;
   getParentRewardItems(parentUserId: string, childUserId: string): Promise<RewardStoreItem[]>;
+
+  // Reading Lists
+  getReadingLists(userId: string): Promise<ReadingList[]>;
+  getReadingList(id: string): Promise<ReadingList | undefined>;
+  createReadingList(userId: string, listName: string): Promise<ReadingList>;
+  deleteReadingList(id: string): Promise<void>;
+  getReadingListItems(listId: string): Promise<(ReadingListItem & { book?: Book })[]>;
+  addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem>;
+  removeBookFromReadingList(listId: string, bookId: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -1746,6 +1761,65 @@ export class PgStorage implements IStorage {
         )
       )
       .orderBy(desc(rewardStoreItems.createdAt));
+  }
+
+  // Reading Lists
+  async getReadingLists(userId: string): Promise<ReadingList[]> {
+    return getDb()
+      .select()
+      .from(readingLists)
+      .where(eq(readingLists.userId, userId))
+      .orderBy(desc(readingLists.createdAt));
+  }
+
+  async getReadingList(id: string): Promise<ReadingList | undefined> {
+    const [list] = await getDb()
+      .select()
+      .from(readingLists)
+      .where(eq(readingLists.id, id));
+    return list;
+  }
+
+  async createReadingList(userId: string, listName: string): Promise<ReadingList> {
+    const [list] = await getDb()
+      .insert(readingLists)
+      .values({ userId, listName })
+      .returning();
+    return list;
+  }
+
+  async deleteReadingList(id: string): Promise<void> {
+    await getDb().delete(readingLists).where(eq(readingLists.id, id));
+  }
+
+  async getReadingListItems(listId: string): Promise<(ReadingListItem & { book?: Book })[]> {
+    const result = await getDb()
+      .select({
+        id: readingListItems.id,
+        readingListId: readingListItems.readingListId,
+        bookId: readingListItems.bookId,
+        addedAt: readingListItems.addedAt,
+        book: books,
+      })
+      .from(readingListItems)
+      .leftJoin(books, eq(readingListItems.bookId, books.id))
+      .where(eq(readingListItems.readingListId, listId))
+      .orderBy(desc(readingListItems.addedAt));
+    return result as (ReadingListItem & { book?: Book })[];
+  }
+
+  async addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem> {
+    const [item] = await getDb()
+      .insert(readingListItems)
+      .values({ readingListId: listId, bookId })
+      .returning();
+    return item;
+  }
+
+  async removeBookFromReadingList(listId: string, bookId: string): Promise<void> {
+    await getDb()
+      .delete(readingListItems)
+      .where(and(eq(readingListItems.readingListId, listId), eq(readingListItems.bookId, bookId)));
   }
 }
 

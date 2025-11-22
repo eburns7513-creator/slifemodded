@@ -12,6 +12,7 @@ import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { TopBar } from "@/components/TopBar";
+import { ReadingListModal } from "@/components/ReadingListModal";
 import { generateHighlightedDialogueBoxes, generateHighlightedTextLayers, renderDialogueBoxAsImage, calculateDialogueBoxHeight } from "@/lib/dialogueBoxRenderer";
 import { translateText, translateTextWithAudio } from "@/lib/translation";
 import { NarrationDownloadModal } from "@/components/NarrationDownloadModal";
