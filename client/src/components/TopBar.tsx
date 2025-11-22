@@ -373,22 +373,13 @@ export function TopBar() {
                       </DropdownMenuItem>
                     )}
                     {user.userType === "Family/Team Account" && (
-                      <>
-                        <DropdownMenuItem
-                          onClick={() => setLocation("/family")}
-                          data-testid="menu-item-family-management"
-                        >
-                          <Users className="w-4 h-4 mr-2" />
-                          Family Management
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setLocation("/rewards-management")}
-                          data-testid="menu-item-rewards-management"
-                        >
-                          <Star className="w-4 h-4 mr-2" />
-                          Rewards Management
-                        </DropdownMenuItem>
-                      </>
+                      <DropdownMenuItem
+                        onClick={() => setLocation("/family")}
+                        data-testid="menu-item-family-management"
+                      >
+                        <Users className="w-4 h-4 mr-2" />
+                        Family Management
+                      </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} data-testid="menu-item-logout">

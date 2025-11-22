@@ -3,14 +3,29 @@ import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2 } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface ChildAccount {
   id: string;
@@ -42,6 +57,16 @@ interface Invitation {
   expiresAt: string;
 }
 
+interface RewardItem {
+  id: string;
+  itemName: string;
+  imageUrl: string;
+  pointsCost: number;
+  parentUserId: string;
+  childUserId: string;
+  createdAt: string;
+}
+
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
   "Children's Books (Kindergarten)",
@@ -60,6 +85,12 @@ export default function FamilyManagement() {
   const [childCategories, setChildCategories] = useState<Record<string, string[]>>({});
   const [selectedChildForPoints, setSelectedChildForPoints] = useState<string | null>(null);
   const [newRange, setNewRange] = useState({ from: "", to: "", points: "" });
+  const [selectedChildForRewards, setSelectedChildForRewards] = useState<string>("");
+  const [showAddRewardDialog, setShowAddRewardDialog] = useState(false);
+  const [rewardItemName, setRewardItemName] = useState("");
+  const [rewardPointsCost, setRewardPointsCost] = useState("");
+  const [rewardSelectedFile, setRewardSelectedFile] = useState<File | null>(null);
+  const [rewardPreviewUrl, setRewardPreviewUrl] = useState<string>("");
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
     queryKey: ["/api/family/children"],
@@ -199,6 +230,64 @@ export default function FamilyManagement() {
     enabled: !!selectedChildForPoints,
   });
 
+  const { data: rewardItems = [], isLoading: rewardItemsLoading } = useQuery<RewardItem[]>({
+    queryKey: ["/api/rewards/parent", selectedChildForRewards],
+    enabled: !!selectedChildForRewards,
+  });
+
+  const createRewardItemMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch("/api/rewards/items", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to create reward item");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/rewards/parent"] });
+      toast({
+        title: "Success",
+        description: "Reward item created successfully!",
+      });
+      setShowAddRewardDialog(false);
+      resetRewardForm();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteRewardItemMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      return apiRequest("DELETE", `/api/rewards/items/${itemId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/rewards/parent"] });
+      toast({
+        title: "Success",
+        description: "Reward item deleted successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete reward item",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSendInvite = () => {
     if (!inviteEmail || !inviteEmail.includes("@")) {
       toast({
@@ -249,6 +338,60 @@ export default function FamilyManagement() {
       return;
     }
     updateChildPreferencesMutation.mutate({ childUserId: childId, visibleCategories });
+  };
+
+  const resetRewardForm = () => {
+    setRewardItemName("");
+    setRewardPointsCost("");
+    setRewardSelectedFile(null);
+    setRewardPreviewUrl("");
+  };
+
+  const handleRewardFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setRewardSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setRewardPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRewardSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!selectedChildForRewards || !rewardItemName || !rewardPointsCost || !rewardSelectedFile) {
+      toast({
+        title: "Error",
+        description: "Please fill in all fields and select an image",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("childUserId", selectedChildForRewards);
+    formData.append("itemName", rewardItemName);
+    formData.append("pointsCost", rewardPointsCost);
+    formData.append("image", rewardSelectedFile);
+
+    createRewardItemMutation.mutate(formData);
+  };
+
+  const handleDeleteRewardItem = (itemId: string) => {
+    if (confirm("Are you sure you want to delete this reward item?")) {
+      deleteRewardItemMutation.mutate(itemId);
+    }
+  };
+
+  const getChildName = (childId: string) => {
+    const child = children.find((c) => c.id === childId);
+    if (!child) return "Unknown";
+    return child.firstName && child.lastName
+      ? `${child.firstName} ${child.lastName}`
+      : child.email;
   };
 
   const handleCreatePointsRange = () => {
@@ -623,6 +766,200 @@ export default function FamilyManagement() {
           )}
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Star className="w-5 h-5" />
+            Rewards Store Management
+          </CardTitle>
+          <CardDescription>Create and manage reward items that children can purchase with points</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="child-select-rewards">Select Child Account</Label>
+            <Select value={selectedChildForRewards} onValueChange={setSelectedChildForRewards}>
+              <SelectTrigger id="child-select-rewards" data-testid="select-child-rewards">
+                <SelectValue placeholder="Select a child account" />
+              </SelectTrigger>
+              <SelectContent>
+                {children.map((child) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.firstName && child.lastName
+                      ? `${child.firstName} ${child.lastName} (${child.email})`
+                      : child.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {selectedChildForRewards && (
+            <>
+              <div className="space-y-3 pt-3 border-t">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium">Reward Items for {getChildName(selectedChildForRewards)}</p>
+                  <Button onClick={() => setShowAddRewardDialog(true)} size="sm" data-testid="button-add-reward">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Item
+                  </Button>
+                </div>
+
+                {rewardItemsLoading ? (
+                  <div className="text-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Loading items...</p>
+                  </div>
+                ) : rewardItems.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No reward items yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {rewardItems.map((item) => (
+                      <Card key={item.id} className="overflow-hidden">
+                        <div className="aspect-square relative bg-muted">
+                          <img
+                            src={item.imageUrl}
+                            alt={item.itemName}
+                            className="w-full h-full object-cover"
+                            data-testid={`img-reward-${item.id}`}
+                          />
+                        </div>
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm" data-testid={`text-reward-name-${item.id}`}>
+                            {item.itemName}
+                          </CardTitle>
+                          <CardDescription className="flex items-center gap-1 text-xs">
+                            <Star className="w-3 h-3 text-yellow-500" />
+                            <span data-testid={`text-reward-cost-${item.id}`}>{item.pointsCost} points</span>
+                          </CardDescription>
+                        </CardHeader>
+                        <CardFooter>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full"
+                            onClick={() => handleDeleteRewardItem(item.id)}
+                            data-testid={`button-delete-reward-${item.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </CardFooter>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Add Reward Item Dialog */}
+      <Dialog open={showAddRewardDialog} onOpenChange={setShowAddRewardDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Reward Item</DialogTitle>
+            <DialogDescription>
+              Create a new reward item for {selectedChildForRewards ? getChildName(selectedChildForRewards) : "child"}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleRewardSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="reward-item-name">Item Name</Label>
+              <Input
+                id="reward-item-name"
+                value={rewardItemName}
+                onChange={(e) => setRewardItemName(e.target.value)}
+                placeholder="e.g., Extra Screen Time"
+                required
+                data-testid="input-reward-name"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="reward-points-cost">Points Cost</Label>
+              <Input
+                id="reward-points-cost"
+                type="number"
+                min="1"
+                value={rewardPointsCost}
+                onChange={(e) => setRewardPointsCost(e.target.value)}
+                placeholder="e.g., 100"
+                required
+                data-testid="input-reward-cost"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="reward-image">Reward Image</Label>
+              <div className="mt-2">
+                {rewardPreviewUrl ? (
+                  <div className="relative">
+                    <img
+                      src={rewardPreviewUrl}
+                      alt="Preview"
+                      className="w-full h-40 object-cover rounded-lg"
+                      data-testid="img-reward-preview"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => {
+                        setRewardSelectedFile(null);
+                        setRewardPreviewUrl("");
+                      }}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="reward-image"
+                    className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50"
+                  >
+                    <Upload className="w-6 h-6 mb-1 text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">Click to upload</p>
+                    <input
+                      id="reward-image"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleRewardFileChange}
+                      className="hidden"
+                      required
+                      data-testid="input-reward-image"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowAddRewardDialog(false);
+                  resetRewardForm();
+                }}
+                disabled={createRewardItemMutation.isPending}
+                data-testid="button-cancel-reward"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createRewardItemMutation.isPending}
+                data-testid="button-submit-reward"
+              >
+                {createRewardItemMutation.isPending ? "Creating..." : "Create"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
