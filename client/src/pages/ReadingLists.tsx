@@ -210,12 +210,12 @@ export default function ReadingLists() {
                           </div>
                           <div className="flex gap-2">
                             <Button
-                              variant="ghost"
                               size="sm"
                               onClick={() => setLocation(`/?book=${item.bookId}`)}
                               data-testid={`button-open-book-${item.bookId}`}
                             >
-                              <BookOpen className="w-4 h-4" />
+                              <BookOpen className="w-4 h-4 mr-2" />
+                              Open
                             </Button>
                             <Button
                               variant="ghost"

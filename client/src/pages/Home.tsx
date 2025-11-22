@@ -2839,6 +2839,17 @@ export default function Home() {
 
   return (
     <div className="flex h-screen overflow-hidden relative">
+      {/* Back to Home Button */}
+      <Button
+        size="sm"
+        onClick={handleCloseBook}
+        className="absolute top-4 right-4 z-10"
+        data-testid="button-back-to-home"
+      >
+        <ChevronLeft className="w-4 h-4 mr-2" />
+        Back to Home
+      </Button>
+
       <div className={isSidebarCollapsed ? "w-auto" : "w-full lg:w-2/5"}>
         <BookSidebar
           book={selectedBook}
