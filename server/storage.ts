@@ -1765,7 +1765,7 @@ export class PgStorage implements IStorage {
 
   // Reading Lists
   async getReadingLists(userId: string): Promise<ReadingList[]> {
-    return getDb()
+    return await getDb()
       .select()
       .from(readingLists)
       .where(eq(readingLists.userId, userId))
