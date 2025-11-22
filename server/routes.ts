@@ -4512,7 +4512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get quiz result for a user and book
-  app.get("/api/books/:bookId/quiz-result", async (req: AuthRequest, res) => {
+  app.get("/api/books/:bookId/quiz-result", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { bookId } = req.params;
       const db = getDb();
@@ -4561,7 +4561,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save quiz result
-  app.post("/api/books/:bookId/quiz-result", async (req: AuthRequest, res) => {
+  app.post("/api/books/:bookId/quiz-result", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { bookId } = req.params;
       const { score, totalQuestions } = req.body;
