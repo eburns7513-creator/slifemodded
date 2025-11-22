@@ -135,7 +135,7 @@ export function PageTurner({
       </div>
 
       {/* Page Navigation Buttons - Both on the right side */}
-      <div className="fixed top-1/2 -translate-y-1/2 z-40 flex gap-2" style={{ right: '11px' }}>
+      <div className="fixed top-1/2 -translate-y-1/2 z-40 flex gap-2" style={{ right: '12px' }}>
         {/* Previous Page Button */}
         {canGoBack && (
           <button
@@ -185,7 +185,7 @@ export function PageTurner({
         (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
         (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
       ) && (
-        <div className="fixed bottom-8 flex gap-2" style={{ right: '11px', zIndex: 9999 }}>
+        <div className="fixed bottom-8 flex gap-2" style={{ right: '12px', zIndex: 9999 }}>
           <Button
             size="icon"
             variant="default"
