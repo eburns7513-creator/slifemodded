@@ -52,8 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function login(email: string, password: string) {
-    const response = await apiRequest("POST", "/api/auth/login", { email, password });
-    const data = await response.json();
+    const data = await apiRequest("POST", "/api/auth/login", { email, password });
     setUser(data);
     // Invalidate and refetch books after login to show user's books
     queryClient.invalidateQueries({ queryKey: ["/api/books"] });
@@ -61,8 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function register(email: string, password: string, userType: string, preferredLanguage?: string) {
-    const response = await apiRequest("POST", "/api/auth/register", { email, password, userType, preferredLanguage });
-    const data = await response.json();
+    const data = await apiRequest("POST", "/api/auth/register", { email, password, userType, preferredLanguage });
     setUser(data);
     // Invalidate and refetch books after registration
     queryClient.invalidateQueries({ queryKey: ["/api/books"] });
@@ -78,8 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function updateProfile(data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }) {
-    const response = await apiRequest("PATCH", "/api/auth/profile", data);
-    const updatedUser = await response.json();
+    const updatedUser = await apiRequest("PATCH", "/api/auth/profile", data);
     setUser(updatedUser);
   }
 
