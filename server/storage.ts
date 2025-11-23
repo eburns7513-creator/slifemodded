@@ -59,6 +59,12 @@ import {
   type InsertReadingListItem,
   type ReadingListAssignment,
   type InsertReadingListAssignment,
+  type Message,
+  type InsertMessage,
+  type MessageConversation,
+  type InsertMessageConversation,
+  type MessageParticipant,
+  type InsertMessageParticipant,
   books,
   characters,
   soundEffects,
@@ -93,6 +99,9 @@ import {
   readingListItems,
   readingListAssignments,
   listCompletionBonuses,
+  messages,
+  messageConversations,
+  messageParticipants,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
@@ -282,6 +291,13 @@ export interface IStorage {
   // List completion bonuses
   createListCompletionBonus(bonus: InsertListCompletionBonus): Promise<ListCompletionBonus>;
   getListCompletionBonus(childUserId: string, listId: string): Promise<ListCompletionBonus | undefined>;
+
+  // Messages
+  createMessageConversation(conversation: InsertMessageConversation): Promise<MessageConversation>;
+  addMessageParticipant(participant: InsertMessageParticipant): Promise<MessageParticipant>;
+  sendMessage(message: InsertMessage): Promise<Message>;
+  getConversationMessages(conversationId: string): Promise<Message[]>;
+  getUserConversations(userId: string): Promise<MessageConversation[]>;
 }
 
 export class PgStorage implements IStorage {
@@ -2042,6 +2058,60 @@ export class PgStorage implements IStorage {
       )
       .limit(1);
     return result;
+  }
+
+  // Messages
+  async createMessageConversation(conversation: InsertMessageConversation): Promise<MessageConversation> {
+    const [result] = await getDb()
+      .insert(messageConversations)
+      .values(conversation)
+      .returning();
+    return result;
+  }
+
+  async addMessageParticipant(participant: InsertMessageParticipant): Promise<MessageParticipant> {
+    const [result] = await getDb()
+      .insert(messageParticipants)
+      .values(participant)
+      .returning();
+    return result;
+  }
+
+  async sendMessage(message: InsertMessage): Promise<Message> {
+    const [result] = await getDb()
+      .insert(messages)
+      .values(message)
+      .returning();
+    return result;
+  }
+
+  async getConversationMessages(conversationId: string): Promise<Message[]> {
+    return getDb()
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(desc(messages.createdAt));
+  }
+
+  async getUserConversations(userId: string): Promise<MessageConversation[]> {
+    const participations = await getDb()
+      .select({ conversationId: messageParticipants.conversationId })
+      .from(messageParticipants)
+      .where(eq(messageParticipants.userId, userId));
+
+    if (participations.length === 0) return [];
+
+    const convs = await getDb()
+      .select()
+      .from(messageConversations)
+      .where(
+        inArray(
+          messageConversations.id,
+          participations.map(p => p.conversationId)
+        )
+      );
+
+    return convs;
   }
 }
 

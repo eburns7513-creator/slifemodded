@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List } from "lucide-react";
+import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare } from "lucide-react";
+import { FamilyMessenger } from "./FamilyMessenger";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -42,6 +43,7 @@ export function TopBar() {
   const [, setLocation] = useLocation();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMessengerOpen, setIsMessengerOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
   const { toast } = useToast();
@@ -245,6 +247,15 @@ export function TopBar() {
           <div className="flex items-center gap-2">
             {user ? (
               <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsMessengerOpen(true)}
+                  data-testid="button-family-messenger"
+                >
+                  <MessageSquare className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                </Button>
+
                 <Button
                   variant="ghost"
                   size="icon"
@@ -543,6 +554,8 @@ export function TopBar() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <FamilyMessenger isOpen={isMessengerOpen} onOpenChange={setIsMessengerOpen} />
     </>
   );
 }

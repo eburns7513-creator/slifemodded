@@ -5318,6 +5318,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get parent user for child account
+  app.get("/api/family/parent", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user!.parentUserId) {
+        return res.status(404).json({ error: "Parent user not found" });
+      }
+
+      const parent = await storage.getUser(req.user!.parentUserId);
+      if (!parent) {
+        return res.status(404).json({ error: "Parent user not found" });
+      }
+
+      res.json(parent);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get parent user" });
+    }
+  });
+
+  // Create message conversation
+  app.post("/api/messages/conversations", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { participantIds, title } = req.body;
+      
+      if (!participantIds || !Array.isArray(participantIds) || participantIds.length === 0) {
+        return res.status(400).json({ error: "Invalid participants" });
+      }
+
+      // Create conversation
+      const conversation = await storage.createMessageConversation({
+        creatorId: req.user!.id,
+        title: title || "Conversation",
+      });
+
+      // Add creator as participant
+      await storage.addMessageParticipant({
+        conversationId: conversation.id,
+        userId: req.user!.id,
+      });
+
+      // Add selected participants
+      for (const userId of participantIds) {
+        await storage.addMessageParticipant({
+          conversationId: conversation.id,
+          userId,
+        });
+      }
+
+      res.json(conversation);
+    } catch (error) {
+      console.error("Error creating conversation:", error);
+      res.status(500).json({ error: "Failed to create conversation" });
+    }
+  });
+
+  // Get user's conversations
+  app.get("/api/messages/conversations", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const conversations = await storage.getUserConversations(req.user!.id);
+      res.json(conversations);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get conversations" });
+    }
+  });
+
+  // Send message
+  app.post("/api/messages/send", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { conversationId, content } = req.body;
+
+      if (!conversationId || !content) {
+        return res.status(400).json({ error: "Missing conversationId or content" });
+      }
+
+      const message = await storage.sendMessage({
+        conversationId,
+        senderId: req.user!.id,
+        content,
+      });
+
+      res.json(message);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
+  // Get conversation messages
+  app.get("/api/messages/conversations/:id/messages", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const messages = await storage.getConversationMessages(req.params.id);
+      res.json(messages);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get conversation messages" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
