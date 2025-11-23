@@ -275,6 +275,7 @@ export interface IStorage {
   unassignReadingListFromChild(readingListId: string, childUserId: string): Promise<void>;
   getChildReadingListAssignments(childUserId: string): Promise<ReadingListAssignment[]>;
   getListAssignmentsForChildren(readingListId: string): Promise<ReadingListAssignment[]>;
+  getParentAllAssignments(parentUserId: string): Promise<ReadingListAssignment[]>;
   getReadingListsContainingBook(bookId: string): Promise<ReadingList[]>;
   isReadingListComplete(listId: string, userId: string): Promise<boolean>;
 
@@ -1948,6 +1949,27 @@ export class PgStorage implements IStorage {
       .select()
       .from(readingListAssignments)
       .where(eq(readingListAssignments.readingListId, readingListId))
+      .orderBy(desc(readingListAssignments.assignedAt));
+  }
+
+  async getParentAllAssignments(parentUserId: string): Promise<ReadingListAssignment[]> {
+    // Get all reading lists created by this parent
+    const parentLists = await getDb()
+      .select({ id: readingLists.id })
+      .from(readingLists)
+      .where(eq(readingLists.userId, parentUserId));
+
+    if (parentLists.length === 0) {
+      return [];
+    }
+
+    const listIds = parentLists.map(l => l.id);
+
+    // Get all assignments for these lists
+    return await getDb()
+      .select()
+      .from(readingListAssignments)
+      .where(inArray(readingListAssignments.readingListId, listIds))
       .orderBy(desc(readingListAssignments.assignedAt));
   }
 

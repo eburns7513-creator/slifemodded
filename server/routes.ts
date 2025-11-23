@@ -5076,6 +5076,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all assignments for parent user (to identify which lists have been assigned)
+  app.get("/api/reading-lists/all-assignments", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (req.user?.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only parent accounts can view all assignments" });
+      }
+      
+      const assignments = await storage.getParentAllAssignments(req.user!.id);
+      res.json(assignments);
+    } catch (error) {
+      console.error("Error fetching all assignments:", error);
+      res.status(500).json({ error: "Failed to fetch all assignments" });
+    }
+  });
+
   app.post("/api/reading-lists", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { listName } = req.body;

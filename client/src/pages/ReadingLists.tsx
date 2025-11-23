@@ -114,6 +114,19 @@ export default function ReadingLists() {
     },
   });
 
+  // Fetch all assignments for parent user (to determine which lists have been assigned)
+  const { data: allAssignments = [] } = useQuery({
+    queryKey: ["/api/reading-lists/all-assignments"],
+    enabled: user?.userType === "Family/Team Account",
+    queryFn: async () => {
+      try {
+        return await apiRequest("GET", "/api/reading-lists/all-assignments");
+      } catch {
+        return [];
+      }
+    },
+  });
+
   // Fetch reading lists assigned to current user (child account)
   const { data: assignedLists = [] as AssignedReadingList[], isLoading: assignedListsLoading } = useQuery<AssignedReadingList[]>({
     queryKey: ["/api/reading-lists/assigned-to-me"],
@@ -233,7 +246,7 @@ export default function ReadingLists() {
             {/* Left Panel - Create and List Your Lists */}
             <div className="lg:col-span-1">
               <Card className="p-4 space-y-6">
-                {/* My Lists Section */}
+                {/* My Lists Section - Parent Accounts */}
                 {user?.userType === "Family/Team Account" && (
                   <>
                     <div>
@@ -258,26 +271,54 @@ export default function ReadingLists() {
                         </Button>
                       </div>
 
-                      {/* Lists */}
+                      {/* My Lists - lists without assignments */}
                       {listsLoading ? (
                         <p className="text-sm text-muted-foreground">Loading lists...</p>
                       ) : lists.length === 0 ? (
                         <p className="text-sm text-muted-foreground">No reading lists yet. Create one!</p>
                       ) : (
-                        <div className="space-y-2">
-                          {lists.map((list: ReadingList) => (
-                            <div key={list.id}>
-                              <Button
-                                className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
-                                onClick={() => setSelectedListId(list.id)}
-                                data-testid={`button-select-list-${list.id}`}
-                              >
-                                {list.listName}
-                              </Button>
-                            </div>
-                          ))}
+                        <div className="space-y-2 mb-6">
+                          {lists
+                            .filter((list: ReadingList) => !allAssignments.some((a: any) => a.readingListId === list.id))
+                            .map((list: ReadingList) => (
+                              <div key={list.id}>
+                                <Button
+                                  className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
+                                  onClick={() => setSelectedListId(list.id)}
+                                  data-testid={`button-select-list-${list.id}`}
+                                >
+                                  {list.listName}
+                                </Button>
+                              </div>
+                            ))}
                         </div>
                       )}
+
+                      {/* Assigned Lists section */}
+                      <div className="border-t pt-4">
+                        <h3 className="font-semibold text-base mb-4">Assigned Lists</h3>
+                        {listsLoading ? (
+                          <p className="text-sm text-muted-foreground">Loading lists...</p>
+                        ) : lists.filter((list: ReadingList) => allAssignments.some((a: any) => a.readingListId === list.id)).length === 0 ? (
+                          <p className="text-sm text-muted-foreground">No assigned lists yet.</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {lists
+                              .filter((list: ReadingList) => allAssignments.some((a: any) => a.readingListId === list.id))
+                              .map((list: ReadingList) => (
+                                <div key={list.id}>
+                                  <Button
+                                    className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
+                                    onClick={() => setSelectedListId(list.id)}
+                                    data-testid={`button-select-assigned-list-${list.id}`}
+                                  >
+                                    {list.listName}
+                                  </Button>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </>
                 )}
