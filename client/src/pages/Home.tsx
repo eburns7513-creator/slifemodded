@@ -639,7 +639,12 @@ export default function Home() {
     queryFn: async () => {
       if (!selectedBook) return [];
       const res = await fetch(`/api/books/${selectedBook.id}/pages`);
-      return res.json();
+      if (!res.ok) {
+        console.error("Failed to fetch pages:", res.status);
+        return [];
+      }
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
     },
     enabled: !!selectedBook,
   });
@@ -656,7 +661,7 @@ export default function Home() {
 
   // Analyze narration across all pages (excluding cover and section pages)
   const narrationInfo = useMemo(() => {
-    if (pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
+    if (!Array.isArray(pages) || pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
     
     // Filter to only section pages (exclude cover page and section title pages)
     const sectionPages = pages.filter(page => !page.isCoverPage && !page.isSectionPage);
