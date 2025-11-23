@@ -434,12 +434,19 @@ export default function ReadingLists() {
                         )}
                       </div>
                       {(lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus) && (
-                        <div className="flex items-center gap-2 whitespace-nowrap">
-                          <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-list-bonus-points" />
-                          <span className="font-semibold text-lg">
-                            {lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus}
-                          </span>
-                        </div>
+                        (() => {
+                          const isListComplete = selectedListItems.length > 0 && selectedListItems.every((item: ReadingListItem) => quizResultsMap[item.bookId]);
+                          const bonusPoints = lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus;
+                          
+                          return (
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              {!isListComplete && <span className="text-sm font-medium">Earn</span>}
+                              <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-list-bonus-points" />
+                              <span className="font-semibold text-lg">{bonusPoints}</span>
+                              {isListComplete && <span className="text-sm font-medium">Earned</span>}
+                            </div>
+                          );
+                        })()
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2">
