@@ -253,6 +253,19 @@ export function TopBar() {
           <div className="flex items-center gap-2">
             {user ? (
               <>
+                {userPoints && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setLocation("/rewards")}
+                    className="flex items-center gap-1"
+                    data-testid="button-rewards-store"
+                  >
+                    <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-points" />
+                    <span className="text-sm font-semibold" data-testid="text-points-count">{userPoints.totalPoints}</span>
+                  </Button>
+                )}
+
                 <Button
                   variant="ghost"
                   size="icon"
@@ -271,15 +284,6 @@ export function TopBar() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setIsSettingsOpen(true)}
-                  data-testid="button-display-settings"
-                >
-                  <Settings className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="icon"
                   onClick={() => setLocation("/notifications")}
                   data-testid="button-view-notifications"
                   className="relative"
@@ -291,19 +295,6 @@ export function TopBar() {
                     </span>
                   )}
                 </Button>
-
-                {userPoints && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setLocation("/rewards")}
-                    className="flex items-center gap-1"
-                    data-testid="button-rewards-store"
-                  >
-                    <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-points" />
-                    <span className="text-sm font-semibold" data-testid="text-points-count">{userPoints.totalPoints}</span>
-                  </Button>
-                )}
 
                 <Button
                   variant="ghost"
@@ -330,6 +321,15 @@ export function TopBar() {
                     Book Creator/Editor
                   </Button>
                 )}
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsSettingsOpen(true)}
+                  data-testid="button-display-settings"
+                >
+                  <Settings className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                </Button>
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
