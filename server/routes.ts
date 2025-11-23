@@ -5041,9 +5041,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!list) {
         return res.status(404).json({ error: "Reading list not found" });
       }
-      if (list.userId !== req.user!.id) {
+      
+      // Check if user is the owner or has been assigned this list
+      const isOwner = list.userId === req.user!.id;
+      let isAssigned = false;
+      if (!isOwner) {
+        const assignments = await storage.getChildReadingListAssignments(req.user!.id);
+        isAssigned = assignments.some(a => a.readingListId === req.params.id);
+      }
+      
+      if (!isOwner && !isAssigned) {
         return res.status(403).json({ error: "Not authorized to view this list" });
       }
+      
       const items = await storage.getReadingListItems(req.params.id);
       console.log("Reading list items result:", items);
       res.json(items);
