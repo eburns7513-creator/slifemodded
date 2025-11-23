@@ -45,17 +45,14 @@ export default function ReadingLists() {
     queryKey: ["/api/reading-lists"],
   });
 
-  const { data: selectedListItemsData, isLoading: itemsLoading } = useQuery({
+  const { data: selectedListItems = [] as ReadingListItem[], isLoading: itemsLoading } = useQuery<ReadingListItem[]>({
     queryKey: ["/api/reading-lists", selectedListId, "items"],
     enabled: !!selectedListId,
     queryFn: async () => {
       if (!selectedListId) return [];
-      const result = await apiRequest("GET", `/api/reading-lists/${selectedListId}/books`);
-      return Array.isArray(result) ? result : [];
+      return apiRequest("GET", `/api/reading-lists/${selectedListId}/books`);
     },
   });
-
-  const selectedListItems: ReadingListItem[] = Array.isArray(selectedListItemsData) ? selectedListItemsData : [];
 
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
