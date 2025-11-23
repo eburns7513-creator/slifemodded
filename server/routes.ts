@@ -4741,6 +4741,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get quiz result for a specific child user and book (for parents viewing child progress)
+  app.get("/api/books/:bookId/quiz-result/:childUserId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { bookId, childUserId } = req.params;
+      const db = getDb();
+      const { quizResults } = await import("@shared/schema");
+      
+      // Verify that the requesting user is the parent of the child
+      const child = await storage.getUser(childUserId);
+      if (!child || child.parentUserId !== req.user?.id) {
+        return res.status(403).json({ error: "Not authorized to view this child's progress" });
+      }
+      
+      const results = await db
+        .select()
+        .from(quizResults)
+        .where(and(
+          eq(quizResults.bookId, bookId),
+          eq(quizResults.userId, childUserId)
+        ))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.json({ result: null });
+      }
+      
+      const result = results[0];
+      
+      res.json({ 
+        result,
+        canRetake: true,
+        hoursUntilRetake: 0
+      });
+    } catch (error) {
+      console.error("Error fetching child quiz result:", error);
+      res.status(500).json({ error: "Failed to fetch child quiz result" });
+    }
+  });
+
   // Save quiz result
   app.post("/api/books/:bookId/quiz-result", requireAuth as any, async (req: AuthRequest, res) => {
     try {

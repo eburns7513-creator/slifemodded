@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { TopBar } from "@/components/TopBar";
@@ -61,6 +61,7 @@ export default function ReadingLists() {
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
   const [editingPointBonus, setEditingPointBonus] = useState<string>("");
+  const [selectedChildUserId, setSelectedChildUserId] = useState<string | null>(null);
 
   if (!user) {
     setLocation("/login");
@@ -88,13 +89,17 @@ export default function ReadingLists() {
 
   // Fetch quiz results for all books in the list
   const { data: quizResultsMap = {} as Record<string, boolean> } = useQuery({
-    queryKey: ["/api/books", "quiz-results", selectedListItems.map((item) => item.bookId).join(",")],
+    queryKey: ["/api/books", "quiz-results", selectedListItems.map((item) => item.bookId).join(","), selectedChildUserId],
     enabled: !!selectedListId && selectedListItems.length > 0,
     queryFn: async () => {
       const results: Record<string, boolean> = {};
       for (const item of selectedListItems) {
         try {
-          const response = await apiRequest("GET", `/api/books/${item.bookId}/quiz-result`);
+          // If viewing a specific child's progress, use the child-specific endpoint
+          const endpoint = selectedChildUserId 
+            ? `/api/books/${item.bookId}/quiz-result/${selectedChildUserId}`
+            : `/api/books/${item.bookId}/quiz-result`;
+          const response = await apiRequest("GET", endpoint);
           results[item.bookId] = response?.result !== null && response?.result !== undefined;
         } catch {
           results[item.bookId] = false;
@@ -132,6 +137,13 @@ export default function ReadingLists() {
     queryKey: ["/api/reading-lists/assigned-to-me"],
     enabled: user?.userType !== "Family/Team Account",
   });
+
+  // Clear selected child when changing lists
+  useEffect(() => {
+    if (selectedListId) {
+      setSelectedChildUserId(null);
+    }
+  }, [selectedListId]);
 
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
@@ -480,13 +492,28 @@ export default function ReadingLists() {
                         {listAssignments.map((assignment: any) => {
                           const child = childAccounts.find((c) => c.id === assignment.childUserId);
                           const assignedDate = new Date(assignment.assignedAt).toLocaleDateString();
+                          const isSelected = selectedChildUserId === assignment.childUserId;
                           return (
-                            <Badge key={assignment.id} className="bg-white text-gray-900 dark:bg-white dark:text-gray-900" data-testid={`badge-assigned-${assignment.childUserId}`}>
+                            <Badge 
+                              key={assignment.id} 
+                              className={`cursor-pointer transition-colors ${
+                                isSelected 
+                                  ? 'bg-blue-600 text-white dark:bg-blue-700' 
+                                  : 'bg-white text-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-100'
+                              }`}
+                              onClick={() => setSelectedChildUserId(isSelected ? null : assignment.childUserId)}
+                              data-testid={`badge-assigned-${assignment.childUserId}`}
+                            >
                               {child?.firstName || child?.email || "Unknown"} • {assignedDate}
                             </Badge>
                           );
                         })}
                       </div>
+                      {selectedChildUserId && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Viewing progress for {childAccounts.find(c => c.id === selectedChildUserId)?.firstName || "this child"}
+                        </p>
+                      )}
                     </div>
                   )}
 
