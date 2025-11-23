@@ -7,6 +7,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface ReadingList {
+  id: string;
+  listName: string;
+}
 
 interface ReadingListModalProps {
   open: boolean;
@@ -20,7 +26,7 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
   const [selectedListId, setSelectedListId] = useState<string>("");
   const [mode, setMode] = useState<"existing" | "new">("existing");
 
-  const { data: lists = [] } = useQuery({
+  const { data: lists = [] } = useQuery<ReadingList[]>({
     queryKey: ["/api/reading-lists"],
     enabled: open,
   });
@@ -104,16 +110,21 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
               {lists.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No reading lists yet. Create one first!</p>
               ) : (
-                <RadioGroup value={selectedListId} onValueChange={setSelectedListId}>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {lists.map((list) => (
-                      <div key={list.id} className="flex items-center space-x-2">
-                        <RadioGroupItem value={list.id} id={list.id} />
-                        <Label htmlFor={list.id}>{list.listName}</Label>
-                      </div>
-                    ))}
-                  </div>
-                </RadioGroup>
+                <>
+                  <Label htmlFor="list-select">Select a list</Label>
+                  <Select value={selectedListId} onValueChange={setSelectedListId}>
+                    <SelectTrigger id="list-select" data-testid="select-list">
+                      <SelectValue placeholder="Choose a reading list..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {lists.map((list) => (
+                        <SelectItem key={list.id} value={list.id}>
+                          {list.listName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </>
               )}
               <Button
                 onClick={handleAddToExisting}
