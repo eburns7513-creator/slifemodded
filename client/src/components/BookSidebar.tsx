@@ -86,7 +86,7 @@ export function BookSidebar({
   });
 
   // Use pages from the pages prop (already renumbered correctly) instead of fetching separately
-  const allSectionPages = Array.isArray(pages) ? pages.filter((p: any) => !p.isCoverPage && p.sectionId) : [];
+  const allSectionPages = pages.filter((p: any) => !p.isCoverPage && p.sectionId);
 
   // Auto-expand section containing current page
   useEffect(() => {

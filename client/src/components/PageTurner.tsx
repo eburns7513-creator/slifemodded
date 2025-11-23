@@ -89,7 +89,7 @@ export function PageTurner({
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
-  const currentPageData = Array.isArray(pages) ? pages.find((p) => p.pageNumber === currentPage) : undefined;
+  const currentPageData = pages.find((p) => p.pageNumber === currentPage);
 
   const handlePageTurn = (direction: "forward" | "back") => {
     if (isAnimating) return;
@@ -104,8 +104,8 @@ export function PageTurner({
   };
 
   const canGoBack = currentPage > 1;
-  const canGoForward = Array.isArray(pages) && currentPage <= pages.length; // Allow going forward from last page to quiz
-  const isLastPage = Array.isArray(pages) && currentPage === pages.length;
+  const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
+  const isLastPage = currentPage === pages.length;
   
   if (showQuiz && onRegenerateQuiz && onReturnToBeginning && book) {
     return (
