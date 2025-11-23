@@ -337,10 +337,11 @@ export default function RewardsStore() {
                     <CardFooter>
                       <Button
                         onClick={() => handleRedeem(firstUnredemedPurchase)}
+                        disabled={redemptionMutation.isPending}
                         className="w-full"
                         data-testid={`button-redeem-${item.id}`}
                       >
-                        Redeem Reward
+                        {redemptionMutation.isPending ? "Redeeming..." : "Redeem Reward"}
                       </Button>
                     </CardFooter>
                   </Card>
