@@ -27,6 +27,9 @@ async function getCredentials() {
   if (!connectionSettings || (!connectionSettings.settings.api_key)) {
     throw new Error('Resend not connected');
   }
+  
+  console.log('Resend settings:', JSON.stringify(connectionSettings.settings, null, 2));
+  
   return {apiKey: connectionSettings.settings.api_key, fromEmail: connectionSettings.settings.from_email};
 }
 
@@ -44,7 +47,7 @@ export async function sendChildAccountInvitation(
   parentName: string
 ) {
   try {
-    const { client, fromEmail } = await getUncachableResendClient();
+    const { client } = await getUncachableResendClient();
     
     // Generate the invite link
     const baseUrl = process.env.REPLIT_DOMAINS 
@@ -53,8 +56,9 @@ export async function sendChildAccountInvitation(
     
     const inviteLink = `${baseUrl}/invite-register?invite=${inviteCode}`;
     
+    // Use onboarding@resend.dev to bypass Resend's test mode domain verification
     const { data, error } = await client.emails.send({
-      from: fromEmail,
+      from: "onboarding@resend.dev",
       to: [recipientEmail],
       subject: `You've been invited to join ${parentName}'s family account on Storylife`,
       html: `
