@@ -99,9 +99,18 @@ export default function Checkout() {
       <TopBar />
       
       <div className="flex-1 p-6 max-w-4xl mx-auto w-full">
-        <h1 className="font-heading text-3xl font-bold mb-6" data-testid="text-checkout-title">
-          Checkout
-        </h1>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="font-heading text-3xl font-bold" data-testid="text-checkout-title">
+            Checkout
+          </h1>
+          <Button 
+            variant="outline" 
+            onClick={() => setLocation("/")}
+            data-testid="button-back-home"
+          >
+            Back to Home
+          </Button>
+        </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           <div className="md:col-span-2">
