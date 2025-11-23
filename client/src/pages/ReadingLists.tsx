@@ -25,6 +25,7 @@ interface ReadingListItem {
   book?: {
     id: string;
     title: string;
+    category?: string;
     coverImageUrl?: string;
   };
 }
@@ -196,7 +197,12 @@ export default function ReadingLists() {
                         >
                           <div className="flex-1">
                             <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
-                            <p className="text-sm text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
+                            <div className="flex gap-3 mt-1">
+                              {item.book?.category && (
+                                <p className="text-xs text-muted-foreground">{item.book.category}</p>
+                              )}
+                              <p className="text-xs text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
+                            </div>
                           </div>
                           <div className="flex gap-2">
                             <Link href={`/?book=${item.bookId}`}>
