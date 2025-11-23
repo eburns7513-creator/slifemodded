@@ -93,7 +93,7 @@ export default function OrderHistory() {
                         <div className="flex items-center gap-1">
                           <DollarSign className="w-4 h-4" />
                           <span data-testid={`text-order-amount-${order.id}`}>
-                            ${order.totalAmount}
+                            ${order.totalPrice}
                           </span>
                         </div>
                       </div>

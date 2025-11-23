@@ -4017,7 +4017,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Clear cart
       await storage.clearCart(req.user!.id);
 
-      res.json({ orderId: order.id, totalAmount: order.totalAmount });
+      res.json({ orderId: order.id, totalAmount: order.totalPrice });
     } catch (error) {
       console.error("Checkout error:", error);
       res.status(500).json({ error: "Failed to complete checkout" });

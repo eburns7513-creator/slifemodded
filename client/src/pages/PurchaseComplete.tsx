@@ -70,7 +70,7 @@ export default function PurchaseComplete() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total Amount:</span>
-                  <span className="font-medium" data-testid="text-order-total">${order.totalAmount}</span>
+                  <span className="font-medium" data-testid="text-order-total">${order.totalPrice}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Status:</span>
