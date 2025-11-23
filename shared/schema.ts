@@ -402,8 +402,10 @@ export type UploadedImage = typeof uploadedImages.$inferSelect;
 export const accountInvitations = pgTable("account_invitations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  childEmail: text("child_email").notNull(),
-  status: text("status").notNull().default("pending"), // pending | accepted | rejected
+  email: text("email").notNull(),
+  inviteCode: text("invite_code").notNull().unique(),
+  status: text("status").notNull().default("pending"), // pending | accepted | disabled | expired
+  expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
