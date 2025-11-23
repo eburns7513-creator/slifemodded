@@ -22,6 +22,7 @@ export default function Notifications() {
 
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
+    refetchInterval: 5000,
   });
 
   const markAsReadMutation = useMutation({
