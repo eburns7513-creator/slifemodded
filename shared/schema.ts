@@ -302,6 +302,7 @@ export const orderItems = pgTable("order_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   orderId: varchar("order_id").notNull().references(() => orders.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull(),
+  quantity: integer("quantity").notNull(),
   price: text("price").notNull(),
 });
 
