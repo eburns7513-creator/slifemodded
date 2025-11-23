@@ -2,6 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Trash2, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
@@ -114,12 +115,12 @@ export default function Cart() {
                     <div className="flex-1 flex items-end justify-between">
                       <div>
                         <h3 className="font-medium text-lg mb-2">{item.book?.title || "Unknown Book"}</h3>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-2">
                           <p className="text-sm text-muted-foreground">${item.book?.price || "0.00"}</p>
                           {user?.userType === "Family/Team Account" && item.user && (
-                            <p className="text-xs text-muted-foreground">
-                              From: <span className="font-medium">{item.user.firstName || item.user.pseudonym || item.user.email}</span>
-                            </p>
+                            <Badge variant="secondary" className="w-fit">
+                              {item.user.firstName || item.user.pseudonym || item.user.email}
+                            </Badge>
                           )}
                         </div>
                       </div>
