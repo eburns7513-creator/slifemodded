@@ -475,7 +475,7 @@ export default function ReadingLists() {
                         })()
                       )}
                     </div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
                       {user?.userType === "Family/Team Account" && !assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
                         <div className="flex items-center gap-2">
                           <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-bonus-points" />
@@ -499,7 +499,7 @@ export default function ReadingLists() {
                           </Button>
                         </div>
                       )}
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 ml-auto">
                         {user?.userType === "Family/Team Account" && childAccounts.length > 0 && (
                           <Button
                             variant="default"
