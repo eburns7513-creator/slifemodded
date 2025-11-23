@@ -401,7 +401,10 @@ export default function ReadingLists() {
                                 >
                                   <div className="flex flex-col items-start min-w-0">
                                     <span className="truncate">{assignment.list?.listName || "Unknown"}</span>
-                                    <span className="text-xs opacity-80">by {assignment.parentName}</span>
+                                    <span className="text-xs opacity-80">
+                                      by {assignment.parentName}
+                                      {assignment.list?.pointBonus ? ` • ${assignment.list.pointBonus} bonus points` : ''}
+                                    </span>
                                   </div>
                                 </Button>
                               </div>
