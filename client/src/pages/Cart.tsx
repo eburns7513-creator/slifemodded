@@ -2,7 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Trash2, Plus, Minus } from "lucide-react";
+import { Trash2, Plus, Minus, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -16,6 +16,11 @@ export default function Cart() {
   const { data: cartItems = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/cart"],
     enabled: !!user,
+  });
+
+  const { data: parentPurchasesSettings } = useQuery<{ purchasesEnabled: boolean }>({
+    queryKey: ["/api/family/purchases-settings"],
+    enabled: !!user && !!user.parentUserId && user.userType !== "Family/Team Account",
   });
 
   const updateQuantityMutation = useMutation({
@@ -59,6 +64,17 @@ export default function Cart() {
     const price = parseFloat(item.book?.price || "0");
     return sum + (price * item.quantity);
   }, 0);
+
+  // Check if purchases are enabled for this user
+  // For child accounts, check parent's setting; for parent accounts, check their own setting
+  let purchasesEnabled = true;
+  if (user.parentUserId && user.userType !== "Family/Team Account") {
+    // This is a child account - check parent's purchases setting
+    purchasesEnabled = parentPurchasesSettings?.purchasesEnabled !== false;
+  } else if (user.userType === "Family/Team Account") {
+    // This is a parent account - check their own purchases setting
+    purchasesEnabled = user.purchasesEnabled !== false;
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -164,12 +180,21 @@ export default function Cart() {
                     <span>Total</span>
                     <span data-testid="text-cart-total-amount">${totalAmount.toFixed(2)}</span>
                   </div>
+                  {!purchasesEnabled && (
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-md p-3 flex gap-2">
+                      <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+                      <p className="text-sm text-destructive">
+                        Purchases are currently disabled by your parent account.
+                      </p>
+                    </div>
+                  )}
                   <Button 
                     className="w-full mt-4" 
                     onClick={() => setLocation("/checkout")}
+                    disabled={!purchasesEnabled}
                     data-testid="button-checkout"
                   >
-                    Proceed to Checkout
+                    {purchasesEnabled ? "Proceed to Checkout" : "Purchases Disabled"}
                   </Button>
                   <Button variant="outline" className="w-full" onClick={() => setLocation("/")} data-testid="button-continue-shopping-summary">
                     Continue Shopping

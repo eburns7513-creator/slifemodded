@@ -2993,6 +2993,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Parent purchases settings
+  app.get("/api/family/purchases-settings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can access purchases settings" });
+      }
+
+      res.json({ purchasesEnabled: req.user.purchasesEnabled });
+    } catch (error) {
+      console.error("Error fetching purchases settings:", error);
+      res.status(500).json({ error: "Failed to fetch purchases settings" });
+    }
+  });
+
+  app.post("/api/family/purchases-settings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can update purchases settings" });
+      }
+
+      const { purchasesEnabled } = req.body;
+      
+      if (typeof purchasesEnabled !== "boolean") {
+        return res.status(400).json({ error: "purchasesEnabled must be a boolean" });
+      }
+
+      const updatedUser = await storage.updateUserPurchasesEnabled(req.user.id, purchasesEnabled);
+      res.json({ purchasesEnabled: updatedUser.purchasesEnabled });
+    } catch (error) {
+      console.error("Error updating purchases settings:", error);
+      res.status(500).json({ error: "Failed to update purchases settings" });
+    }
+  });
+
   app.get("/api/user/points", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

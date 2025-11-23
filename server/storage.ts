@@ -126,6 +126,7 @@ export interface IStorage {
   linkGoogleAccount(userId: string, googleId: string, profileImageUrl?: string | null): Promise<User>;
   updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }): Promise<User | undefined>;
   updateUserMessagingEnabled(id: string, messagingEnabled: boolean): Promise<User>;
+  updateUserPurchasesEnabled(id: string, purchasesEnabled: boolean): Promise<User>;
   
   // Books
   getBooks(userId?: string, includePublic?: boolean): Promise<Book[]>;
@@ -387,6 +388,15 @@ export class PgStorage implements IStorage {
     const [updated] = await getDb()
       .update(users)
       .set({ messagingEnabled })
+      .where(eq(users.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateUserPurchasesEnabled(id: string, purchasesEnabled: boolean): Promise<User> {
+    const [updated] = await getDb()
+      .update(users)
+      .set({ purchasesEnabled })
       .where(eq(users.id, id))
       .returning();
     return updated;

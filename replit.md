@@ -29,7 +29,20 @@ The application employs a custom theme system to differentiate between a child-f
 
 ## Recent Changes
 
-### Family Messenger Messaging Toggle (LATEST FIX)
+### Parent-Controlled Purchases Toggle (LATEST)
+- Added `purchasesEnabled` field to users table for global parent account control
+- Implemented toggle in "Parent Account Settings" section of Family Management page
+- Child accounts can still add items to cart when purchases are disabled
+- Checkout button is disabled with alert message when parent has disabled purchases
+- Backend API endpoints:
+  - `GET /api/family/purchases-settings` - Get parent's purchases setting
+  - `POST /api/family/purchases-settings` - Update parent's purchases setting
+- Frontend checks parent's purchases setting on child cart page
+- For child accounts: checks parent's `purchasesEnabled` setting
+- For parent accounts: checks their own `purchasesEnabled` setting
+- Database column added via SQL: `ALTER TABLE users ADD COLUMN purchases_enabled boolean NOT NULL DEFAULT true`
+
+### Family Messenger Messaging Toggle
 - Fixed child accounts not displaying in Family Account Manager by adding missing `messagingEnabled` column to database
 - Added `messagingEnabled` field to `userDisplayPreferences` table schema with default value of `true`
 - Implemented parent-controlled messaging toggle in child account settings under "Book Creator Access" section

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -106,9 +106,15 @@ export default function FamilyManagement() {
   const [rewardPreviewUrl, setRewardPreviewUrl] = useState<string>("");
   const [selectedChildForRedemptions, setSelectedChildForRedemptions] = useState<string>("");
   const [parentMessagingEnabled, setParentMessagingEnabled] = useState(true);
+  const [parentPurchasesEnabled, setParentPurchasesEnabled] = useState(true);
 
-  const { data: messagingSettings } = useQuery({
+  const { data: messagingSettings } = useQuery<{ messagingEnabled: boolean }>({
     queryKey: ["/api/family/messaging-settings"],
+    enabled: user?.userType === "Family/Team Account",
+  });
+
+  const { data: purchasesSettings } = useQuery<{ purchasesEnabled: boolean }>({
+    queryKey: ["/api/family/purchases-settings"],
     enabled: user?.userType === "Family/Team Account",
   });
 
@@ -117,6 +123,12 @@ export default function FamilyManagement() {
       setParentMessagingEnabled(messagingSettings.messagingEnabled);
     }
   }, [messagingSettings]);
+
+  useEffect(() => {
+    if (purchasesSettings?.purchasesEnabled !== undefined) {
+      setParentPurchasesEnabled(purchasesSettings.purchasesEnabled);
+    }
+  }, [purchasesSettings]);
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
     queryKey: ["/api/family/children"],
@@ -206,6 +218,27 @@ export default function FamilyManagement() {
       toast({
         title: "Error",
         description: error.message || "Failed to update messaging settings.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updatePurchasesSettingsMutation = useMutation({
+    mutationFn: async (purchasesEnabled: boolean) => {
+      return apiRequest("POST", "/api/family/purchases-settings", { purchasesEnabled });
+    },
+    onSuccess: (data) => {
+      setParentPurchasesEnabled(data.purchasesEnabled);
+      queryClient.invalidateQueries({ queryKey: ["/api/family/purchases-settings"] });
+      toast({
+        title: "Settings updated",
+        description: `Purchases have been ${data.purchasesEnabled ? "enabled" : "disabled"}.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update purchases settings.",
         variant: "destructive",
       });
     },
@@ -533,7 +566,7 @@ export default function FamilyManagement() {
           <CardDescription>Configure settings for your Family/Team account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between border-b pb-4">
             <div className="space-y-0.5">
               <Label htmlFor="parent-messaging" className="font-normal">
                 Family Messenger
@@ -550,6 +583,25 @@ export default function FamilyManagement() {
               }
               disabled={updateMessagingSettingsMutation.isPending}
               data-testid="switch-parent-messaging"
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="parent-purchases" className="font-normal">
+                Enable Purchases
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Allow children to purchase books
+              </p>
+            </div>
+            <Switch
+              id="parent-purchases"
+              checked={parentPurchasesEnabled}
+              onCheckedChange={(enabled) =>
+                updatePurchasesSettingsMutation.mutate(enabled)
+              }
+              disabled={updatePurchasesSettingsMutation.isPending}
+              data-testid="switch-parent-purchases"
             />
           </div>
         </CardContent>

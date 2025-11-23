@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   userType: text("user_type").notNull().default("Reader"), // "Reader" | "Content Creator" | "Family/Team Account"
   bookCreatorEnabled: boolean("book_creator_enabled").notNull().default(false), // Controls access to book creator features
   messagingEnabled: boolean("messaging_enabled").notNull().default(true), // Global messaging toggle for parents, default enabled
+  purchasesEnabled: boolean("purchases_enabled").notNull().default(true), // Global purchases toggle for parents, default enabled
   parentUserId: varchar("parent_user_id"),
   firstName: text("first_name"),
   lastName: text("last_name"),
