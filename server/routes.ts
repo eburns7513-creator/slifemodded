@@ -5081,6 +5081,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Assign reading list to children
+  app.post("/api/reading-lists/:id/assign-children", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { childUserIds } = req.body;
+      if (!childUserIds || !Array.isArray(childUserIds)) {
+        return res.status(400).json({ error: "Invalid child user IDs" });
+      }
+
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to assign this list" });
+      }
+
+      // Verify all child IDs belong to this parent
+      const children = await storage.getChildAccounts(req.user!.id);
+      const childIds = new Set(children.map(c => c.id));
+      for (const childId of childUserIds) {
+        if (!childIds.has(childId)) {
+          return res.status(403).json({ error: "Not authorized to assign to this child" });
+        }
+      }
+
+      const assignments = await storage.assignReadingListToChildren(req.user!.id, req.params.id, childUserIds);
+      res.json(assignments);
+    } catch (error) {
+      console.error("Error assigning reading list to children:", error);
+      res.status(500).json({ error: "Failed to assign reading list to children" });
+    }
+  });
+
+  // Get reading list assignments for a child
+  app.get("/api/reading-lists/:id/child-assignments", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to view assignments" });
+      }
+
+      const assignments = await storage.getListAssignmentsForChildren(req.params.id);
+      res.json(assignments);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get reading list assignments" });
+    }
+  });
+
+  // Unassign reading list from a child
+  app.delete("/api/reading-lists/:id/assign-children/:childId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to unassign this list" });
+      }
+
+      await storage.unassignReadingListFromChild(req.params.id, req.params.childId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to unassign reading list from child" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

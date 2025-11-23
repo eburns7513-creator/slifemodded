@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, BookOpen } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Trash2, Plus, BookOpen, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { useLocation, Link } from "wouter";
@@ -31,12 +33,22 @@ interface ReadingListItem {
   };
 }
 
+interface User {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  userType?: string;
+}
+
 export default function ReadingLists() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [newListName, setNewListName] = useState("");
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  const [showAssignDialog, setShowAssignDialog] = useState(false);
+  const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
 
   if (!user) {
     setLocation("/login");
@@ -45,6 +57,12 @@ export default function ReadingLists() {
 
   const { data: lists = [] as ReadingList[], isLoading: listsLoading } = useQuery<ReadingList[]>({
     queryKey: ["/api/reading-lists"],
+  });
+
+  // Fetch child accounts for parent users
+  const { data: childAccounts = [] } = useQuery<User[]>({
+    queryKey: ["/api/family/children"],
+    enabled: user?.userType === "Family/Team Account",
   });
 
   const { data: selectedListItems = [] as ReadingListItem[], isLoading: itemsLoading } = useQuery<ReadingListItem[]>({
@@ -119,12 +137,38 @@ export default function ReadingLists() {
     },
   });
 
+  const assignListMutation = useMutation({
+    mutationFn: async (childUserIds: string[]) => {
+      if (!selectedListId) return;
+      return apiRequest("POST", `/api/reading-lists/${selectedListId}/assign-children`, { childUserIds });
+    },
+    onSuccess: () => {
+      toast({ title: "Reading list assigned to children!" });
+      setShowAssignDialog(false);
+      setSelectedChildren([]);
+      if (selectedListId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/reading-lists", selectedListId, "child-assignments"] });
+      }
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to assign reading list", variant: "destructive" });
+    },
+  });
+
   const handleCreateList = async () => {
     if (!newListName.trim()) {
       toast({ title: "Error", description: "Please enter a list name", variant: "destructive" });
       return;
     }
     await createListMutation.mutateAsync(newListName);
+  };
+
+  const handleAssignList = async () => {
+    if (selectedChildren.length === 0) {
+      toast({ title: "Error", description: "Please select at least one child", variant: "destructive" });
+      return;
+    }
+    await assignListMutation.mutateAsync(selectedChildren);
   };
 
   return (
@@ -186,20 +230,35 @@ export default function ReadingLists() {
             {/* Right Panel - List Contents */}
             <div className="lg:col-span-3">
               {selectedListId ? (
+                <>
                 <Card className="p-6">
                   <div className="flex items-center justify-between p-3 mb-6">
                     <h2 className="font-semibold text-lg">
                       {lists.find((l: ReadingList) => l.id === selectedListId)?.listName}
                     </h2>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => deleteListMutation.mutate(selectedListId)}
-                      disabled={deleteListMutation.isPending}
-                      data-testid="button-delete-list"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <div className="flex gap-2">
+                      {user?.userType === "Family/Team Account" && childAccounts.length > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setShowAssignDialog(true)}
+                          disabled={assignListMutation.isPending}
+                          data-testid="button-assign-list"
+                        >
+                          <Share2 className="w-4 h-4 mr-2" />
+                          Assign
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deleteListMutation.mutate(selectedListId)}
+                        disabled={deleteListMutation.isPending}
+                        data-testid="button-delete-list"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
 
                   {itemsLoading ? (
@@ -266,6 +325,50 @@ export default function ReadingLists() {
                     </div>
                   )}
                 </Card>
+
+                {/* Assign Dialog */}
+                <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
+                  <DialogContent data-testid="dialog-assign-list">
+                    <DialogHeader>
+                      <DialogTitle>Assign Reading List to Children</DialogTitle>
+                      <DialogDescription>Select which child accounts should have access to this reading list</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3 max-h-64 overflow-y-auto">
+                      {childAccounts.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No child accounts found</p>
+                      ) : (
+                        childAccounts.map((child) => (
+                          <div key={child.id} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`child-${child.id}`}
+                              checked={selectedChildren.includes(child.id)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setSelectedChildren([...selectedChildren, child.id]);
+                                } else {
+                                  setSelectedChildren(selectedChildren.filter((id) => id !== child.id));
+                                }
+                              }}
+                              data-testid={`checkbox-child-${child.id}`}
+                            />
+                            <label htmlFor={`child-${child.id}`} className="text-sm font-medium cursor-pointer">
+                              {child.firstName || child.email}
+                            </label>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <Button
+                      onClick={handleAssignList}
+                      disabled={selectedChildren.length === 0 || assignListMutation.isPending}
+                      className="w-full"
+                      data-testid="button-confirm-assign"
+                    >
+                      {assignListMutation.isPending ? "Assigning..." : "Assign List"}
+                    </Button>
+                  </DialogContent>
+                </Dialog>
+                </>
               ) : (
                 <Card className="p-6 text-center text-muted-foreground">
                   Select a list to view and manage books

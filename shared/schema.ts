@@ -528,6 +528,21 @@ export const insertReadingListItemSchema = createInsertSchema(readingListItems).
 export type InsertReadingListItem = z.infer<typeof insertReadingListItemSchema>;
 export type ReadingListItem = typeof readingListItems.$inferSelect;
 
+// Reading list assignments table - parent assigns reading lists to child accounts
+export const readingListAssignments = pgTable("reading_list_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  readingListId: varchar("reading_list_id").notNull().references(() => readingLists.id, { onDelete: 'cascade' }),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  assignedAt: timestamp("assigned_at").notNull().defaultNow(),
+}, (table) => ({
+  parentChildListUnique: unique().on(table.readingListId, table.childUserId),
+}));
+
+export const insertReadingListAssignmentSchema = createInsertSchema(readingListAssignments).omit({ id: true, assignedAt: true });
+export type InsertReadingListAssignment = z.infer<typeof insertReadingListAssignmentSchema>;
+export type ReadingListAssignment = typeof readingListAssignments.$inferSelect;
+
 // Quiz results table - tracks quiz scores for each user per book
 export const quizResults = pgTable("quiz_results", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

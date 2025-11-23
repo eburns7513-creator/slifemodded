@@ -57,6 +57,8 @@ import {
   type InsertReadingList,
   type ReadingListItem,
   type InsertReadingListItem,
+  type ReadingListAssignment,
+  type InsertReadingListAssignment,
   books,
   characters,
   soundEffects,
@@ -89,6 +91,7 @@ import {
   rewardsPurchases,
   readingLists,
   readingListItems,
+  readingListAssignments,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
@@ -262,6 +265,12 @@ export interface IStorage {
   getReadingListItems(listId: string): Promise<(ReadingListItem & { book?: Book })[]>;
   addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem>;
   removeBookFromReadingList(listId: string, bookId: string): Promise<void>;
+  
+  // Reading List Assignments (parent assigns lists to children)
+  assignReadingListToChildren(parentUserId: string, readingListId: string, childUserIds: string[]): Promise<ReadingListAssignment[]>;
+  unassignReadingListFromChild(readingListId: string, childUserId: string): Promise<void>;
+  getChildReadingListAssignments(childUserId: string): Promise<ReadingListAssignment[]>;
+  getListAssignmentsForChildren(readingListId: string): Promise<ReadingListAssignment[]>;
 }
 
 export class PgStorage implements IStorage {
@@ -1861,6 +1870,66 @@ export class PgStorage implements IStorage {
     await getDb()
       .delete(readingListItems)
       .where(and(eq(readingListItems.readingListId, listId), eq(readingListItems.bookId, bookId)));
+  }
+
+  // Reading List Assignments
+  async assignReadingListToChildren(parentUserId: string, readingListId: string, childUserIds: string[]): Promise<ReadingListAssignment[]> {
+    const assignments = await Promise.all(
+      childUserIds.map(async (childUserId) => {
+        const existing = await getDb()
+          .select()
+          .from(readingListAssignments)
+          .where(
+            and(
+              eq(readingListAssignments.readingListId, readingListId),
+              eq(readingListAssignments.childUserId, childUserId)
+            )
+          )
+          .limit(1);
+        
+        if (existing.length > 0) {
+          return existing[0];
+        }
+
+        const [assignment] = await getDb()
+          .insert(readingListAssignments)
+          .values({
+            readingListId,
+            parentUserId,
+            childUserId,
+          })
+          .returning();
+        return assignment;
+      })
+    );
+    return assignments;
+  }
+
+  async unassignReadingListFromChild(readingListId: string, childUserId: string): Promise<void> {
+    await getDb()
+      .delete(readingListAssignments)
+      .where(
+        and(
+          eq(readingListAssignments.readingListId, readingListId),
+          eq(readingListAssignments.childUserId, childUserId)
+        )
+      );
+  }
+
+  async getChildReadingListAssignments(childUserId: string): Promise<ReadingListAssignment[]> {
+    return await getDb()
+      .select()
+      .from(readingListAssignments)
+      .where(eq(readingListAssignments.childUserId, childUserId))
+      .orderBy(desc(readingListAssignments.assignedAt));
+  }
+
+  async getListAssignmentsForChildren(readingListId: string): Promise<ReadingListAssignment[]> {
+    return await getDb()
+      .select()
+      .from(readingListAssignments)
+      .where(eq(readingListAssignments.readingListId, readingListId))
+      .orderBy(desc(readingListAssignments.assignedAt));
   }
 }
 
