@@ -2951,6 +2951,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Parent messaging settings
+  app.get("/api/family/messaging-settings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can access messaging settings" });
+      }
+
+      res.json({ messagingEnabled: req.user.messagingEnabled });
+    } catch (error) {
+      console.error("Error fetching messaging settings:", error);
+      res.status(500).json({ error: "Failed to fetch messaging settings" });
+    }
+  });
+
+  app.post("/api/family/messaging-settings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can update messaging settings" });
+      }
+
+      const { messagingEnabled } = req.body;
+      
+      if (typeof messagingEnabled !== "boolean") {
+        return res.status(400).json({ error: "messagingEnabled must be a boolean" });
+      }
+
+      const updatedUser = await storage.updateUserMessagingEnabled(req.user.id, messagingEnabled);
+      res.json({ messagingEnabled: updatedUser.messagingEnabled });
+    } catch (error) {
+      console.error("Error updating messaging settings:", error);
+      res.status(500).json({ error: "Failed to update messaging settings" });
+    }
+  });
+
   app.get("/api/user/points", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

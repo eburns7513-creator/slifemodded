@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2 } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -105,6 +105,18 @@ export default function FamilyManagement() {
   const [rewardSelectedFile, setRewardSelectedFile] = useState<File | null>(null);
   const [rewardPreviewUrl, setRewardPreviewUrl] = useState<string>("");
   const [selectedChildForRedemptions, setSelectedChildForRedemptions] = useState<string>("");
+  const [parentMessagingEnabled, setParentMessagingEnabled] = useState(true);
+
+  const { data: messagingSettings } = useQuery({
+    queryKey: ["/api/family/messaging-settings"],
+    enabled: user?.userType === "Family/Team Account",
+  });
+
+  useEffect(() => {
+    if (messagingSettings?.messagingEnabled !== undefined) {
+      setParentMessagingEnabled(messagingSettings.messagingEnabled);
+    }
+  }, [messagingSettings]);
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
     queryKey: ["/api/family/children"],
@@ -173,6 +185,27 @@ export default function FamilyManagement() {
       toast({
         title: "Error",
         description: error.message || "Failed to update book creator access.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMessagingSettingsMutation = useMutation({
+    mutationFn: async (messagingEnabled: boolean) => {
+      return apiRequest("POST", "/api/family/messaging-settings", { messagingEnabled });
+    },
+    onSuccess: (data) => {
+      setParentMessagingEnabled(data.messagingEnabled);
+      queryClient.invalidateQueries({ queryKey: ["/api/family/messaging-settings"] });
+      toast({
+        title: "Settings updated",
+        description: `Family Messenger has been ${data.messagingEnabled ? "enabled" : "disabled"}.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update messaging settings.",
         variant: "destructive",
       });
     },
@@ -490,6 +523,37 @@ export default function FamilyManagement() {
           </Button>
         </Link>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MessageSquare className="w-5 h-5" />
+            Parent Account Settings
+          </CardTitle>
+          <CardDescription>Configure settings for your Family/Team account</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="parent-messaging" className="font-normal">
+                Family Messenger
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Enable or disable family messaging for your account
+              </p>
+            </div>
+            <Switch
+              id="parent-messaging"
+              checked={parentMessagingEnabled}
+              onCheckedChange={(enabled) =>
+                updateMessagingSettingsMutation.mutate(enabled)
+              }
+              disabled={updateMessagingSettingsMutation.isPending}
+              data-testid="switch-parent-messaging"
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
