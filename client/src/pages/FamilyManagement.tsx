@@ -144,12 +144,27 @@ export default function FamilyManagement() {
     mutationFn: async (email: string) => {
       return apiRequest("POST", "/api/family/send-invite", { email });
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/family/invitations"] });
-      toast({
-        title: "Invitation sent",
-        description: "An invitation has been sent to the email address.",
-      });
+      
+      if (data.emailError) {
+        if (data.emailError.statusCode === 403) {
+          toast({
+            title: "Invitation created (email not sent)",
+            description: `Email could not be sent. You can manually share this invite code: ${data.inviteCode}`,
+          });
+        } else {
+          toast({
+            title: "Invitation created (email not sent)",
+            description: `Invitation created but email failed: ${data.emailError.message}. Share code: ${data.inviteCode}`,
+          });
+        }
+      } else {
+        toast({
+          title: "Invitation sent",
+          description: "An invitation has been sent to the email address.",
+        });
+      }
       setInviteEmail("");
     },
     onError: (error: Error) => {

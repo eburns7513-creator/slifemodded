@@ -2658,6 +2658,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const invitation = await storage.createAccountInvitation(req.user.id, email, expiresAt);
       
       // Send the invitation email
+      let emailSent = false;
+      let emailError: any = null;
       try {
         const { sendChildAccountInvitation } = await import("./email.js");
         await sendChildAccountInvitation(
@@ -2665,13 +2667,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           invitation.inviteCode,
           req.user.username || req.user.email
         );
-      } catch (emailError) {
-        console.error("Failed to send invitation email:", emailError);
+        emailSent = true;
+      } catch (error) {
+        console.error("Failed to send invitation email:", error);
+        emailError = error;
         // Don't fail the entire request if email fails - the invitation is still created
         // User can manually share the invite code
       }
       
-      res.json(invitation);
+      res.json({
+        ...invitation,
+        emailSent,
+        emailError: emailError ? {
+          message: emailError.message || "Failed to send email",
+          statusCode: emailError.statusCode
+        } : null
+      });
     } catch (error) {
       res.status(500).json({ error: "Failed to send invitation" });
     }
