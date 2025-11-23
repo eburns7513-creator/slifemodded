@@ -215,7 +215,7 @@ export default function ReadingLists() {
                           key={item.id}
                           className={`flex items-center justify-between p-3 border rounded-md transition-colors ${
                             isCompleted 
-                              ? 'bg-green-50 border-green-300 dark:bg-green-950 dark:border-green-700' 
+                              ? 'bg-green-600 border-green-700 text-white dark:bg-green-700 dark:border-green-800' 
                               : ''
                           }`}
                           data-testid={`item-book-${item.bookId}`}
