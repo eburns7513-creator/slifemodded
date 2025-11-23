@@ -2,7 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Trash2, Plus, Minus, AlertCircle } from "lucide-react";
+import { Trash2, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -21,18 +21,6 @@ export default function Cart() {
   const { data: parentPurchasesSettings } = useQuery<{ purchasesEnabled: boolean }>({
     queryKey: ["/api/family/purchases-settings"],
     enabled: !!user && !!user.parentUserId && user.userType !== "Family/Team Account",
-  });
-
-  const updateQuantityMutation = useMutation({
-    mutationFn: async ({ id, quantity }: { id: string; quantity: number }) => {
-      if (quantity <= 0) {
-        return apiRequest("DELETE", `/api/cart/${id}`);
-      }
-      return apiRequest("PATCH", `/api/cart/${id}`, { quantity });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
-    },
   });
 
   const removeItemMutation = useMutation({
@@ -62,7 +50,7 @@ export default function Cart() {
 
   const totalAmount = cartItems.reduce((sum, item) => {
     const price = parseFloat(item.book?.price || "0");
-    return sum + (price * item.quantity);
+    return sum + price;
   }, 0);
 
   // Check if purchases are enabled for this user
@@ -126,42 +114,20 @@ export default function Cart() {
                         className="w-24 h-32 object-cover rounded"
                       />
                     )}
-                    <div className="flex-1">
-                      <h3 className="font-medium text-lg mb-2">{item.book?.title || "Unknown Book"}</h3>
-                      <p className="text-sm text-muted-foreground mb-3">${item.book?.price || "0.00"}</p>
-                      
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            onClick={() => updateQuantityMutation.mutate({ id: item.id, quantity: item.quantity - 1 })}
-                            disabled={updateQuantityMutation.isPending}
-                            data-testid={`button-decrease-quantity-${item.id}`}
-                          >
-                            <Minus className="w-4 h-4" />
-                          </Button>
-                          <span className="w-8 text-center" data-testid={`text-quantity-${item.id}`}>{item.quantity}</span>
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            onClick={() => updateQuantityMutation.mutate({ id: item.id, quantity: item.quantity + 1 })}
-                            disabled={updateQuantityMutation.isPending}
-                            data-testid={`button-increase-quantity-${item.id}`}
-                          >
-                            <Plus className="w-4 h-4" />
-                          </Button>
-                        </div>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => removeItemMutation.mutate(item.id)}
-                          disabled={removeItemMutation.isPending}
-                          data-testid={`button-remove-item-${item.id}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                    <div className="flex-1 flex items-end justify-between">
+                      <div>
+                        <h3 className="font-medium text-lg mb-2">{item.book?.title || "Unknown Book"}</h3>
+                        <p className="text-sm text-muted-foreground">${item.book?.price || "0.00"}</p>
                       </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => removeItemMutation.mutate(item.id)}
+                        disabled={removeItemMutation.isPending}
+                        data-testid={`button-remove-item-${item.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
                 </Card>

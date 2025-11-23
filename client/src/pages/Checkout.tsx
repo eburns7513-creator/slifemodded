@@ -72,7 +72,7 @@ export default function Checkout() {
 
   const totalAmount = cartItems.reduce((sum, item) => {
     const price = parseFloat(item.book?.price || "0");
-    return sum + (price * item.quantity);
+    return sum + price;
   }, 0);
 
   const handleSubmit = (e: React.FormEvent) => {
