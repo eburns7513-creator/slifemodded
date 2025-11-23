@@ -5005,7 +5005,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const enrichedAssignments = await Promise.all(
         assignments.map(async (assignment: any) => {
           const list = await storage.getReadingList(assignment.readingListId);
-          const parent = await storage.getUserById(assignment.parentUserId);
+          const parent = await storage.getUser(assignment.parentUserId);
           return {
             ...assignment,
             list,
