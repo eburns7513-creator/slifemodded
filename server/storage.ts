@@ -110,7 +110,7 @@ import {
   type InsertListCompletionBonus,
 } from "@shared/schema";
 import { getDb } from "../db";
-import { eq, and, or, avg, count, desc, inArray } from "drizzle-orm";
+import { eq, and, or, avg, count, desc, asc, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
