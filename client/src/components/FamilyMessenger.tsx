@@ -71,12 +71,14 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
   const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<Conversation[]>({
     queryKey: ["/api/messages/conversations"],
     enabled: isOpen && view === "list",
+    refetchInterval: 5000,
   });
 
   // Fetch messages in selected conversation
   const { data: messages = [], isLoading: isLoadingMessages } = useQuery<Message[]>({
     queryKey: ["/api/messages/conversations", selectedConversation?.id, "messages"],
     enabled: view === "detail" && !!selectedConversation,
+    refetchInterval: 5000,
   });
 
   // Fetch child accounts for parent users

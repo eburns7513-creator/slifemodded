@@ -66,13 +66,13 @@ export function TopBar() {
   const { data: unreadNotifications } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/unread-count"],
     enabled: !!user,
-    refetchInterval: 30000,
+    refetchInterval: 5000,
   });
 
   const { data: unreadMessages } = useQuery<{ count: number }>({
     queryKey: ["/api/messages/unread-count"],
     enabled: !!user,
-    refetchInterval: 30000,
+    refetchInterval: 5000,
   });
 
   const { data: userPoints } = useQuery<{ totalPoints: number }>({
