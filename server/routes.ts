@@ -3250,6 +3250,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/notifications/clear-all", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      await storage.clearAllNotifications(req.user.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to clear notifications" });
+    }
+  });
+
   // Helper function to fetch image as buffer
   async function fetchImageAsBuffer(imageUrl: string): Promise<Buffer | null> {
     try {

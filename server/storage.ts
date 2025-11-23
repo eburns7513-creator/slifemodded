@@ -1566,6 +1566,12 @@ export class PgStorage implements IStorage {
       .where(eq(notifications.userId, userId));
   }
 
+  async clearAllNotifications(userId: string): Promise<void> {
+    await getDb()
+      .delete(notifications)
+      .where(eq(notifications.userId, userId));
+  }
+
   async getDownloadedImages(): Promise<DownloadedImage[]> {
     return await getDb().select().from(downloadedImages).orderBy(desc(downloadedImages.createdAt));
   }

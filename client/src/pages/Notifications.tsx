@@ -3,8 +3,18 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, Trash2 } from "lucide-react";
 import { useLocation } from "wouter";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface Notification {
   id: string;
@@ -43,6 +53,24 @@ export default function Notifications() {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
       toast({ title: "All notifications marked as read" });
+    },
+  });
+
+  const clearAllNotificationsMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/notifications/clear-all");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+      toast({ title: "All notifications cleared" });
+    },
+    onError: () => {
+      toast({ 
+        title: "Error", 
+        description: "Failed to clear notifications", 
+        variant: "destructive" 
+      });
     },
   });
 
@@ -87,6 +115,37 @@ export default function Notifications() {
               <Check className="w-4 h-4 mr-2" />
               Mark All as Read
             </Button>
+          )}
+          {notifications.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  data-testid="button-clear-notifications"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Clear All
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear All Notifications?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete all {notifications.length} notification{notifications.length !== 1 ? "s" : ""}. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="flex gap-2">
+                  <AlertDialogCancel data-testid="button-clear-cancel">Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => clearAllNotificationsMutation.mutate()}
+                    disabled={clearAllNotificationsMutation.isPending}
+                    data-testid="button-clear-confirm"
+                  >
+                    {clearAllNotificationsMutation.isPending ? "Clearing..." : "Clear All"}
+                  </AlertDialogAction>
+                </div>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
           <Button 
             variant="outline" 
