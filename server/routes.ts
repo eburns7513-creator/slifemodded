@@ -3168,6 +3168,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/rewards/child-redemptions/:childId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can view child redemptions" });
+      }
+
+      const { childId } = req.params;
+
+      // Verify this is the parent of this child
+      const child = await storage.getUser(childId);
+      if (!child || child.parentUserId !== req.user.id) {
+        return res.status(403).json({ error: "You don't have permission to view this child's redemptions" });
+      }
+
+      const redemptions = await storage.getChildRedemptions(childId);
+      res.json(redemptions);
+    } catch (error) {
+      console.error("Error fetching child redemptions:", error);
+      res.status(500).json({ error: "Failed to fetch child redemptions" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth as any, async (req: AuthRequest, res) => {
     try {

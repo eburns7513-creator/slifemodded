@@ -53,7 +53,7 @@ The application employs a custom theme system to differentiate between a child-f
 - FamilyMessenger component implemented at `client/src/components/FamilyMessenger.tsx`
 - Database tables added: `message_conversations`, `messages`, `message_participants`
 
-### Reward Redemption Feature (NEW)
+### Reward Redemption Feature
 - Child users can now redeem purchased rewards through the Rewards Store page
 - Rewards are organized into two sections: "Your Rewards - Ready to Redeem" and "Redeemed Items"
 - Each unredeemed reward shows a "Redeem Reward" button with a yellow "Ready" badge
@@ -64,6 +64,7 @@ The application employs a custom theme system to differentiate between a child-f
 - Backend API endpoints for redemption:
   - `POST /api/rewards/redeem` - Redeem a purchased reward (creates notification for parent)
   - `GET /api/rewards/redemptions` - Get child's redemption history
+  - `GET /api/rewards/child-redemptions/:childId` - Get a specific child's redemptions (parent only)
 - Database table added: `reward_redemptions` (tracks id, childUserId, rewardPurchaseId, itemId, redeemedAt)
 - Storage methods:
   - `redeemReward(childUserId, purchaseId)` - Redeem a reward with duplicate prevention
@@ -71,6 +72,20 @@ The application employs a custom theme system to differentiate between a child-f
   - `getChildRedemptions(childUserId)` - Get redemptions with associated item details
 - Frontend RewardsStore component updated with redemption dialog and confirmation flow
 - Unread badge on notifications icon updates when parent receives child redemption notification
+
+### Parent Redeemed Rewards Review Section (NEW)
+- Added new "Redeemed Rewards" section at the bottom of Family Account Manager page
+- Parents can select a child to view all their redeemed rewards with detailed information
+- Redemptions are sorted by date (most recent first) and displayed in a scrollable list
+- Each redemption card shows:
+  - Reward item image thumbnail
+  - Item name
+  - Redemption date and time (formatted for readability)
+  - Points cost for the item
+  - Green checkmark icon indicating completion
+- Total count of redeemed rewards displayed
+- Loading and empty states handled gracefully
+- Parent permission verification ensures only legitimate parents can view child redemptions
 
 ## External Dependencies
 

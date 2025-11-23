@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2, Plus, Upload, Star } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -67,6 +67,19 @@ interface RewardItem {
   createdAt: string;
 }
 
+interface RewardRedemption {
+  id: string;
+  childUserId: string;
+  rewardPurchaseId: string;
+  itemId: string;
+  redeemedAt: string;
+  item?: {
+    itemName: string;
+    imageUrl: string;
+    pointsCost: number;
+  };
+}
+
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
   "Children's Books (Kindergarten)",
@@ -91,6 +104,7 @@ export default function FamilyManagement() {
   const [rewardPointsCost, setRewardPointsCost] = useState("");
   const [rewardSelectedFile, setRewardSelectedFile] = useState<File | null>(null);
   const [rewardPreviewUrl, setRewardPreviewUrl] = useState<string>("");
+  const [selectedChildForRedemptions, setSelectedChildForRedemptions] = useState<string>("");
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
     queryKey: ["/api/family/children"],
@@ -233,6 +247,11 @@ export default function FamilyManagement() {
   const { data: rewardItems = [], isLoading: rewardItemsLoading } = useQuery<RewardItem[]>({
     queryKey: ["/api/rewards/parent", selectedChildForRewards],
     enabled: !!selectedChildForRewards,
+  });
+
+  const { data: childRedemptions = [], isLoading: redemptionsLoading } = useQuery<RewardRedemption[]>({
+    queryKey: ["/api/rewards/child-redemptions", selectedChildForRedemptions],
+    enabled: !!selectedChildForRedemptions,
   });
 
   const createRewardItemMutation = useMutation({
@@ -849,6 +868,98 @@ export default function FamilyManagement() {
                 )}
               </div>
             </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5" />
+            Redeemed Rewards
+          </CardTitle>
+          <CardDescription>Review rewards redeemed by each child account</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="child-select-redemptions">Select Child Account</Label>
+            <Select value={selectedChildForRedemptions} onValueChange={setSelectedChildForRedemptions}>
+              <SelectTrigger id="child-select-redemptions" data-testid="select-child-redemptions">
+                <SelectValue placeholder="Select a child account to view redemptions" />
+              </SelectTrigger>
+              <SelectContent>
+                {children.map((child) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.firstName && child.lastName
+                      ? `${child.firstName} ${child.lastName} (${child.email})`
+                      : child.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {selectedChildForRedemptions && (
+            <div className="space-y-3 pt-3 border-t">
+              {redemptionsLoading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">Loading redemptions...</p>
+                </div>
+              ) : childRedemptions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No redeemed rewards yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Total Redeemed: {childRedemptions.length} reward{childRedemptions.length !== 1 ? "s" : ""}
+                  </p>
+                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                    {[...childRedemptions]
+                      .sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())
+                      .map((redemption) => (
+                        <div
+                          key={redemption.id}
+                          className="flex items-start gap-3 p-3 border rounded-md hover-elevate"
+                          data-testid={`redemption-item-${redemption.id}`}
+                        >
+                          {redemption.item?.imageUrl && (
+                            <div className="w-12 h-12 rounded-md bg-muted flex-shrink-0 overflow-hidden">
+                              <img
+                                src={redemption.item.imageUrl}
+                                alt={redemption.item.itemName}
+                                className="w-full h-full object-cover"
+                                data-testid={`img-redemption-${redemption.id}`}
+                              />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1">
+                                <p className="font-medium text-sm" data-testid={`text-redemption-name-${redemption.id}`}>
+                                  {redemption.item?.itemName || "Unknown Item"}
+                                </p>
+                                <p className="text-xs text-muted-foreground mt-1" data-testid={`text-redemption-date-${redemption.id}`}>
+                                  Redeemed: {new Date(redemption.redeemedAt).toLocaleDateString()} at{" "}
+                                  {new Date(redemption.redeemedAt).toLocaleTimeString()}
+                                </p>
+                              </div>
+                              <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                                <CheckCircle2 className="w-4 h-4 text-green-600" data-testid={`icon-redeemed-${redemption.id}`} />
+                                {redemption.item?.pointsCost && (
+                                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <Star className="w-3 h-3 text-yellow-500" />
+                                    {redemption.item.pointsCost}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
