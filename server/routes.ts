@@ -5422,7 +5422,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/messages/conversations/:id/messages", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const messages = await storage.getConversationMessages(req.params.id);
-      res.json(messages);
+      
+      // Add sender details to each message
+      const messagesWithSender = await Promise.all(
+        messages.map(async (msg) => {
+          const senderUser = await storage.getUser(msg.senderId);
+          return {
+            ...msg,
+            sender: senderUser ? {
+              id: senderUser.id,
+              firstName: senderUser.firstName,
+              lastName: senderUser.lastName,
+              email: senderUser.email,
+            } : undefined,
+          };
+        })
+      );
+      
+      res.json(messagesWithSender);
     } catch (error) {
       res.status(500).json({ error: "Failed to get conversation messages" });
     }

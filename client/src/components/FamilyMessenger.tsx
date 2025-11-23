@@ -39,6 +39,12 @@ interface Message {
   senderId: string;
   content: string;
   createdAt: string;
+  sender?: {
+    id: string;
+    firstName?: string;
+    lastName?: string;
+    email: string;
+  };
 }
 
 interface FamilyMessengerProps {
@@ -309,15 +315,22 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                         className={`flex ${message.senderId === user?.id ? "justify-end" : "justify-start"}`}
                       >
                         <div
-                          className={`max-w-xs px-3 py-2 rounded-lg ${
+                          className={`max-w-xs ${
                             message.senderId === user?.id
                               ? "bg-primary text-primary-foreground"
                               : "bg-muted"
                           }`}
                           data-testid={`text-message-${message.id}`}
                         >
-                          <p className="text-sm break-words">{message.content}</p>
-                          <span className="text-xs opacity-70">
+                          {message.senderId !== user?.id && message.sender && (
+                            <p className="text-xs font-semibold px-3 pt-2 pb-0">
+                              {message.sender.firstName && message.sender.lastName
+                                ? `${message.sender.firstName} ${message.sender.lastName}`
+                                : message.sender.email}
+                            </p>
+                          )}
+                          <p className="text-sm break-words px-3 py-2">{message.content}</p>
+                          <span className="text-xs opacity-70 px-3 pb-2">
                             {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
