@@ -401,10 +401,7 @@ export default function ReadingLists() {
                                 >
                                   <div className="flex flex-col items-start min-w-0">
                                     <span className="truncate">{assignment.list?.listName || "Unknown"}</span>
-                                    <span className="text-xs opacity-80">
-                                      by {assignment.parentName}
-                                      {assignment.list?.pointBonus ? ` • ${assignment.list.pointBonus} bonus points` : ''}
-                                    </span>
+                                    <span className="text-xs opacity-80">by {assignment.parentName}</span>
                                   </div>
                                 </Button>
                               </div>
@@ -424,15 +421,25 @@ export default function ReadingLists() {
                 <>
                 <Card className="p-6">
                   <div className="flex flex-col gap-3 p-3">
-                    <div>
-                      <h2 className="font-semibold text-lg">
-                        {lists.find((l: ReadingList) => l.id === selectedListId)?.listName ||
-                         assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.listName}
-                      </h2>
-                      {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId) && (
-                        <p className="text-sm text-muted-foreground">
-                          Assigned by {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.parentName}
-                        </p>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <h2 className="font-semibold text-lg">
+                          {lists.find((l: ReadingList) => l.id === selectedListId)?.listName ||
+                           assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.listName}
+                        </h2>
+                        {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId) && (
+                          <p className="text-sm text-muted-foreground">
+                            Assigned by {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.parentName}
+                          </p>
+                        )}
+                      </div>
+                      {(lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus) && (
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                          <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-list-bonus-points" />
+                          <span className="font-semibold text-lg">
+                            {lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus}
+                          </span>
+                        </div>
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2">
