@@ -102,8 +102,18 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
     enabled: user?.userType !== "Family/Team Account" && view === "create",
   });
 
+  // Fetch sibling accounts for child users
+  const { data: siblingAccounts = [] } = useQuery<User[]>({
+    queryKey: ["/api/siblings"],
+    enabled: user?.userType !== "Family/Team Account" && view === "create",
+  });
+
   // Get available users to message with
-  const availableUsers = user?.userType === "Family/Team Account" ? childAccounts : parentUser ? [parentUser] : [];
+  const availableUsers = user?.userType === "Family/Team Account" 
+    ? childAccounts 
+    : parentUser 
+      ? [parentUser, ...siblingAccounts]
+      : [];
 
   const createConversationMutation = useMutation({
     mutationFn: async () => {
@@ -291,14 +301,14 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
               {/* Participant Selection */}
               <div>
                 <label className="text-sm font-medium mb-2 block">
-                  {user?.userType === "Family/Team Account" ? "Select Children" : "Parent"}
+                  {user?.userType === "Family/Team Account" ? "Select Children" : "Select Recipients"}
                 </label>
                 <div className="space-y-2 border rounded-md p-3 max-h-48 overflow-y-auto">
                   {availableUsers.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       {user?.userType === "Family/Team Account"
                         ? "No child accounts found"
-                        : "No parent account found"}
+                        : "No recipients available"}
                     </p>
                   ) : (
                     availableUsers.map((participant) => (
