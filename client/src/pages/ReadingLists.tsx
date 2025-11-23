@@ -5,6 +5,7 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Trash2, Plus, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
@@ -197,9 +198,9 @@ export default function ReadingLists() {
                         >
                           <div className="flex-1">
                             <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
-                            <div className="flex gap-3 mt-1">
+                            <div className="flex gap-2 mt-2 items-center">
                               {item.book?.category && (
-                                <p className="text-xs text-muted-foreground">{item.book.category}</p>
+                                <Badge variant="secondary" data-testid={`badge-category-${item.bookId}`}>{item.book.category}</Badge>
                               )}
                               <p className="text-xs text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
                             </div>
