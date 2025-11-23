@@ -5,10 +5,10 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2, Plus, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 
 interface ReadingList {
   id: string;
@@ -198,15 +198,27 @@ export default function ReadingLists() {
                             <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
                             <p className="text-sm text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeBookMutation.mutate(item.bookId)}
-                            disabled={removeBookMutation.isPending}
-                            data-testid={`button-remove-book-${item.bookId}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <div className="flex gap-2">
+                            <Link href={`/?book=${item.bookId}`}>
+                              <Button
+                                className="bg-green-600 hover:bg-green-700 text-white"
+                                size="sm"
+                                data-testid={`button-open-book-${item.bookId}`}
+                              >
+                                <BookOpen className="w-4 h-4 mr-2" />
+                                Open Book
+                              </Button>
+                            </Link>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeBookMutation.mutate(item.bookId)}
+                              disabled={removeBookMutation.isPending}
+                              data-testid={`button-remove-book-${item.bookId}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
