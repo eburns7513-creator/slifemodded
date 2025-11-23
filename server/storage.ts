@@ -1375,7 +1375,7 @@ export class PgStorage implements IStorage {
       .insert(orders)
       .values({
         userId,
-        totalAmount,
+        totalPrice: totalAmount,
         status: "completed",
       })
       .returning();
