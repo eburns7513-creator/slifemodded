@@ -3984,6 +3984,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/cart", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { bookId, quantity = 1 } = req.body;
+      
+      // Check if item already exists in cart
+      const db = getDb();
+      const { cartItems: cartItemsTable } = await import("@shared/schema");
+      const [existing] = await db
+        .select()
+        .from(cartItemsTable)
+        .where(and(eq(cartItemsTable.userId, req.user!.id), eq(cartItemsTable.bookId, bookId)));
+      
+      if (existing) {
+        return res.status(409).json({ error: "Book already exists in cart" });
+      }
+      
       const item = await storage.addToCart(req.user!.id, bookId, quantity);
       res.json(item);
     } catch (error) {

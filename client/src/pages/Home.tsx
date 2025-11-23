@@ -431,7 +431,10 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookId, quantity: 1 }),
       });
-      if (!res.ok) throw new Error("Failed to add to cart");
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || "Failed to add to cart");
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -441,10 +444,11 @@ export default function Home() {
         description: "Book has been added to your cart",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to add book to cart";
       toast({
         title: "Error",
-        description: "Failed to add book to cart",
+        description: errorMessage,
         variant: "destructive",
       });
     },
