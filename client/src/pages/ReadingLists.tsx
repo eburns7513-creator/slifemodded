@@ -56,6 +56,24 @@ export default function ReadingLists() {
     },
   });
 
+  // Fetch quiz results for all books in the list
+  const { data: quizResultsMap = {} as Record<string, boolean> } = useQuery({
+    queryKey: ["/api/books", "quiz-results", selectedListItems.map((item) => item.bookId).join(",")],
+    enabled: !!selectedListId && selectedListItems.length > 0,
+    queryFn: async () => {
+      const results: Record<string, boolean> = {};
+      for (const item of selectedListItems) {
+        try {
+          const result = await apiRequest("GET", `/api/books/${item.bookId}/quiz-result`);
+          results[item.bookId] = !!result;
+        } catch {
+          results[item.bookId] = false;
+        }
+      }
+      return results;
+    },
+  });
+
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
       return apiRequest("POST", "/api/reading-lists", { listName });
@@ -190,10 +208,16 @@ export default function ReadingLists() {
                     <p className="text-muted-foreground">No books in this list yet. Click the list icon on any book to add it!</p>
                   ) : (
                     <div className="space-y-3">
-                      {selectedListItems.map((item: ReadingListItem) => (
+                      {selectedListItems.map((item: ReadingListItem) => {
+                        const isCompleted = quizResultsMap[item.bookId];
+                        return (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between p-3 border rounded-md"
+                          className={`flex items-center justify-between p-3 border rounded-md transition-colors ${
+                            isCompleted 
+                              ? 'bg-green-50 border-green-300 dark:bg-green-950 dark:border-green-700' 
+                              : ''
+                          }`}
                           data-testid={`item-book-${item.bookId}`}
                         >
                           <div className="flex-1">
@@ -227,7 +251,8 @@ export default function ReadingLists() {
                             </Button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </Card>
