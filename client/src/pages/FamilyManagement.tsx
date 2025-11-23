@@ -108,6 +108,11 @@ export default function FamilyManagement() {
   const [parentMessagingEnabled, setParentMessagingEnabled] = useState(true);
   const [parentPurchasesEnabled, setParentPurchasesEnabled] = useState(true);
 
+  const getInviteUrl = (inviteCode: string) => {
+    const baseUrl = window.location.origin;
+    return `${baseUrl}/invite-register?invite=${inviteCode}`;
+  };
+
   const { data: messagingSettings } = useQuery<{ messagingEnabled: boolean }>({
     queryKey: ["/api/family/messaging-settings"],
     enabled: user?.userType === "Family/Team Account",
@@ -677,16 +682,16 @@ export default function FamilyManagement() {
                       </p>
                       <div className="bg-muted p-2 rounded text-xs space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-muted-foreground font-medium">Invite Code:</p>
+                          <p className="text-muted-foreground font-medium">Invite URL:</p>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-5 w-5 -mr-1"
                             onClick={() => {
-                              navigator.clipboard.writeText(inv.inviteCode);
+                              navigator.clipboard.writeText(getInviteUrl(inv.inviteCode));
                               toast({
                                 title: "Copied",
-                                description: "Invite code copied to clipboard",
+                                description: "Invite URL copied to clipboard",
                               });
                             }}
                             data-testid={`button-copy-invite-${inv.id}`}
@@ -694,7 +699,7 @@ export default function FamilyManagement() {
                             <Copy className="w-3 h-3" />
                           </Button>
                         </div>
-                        <p className="font-mono break-all" data-testid="text-invite-code">{inv.inviteCode}</p>
+                        <p className="font-mono break-all text-blue-600 dark:text-blue-400" data-testid="text-invite-url">{getInviteUrl(inv.inviteCode)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 ml-2">
