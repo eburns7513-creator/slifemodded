@@ -667,16 +667,20 @@ export default function FamilyManagement() {
                 {invitations.filter(i => i.status !== "disabled").map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex items-center justify-between p-2 border rounded hover-elevate"
+                    className="flex items-start justify-between p-3 border rounded hover-elevate"
                     data-testid={`invitation-${inv.id}`}
                   >
-                    <div className="flex-1">
+                    <div className="flex-1 space-y-2">
                       <p className="text-sm font-medium" data-testid="text-invite-email">{inv.email}</p>
                       <p className="text-xs text-muted-foreground" data-testid="text-invite-status">
                         Status: {inv.status}
                       </p>
+                      <div className="bg-muted p-2 rounded text-xs space-y-1">
+                        <p className="text-muted-foreground font-medium">Invite Code:</p>
+                        <p className="font-mono break-all" data-testid="text-invite-code">{inv.inviteCode}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 ml-2">
                       {inv.status === "pending" && (
                         <Button
                           variant="ghost"
