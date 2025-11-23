@@ -31,6 +31,12 @@ interface Conversation {
   creatorId: string;
   createdAt: string;
   hasUnreadMessages?: boolean;
+  participants?: Array<{
+    id: string;
+    firstName?: string;
+    lastName?: string;
+    email: string;
+  }>;
 }
 
 interface Message {
@@ -250,6 +256,13 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                           <span className={`text-xs ${conversation.hasUnreadMessages ? 'text-white/80' : 'text-muted-foreground'}`}>
                             {new Date(conversation.createdAt).toLocaleDateString()}
                           </span>
+                          {conversation.participants && conversation.participants.length > 0 && (
+                            <span className={`text-xs mt-1 ${conversation.hasUnreadMessages ? 'text-white/70' : 'text-muted-foreground'}`}>
+                              {conversation.participants
+                                .map((p) => p.firstName && p.lastName ? `${p.firstName} ${p.lastName}` : p.email.split("@")[0])
+                                .join(", ")}
+                            </span>
+                          )}
                         </div>
                       </Button>
                     ))}

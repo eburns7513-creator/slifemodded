@@ -31,6 +31,7 @@ import {
   cartItems,
   orderItems,
   orders,
+  messageParticipants,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -5481,21 +5482,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const conversations = await storage.getUserConversations(req.user!.id);
       
-      // Add unread message status to each conversation
-      const conversationsWithUnread = await Promise.all(
+      // Add unread message status and participants to each conversation
+      const conversationsWithDetails = await Promise.all(
         conversations.map(async (conv) => {
           const messages = await storage.getConversationMessages(conv.id);
           const hasUnreadMessages = messages.some(
             (msg) => msg.senderId !== req.user!.id && !msg.isRead
           );
+          
+          // Get participants for this conversation
+          const participantRecords = await getDb()
+            .select({ userId: messageParticipants.userId })
+            .from(messageParticipants)
+            .where(eq(messageParticipants.conversationId, conv.id));
+          
+          // Fetch participant user details
+          const participantUsers = await Promise.all(
+            participantRecords.map(async (p) => {
+              const user = await storage.getUser(p.userId);
+              return user ? {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                email: user.email,
+              } : null;
+            })
+          );
+          
           return {
             ...conv,
             hasUnreadMessages,
+            participants: participantUsers.filter(Boolean),
           };
         })
       );
       
-      res.json(conversationsWithUnread);
+      res.json(conversationsWithDetails);
     } catch (error) {
       res.status(500).json({ error: "Failed to get conversations" });
     }
