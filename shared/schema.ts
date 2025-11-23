@@ -13,6 +13,7 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").notNull().default(false),
   userType: text("user_type").notNull().default("Reader"), // "Reader" | "Content Creator" | "Family/Team Account"
   bookCreatorEnabled: boolean("book_creator_enabled").notNull().default(false), // Controls access to book creator features
+  messagingEnabled: boolean("messaging_enabled").notNull().default(true), // Global messaging toggle for parents, default enabled
   parentUserId: varchar("parent_user_id"),
   firstName: text("first_name"),
   lastName: text("last_name"),
@@ -262,7 +263,6 @@ export const userDisplayPreferences = pgTable("user_display_preferences", {
   visibleCategories: text("visible_categories").array().notNull(),
   preferredLanguageOnly: boolean("preferred_language_only").notNull().default(false),
   lockedByParent: boolean("locked_by_parent").notNull().default(false),
-  messagingEnabled: boolean("messaging_enabled").notNull().default(true),
 });
 
 export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true });

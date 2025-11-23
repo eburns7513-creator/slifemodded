@@ -53,7 +53,7 @@ export function TopBar() {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean; messagingEnabled: boolean }>({
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean }>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
@@ -266,7 +266,7 @@ export function TopBar() {
                   </Button>
                 )}
 
-                {displayPreferences?.messagingEnabled !== false && (
+                {user?.messagingEnabled !== false && (
                   <Button
                     variant="ghost"
                     size="icon"

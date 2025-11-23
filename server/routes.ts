@@ -2791,7 +2791,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Only Family/Team accounts can manage child preferences" });
       }
 
-      const { childUserId, visibleCategories, messagingEnabled } = req.body;
+      const { childUserId, visibleCategories } = req.body;
       
       if (!childUserId || !Array.isArray(visibleCategories)) {
         return res.status(400).json({ error: "childUserId and visibleCategories array are required" });
@@ -2806,8 +2806,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const preferences = await storage.updateChildDisplayPreferences(
         req.user.id,
         childUserId,
-        visibleCategories,
-        messagingEnabled
+        visibleCategories
       );
       res.json(preferences);
     } catch (error) {

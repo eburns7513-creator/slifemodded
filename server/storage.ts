@@ -195,7 +195,7 @@ export interface IStorage {
   // User Display Preferences
   getUserDisplayPreferences(userId: string): Promise<UserDisplayPreferences | undefined>;
   upsertUserDisplayPreferences(preferences: InsertUserDisplayPreferences): Promise<UserDisplayPreferences>;
-  updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[], messagingEnabled?: boolean): Promise<UserDisplayPreferences | undefined>;
+  updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[]): Promise<UserDisplayPreferences | undefined>;
   
   // Account Invitations (Family/Team Accounts)
   createAccountInvitation(parentUserId: string, email: string, expiresAt: Date): Promise<AccountInvitation>;
@@ -1090,7 +1090,6 @@ export class PgStorage implements IStorage {
         .set({
           visibleCategories: preferences.visibleCategories,
           preferredLanguageOnly: preferences.preferredLanguageOnly,
-          messagingEnabled: preferences.messagingEnabled !== undefined ? preferences.messagingEnabled : existing.messagingEnabled,
           updatedAt: new Date(),
         })
         .where(eq(userDisplayPreferences.userId, preferences.userId))
@@ -1105,7 +1104,7 @@ export class PgStorage implements IStorage {
     }
   }
 
-  async updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[], messagingEnabled?: boolean): Promise<UserDisplayPreferences | undefined> {
+  async updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[]): Promise<UserDisplayPreferences | undefined> {
     const child = await this.getUser(childUserId);
     if (!child || child.parentUserId !== parentUserId) {
       throw new Error("Child account not found or not associated with this parent");
@@ -1119,7 +1118,6 @@ export class PgStorage implements IStorage {
         .set({
           visibleCategories,
           lockedByParent: true,
-          messagingEnabled: messagingEnabled !== undefined ? messagingEnabled : existing.messagingEnabled,
           updatedAt: new Date(),
         })
         .where(eq(userDisplayPreferences.userId, childUserId))
@@ -1133,7 +1131,6 @@ export class PgStorage implements IStorage {
           visibleCategories,
           preferredLanguageOnly: false,
           lockedByParent: true,
-          messagingEnabled: messagingEnabled !== undefined ? messagingEnabled : true,
         })
         .returning();
       return created;
