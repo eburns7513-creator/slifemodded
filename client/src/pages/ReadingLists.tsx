@@ -251,8 +251,7 @@ export default function ReadingLists() {
                           {lists.map((list: ReadingList) => (
                             <div key={list.id}>
                               <Button
-                                variant={selectedListId === list.id ? "default" : "outline"}
-                                className="w-full justify-start"
+                                className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
                                 onClick={() => setSelectedListId(list.id)}
                                 data-testid={`button-select-list-${list.id}`}
                               >
@@ -279,8 +278,7 @@ export default function ReadingLists() {
                         {lists.map((list: ReadingList) => (
                           <div key={list.id}>
                             <Button
-                              variant={selectedListId === list.id ? "default" : "outline"}
-                              className="w-full justify-start"
+                              className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
                               onClick={() => setSelectedListId(list.id)}
                               data-testid={`button-select-list-${list.id}`}
                             >
@@ -302,14 +300,13 @@ export default function ReadingLists() {
                           {assignedLists.map((assignment: AssignedReadingList) => (
                             <div key={assignment.id}>
                               <Button
-                                variant={selectedListId === assignment.readingListId ? "default" : "outline"}
-                                className="w-full justify-start text-left"
+                                className="w-full justify-start text-left bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
                                 onClick={() => setSelectedListId(assignment.readingListId)}
                                 data-testid={`button-select-assigned-list-${assignment.readingListId}`}
                               >
                                 <div className="flex flex-col items-start min-w-0">
                                   <span className="truncate">{assignment.list?.listName || "Unknown"}</span>
-                                  <span className="text-xs text-muted-foreground">by {assignment.parentName}</span>
+                                  <span className="text-xs opacity-80">by {assignment.parentName}</span>
                                 </div>
                               </Button>
                             </div>
