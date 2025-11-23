@@ -5413,6 +5413,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get unread message count
+  app.get("/api/messages/unread-count", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const count = await storage.getUnreadMessageCount(req.user!.id);
+      res.json({ count });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get unread message count" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

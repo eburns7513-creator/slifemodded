@@ -110,7 +110,7 @@ import {
   type InsertListCompletionBonus,
 } from "@shared/schema";
 import { getDb } from "../db";
-import { eq, and, or, avg, count, desc, asc, inArray } from "drizzle-orm";
+import { eq, and, or, avg, count, desc, asc, inArray, ne } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -298,6 +298,7 @@ export interface IStorage {
   sendMessage(message: InsertMessage): Promise<Message>;
   getConversationMessages(conversationId: string): Promise<Message[]>;
   getUserConversations(userId: string): Promise<MessageConversation[]>;
+  getUnreadMessageCount(userId: string): Promise<number>;
 }
 
 export class PgStorage implements IStorage {
@@ -2112,6 +2113,29 @@ export class PgStorage implements IStorage {
       );
 
     return convs;
+  }
+
+  async getUnreadMessageCount(userId: string): Promise<number> {
+    // Get all conversations the user participates in
+    const participations = await getDb()
+      .select({ conversationId: messageParticipants.conversationId })
+      .from(messageParticipants)
+      .where(eq(messageParticipants.userId, userId));
+
+    if (participations.length === 0) return 0;
+
+    // Count messages in those conversations that weren't sent by this user
+    const result = await getDb()
+      .select({ count: count() })
+      .from(messages)
+      .where(
+        and(
+          inArray(messages.conversationId, participations.map(p => p.conversationId)),
+          ne(messages.senderId, userId)
+        )
+      );
+
+    return result[0]?.count || 0;
   }
 }
 

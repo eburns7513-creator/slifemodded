@@ -69,6 +69,12 @@ export function TopBar() {
     refetchInterval: 30000,
   });
 
+  const { data: unreadMessages } = useQuery<{ count: number }>({
+    queryKey: ["/api/messages/unread-count"],
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+
   const { data: userPoints } = useQuery<{ totalPoints: number }>({
     queryKey: ["/api/user/points"],
     enabled: !!user && !!user.parentUserId,
@@ -252,8 +258,14 @@ export function TopBar() {
                   size="icon"
                   onClick={() => setIsMessengerOpen(true)}
                   data-testid="button-family-messenger"
+                  className="relative"
                 >
                   <MessageSquare className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                  {unreadMessages && unreadMessages.count > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center">
+                      {unreadMessages.count}
+                    </span>
+                  )}
                 </Button>
 
                 <Button
