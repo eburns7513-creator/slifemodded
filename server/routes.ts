@@ -5035,6 +5035,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/reading-lists/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const list = await storage.getReadingList(req.params.id);
+      if (!list) {
+        return res.status(404).json({ error: "Reading list not found" });
+      }
+      if (list.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to edit this list" });
+      }
+      const updatedList = await storage.updateReadingList(req.params.id, req.body);
+      res.json(updatedList);
+    } catch (error) {
+      console.error("Error updating reading list:", error);
+      res.status(500).json({ error: "Failed to update reading list" });
+    }
+  });
+
   app.get("/api/reading-lists/:id/books", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const list = await storage.getReadingList(req.params.id);

@@ -261,6 +261,7 @@ export interface IStorage {
   getReadingLists(userId: string): Promise<ReadingList[]>;
   getReadingList(id: string): Promise<ReadingList | undefined>;
   createReadingList(userId: string, listName: string): Promise<ReadingList>;
+  updateReadingList(id: string, data: Partial<ReadingList>): Promise<ReadingList>;
   deleteReadingList(id: string): Promise<void>;
   getReadingListItems(listId: string): Promise<(ReadingListItem & { book?: Book })[]>;
   addBookToReadingList(listId: string, bookId: string): Promise<ReadingListItem>;
@@ -1793,6 +1794,15 @@ export class PgStorage implements IStorage {
     const [list] = await getDb()
       .insert(readingLists)
       .values({ userId, listName })
+      .returning();
+    return list;
+  }
+
+  async updateReadingList(id: string, data: Partial<ReadingList>): Promise<ReadingList> {
+    const [list] = await getDb()
+      .update(readingLists)
+      .set(data)
+      .where(eq(readingLists.id, id))
       .returning();
     return list;
   }

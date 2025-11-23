@@ -17,6 +17,7 @@ interface ReadingList {
   id: string;
   userId: string;
   listName: string;
+  pointBonus?: number;
   createdAt: Date;
 }
 
@@ -59,6 +60,7 @@ export default function ReadingLists() {
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
+  const [editingPointBonus, setEditingPointBonus] = useState<string>("");
 
   if (!user) {
     setLocation("/login");
@@ -178,6 +180,21 @@ export default function ReadingLists() {
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to assign reading list", variant: "destructive" });
+    },
+  });
+
+  const updateReadingListMutation = useMutation({
+    mutationFn: async (data: { pointBonus: number }) => {
+      if (!selectedListId) return;
+      return apiRequest("PATCH", `/api/reading-lists/${selectedListId}`, data);
+    },
+    onSuccess: () => {
+      toast({ title: "List updated successfully!" });
+      setEditingPointBonus("");
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-lists"] });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update list", variant: "destructive" });
     },
   });
 
@@ -325,7 +342,7 @@ export default function ReadingLists() {
                 <>
                 <Card className="p-6">
                   <div className="flex items-center justify-between p-3 mb-2">
-                    <div>
+                    <div className="flex-1">
                       <h2 className="font-semibold text-lg">
                         {lists.find((l: ReadingList) => l.id === selectedListId)?.listName ||
                          assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.listName}
@@ -334,6 +351,29 @@ export default function ReadingLists() {
                         <p className="text-sm text-muted-foreground">
                           Assigned by {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.parentName}
                         </p>
+                      )}
+                      {user?.userType === "Family/Team Account" && !assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
+                        <div className="flex items-center gap-2 mt-3">
+                          <label className="text-sm text-muted-foreground">Bonus Points:</label>
+                          <Input
+                            type="number"
+                            min="0"
+                            value={editingPointBonus || lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || 0}
+                            onChange={(e) => setEditingPointBonus(e.target.value)}
+                            className="w-20"
+                            data-testid="input-point-bonus"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              updateReadingListMutation.mutate({ pointBonus: parseInt(editingPointBonus || "0") });
+                            }}
+                            disabled={updateReadingListMutation.isPending}
+                            data-testid="button-save-bonus"
+                          >
+                            Save
+                          </Button>
+                        </div>
                       )}
                     </div>
                     <div className="flex gap-2">

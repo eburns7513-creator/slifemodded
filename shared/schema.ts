@@ -507,6 +507,7 @@ export const readingLists = pgTable("reading_lists", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   listName: text("list_name").notNull(),
+  pointBonus: integer("point_bonus").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
