@@ -485,8 +485,7 @@ export type RewardStoreItem = typeof rewardStoreItems.$inferSelect;
 export const rewardsPurchases = pgTable("rewards_purchases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  rewardItemId: varchar("reward_item_id").notNull().references(() => rewardStoreItems.id, { onDelete: 'cascade' }),
-  pointsSpent: integer("points_spent").notNull(),
+  itemId: varchar("item_id").notNull().references(() => rewardStoreItems.id, { onDelete: 'cascade' }),
   purchasedAt: timestamp("purchased_at").notNull().defaultNow(),
 });
 
