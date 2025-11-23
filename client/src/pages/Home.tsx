@@ -639,7 +639,12 @@ export default function Home() {
     queryFn: async () => {
       if (!selectedBook) return [];
       const res = await fetch(`/api/books/${selectedBook.id}/pages`);
-      return res.json();
+      if (!res.ok) {
+        console.error("Failed to fetch pages:", res.status);
+        return [];
+      }
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
     },
     enabled: !!selectedBook,
   });
@@ -656,10 +661,10 @@ export default function Home() {
 
   // Analyze narration across all pages (excluding cover and section pages)
   const narrationInfo = useMemo(() => {
-    if (!Array.isArray(pages) || pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
+    if (!Array.isArray(pages) || !pages || pages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
     
     // Filter to only section pages (exclude cover page and section title pages)
-    const sectionPages = pages.filter(page => !page.isCoverPage && !page.isSectionPage);
+    const sectionPages = Array.isArray(pages) ? pages.filter(page => !page.isCoverPage && !page.isSectionPage) : [];
     
     if (sectionPages.length === 0) return { type: 'none' as const, voiceId: null, isConsistent: true };
     
@@ -1645,12 +1650,12 @@ export default function Home() {
 
   // Preload next page images in the background and wait for them to load
   useEffect(() => {
-    if (!selectedBook || currentPage > pages.length) return;
+    if (!selectedBook || !Array.isArray(pages) || currentPage > pages.length) return;
     
     const nextPageNumber = currentPage + 1;
     if (nextPageNumber > pages.length) return;
     
-    const nextPageData = pages.find((p) => p.pageNumber === nextPageNumber);
+    const nextPageData = Array.isArray(pages) ? pages.find((p) => p.pageNumber === nextPageNumber) : undefined;
     if (!nextPageData) return;
     
     // Preload next page images in background
@@ -1722,7 +1727,7 @@ export default function Home() {
 
   // Load pre-generated highlighted dialogue images for current page
   useEffect(() => {
-    if (!selectedBook) return;
+    if (!selectedBook || !Array.isArray(pages)) return;
     
     const currentPageData = pages.find((p) => p.pageNumber === currentPage);
     if (!currentPageData) return;
@@ -1784,7 +1789,7 @@ export default function Home() {
 
   // Auto-start playback in full-auto mode when user has manually started and page changes
   useEffect(() => {
-    if (narrationMode === "full-auto" && hasManuallyStartedRef.current) {
+    if (narrationMode === "full-auto" && hasManuallyStartedRef.current && Array.isArray(pages)) {
       // Only auto-start if we're on a new page
       if (lastAutoStartPageRef.current !== currentPage) {
         lastAutoStartPageRef.current = currentPage;
@@ -1815,7 +1820,7 @@ export default function Home() {
           // Cover or section page without narration - display for 7 seconds then turn page
           autoPageTurnTimeoutRef.current = setTimeout(() => {
             if (narrationMode === "full-auto") {
-              if (currentPage <= pages.length) {
+              if (Array.isArray(pages) && currentPage <= pages.length) {
                 // Progress forward (including to quiz if on last page)
                 setCurrentPage(currentPage + 1);
               } else {
@@ -1842,7 +1847,7 @@ export default function Home() {
       }
       
       // Handle page turn or end of book in full-auto mode
-      if (narrationMode === "full-auto") {
+      if (narrationMode === "full-auto" && Array.isArray(pages)) {
         if (currentPage < pages.length) {
           // More pages to read - turn to next page after 3 seconds
           // Keep isPlayingAudio true so UI buttons persist
@@ -2082,7 +2087,7 @@ export default function Home() {
       autoStartNarrationTimeoutRef.current = null;
     }
     
-    const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+    const currentPageData = Array.isArray(pages) ? pages.find((p) => p.pageNumber === currentPage) : undefined;
     
     // Support both legacy audioSegments and new dialogue box images (grouped by dialogueId)
     const dialogueSegments = currentPageData?.audioSegments || [];
@@ -2275,7 +2280,7 @@ export default function Home() {
       audioRef.current = null;
     }
     
-    const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+    const currentPageData = Array.isArray(pages) ? pages.find((p) => p.pageNumber === currentPage) : undefined;
     
     // Support both legacy audioSegments and new dialogue box images (grouped by dialogueId)
     const dialogueSegments = currentPageData?.audioSegments || [];
