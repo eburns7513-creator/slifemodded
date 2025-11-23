@@ -349,15 +349,17 @@ export default function ReadingLists() {
                           Assign
                         </Button>
                       )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteListMutation.mutate(selectedListId)}
-                        disabled={deleteListMutation.isPending}
-                        data-testid="button-delete-list"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {!assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteListMutation.mutate(selectedListId)}
+                          disabled={deleteListMutation.isPending}
+                          data-testid="button-delete-list"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                   
@@ -426,15 +428,17 @@ export default function ReadingLists() {
                                 Open Book
                               </Button>
                             </Link>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeBookMutation.mutate(item.bookId)}
-                              disabled={removeBookMutation.isPending}
-                              data-testid={`button-remove-book-${item.bookId}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
+                            {!assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeBookMutation.mutate(item.bookId)}
+                                disabled={removeBookMutation.isPending}
+                                data-testid={`button-remove-book-${item.bookId}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
                           </div>
                         </div>
                         );
