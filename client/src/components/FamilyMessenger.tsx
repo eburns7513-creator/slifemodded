@@ -299,7 +299,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                         >
                           <p className="text-sm break-words">{message.content}</p>
                           <span className="text-xs opacity-70">
-                            {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(message.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
                       </div>
