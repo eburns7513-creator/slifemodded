@@ -1374,15 +1374,14 @@ export class PgStorage implements IStorage {
     const children = await this.getChildAccounts(parentUserId);
     const childIds = children.map(child => child.id);
 
-    if (childIds.length === 0) {
-      return [];
-    }
+    // Include parent's own cart items plus all children's items
+    const allUserIds = [parentUserId, ...childIds];
 
-    // Get cart items from all children
+    // Get cart items from parent and all children
     const items = await getDb()
       .select()
       .from(cartItems)
-      .where(inArray(cartItems.userId, childIds));
+      .where(inArray(cartItems.userId, allUserIds));
 
     // Fetch book and user details for each cart item
     const itemsWithDetails = await Promise.all(
