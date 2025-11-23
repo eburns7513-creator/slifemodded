@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -66,6 +66,9 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
   
   // Send message state
   const [messageContent, setMessageContent] = useState("");
+
+  // Ref for auto-scrolling to bottom
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch conversations list
   const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<Conversation[]>({
@@ -183,6 +186,13 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       markMessagesAsReadMutation.mutate(selectedConversation.id);
     }
   }, [view, selectedConversation?.id]);
+
+  // Auto-scroll to bottom when messages load or change
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -338,6 +348,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                         </div>
                       </div>
                     ))}
+                    <div ref={messagesEndRef} />
                   </div>
                 )}
               </ScrollArea>
