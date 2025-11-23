@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Trash2, Plus, BookOpen, Share2, ArrowLeft } from "lucide-react";
+import { Trash2, Plus, BookOpen, Share2, ArrowLeft, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { useLocation, Link } from "wouter";
@@ -354,7 +354,7 @@ export default function ReadingLists() {
                       )}
                       {user?.userType === "Family/Team Account" && !assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
                         <div className="flex items-center gap-2 mt-3">
-                          <label className="text-sm text-muted-foreground">Bonus Points:</label>
+                          <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-bonus-points" />
                           <Input
                             type="number"
                             min="0"
