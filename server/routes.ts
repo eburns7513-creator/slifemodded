@@ -281,6 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       isAdmin: user.isAdmin,
       userType: user.userType,
       bookCreatorEnabled: user.bookCreatorEnabled,
+      purchasesEnabled: user.purchasesEnabled,
       parentUserId: user.parentUserId,
       firstName: user.firstName,
       lastName: user.lastName,

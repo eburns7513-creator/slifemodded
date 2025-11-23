@@ -7,6 +7,7 @@ interface User {
   isAdmin: boolean;
   userType: string;
   bookCreatorEnabled: boolean;
+  purchasesEnabled?: boolean;
   parentUserId?: string | null;
   firstName?: string | null;
   lastName?: string | null;
