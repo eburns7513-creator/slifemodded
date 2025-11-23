@@ -187,6 +187,11 @@ export default function RewardsStore() {
   // Get redeemed purchase IDs for marking items as redeemed
   const redeemedPurchaseIds = new Set(redemptions.map(r => r.rewardPurchaseId));
   
+  // Create a map of purchase ID to redemption data for quick lookup
+  const redemptionMap = new Map(
+    redemptions.map(r => [r.rewardPurchaseId, r])
+  );
+  
   // Separate unredeemed and redeemed purchases
   const unredemedPurchases = purchaseHistory.filter(p => !redeemedPurchaseIds.has(p.id));
   const redeemedItems = purchaseHistory.filter(p => redeemedPurchaseIds.has(p.id));
@@ -377,9 +382,20 @@ export default function RewardsStore() {
                       <CardTitle className="text-lg" data-testid={`text-redeemed-name-${purchase.id}`}>
                         {purchase.item.itemName}
                       </CardTitle>
-                      <CardDescription className="text-xs">
-                        Your parent has been notified
-                      </CardDescription>
+                      <div className="space-y-1">
+                        <CardDescription className="text-xs">
+                          Your parent has been notified
+                        </CardDescription>
+                        {redemptionMap.get(purchase.id) && (
+                          <div className="text-xs text-muted-foreground">
+                            {new Date(redemptionMap.get(purchase.id)!.redeemedAt).toLocaleDateString()} at{" "}
+                            {new Date(redemptionMap.get(purchase.id)!.redeemedAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </CardHeader>
                   </Card>
                 );
