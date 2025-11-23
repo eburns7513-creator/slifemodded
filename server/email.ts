@@ -47,7 +47,10 @@ export async function sendChildAccountInvitation(
   parentName: string
 ) {
   try {
-    const { client } = await getUncachableResendClient();
+    console.log('Starting invitation email send...');
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    console.log('Using fromEmail:', fromEmail);
     
     // Generate the invite link
     const baseUrl = process.env.REPLIT_DOMAINS 
@@ -56,9 +59,10 @@ export async function sendChildAccountInvitation(
     
     const inviteLink = `${baseUrl}/invite-register?invite=${inviteCode}`;
     
-    // Use onboarding@resend.dev to bypass Resend's test mode domain verification
+    console.log('Sending email to:', recipientEmail, 'from:', fromEmail);
+    
     const { data, error } = await client.emails.send({
-      from: "onboarding@resend.dev",
+      from: fromEmail,
       to: [recipientEmail],
       subject: `You've been invited to join ${parentName}'s family account on Storylife`,
       html: `
@@ -108,14 +112,14 @@ export async function sendChildAccountInvitation(
     });
 
     if (error) {
-      console.error('Error sending invitation email:', error);
+      console.error('Resend error response:', JSON.stringify(error, null, 2));
       throw error;
     }
 
-    console.log('Invitation email sent successfully:', data);
+    console.log('Invitation email sent successfully:', JSON.stringify(data, null, 2));
     return data;
   } catch (error) {
-    console.error('Failed to send invitation email:', error);
+    console.error('Failed to send invitation email:', JSON.stringify(error, null, 2));
     throw error;
   }
 }
