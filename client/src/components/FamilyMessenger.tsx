@@ -275,9 +275,9 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
 
           {/* Message Detail View */}
           {view === "detail" && selectedConversation && (
-            <div className="flex flex-col flex-1 gap-4 overflow-hidden">
+            <div className="flex flex-col h-full gap-4 overflow-hidden">
               {/* Messages Display */}
-              <ScrollArea className="flex-1 border rounded-md p-4 min-h-0">
+              <ScrollArea className="flex-1 border rounded-md p-4 min-h-0 overflow-y-auto">
                 {isLoadingMessages ? (
                   <p className="text-sm text-muted-foreground">Loading messages...</p>
                 ) : messages.length === 0 ? (
