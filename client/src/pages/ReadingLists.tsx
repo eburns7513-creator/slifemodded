@@ -487,7 +487,7 @@ export default function ReadingLists() {
                   {/* Assigned to section */}
                   {user?.userType === "Family/Team Account" && listAssignments.length > 0 && (
                     <div className="p-3 mb-6 bg-muted rounded-md">
-                      <p className="text-xs font-medium text-muted-foreground mb-2">Assigned to:</p>
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Assigned to: <span className="text-muted-foreground/70">(Click to view child's progress)</span></p>
                       <div className="flex flex-wrap gap-2">
                         {listAssignments.map((assignment: any) => {
                           const child = childAccounts.find((c) => c.id === assignment.childUserId);
