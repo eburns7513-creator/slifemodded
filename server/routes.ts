@@ -5137,6 +5137,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (list.userId !== req.user!.id) {
         return res.status(403).json({ error: "Not authorized to edit this list" });
       }
+      
+      // Check if this list has been assigned to any children
+      const assignments = await storage.getListAssignmentsForChildren(req.params.id);
+      if (assignments.length > 0) {
+        return res.status(403).json({ error: "Cannot add books to a list that has been assigned to children" });
+      }
+      
       const item = await storage.addBookToReadingList(req.params.id, bookId);
       res.json(item);
     } catch (error) {

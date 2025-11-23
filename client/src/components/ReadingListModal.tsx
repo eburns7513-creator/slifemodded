@@ -31,6 +31,16 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
     enabled: open,
   });
 
+  // Fetch assignments for the selected list to check if it's assigned
+  const { data: selectedListAssignments = [] } = useQuery({
+    queryKey: ["/api/reading-lists", selectedListId, "child-assignments"],
+    enabled: !!selectedListId && mode === "existing",
+    queryFn: async () => {
+      if (!selectedListId) return [];
+      return apiRequest("GET", `/api/reading-lists/${selectedListId}/child-assignments`).catch(() => []);
+    },
+  });
+
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
       return apiRequest("POST", "/api/reading-lists", { listName });
@@ -82,8 +92,14 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
       toast({ title: "Error", description: "Please select a list", variant: "destructive" });
       return;
     }
+    if (selectedListAssignments.length > 0) {
+      toast({ title: "Error", description: "Cannot add books to a list that has been assigned to children", variant: "destructive" });
+      return;
+    }
     addBookMutation.mutate(selectedListId);
   };
+
+  const isSelectedListAssigned = selectedListAssignments.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -126,9 +142,12 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
                   </Select>
                 </>
               )}
+              {isSelectedListAssigned && (
+                <p className="text-sm text-destructive">Cannot add books to a list that has been assigned to children</p>
+              )}
               <Button
                 onClick={handleAddToExisting}
-                disabled={!selectedListId || addBookMutation.isPending}
+                disabled={!selectedListId || addBookMutation.isPending || isSelectedListAssigned}
                 className="w-full"
                 data-testid="button-add-to-list"
               >
