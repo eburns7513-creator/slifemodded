@@ -138,6 +138,32 @@ export default function ReadingLists() {
     enabled: user?.userType !== "Family/Team Account",
   });
 
+  // Fetch completion status for all assigned children
+  const { data: childrenCompletionStatus = {} as Record<string, boolean> } = useQuery({
+    queryKey: ["/api/reading-lists", selectedListId, "children-completion"],
+    enabled: !!selectedListId && selectedListItems.length > 0 && listAssignments.length > 0 && user?.userType === "Family/Team Account",
+    queryFn: async () => {
+      const status: Record<string, boolean> = {};
+      for (const assignment of listAssignments) {
+        let isComplete = true;
+        for (const item of selectedListItems) {
+          try {
+            const response = await apiRequest("GET", `/api/books/${item.bookId}/quiz-result/${assignment.childUserId}`);
+            if (response?.result === null || response?.result === undefined) {
+              isComplete = false;
+              break;
+            }
+          } catch {
+            isComplete = false;
+            break;
+          }
+        }
+        status[assignment.childUserId] = isComplete;
+      }
+      return status;
+    },
+  });
+
   // Clear selected child when changing lists
   useEffect(() => {
     if (selectedListId) {
@@ -510,11 +536,14 @@ export default function ReadingLists() {
                           const child = childAccounts.find((c) => c.id === assignment.childUserId);
                           const assignedDate = new Date(assignment.assignedAt).toLocaleDateString();
                           const isSelected = selectedChildUserId === assignment.childUserId;
+                          const isComplete = childrenCompletionStatus[assignment.childUserId];
                           return (
                             <Badge 
                               key={assignment.id} 
                               className={`cursor-pointer transition-colors ${
-                                isSelected 
+                                isComplete
+                                  ? 'bg-green-600 text-white dark:bg-green-700'
+                                  : isSelected 
                                   ? 'bg-blue-600 text-white dark:bg-blue-700' 
                                   : 'bg-white text-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-100'
                               }`}
