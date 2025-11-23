@@ -3136,7 +3136,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const item = await storage.getRewardStoreItemById(purchase[0].itemId);
           
           // Create notification for parent
-          const childName = [child.firstName, child.lastName].filter(Boolean).join(" ") || "Your child";
+          const fullName = [child.firstName, child.lastName].filter(Boolean).join(" ");
+          const childName = fullName || child.email.split("@")[0] || "Your child";
           await storage.createNotification(
             child.parentUserId,
             null,
