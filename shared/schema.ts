@@ -262,6 +262,7 @@ export const userDisplayPreferences = pgTable("user_display_preferences", {
   visibleCategories: text("visible_categories").array().notNull(),
   preferredLanguageOnly: boolean("preferred_language_only").notNull().default(false),
   lockedByParent: boolean("locked_by_parent").notNull().default(false),
+  messagingEnabled: boolean("messaging_enabled").notNull().default(true),
 });
 
 export const insertUserDisplayPreferencesSchema = createInsertSchema(userDisplayPreferences).omit({ id: true });

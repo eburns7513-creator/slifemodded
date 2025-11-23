@@ -53,7 +53,7 @@ export function TopBar() {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean }>({
+  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean; messagingEnabled: boolean }>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
@@ -266,20 +266,22 @@ export function TopBar() {
                   </Button>
                 )}
 
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsMessengerOpen(true)}
-                  data-testid="button-family-messenger"
-                  className="relative"
-                >
-                  <MessageSquare className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
-                  {unreadMessages && unreadMessages.count > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none">
-                      {unreadMessages.count}
-                    </span>
-                  )}
-                </Button>
+                {displayPreferences?.messagingEnabled !== false && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsMessengerOpen(true)}
+                    data-testid="button-family-messenger"
+                    className="relative"
+                  >
+                    <MessageSquare className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                    {unreadMessages && unreadMessages.count > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none">
+                        {unreadMessages.count}
+                      </span>
+                    )}
+                  </Button>
+                )}
 
                 <Button
                   variant="ghost"

@@ -37,6 +37,7 @@ interface ChildAccount {
     visibleCategories: string[] | null;
     preferredLanguageOnly: boolean | null;
     lockedByParent: boolean;
+    messagingEnabled: boolean | null;
   } | null;
 }
 
@@ -105,6 +106,7 @@ export default function FamilyManagement() {
   const [rewardSelectedFile, setRewardSelectedFile] = useState<File | null>(null);
   const [rewardPreviewUrl, setRewardPreviewUrl] = useState<string>("");
   const [selectedChildForRedemptions, setSelectedChildForRedemptions] = useState<string>("");
+  const [childMessagingEnabled, setChildMessagingEnabled] = useState<Record<string, boolean>>({});
 
   const { data: children = [], isLoading: childrenLoading } = useQuery<ChildAccount[]>({
     queryKey: ["/api/family/children"],
@@ -138,8 +140,8 @@ export default function FamilyManagement() {
   });
 
   const updateChildPreferencesMutation = useMutation({
-    mutationFn: async ({ childUserId, visibleCategories }: { childUserId: string; visibleCategories: string[] }) => {
-      return apiRequest("POST", "/api/family/child-preferences", { childUserId, visibleCategories });
+    mutationFn: async ({ childUserId, visibleCategories, messagingEnabled }: { childUserId: string; visibleCategories: string[]; messagingEnabled: boolean }) => {
+      return apiRequest("POST", "/api/family/child-preferences", { childUserId, visibleCategories, messagingEnabled });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/family/children"] });
@@ -334,6 +336,12 @@ export default function FamilyManagement() {
         [childId]: [...BOOK_CATEGORIES],
       }));
     }
+    if (child?.displayPreferences?.messagingEnabled !== undefined) {
+      setChildMessagingEnabled((prev) => ({
+        ...prev,
+        [childId]: child.displayPreferences.messagingEnabled,
+      }));
+    }
   };
 
   const handleToggleCategory = (childId: string, category: string) => {
@@ -357,7 +365,8 @@ export default function FamilyManagement() {
       });
       return;
     }
-    updateChildPreferencesMutation.mutate({ childUserId: childId, visibleCategories });
+    const messagingEnabled = childMessagingEnabled[childId] ?? true;
+    updateChildPreferencesMutation.mutate({ childUserId: childId, visibleCategories, messagingEnabled });
   };
 
   const resetRewardForm = () => {
@@ -626,6 +635,24 @@ export default function FamilyManagement() {
                             }
                             disabled={updateBookCreatorAccessMutation.isPending}
                             data-testid={`switch-book-creator-${child.id}`}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between pt-2">
+                          <div className="space-y-0.5">
+                            <Label htmlFor={`messaging-enabled-${child.id}`} className="font-normal">
+                              Family Messenger
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                              Allow parent-child messaging
+                            </p>
+                          </div>
+                          <Switch
+                            id={`messaging-enabled-${child.id}`}
+                            checked={childMessagingEnabled[child.id] ?? child.displayPreferences?.messagingEnabled ?? true}
+                            onCheckedChange={(enabled) =>
+                              setChildMessagingEnabled({ ...childMessagingEnabled, [child.id]: enabled })
+                            }
+                            data-testid={`switch-messaging-${child.id}`}
                           />
                         </div>
                       </div>
