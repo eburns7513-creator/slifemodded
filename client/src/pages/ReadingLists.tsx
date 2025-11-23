@@ -201,7 +201,7 @@ export default function ReadingLists() {
                           <div className="flex gap-2">
                             <Link href={`/?book=${item.bookId}`}>
                               <Button
-                                className="bg-green-600 hover:bg-green-700 text-white"
+                                className="bg-blue-600 hover:bg-blue-700 text-white"
                                 size="sm"
                                 data-testid={`button-open-book-${item.bookId}`}
                               >
