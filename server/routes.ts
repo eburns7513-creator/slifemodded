@@ -2232,7 +2232,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(allPages);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch pages" });
+      console.error("Error fetching pages:", error);
+      res.status(500).json({ error: "Failed to fetch pages", details: error instanceof Error ? error.message : String(error) });
     }
   });
 
