@@ -54,14 +54,11 @@ export default function Cart() {
   }, 0);
 
   // Check if purchases are enabled for this user
-  // For child accounts, check parent's setting; for parent accounts, check their own setting
+  // For child accounts, check parent's setting; parent accounts can always purchase
   let purchasesEnabled = true;
   if (user.parentUserId && user.userType !== "Family/Team Account") {
     // This is a child account - check parent's purchases setting
     purchasesEnabled = parentPurchasesSettings?.purchasesEnabled !== false;
-  } else if (user.userType === "Family/Team Account") {
-    // This is a parent account - check their own purchases setting
-    purchasesEnabled = user.purchasesEnabled !== false;
   }
 
   return (
