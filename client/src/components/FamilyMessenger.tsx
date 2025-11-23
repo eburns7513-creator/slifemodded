@@ -186,7 +186,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
           )}
         </DialogHeader>
 
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden flex flex-col">
           {/* Conversations List View */}
           {view === "list" && (
             <div className="space-y-2">
