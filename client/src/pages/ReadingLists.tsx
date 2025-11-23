@@ -226,13 +226,13 @@ export default function ReadingLists() {
                               {item.book?.category && (
                                 <Badge variant="secondary" data-testid={`badge-category-${item.bookId}`}>{item.book.category}</Badge>
                               )}
-                              <p className="text-xs text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
+                              <p className={`text-xs ${isCompleted ? 'text-white' : 'text-muted-foreground'}`}>Added {new Date(item.addedAt).toLocaleDateString()}</p>
                             </div>
                           </div>
                           <div className="flex gap-2">
                             <Link href={`/?book=${item.bookId}`}>
                               <Button
-                                className="bg-blue-600 hover:bg-blue-700 text-white"
+                                className="bg-blue-600 hover:bg-blue-700 text-white border-0 focus-visible:ring-0"
                                 size="sm"
                                 data-testid={`button-open-book-${item.bookId}`}
                               >
