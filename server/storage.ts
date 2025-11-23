@@ -1369,6 +1369,33 @@ export class PgStorage implements IStorage {
     await getDb().delete(cartItems).where(eq(cartItems.userId, userId));
   }
 
+  async getParentCartItems(parentUserId: string): Promise<(CartItem & { book?: Book; user?: User })[]> {
+    // Get all children of this parent
+    const children = await this.getChildAccounts(parentUserId);
+    const childIds = children.map(child => child.id);
+
+    if (childIds.length === 0) {
+      return [];
+    }
+
+    // Get cart items from all children
+    const items = await getDb()
+      .select()
+      .from(cartItems)
+      .where(inArray(cartItems.userId, childIds));
+
+    // Fetch book and user details for each cart item
+    const itemsWithDetails = await Promise.all(
+      items.map(async (item) => {
+        const book = await this.getBook(item.bookId);
+        const user = await this.getUser(item.userId);
+        return { ...item, book, user };
+      })
+    );
+
+    return itemsWithDetails;
+  }
+
   // Orders
   async createOrder(userId: string, totalAmount: string, items: { bookId: string; quantity: number; price: string }[]): Promise<Order> {
     const [order] = await getDb()

@@ -3968,7 +3968,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Cart routes
   app.get("/api/cart", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const items = await storage.getCartItems(req.user!.id);
+      let items;
+      // If parent account, get unified cart from all children
+      if (req.user!.userType === "Family/Team Account") {
+        items = await storage.getParentCartItems(req.user!.id);
+      } else {
+        items = await storage.getCartItems(req.user!.id);
+      }
       res.json(items);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch cart items" });

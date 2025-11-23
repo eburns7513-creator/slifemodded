@@ -114,7 +114,14 @@ export default function Cart() {
                     <div className="flex-1 flex items-end justify-between">
                       <div>
                         <h3 className="font-medium text-lg mb-2">{item.book?.title || "Unknown Book"}</h3>
-                        <p className="text-sm text-muted-foreground">${item.book?.price || "0.00"}</p>
+                        <div className="flex flex-col gap-1">
+                          <p className="text-sm text-muted-foreground">${item.book?.price || "0.00"}</p>
+                          {user?.userType === "Family/Team Account" && item.user && (
+                            <p className="text-xs text-muted-foreground">
+                              From: <span className="font-medium">{item.user.firstName || item.user.pseudonym || item.user.email}</span>
+                            </p>
+                          )}
+                        </div>
                       </div>
                       <Button
                         size="icon"
