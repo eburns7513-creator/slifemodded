@@ -294,32 +294,51 @@ export default function RewardsStore() {
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-4">Your Rewards - Ready to Redeem</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {unredemedPurchases.map((purchase) => {
-                if (!purchase.item) return null;
+              {ownedItems.map((item) => {
+                const itemPurchaseCount = purchaseCountByItem[item.id] || 0;
+                const itemUnredemedCount = unredemedPurchases.filter(
+                  p => p.itemId === item.id
+                ).length;
+
+                if (itemUnredemedCount === 0) return null;
+
+                // Get the first unredeemed purchase for this item to use for redeeming
+                const firstUnredemedPurchase = unredemedPurchases.find(
+                  p => p.itemId === item.id
+                );
+
+                if (!firstUnredemedPurchase) return null;
 
                 return (
-                  <Card key={purchase.id} className="overflow-hidden">
+                  <Card key={item.id} className="overflow-hidden">
                     <div className="aspect-square relative bg-muted">
                       <img
-                        src={purchase.item.imageUrl}
-                        alt={purchase.item.itemName}
+                        src={item.imageUrl}
+                        alt={item.itemName}
                         className="w-full h-full object-cover"
-                        data-testid={`img-unredeemed-${purchase.id}`}
+                        data-testid={`img-unredeemed-${item.id}`}
                       />
-                      <div className="absolute top-2 right-2 bg-yellow-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
-                        Ready
+                      <div className="absolute top-2 right-2 flex items-center gap-1">
+                        <div className="bg-yellow-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                          Ready
+                        </div>
+                        {itemUnredemedCount > 1 && (
+                          <div className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-bold min-w-7 text-center">
+                            {itemUnredemedCount}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <CardHeader>
-                      <CardTitle className="text-lg" data-testid={`text-unredeemed-name-${purchase.id}`}>
-                        {purchase.item.itemName}
+                      <CardTitle className="text-lg" data-testid={`text-unredeemed-name-${item.id}`}>
+                        {item.itemName}
                       </CardTitle>
                     </CardHeader>
                     <CardFooter>
                       <Button
-                        onClick={() => handleRedeem(purchase)}
+                        onClick={() => handleRedeem(firstUnredemedPurchase)}
                         className="w-full"
-                        data-testid={`button-redeem-${purchase.id}`}
+                        data-testid={`button-redeem-${item.id}`}
                       >
                         Redeem Reward
                       </Button>
