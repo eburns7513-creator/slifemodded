@@ -341,8 +341,8 @@ export default function ReadingLists() {
               {selectedListId ? (
                 <>
                 <Card className="p-6">
-                  <div className="flex items-center justify-between p-3 mb-2">
-                    <div className="flex-1">
+                  <div className="flex flex-col gap-3 p-3">
+                    <div>
                       <h2 className="font-semibold text-lg">
                         {lists.find((l: ReadingList) => l.id === selectedListId)?.listName ||
                          assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.listName}
@@ -352,8 +352,10 @@ export default function ReadingLists() {
                           Assigned by {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.parentName}
                         </p>
                       )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
                       {user?.userType === "Family/Team Account" && !assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
-                        <div className="flex items-center gap-2 mt-3">
+                        <div className="flex items-center gap-2">
                           <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-bonus-points" />
                           <Input
                             type="number"
@@ -375,31 +377,31 @@ export default function ReadingLists() {
                           </Button>
                         </div>
                       )}
-                    </div>
-                    <div className="flex gap-2">
-                      {user?.userType === "Family/Team Account" && childAccounts.length > 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setShowAssignDialog(true)}
-                          disabled={assignListMutation.isPending}
-                          data-testid="button-assign-list"
-                        >
-                          <Share2 className="w-4 h-4 mr-2" />
-                          Assign
-                        </Button>
-                      )}
-                      {!assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteListMutation.mutate(selectedListId)}
-                          disabled={deleteListMutation.isPending}
-                          data-testid="button-delete-list"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
+                      <div className="flex gap-2">
+                        {user?.userType === "Family/Team Account" && childAccounts.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowAssignDialog(true)}
+                            disabled={assignListMutation.isPending}
+                            data-testid="button-assign-list"
+                          >
+                            <Share2 className="w-4 h-4 mr-2" />
+                            Assign
+                          </Button>
+                        )}
+                        {!assignedLists.some((a: AssignedReadingList) => a.readingListId === selectedListId) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteListMutation.mutate(selectedListId)}
+                            disabled={deleteListMutation.isPending}
+                            data-testid="button-delete-list"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                   
