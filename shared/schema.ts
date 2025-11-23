@@ -610,6 +610,20 @@ export const insertMessageConversationSchema = createInsertSchema(messageConvers
 export type InsertMessageConversation = z.infer<typeof insertMessageConversationSchema>;
 export type MessageConversation = typeof messageConversations.$inferSelect;
 
+// Message read status table - tracks per-recipient read status for each message
+export const messageReadStatus = pgTable("message_read_status", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").notNull().references(() => messages.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  isRead: boolean("is_read").notNull().default(false),
+}, (table) => ({
+  messageUserUnique: unique().on(table.messageId, table.userId),
+}));
+
+export const insertMessageReadStatusSchema = createInsertSchema(messageReadStatus).omit({ id: true });
+export type InsertMessageReadStatus = z.infer<typeof insertMessageReadStatusSchema>;
+export type MessageReadStatus = typeof messageReadStatus.$inferSelect;
+
 // Saved reports table - stores custom report configurations for admin users
 export const reportFieldSchema = z.object({
   name: z.string(),

@@ -10,7 +10,7 @@ import bcrypt from "bcryptjs";
 import type { AuthRequest } from "./types";
 import PDFDocument from "pdfkit";
 import Epub from "epub-gen-memory";
-import { sql, and, eq, gte, lt } from "drizzle-orm";
+import { sql, and, eq, gte, lt, inArray } from "drizzle-orm";
 import {
   insertBookSchema,
   insertSectionSchema,
@@ -32,6 +32,8 @@ import {
   orderItems,
   orders,
   messageParticipants,
+  messageReadStatus,
+  messages,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -5625,10 +5627,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add unread message status and participants to each conversation
       const conversationsWithDetails = await Promise.all(
         conversations.map(async (conv) => {
-          const messages = await storage.getConversationMessages(conv.id);
-          const hasUnreadMessages = messages.some(
-            (msg) => msg.senderId !== req.user!.id && !msg.isRead
-          );
+          const conversationMessages = await storage.getConversationMessages(conv.id);
+          
+          // Check if there are any unread messages for this user in this conversation
+          const unreadCount = await getDb()
+            .select({ count: sql`count(*)` })
+            .from(messageReadStatus)
+            .where(
+              and(
+                inArray(messageReadStatus.messageId, conversationMessages.map(m => m.id)),
+                eq(messageReadStatus.userId, req.user!.id),
+                eq(messageReadStatus.isRead, false)
+              )
+            );
+          
+          const hasUnreadMessages = (unreadCount[0]?.count as number) > 0;
           
           // Get participants for this conversation
           const participantRecords = await getDb()

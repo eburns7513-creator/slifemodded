@@ -65,6 +65,8 @@ import {
   type InsertMessageConversation,
   type MessageParticipant,
   type InsertMessageParticipant,
+  type MessageReadStatus,
+  type InsertMessageReadStatus,
   books,
   characters,
   soundEffects,
@@ -103,6 +105,7 @@ import {
   messages,
   messageConversations,
   messageParticipants,
+  messageReadStatus,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
@@ -2256,6 +2259,25 @@ export class PgStorage implements IStorage {
       .insert(messages)
       .values(message)
       .returning();
+    
+    // Create read status entries for all conversation participants except the sender
+    const participants = await getDb()
+      .select({ userId: messageParticipants.userId })
+      .from(messageParticipants)
+      .where(eq(messageParticipants.conversationId, message.conversationId));
+    
+    for (const participant of participants) {
+      const isRead = participant.userId === message.senderId; // Mark as read for sender
+      await getDb()
+        .insert(messageReadStatus)
+        .values({
+          messageId: result.id,
+          userId: participant.userId,
+          isRead,
+        })
+        .onConflictDoNothing();
+    }
+    
     return result;
   }
 
@@ -2289,23 +2311,14 @@ export class PgStorage implements IStorage {
   }
 
   async getUnreadMessageCount(userId: string): Promise<number> {
-    // Get all conversations the user participates in
-    const participations = await getDb()
-      .select({ conversationId: messageParticipants.conversationId })
-      .from(messageParticipants)
-      .where(eq(messageParticipants.userId, userId));
-
-    if (participations.length === 0) return 0;
-
-    // Count messages in those conversations that weren't sent by this user and are unread
+    // Count messages where the user's read status is false
     const result = await getDb()
       .select({ count: count() })
-      .from(messages)
+      .from(messageReadStatus)
       .where(
         and(
-          inArray(messages.conversationId, participations.map(p => p.conversationId)),
-          ne(messages.senderId, userId),
-          eq(messages.isRead, false)
+          eq(messageReadStatus.userId, userId),
+          eq(messageReadStatus.isRead, false)
         )
       );
 
@@ -2313,14 +2326,22 @@ export class PgStorage implements IStorage {
   }
 
   async markConversationMessagesAsRead(conversationId: string, userId: string): Promise<void> {
-    // Mark all messages in this conversation as read (excluding messages sent by this user)
+    // Get all messages in this conversation
+    const conversationMessages = await getDb()
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId));
+    
+    if (conversationMessages.length === 0) return;
+    
+    // Mark all those messages as read for this user
     await getDb()
-      .update(messages)
+      .update(messageReadStatus)
       .set({ isRead: true })
       .where(
         and(
-          eq(messages.conversationId, conversationId),
-          ne(messages.senderId, userId)
+          inArray(messageReadStatus.messageId, conversationMessages.map(m => m.id)),
+          eq(messageReadStatus.userId, userId)
         )
       );
   }
