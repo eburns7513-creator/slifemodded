@@ -129,7 +129,9 @@ export default function Management() {
     queryKey: ["/api/books", "management"],
     queryFn: async () => {
       const res = await fetch("/api/books");
-      return res.json();
+      if (!res.ok) throw new Error("Failed to fetch books");
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
     },
   });
 
