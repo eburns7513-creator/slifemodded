@@ -143,6 +143,13 @@ export type Section = typeof sections.$inferSelect;
 export const sectionPages = pgTable("section_pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   sectionId: varchar("section_id").notNull().references(() => sections.id, { onDelete: 'cascade' }),
+  pageNumber: integer("page_number").notNull(),
+  images: jsonb("images").$type<Image[]>(),
+  audioSegments: jsonb("audio_segments").$type<AudioSegment[]>(),
+  soundButtons: jsonb("sound_buttons").$type<SoundButton[]>(),
+  backgroundColor: text("background_color"),
+  content: text("content"),
+  thumbnailUrl: text("thumbnail_url"),
   order: integer("order").notNull(),
 });
 

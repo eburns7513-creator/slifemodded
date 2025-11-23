@@ -2219,7 +2219,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Add section pages with both navigation and content page numbers
         const sectionPages = await storage.getSectionPages(section.id);
-        const sortedSectionPages = sectionPages.sort((a, b) => a.pageNumber - b.pageNumber);
+        const sortedSectionPages = sectionPages.sort((a, b) => a.order - b.order);
         
         for (const page of sortedSectionPages) {
           allPages.push({
