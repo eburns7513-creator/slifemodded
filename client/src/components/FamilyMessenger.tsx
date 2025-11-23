@@ -335,31 +335,44 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
         </div>
 
         {/* Action Buttons Footer */}
-        <div className="flex gap-2 justify-end pt-4 border-t">
-          {view === "create" && (
+        <div className="flex gap-2 justify-between pt-4 border-t">
+          {/* Left side: Back button (hidden on list view) */}
+          {view !== "list" && (
             <Button
-              onClick={() => createConversationMutation.mutate()}
-              disabled={createConversationMutation.isPending || selectedParticipants.length === 0}
-              data-testid="button-create-conversation"
+              variant="outline"
+              onClick={() => {
+                if (view === "create") {
+                  setView("list");
+                } else if (view === "detail") {
+                  setView("list");
+                }
+              }}
+              data-testid="button-back"
             >
-              {createConversationMutation.isPending ? "Creating..." : "Create Conversation"}
+              Back
             </Button>
           )}
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (view === "create") {
-                setView("list");
-              } else if (view === "detail") {
-                setView("list");
-              } else {
-                onOpenChange(false);
-              }
-            }}
-            data-testid="button-back-or-cancel"
-          >
-            {view === "list" ? "Close" : "Back"}
-          </Button>
+          {view === "list" && <div />}
+
+          {/* Right side: Create/Close buttons */}
+          <div className="flex gap-2">
+            {view === "create" && (
+              <Button
+                onClick={() => createConversationMutation.mutate()}
+                disabled={createConversationMutation.isPending || selectedParticipants.length === 0}
+                data-testid="button-create-conversation"
+              >
+                {createConversationMutation.isPending ? "Creating..." : "Create Conversation"}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              data-testid="button-close-messenger"
+            >
+              Close
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
