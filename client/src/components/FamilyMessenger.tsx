@@ -315,24 +315,24 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                         className={`flex ${message.senderId === user?.id ? "justify-end" : "justify-start"}`}
                       >
                         <div
-                          className={`max-w-xs ${
+                          className={`max-w-xs rounded-lg px-3 py-2 ${
                             message.senderId === user?.id
                               ? "bg-primary text-primary-foreground"
                               : "bg-muted"
                           }`}
                           data-testid={`text-message-${message.id}`}
                         >
+                          <p className="text-sm break-words">{message.content}</p>
+                          <span className="text-xs opacity-70 block mt-1">
+                            {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </span>
                           {message.senderId !== user?.id && message.sender && (
-                            <p className="text-xs font-semibold px-3 pt-2 pb-0">
+                            <p className="text-xs font-semibold mt-1">
                               {message.sender.firstName && message.sender.lastName
                                 ? `${message.sender.firstName} ${message.sender.lastName}`
                                 : message.sender.email}
                             </p>
                           )}
-                          <p className="text-sm break-words px-3 py-2">{message.content}</p>
-                          <span className="text-xs opacity-70 px-3 pb-2">
-                            {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </span>
                         </div>
                       </div>
                     ))}
