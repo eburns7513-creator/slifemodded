@@ -3994,7 +3994,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(and(eq(cartItemsTable.userId, req.user!.id), eq(cartItemsTable.bookId, bookId)));
       
       if (existing) {
-        return res.status(409).json({ error: "Book already exists in cart" });
+        const userName = req.user!.firstName || req.user!.pseudonym || req.user!.email || "user";
+        return res.status(409).json({ error: `Book already in ${userName}'s cart` });
       }
       
       const item = await storage.addToCart(req.user!.id, bookId, quantity);
