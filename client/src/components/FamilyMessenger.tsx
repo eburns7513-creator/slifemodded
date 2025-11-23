@@ -359,7 +359,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                   placeholder="Type a message..."
                   value={messageContent}
                   onChange={(e) => setMessageContent(e.target.value)}
-                  className="flex-1 min-h-12 max-h-24 resize-none"
+                  className="flex-1 min-h-12 max-h-24 resize-none focus-visible:ring-2"
                   data-testid="textarea-message-input"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && e.ctrlKey) {
