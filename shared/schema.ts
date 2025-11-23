@@ -470,9 +470,10 @@ export type QuizPointsHistory = typeof quizPointsHistory.$inferSelect;
 export const rewardStoreItems = pgTable("reward_store_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  itemName: text("item_name").notNull(),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itemName: varchar("item_name").notNull(),
+  imageUrl: varchar("image_url").notNull(),
   pointsCost: integer("points_cost").notNull(),
-  description: text("description"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
