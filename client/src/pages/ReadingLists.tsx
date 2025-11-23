@@ -5,7 +5,7 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Trash2, Plus, BookOpen } from "lucide-react";
+import { Trash2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
@@ -25,7 +25,6 @@ interface ReadingListItem {
   book?: {
     id: string;
     title: string;
-    category?: string;
     coverImageUrl?: string;
   };
 }
@@ -46,13 +45,12 @@ export default function ReadingLists() {
     queryKey: ["/api/reading-lists"],
   });
 
-  const { data: selectedListItemsData, isLoading: itemsLoading, refetch: refetchItems } = useQuery({
+  const { data: selectedListItemsData, isLoading: itemsLoading } = useQuery({
     queryKey: ["/api/reading-lists", selectedListId, "items"],
     enabled: !!selectedListId,
     queryFn: async () => {
       if (!selectedListId) return [];
       const result = await apiRequest("GET", `/api/reading-lists/${selectedListId}/books`);
-      console.log("Fetched reading list items:", result, "for list:", selectedListId);
       return Array.isArray(result) ? result : [];
     },
   });
@@ -201,32 +199,17 @@ export default function ReadingLists() {
                         >
                           <div className="flex-1">
                             <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
-                            <div className="flex gap-2 mt-1">
-                              {item.book?.category && (
-                                <p className="text-xs bg-muted px-2 py-1 rounded">{item.book.category}</p>
-                              )}
-                              <p className="text-sm text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
-                            </div>
+                            <p className="text-sm text-muted-foreground">Added {new Date(item.addedAt).toLocaleDateString()}</p>
                           </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setLocation(`/?book=${item.bookId}`)}
-                              data-testid={`button-open-book-${item.bookId}`}
-                            >
-                              <BookOpen className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeBookMutation.mutate(item.bookId)}
-                              disabled={removeBookMutation.isPending}
-                              data-testid={`button-remove-book-${item.bookId}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeBookMutation.mutate(item.bookId)}
+                            disabled={removeBookMutation.isPending}
+                            data-testid={`button-remove-book-${item.bookId}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
                       ))}
                     </div>
