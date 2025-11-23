@@ -1419,6 +1419,46 @@ export class PgStorage implements IStorage {
         });
     }
     
+    // Grant book access to all family members (buyer and their family)
+    const buyer = await this.getUser(userId);
+    if (buyer) {
+      // Determine family members based on buyer's role
+      let familyUserIds: string[] = [userId]; // Always include the buyer
+      
+      if (buyer.userType === "Family/Team Account") {
+        // Buyer is a parent - grant access to all their children
+        const children = await this.getChildAccounts(userId);
+        familyUserIds = [userId, ...children.map(c => c.id)];
+      } else if (buyer.parentUserId) {
+        // Buyer is a child - grant access to parent and all siblings
+        const parent = await this.getUser(buyer.parentUserId);
+        const siblings = await this.getChildAccounts(buyer.parentUserId);
+        familyUserIds = [buyer.parentUserId, ...siblings.map(s => s.id)];
+      }
+      
+      // Grant access to all books in the order for all family members
+      for (const familyUserId of familyUserIds) {
+        for (const item of items) {
+          // Check if access already exists
+          const existing = await getDb()
+            .select()
+            .from(userBookAccess)
+            .where(and(eq(userBookAccess.userId, familyUserId), eq(userBookAccess.bookId, item.bookId)));
+          
+          if (!existing.length) {
+            // Grant new access
+            await getDb()
+              .insert(userBookAccess)
+              .values({
+                userId: familyUserId,
+                bookId: item.bookId,
+                accessType: "family_shared",
+              });
+          }
+        }
+      }
+    }
+    
     return order;
   }
 
