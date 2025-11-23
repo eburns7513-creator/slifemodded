@@ -92,6 +92,16 @@ export default function ReadingLists() {
     },
   });
 
+  // Fetch assignments for the selected list
+  const { data: listAssignments = [] } = useQuery({
+    queryKey: ["/api/reading-lists", selectedListId, "child-assignments"],
+    enabled: !!selectedListId && user?.userType === "Family/Team Account",
+    queryFn: async () => {
+      if (!selectedListId) return [];
+      return apiRequest("GET", `/api/reading-lists/${selectedListId}/child-assignments`);
+    },
+  });
+
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
       return apiRequest("POST", "/api/reading-lists", { listName });
@@ -240,7 +250,7 @@ export default function ReadingLists() {
               {selectedListId ? (
                 <>
                 <Card className="p-6">
-                  <div className="flex items-center justify-between p-3 mb-6">
+                  <div className="flex items-center justify-between p-3 mb-2">
                     <h2 className="font-semibold text-lg">
                       {lists.find((l: ReadingList) => l.id === selectedListId)?.listName}
                     </h2>
@@ -268,6 +278,23 @@ export default function ReadingLists() {
                       </Button>
                     </div>
                   </div>
+                  
+                  {/* Assigned to section */}
+                  {user?.userType === "Family/Team Account" && listAssignments.length > 0 && (
+                    <div className="p-3 mb-6 bg-muted rounded-md">
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Assigned to:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {listAssignments.map((assignment: any) => {
+                          const child = childAccounts.find((c) => c.id === assignment.childUserId);
+                          return (
+                            <Badge key={assignment.id} className="bg-white text-gray-900 dark:bg-white dark:text-gray-900" data-testid={`badge-assigned-${assignment.childUserId}`}>
+                              {child?.firstName || child?.email || "Unknown"}
+                            </Badge>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {itemsLoading ? (
                     <p className="text-muted-foreground">Loading books...</p>
