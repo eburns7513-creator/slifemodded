@@ -224,7 +224,7 @@ export default function ReadingLists() {
                             <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
                             <div className="flex gap-2 mt-2 items-center">
                               {item.book?.category && (
-                                <Badge variant="secondary" className="inline-flex align-middle" data-testid={`badge-category-${item.bookId}`}>{item.book.category}</Badge>
+                                <Badge variant="secondary" className="inline-flex items-center justify-center h-fit py-1" data-testid={`badge-category-${item.bookId}`}>{item.book.category}</Badge>
                               )}
                               <p className={`text-xs ${isCompleted ? 'text-white' : 'text-muted-foreground'}`}>Added {new Date(item.addedAt).toLocaleDateString()}</p>
                             </div>
