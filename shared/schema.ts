@@ -500,6 +500,19 @@ export const rewardsPurchases = pgTable("rewards_purchases", {
 
 export const insertRewardsPurchaseSchema = createInsertSchema(rewardsPurchases).omit({ id: true, purchasedAt: true });
 export type InsertRewardsPurchase = z.infer<typeof insertRewardsPurchaseSchema>;
+
+// List completion bonuses tracking table - tracks when children receive bonus points for completing reading lists
+export const listCompletionBonuses = pgTable("list_completion_bonuses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  readingListId: varchar("reading_list_id").notNull().references(() => readingLists.id, { onDelete: 'cascade' }),
+  bonusPoints: integer("bonus_points").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertListCompletionBonusSchema = createInsertSchema(listCompletionBonuses).omit({ id: true, createdAt: true });
+export type InsertListCompletionBonus = z.infer<typeof insertListCompletionBonusSchema>;
+export type ListCompletionBonus = typeof listCompletionBonuses.$inferSelect;
 export type RewardsPurchase = typeof rewardsPurchases.$inferSelect;
 
 // Reading lists table - user's reading lists (to-read, reading, completed, etc)

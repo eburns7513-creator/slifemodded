@@ -4852,6 +4852,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Check if completing this quiz completes any assigned reading lists
+      if (userId && req.user?.parentUserId) {
+        try {
+          const listsContainingBook = await storage.getReadingListsContainingBook(bookId);
+          
+          for (const list of listsContainingBook) {
+            // Check if this reading list is assigned to the user
+            const assignment = await db
+              .select()
+              .from(readingListAssignments)
+              .where(
+                and(
+                  eq(readingListAssignments.readingListId, list.id),
+                  eq(readingListAssignments.childUserId, userId)
+                )
+              )
+              .limit(1);
+            
+            if (assignment.length === 0) continue;
+            
+            // Check if list is now complete
+            const isComplete = await storage.isReadingListComplete(list.id, userId);
+            
+            if (isComplete && list.pointBonus && list.pointBonus > 0) {
+              // Check if bonus has already been awarded for this list
+              const existingBonus = await storage.getListCompletionBonus(userId, list.id);
+              
+              if (!existingBonus) {
+                // Award bonus points for completing the list (only once per list per child)
+                await storage.updateChildPoints(userId, list.pointBonus);
+                await storage.createListCompletionBonus({
+                  childUserId: userId,
+                  readingListId: list.id,
+                  bonusPoints: list.pointBonus,
+                });
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error checking for list completion bonus:", error);
+          // Don't fail the request if list bonus calculation fails
+        }
+      }
+      
       res.json({ 
         result: newResults[0],
         isNewHighScore: true,

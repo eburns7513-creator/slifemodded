@@ -92,13 +92,16 @@ import {
   readingLists,
   readingListItems,
   readingListAssignments,
+  listCompletionBonuses,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
   type InsertRewardsPurchase,
+  type ListCompletionBonus,
+  type InsertListCompletionBonus,
 } from "@shared/schema";
 import { getDb } from "../db";
-import { eq, and, or, avg, count, desc } from "drizzle-orm";
+import { eq, and, or, avg, count, desc, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -272,6 +275,12 @@ export interface IStorage {
   unassignReadingListFromChild(readingListId: string, childUserId: string): Promise<void>;
   getChildReadingListAssignments(childUserId: string): Promise<ReadingListAssignment[]>;
   getListAssignmentsForChildren(readingListId: string): Promise<ReadingListAssignment[]>;
+  getReadingListsContainingBook(bookId: string): Promise<ReadingList[]>;
+  isReadingListComplete(listId: string, userId: string): Promise<boolean>;
+
+  // List completion bonuses
+  createListCompletionBonus(bonus: InsertListCompletionBonus): Promise<ListCompletionBonus>;
+  getListCompletionBonus(childUserId: string, listId: string): Promise<ListCompletionBonus | undefined>;
 }
 
 export class PgStorage implements IStorage {
@@ -1940,6 +1949,77 @@ export class PgStorage implements IStorage {
       .from(readingListAssignments)
       .where(eq(readingListAssignments.readingListId, readingListId))
       .orderBy(desc(readingListAssignments.assignedAt));
+  }
+
+  async getReadingListsContainingBook(bookId: string): Promise<ReadingList[]> {
+    const listItems = await getDb()
+      .select({ readingListId: readingListItems.readingListId })
+      .from(readingListItems)
+      .where(eq(readingListItems.bookId, bookId));
+    
+    if (listItems.length === 0) return [];
+    
+    const lists = await getDb()
+      .select()
+      .from(readingLists)
+      .where(
+        inArray(
+          readingLists.id,
+          listItems.map(item => item.readingListId)
+        )
+      );
+    
+    return lists;
+  }
+
+  async isReadingListComplete(listId: string, userId: string): Promise<boolean> {
+    const items = await getDb()
+      .select({ bookId: readingListItems.bookId })
+      .from(readingListItems)
+      .where(eq(readingListItems.readingListId, listId));
+    
+    if (items.length === 0) return false;
+    
+    // Check if user has quiz results for all books
+    const db = getDb();
+    for (const item of items) {
+      const result = await db
+        .select()
+        .from(quizResults)
+        .where(
+          and(
+            eq(quizResults.bookId, item.bookId),
+            eq(quizResults.userId, userId)
+          )
+        )
+        .limit(1);
+      
+      if (result.length === 0) return false;
+    }
+    
+    return true;
+  }
+
+  async createListCompletionBonus(bonus: InsertListCompletionBonus): Promise<ListCompletionBonus> {
+    const [result] = await getDb()
+      .insert(listCompletionBonuses)
+      .values(bonus)
+      .returning();
+    return result;
+  }
+
+  async getListCompletionBonus(childUserId: string, listId: string): Promise<ListCompletionBonus | undefined> {
+    const [result] = await getDb()
+      .select()
+      .from(listCompletionBonuses)
+      .where(
+        and(
+          eq(listCompletionBonuses.childUserId, childUserId),
+          eq(listCompletionBonuses.readingListId, listId)
+        )
+      )
+      .limit(1);
+    return result;
   }
 }
 
