@@ -2853,7 +2853,7 @@ export default function Home() {
       <div className={isSidebarCollapsed ? "w-auto" : "w-full lg:w-2/5"}>
         <BookSidebar
           book={selectedBook}
-          pages={pages}
+          pages={Array.isArray(pages) ? pages : []}
           currentPage={currentPage}
           onPageSelect={handlePageChange}
           onClose={handleCloseBook}
@@ -2878,7 +2878,7 @@ export default function Home() {
 
       <div className="flex-1 flex items-center justify-center">
         <PageTurner
-          pages={pages}
+          pages={Array.isArray(pages) ? pages : []}
           currentPage={currentPage}
           onPageChange={handlePageChange}
           onReadPage={handleReadPage}
