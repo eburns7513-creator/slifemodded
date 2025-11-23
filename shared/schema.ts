@@ -275,6 +275,7 @@ export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  quantity: integer("quantity").notNull().default(1),
   addedAt: timestamp("added_at").notNull().defaultNow(),
 });
 
