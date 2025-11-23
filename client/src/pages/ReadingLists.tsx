@@ -412,9 +412,10 @@ export default function ReadingLists() {
                       <div className="flex flex-wrap gap-2">
                         {listAssignments.map((assignment: any) => {
                           const child = childAccounts.find((c) => c.id === assignment.childUserId);
+                          const assignedDate = new Date(assignment.assignedAt).toLocaleDateString();
                           return (
                             <Badge key={assignment.id} className="bg-white text-gray-900 dark:bg-white dark:text-gray-900" data-testid={`badge-assigned-${assignment.childUserId}`}>
-                              {child?.firstName || child?.email || "Unknown"}
+                              {child?.firstName || child?.email || "Unknown"} • {assignedDate}
                             </Badge>
                           );
                         })}
