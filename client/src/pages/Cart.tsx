@@ -19,7 +19,7 @@ export default function Cart() {
   });
 
   const { data: parentPurchasesSettings } = useQuery<{ purchasesEnabled: boolean }>({
-    queryKey: ["/api/family/purchases-settings"],
+    queryKey: ["/api/family/parent-purchases-settings"],
     enabled: !!user && !!user.parentUserId && user.userType !== "Family/Team Account",
   });
 

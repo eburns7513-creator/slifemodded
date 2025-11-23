@@ -3036,6 +3036,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get parent's purchases settings (for child accounts)
+  app.get("/api/family/parent-purchases-settings", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!req.user.parentUserId) {
+        return res.status(403).json({ error: "Only child accounts can access parent purchases settings" });
+      }
+
+      const parent = await storage.getUser(req.user.parentUserId);
+      if (!parent) {
+        return res.status(404).json({ error: "Parent not found" });
+      }
+
+      res.json({ purchasesEnabled: parent.purchasesEnabled });
+    } catch (error) {
+      console.error("Error fetching parent purchases settings:", error);
+      res.status(500).json({ error: "Failed to fetch parent purchases settings" });
+    }
+  });
+
   app.get("/api/user/points", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
