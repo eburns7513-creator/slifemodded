@@ -30,6 +30,7 @@ interface Conversation {
   title?: string;
   creatorId: string;
   createdAt: string;
+  hasUnreadMessages?: boolean;
 }
 
 interface Message {
@@ -219,7 +220,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                       <Button
                         key={conversation.id}
                         variant="outline"
-                        className="w-full justify-start text-left"
+                        className={`w-full justify-start text-left ${conversation.hasUnreadMessages ? 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-900 dark:border-blue-700 dark:text-blue-50' : ''}`}
                         onClick={() => {
                           setSelectedConversation(conversation);
                           setView("detail");
@@ -228,7 +229,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                       >
                         <div className="flex flex-col flex-1">
                           <span className="font-medium">{conversation.title || "Untitled"}</span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className={`text-xs ${conversation.hasUnreadMessages ? 'text-blue-700 dark:text-blue-200' : 'text-muted-foreground'}`}>
                             {new Date(conversation.createdAt).toLocaleDateString()}
                           </span>
                         </div>

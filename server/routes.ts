@@ -5376,7 +5376,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/messages/conversations", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const conversations = await storage.getUserConversations(req.user!.id);
-      res.json(conversations);
+      
+      // Add unread message status to each conversation
+      const conversationsWithUnread = await Promise.all(
+        conversations.map(async (conv) => {
+          const messages = await storage.getConversationMessages(conv.id);
+          const hasUnreadMessages = messages.some(
+            (msg) => msg.senderId !== req.user!.id && !msg.isRead
+          );
+          return {
+            ...conv,
+            hasUnreadMessages,
+          };
+        })
+      );
+      
+      res.json(conversationsWithUnread);
     } catch (error) {
       res.status(500).json({ error: "Failed to get conversations" });
     }
