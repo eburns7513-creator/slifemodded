@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart, Copy } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -676,7 +676,24 @@ export default function FamilyManagement() {
                         Status: {inv.status}
                       </p>
                       <div className="bg-muted p-2 rounded text-xs space-y-1">
-                        <p className="text-muted-foreground font-medium">Invite Code:</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-muted-foreground font-medium">Invite Code:</p>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-5 w-5 -mr-1"
+                            onClick={() => {
+                              navigator.clipboard.writeText(inv.inviteCode);
+                              toast({
+                                title: "Copied",
+                                description: "Invite code copied to clipboard",
+                              });
+                            }}
+                            data-testid={`button-copy-invite-${inv.id}`}
+                          >
+                            <Copy className="w-3 h-3" />
+                          </Button>
+                        </div>
                         <p className="font-mono break-all" data-testid="text-invite-code">{inv.inviteCode}</p>
                       </div>
                     </div>
