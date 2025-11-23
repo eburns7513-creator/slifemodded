@@ -20,6 +20,16 @@ interface ReadingList {
   createdAt: Date;
 }
 
+interface AssignedReadingList {
+  id: string;
+  readingListId: string;
+  parentUserId: string;
+  childUserId: string;
+  assignedAt: Date;
+  list?: ReadingList;
+  parentName?: string;
+}
+
 interface ReadingListItem {
   id: string;
   readingListId: string;
@@ -100,6 +110,12 @@ export default function ReadingLists() {
       if (!selectedListId) return [];
       return apiRequest("GET", `/api/reading-lists/${selectedListId}/child-assignments`);
     },
+  });
+
+  // Fetch reading lists assigned to current user (child account)
+  const { data: assignedLists = [] as AssignedReadingList[], isLoading: assignedListsLoading } = useQuery<AssignedReadingList[]>({
+    queryKey: ["/api/reading-lists/assigned-to-me"],
+    enabled: user?.userType !== "Family/Team Account",
   });
 
   const createListMutation = useMutation({
@@ -199,47 +215,108 @@ export default function ReadingLists() {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Left Panel - Create and List Your Lists */}
             <div className="lg:col-span-1">
-              <Card className="p-4">
-                <h2 className="font-semibold text-lg mb-4">My Lists</h2>
+              <Card className="p-4 space-y-6">
+                {/* My Lists Section */}
+                {user?.userType === "Family/Team Account" && (
+                  <>
+                    <div>
+                      <h2 className="font-semibold text-lg mb-4">My Lists</h2>
 
-                {/* Create New List */}
-                <div className="space-y-3 mb-6">
-                  <Input
-                    placeholder="New list name..."
-                    value={newListName}
-                    onChange={(e) => setNewListName(e.target.value)}
-                    data-testid="input-new-list-name"
-                  />
-                  <Button
-                    onClick={handleCreateList}
-                    disabled={!newListName.trim() || createListMutation.isPending}
-                    className="w-full"
-                    data-testid="button-create-list"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create List
-                  </Button>
-                </div>
-
-                {/* Lists */}
-                {listsLoading ? (
-                  <p className="text-sm text-muted-foreground">Loading lists...</p>
-                ) : lists.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No reading lists yet. Create one!</p>
-                ) : (
-                  <div className="space-y-2">
-                    {lists.map((list: ReadingList) => (
-                      <div key={list.id}>
+                      {/* Create New List */}
+                      <div className="space-y-3 mb-6">
+                        <Input
+                          placeholder="New list name..."
+                          value={newListName}
+                          onChange={(e) => setNewListName(e.target.value)}
+                          data-testid="input-new-list-name"
+                        />
                         <Button
-                          variant={selectedListId === list.id ? "default" : "outline"}
-                          className="w-full justify-start"
-                          onClick={() => setSelectedListId(list.id)}
-                          data-testid={`button-select-list-${list.id}`}
+                          onClick={handleCreateList}
+                          disabled={!newListName.trim() || createListMutation.isPending}
+                          className="w-full"
+                          data-testid="button-create-list"
                         >
-                          {list.listName}
+                          <Plus className="w-4 h-4 mr-2" />
+                          Create List
                         </Button>
                       </div>
-                    ))}
+
+                      {/* Lists */}
+                      {listsLoading ? (
+                        <p className="text-sm text-muted-foreground">Loading lists...</p>
+                      ) : lists.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No reading lists yet. Create one!</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {lists.map((list: ReadingList) => (
+                            <div key={list.id}>
+                              <Button
+                                variant={selectedListId === list.id ? "default" : "outline"}
+                                className="w-full justify-start"
+                                onClick={() => setSelectedListId(list.id)}
+                                data-testid={`button-select-list-${list.id}`}
+                              >
+                                {list.listName}
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* Assigned to Me Section */}
+                {user?.userType !== "Family/Team Account" && (
+                  <div>
+                    <h2 className="font-semibold text-lg mb-4">My Lists</h2>
+                    {listsLoading ? (
+                      <p className="text-sm text-muted-foreground">Loading lists...</p>
+                    ) : lists.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">No reading lists yet.</p>
+                    ) : (
+                      <div className="space-y-2 mb-6">
+                        {lists.map((list: ReadingList) => (
+                          <div key={list.id}>
+                            <Button
+                              variant={selectedListId === list.id ? "default" : "outline"}
+                              className="w-full justify-start"
+                              onClick={() => setSelectedListId(list.id)}
+                              data-testid={`button-select-list-${list.id}`}
+                            >
+                              {list.listName}
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="border-t pt-4">
+                      <h3 className="font-semibold text-base mb-4">Assigned to Me</h3>
+                      {assignedListsLoading ? (
+                        <p className="text-sm text-muted-foreground">Loading assignments...</p>
+                      ) : assignedLists.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No lists assigned to you yet.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {assignedLists.map((assignment: AssignedReadingList) => (
+                            <div key={assignment.id}>
+                              <Button
+                                variant={selectedListId === assignment.readingListId ? "default" : "outline"}
+                                className="w-full justify-start text-left"
+                                onClick={() => setSelectedListId(assignment.readingListId)}
+                                data-testid={`button-select-assigned-list-${assignment.readingListId}`}
+                              >
+                                <div className="flex flex-col items-start min-w-0">
+                                  <span className="truncate">{assignment.list?.listName || "Unknown"}</span>
+                                  <span className="text-xs text-muted-foreground">by {assignment.parentName}</span>
+                                </div>
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </Card>
@@ -251,9 +328,17 @@ export default function ReadingLists() {
                 <>
                 <Card className="p-6">
                   <div className="flex items-center justify-between p-3 mb-2">
-                    <h2 className="font-semibold text-lg">
-                      {lists.find((l: ReadingList) => l.id === selectedListId)?.listName}
-                    </h2>
+                    <div>
+                      <h2 className="font-semibold text-lg">
+                        {lists.find((l: ReadingList) => l.id === selectedListId)?.listName ||
+                         assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.listName}
+                      </h2>
+                      {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId) && (
+                        <p className="text-sm text-muted-foreground">
+                          Assigned by {assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.parentName}
+                        </p>
+                      )}
+                    </div>
                     <div className="flex gap-2">
                       {user?.userType === "Family/Team Account" && childAccounts.length > 0 && (
                         <Button

@@ -4996,6 +4996,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get reading lists assigned to the current user (child account)
+  app.get("/api/reading-lists/assigned-to-me", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const assignments = await storage.getChildReadingListAssignments(req.user!.id);
+      
+      // Enrich with list details and parent info
+      const enrichedAssignments = await Promise.all(
+        assignments.map(async (assignment: any) => {
+          const list = await storage.getReadingList(assignment.readingListId);
+          const parent = await storage.getUserById(assignment.parentUserId);
+          return {
+            ...assignment,
+            list,
+            parentName: parent?.firstName || parent?.email || "Unknown",
+          };
+        })
+      );
+      
+      res.json(enrichedAssignments);
+    } catch (error) {
+      console.error("Error fetching assigned reading lists:", error);
+      res.status(500).json({ error: "Failed to fetch assigned reading lists" });
+    }
+  });
+
   app.post("/api/reading-lists", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { listName } = req.body;
