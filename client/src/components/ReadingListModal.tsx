@@ -31,15 +31,25 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
     enabled: open,
   });
 
-  // Fetch assignments for the selected list to check if it's assigned
-  const { data: selectedListAssignments = [] } = useQuery({
-    queryKey: ["/api/reading-lists", selectedListId, "child-assignments"],
-    enabled: !!selectedListId && mode === "existing",
+  // Fetch assignment info for all lists to filter out assigned ones
+  const { data: allListsAssignments = {} as Record<string, any[]> } = useQuery({
+    queryKey: ["/api/reading-lists", "all-assignments"],
+    enabled: open && lists.length > 0,
     queryFn: async () => {
-      if (!selectedListId) return [];
-      return apiRequest("GET", `/api/reading-lists/${selectedListId}/child-assignments`).catch(() => []);
+      const assignmentsMap: Record<string, any[]> = {};
+      for (const list of lists) {
+        try {
+          const assignments = await apiRequest("GET", `/api/reading-lists/${list.id}/child-assignments`);
+          assignmentsMap[list.id] = assignments || [];
+        } catch {
+          assignmentsMap[list.id] = [];
+        }
+      }
+      return assignmentsMap;
     },
   });
+
+  const unassignedLists = lists.filter(list => !allListsAssignments[list.id] || allListsAssignments[list.id].length === 0);
 
   const createListMutation = useMutation({
     mutationFn: async (listName: string) => {
@@ -92,14 +102,8 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
       toast({ title: "Error", description: "Please select a list", variant: "destructive" });
       return;
     }
-    if (selectedListAssignments.length > 0) {
-      toast({ title: "Error", description: "Cannot add books to a list that has been assigned to children", variant: "destructive" });
-      return;
-    }
     addBookMutation.mutate(selectedListId);
   };
-
-  const isSelectedListAssigned = selectedListAssignments.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -123,8 +127,10 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
 
           {mode === "existing" && (
             <div className="space-y-2">
-              {lists.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No reading lists yet. Create one first!</p>
+              {unassignedLists.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {lists.length === 0 ? "No reading lists yet. Create one first!" : "All reading lists have been assigned to children"}
+                </p>
               ) : (
                 <>
                   <Label htmlFor="list-select">Select a list</Label>
@@ -133,7 +139,7 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
                       <SelectValue placeholder="Choose a reading list..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {lists.map((list) => (
+                      {unassignedLists.map((list) => (
                         <SelectItem key={list.id} value={list.id}>
                           {list.listName}
                         </SelectItem>
@@ -142,12 +148,9 @@ export function ReadingListModal({ open, onOpenChange, bookId }: ReadingListModa
                   </Select>
                 </>
               )}
-              {isSelectedListAssigned && (
-                <p className="text-sm text-destructive">Cannot add books to a list that has been assigned to children</p>
-              )}
               <Button
                 onClick={handleAddToExisting}
-                disabled={!selectedListId || addBookMutation.isPending || isSelectedListAssigned}
+                disabled={!selectedListId || addBookMutation.isPending}
                 className="w-full"
                 data-testid="button-add-to-list"
               >
