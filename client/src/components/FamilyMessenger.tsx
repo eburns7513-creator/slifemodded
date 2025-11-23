@@ -159,7 +159,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col max-h-[90vh]" data-testid="dialog-family-messenger">
+      <DialogContent className="flex flex-col max-h-[90vh] [&>button]:hidden" data-testid="dialog-family-messenger">
         {/* Header with dynamic title and Start Conversation button */}
         <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <div className="flex-1">
@@ -335,7 +335,16 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
         </div>
 
         {/* Action Buttons Footer */}
-        <div className="flex gap-2 justify-between pt-4 border-t">
+        <div className="flex gap-2 justify-end pt-4 border-t">
+          {view === "create" && (
+            <Button
+              onClick={() => createConversationMutation.mutate()}
+              disabled={createConversationMutation.isPending || selectedParticipants.length === 0}
+              data-testid="button-create-conversation"
+            >
+              {createConversationMutation.isPending ? "Creating..." : "Create Conversation"}
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={() => {
@@ -351,15 +360,6 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
           >
             {view === "list" ? "Close" : "Back"}
           </Button>
-          {view === "create" && (
-            <Button
-              onClick={() => createConversationMutation.mutate()}
-              disabled={createConversationMutation.isPending || selectedParticipants.length === 0}
-              data-testid="button-create-conversation"
-            >
-              {createConversationMutation.isPending ? "Creating..." : "Create Conversation"}
-            </Button>
-          )}
         </div>
       </DialogContent>
     </Dialog>
