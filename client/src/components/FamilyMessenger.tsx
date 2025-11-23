@@ -219,8 +219,8 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                     {conversations.map((conversation) => (
                       <Button
                         key={conversation.id}
-                        variant="outline"
-                        className={`w-full justify-start text-left ${conversation.hasUnreadMessages ? 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-900 dark:border-blue-700 dark:text-blue-50' : ''}`}
+                        className={`w-full justify-start text-left ${conversation.hasUnreadMessages ? 'bg-primary text-white hover:bg-primary/90' : 'bg-white dark:bg-slate-950 border'}`}
+                        variant={conversation.hasUnreadMessages ? "default" : "outline"}
                         onClick={() => {
                           setSelectedConversation(conversation);
                           setView("detail");
@@ -229,7 +229,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                       >
                         <div className="flex flex-col flex-1">
                           <span className="font-medium">{conversation.title || "Untitled"}</span>
-                          <span className={`text-xs ${conversation.hasUnreadMessages ? 'text-blue-700 dark:text-blue-200' : 'text-muted-foreground'}`}>
+                          <span className={`text-xs ${conversation.hasUnreadMessages ? 'text-white/80' : 'text-muted-foreground'}`}>
                             {new Date(conversation.createdAt).toLocaleDateString()}
                           </span>
                         </div>
