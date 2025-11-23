@@ -64,8 +64,8 @@ export default function ReadingLists() {
       const results: Record<string, boolean> = {};
       for (const item of selectedListItems) {
         try {
-          const result = await apiRequest("GET", `/api/books/${item.bookId}/quiz-result`);
-          results[item.bookId] = !!result;
+          const response = await apiRequest("GET", `/api/books/${item.bookId}/quiz-result`);
+          results[item.bookId] = response?.result !== null && response?.result !== undefined;
         } catch {
           results[item.bookId] = false;
         }
