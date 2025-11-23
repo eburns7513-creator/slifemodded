@@ -433,7 +433,7 @@ export default function ReadingLists() {
                           </p>
                         )}
                       </div>
-                      {(lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus) && (
+                      {user?.userType !== "Family/Team Account" && (lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus) && (
                         (() => {
                           const isListComplete = selectedListItems.length > 0 && selectedListItems.every((item: ReadingListItem) => quizResultsMap[item.bookId]);
                           const bonusPoints = lists.find((l: ReadingList) => l.id === selectedListId)?.pointBonus || assignedLists.find((a: AssignedReadingList) => a.readingListId === selectedListId)?.list?.pointBonus;
