@@ -25,6 +25,7 @@ import {
   insertFavoriteSchema,
   insertSavedReportSchema,
   insertRewardStoreItemSchema,
+  rewardsPurchases,
   bookReadEvents,
   bookCartEvents,
   cartItems,
