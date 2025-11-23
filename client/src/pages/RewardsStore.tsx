@@ -7,7 +7,7 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, Star, Package } from "lucide-react";
+import { ShoppingCart, Star, Package, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -34,12 +34,22 @@ interface PurchaseHistoryItem {
   item?: RewardItem;
 }
 
+interface RedemptionItem {
+  id: string;
+  rewardPurchaseId: string;
+  itemId: string;
+  redeemedAt: string;
+  item?: RewardItem;
+}
+
 export default function RewardsStore() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [selectedItem, setSelectedItem] = useState<RewardItem | null>(null);
   const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
+  const [selectedRedemption, setSelectedRedemption] = useState<PurchaseHistoryItem | null>(null);
+  const [showRedemptionDialog, setShowRedemptionDialog] = useState(false);
 
   const { data: rewardItems = [], isLoading: itemsLoading } = useQuery<RewardItem[]>({
     queryKey: ["/api/rewards/items"],
@@ -53,6 +63,11 @@ export default function RewardsStore() {
 
   const { data: purchaseHistory = [] } = useQuery<PurchaseHistoryItem[]>({
     queryKey: ["/api/rewards/history"],
+    enabled: !!user,
+  });
+
+  const { data: redemptions = [] } = useQuery<RedemptionItem[]>({
+    queryKey: ["/api/rewards/redemptions"],
     enabled: !!user,
   });
 
@@ -79,6 +94,30 @@ export default function RewardsStore() {
     },
   });
 
+  const redemptionMutation = useMutation({
+    mutationFn: async (purchaseId: string) => {
+      return apiRequest("POST", "/api/rewards/redeem", { purchaseId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/rewards/history"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/rewards/redemptions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+      toast({
+        title: "Success!",
+        description: "Reward item redeemed successfully! Your parent has been notified.",
+      });
+      setShowRedemptionDialog(false);
+      setSelectedRedemption(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to redeem reward",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handlePurchase = (item: RewardItem) => {
     setSelectedItem(item);
     setShowPurchaseDialog(true);
@@ -87,6 +126,17 @@ export default function RewardsStore() {
   const confirmPurchase = () => {
     if (selectedItem) {
       purchaseMutation.mutate(selectedItem.id);
+    }
+  };
+
+  const handleRedeem = (purchase: PurchaseHistoryItem) => {
+    setSelectedRedemption(purchase);
+    setShowRedemptionDialog(true);
+  };
+
+  const confirmRedemption = () => {
+    if (selectedRedemption) {
+      redemptionMutation.mutate(selectedRedemption.id);
     }
   };
 
@@ -133,6 +183,13 @@ export default function RewardsStore() {
         .map((p) => [p.itemId, p.item])
     ).values()
   );
+
+  // Get redeemed purchase IDs for marking items as redeemed
+  const redeemedPurchaseIds = new Set(redemptions.map(r => r.rewardPurchaseId));
+  
+  // Separate unredeemed and redeemed purchases
+  const unredemedPurchases = purchaseHistory.filter(p => !redeemedPurchaseIds.has(p.id));
+  const redeemedItems = purchaseHistory.filter(p => redeemedPurchaseIds.has(p.id));
 
   return (
     <div className="min-h-screen bg-background">
@@ -232,32 +289,77 @@ export default function RewardsStore() {
           )}
         </div>
 
-        {/* Your Rewards */}
-        {ownedItems.length > 0 && (
-          <div>
-            <h2 className="text-2xl font-bold mb-4">Your Rewards</h2>
+        {/* Your Rewards - Unredeemed */}
+        {unredemedPurchases.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-4">Your Rewards - Ready to Redeem</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {ownedItems.map((item) => {
-                if (!item) return null;
-                const count = purchaseCountByItem[item.id];
+              {unredemedPurchases.map((purchase) => {
+                if (!purchase.item) return null;
 
                 return (
-                  <Card key={item.id} className="overflow-hidden">
+                  <Card key={purchase.id} className="overflow-hidden">
                     <div className="aspect-square relative bg-muted">
                       <img
-                        src={item.imageUrl}
-                        alt={item.itemName}
+                        src={purchase.item.imageUrl}
+                        alt={purchase.item.itemName}
                         className="w-full h-full object-cover"
-                        data-testid={`img-owned-${item.id}`}
+                        data-testid={`img-unredeemed-${purchase.id}`}
                       />
-                      <div className="absolute top-2 right-2 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-semibold">
-                        Owned: {count}
+                      <div className="absolute top-2 right-2 bg-yellow-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                        Ready
                       </div>
                     </div>
                     <CardHeader>
-                      <CardTitle className="text-lg" data-testid={`text-owned-name-${item.id}`}>
-                        {item.itemName}
+                      <CardTitle className="text-lg" data-testid={`text-unredeemed-name-${purchase.id}`}>
+                        {purchase.item.itemName}
                       </CardTitle>
+                    </CardHeader>
+                    <CardFooter>
+                      <Button
+                        onClick={() => handleRedeem(purchase)}
+                        className="w-full"
+                        data-testid={`button-redeem-${purchase.id}`}
+                      >
+                        Redeem Reward
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Redeemed Items */}
+        {redeemedItems.length > 0 && (
+          <div>
+            <h2 className="text-2xl font-bold mb-4">Redeemed Items</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {redeemedItems.map((purchase) => {
+                if (!purchase.item) return null;
+
+                return (
+                  <Card key={purchase.id} className="overflow-hidden opacity-75">
+                    <div className="aspect-square relative bg-muted">
+                      <img
+                        src={purchase.item.imageUrl}
+                        alt={purchase.item.itemName}
+                        className="w-full h-full object-cover"
+                        data-testid={`img-redeemed-${purchase.id}`}
+                      />
+                      <div className="absolute top-2 right-2 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1">
+                        <Check className="w-4 h-4" />
+                        Redeemed
+                      </div>
+                    </div>
+                    <CardHeader>
+                      <CardTitle className="text-lg" data-testid={`text-redeemed-name-${purchase.id}`}>
+                        {purchase.item.itemName}
+                      </CardTitle>
+                      <CardDescription className="text-xs">
+                        Your parent has been notified
+                      </CardDescription>
                     </CardHeader>
                   </Card>
                 );
@@ -321,6 +423,54 @@ export default function RewardsStore() {
               data-testid="button-confirm-purchase"
             >
               {purchaseMutation.isPending ? "Processing..." : "Confirm Purchase"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Redemption Confirmation Dialog */}
+      <Dialog open={showRedemptionDialog} onOpenChange={setShowRedemptionDialog}>
+        <DialogContent className="max-w-sm max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Confirm Redemption</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to redeem this reward? Your parent will be notified.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedRedemption && selectedRedemption.item && (
+            <div className="py-4">
+              <div className="w-40 h-40 relative bg-muted rounded-lg overflow-hidden mx-auto mb-4">
+                <img
+                  src={selectedRedemption.item.imageUrl}
+                  alt={selectedRedemption.item.itemName}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-semibold text-lg">{selectedRedemption.item.itemName}</h3>
+                <div className="pt-2 border-t text-sm text-muted-foreground">
+                  <p>Your parent will receive a notification that you have redeemed this reward.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowRedemptionDialog(false)}
+              disabled={redemptionMutation.isPending}
+              data-testid="button-cancel-redemption"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmRedemption}
+              disabled={redemptionMutation.isPending}
+              data-testid="button-confirm-redemption"
+            >
+              {redemptionMutation.isPending ? "Processing..." : "Confirm Redemption"}
             </Button>
           </DialogFooter>
         </DialogContent>

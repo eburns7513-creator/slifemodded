@@ -623,6 +623,19 @@ export const reportJoinSchema = z.object({
 
 export type ReportJoin = z.infer<typeof reportJoinSchema>;
 
+// Reward redemptions table - tracks when rewards are redeemed
+export const rewardRedemptions = pgTable("reward_redemptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  rewardPurchaseId: varchar("reward_purchase_id").notNull().references(() => rewardsPurchases.id, { onDelete: 'cascade' }),
+  itemId: varchar("item_id").notNull().references(() => rewardStoreItems.id, { onDelete: 'cascade' }),
+  redeemedAt: timestamp("redeemed_at").notNull().defaultNow(),
+});
+
+export const insertRewardRedemptionSchema = createInsertSchema(rewardRedemptions).omit({ id: true, redeemedAt: true });
+export type InsertRewardRedemption = z.infer<typeof insertRewardRedemptionSchema>;
+export type RewardRedemption = typeof rewardRedemptions.$inferSelect;
+
 // Saved reports table - stores custom report configurations for admin users
 export const savedReports = pgTable("saved_reports", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

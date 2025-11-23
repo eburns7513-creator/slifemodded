@@ -3106,6 +3106,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/rewards/redeem", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { purchaseId } = req.body;
+
+      if (!purchaseId) {
+        return res.status(400).json({ error: "purchaseId is required" });
+      }
+
+      const redemption = await storage.redeemReward(req.user.id, purchaseId);
+      
+      // Get the purchase details to find the parent
+      const purchase = await getDb()
+        .select()
+        .from(rewardsPurchases)
+        .where(eq(rewardsPurchases.id, purchaseId))
+        .limit(1);
+      
+      if (purchase.length > 0) {
+        // Get the child user to find their parent
+        const child = await storage.getUser(req.user.id);
+        if (child && child.parentUserId) {
+          // Get the item details
+          const item = await storage.getRewardStoreItemById(purchase[0].itemId);
+          
+          // Create notification for parent
+          await storage.createNotification(
+            child.parentUserId,
+            null,
+            "reward_redeemed",
+            `${child.firstName || "Your child"} has redeemed: ${item?.itemName || "a reward"}`
+          );
+        }
+      }
+
+      res.json(redemption);
+    } catch (error) {
+      if (error instanceof Error) {
+        return res.status(400).json({ error: error.message });
+      }
+      console.error("Error redeeming reward:", error);
+      res.status(500).json({ error: "Failed to redeem reward" });
+    }
+  });
+
+  app.get("/api/rewards/redemptions", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const redemptions = await storage.getChildRedemptions(req.user.id);
+      res.json(redemptions);
+    } catch (error) {
+      console.error("Error fetching redemptions:", error);
+      res.status(500).json({ error: "Failed to fetch redemptions" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth as any, async (req: AuthRequest, res) => {
     try {

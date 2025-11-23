@@ -95,6 +95,7 @@ import {
   quizResults,
   rewardStoreItems,
   rewardsPurchases,
+  rewardRedemptions,
   readingLists,
   readingListItems,
   readingListAssignments,
@@ -106,6 +107,8 @@ import {
   type InsertRewardStoreItem,
   type RewardsPurchase,
   type InsertRewardsPurchase,
+  type RewardRedemption,
+  type InsertRewardRedemption,
   type ListCompletionBonus,
   type InsertListCompletionBonus,
 } from "@shared/schema";
@@ -268,6 +271,11 @@ export interface IStorage {
   purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase>;
   getRewardsPurchaseHistory(childUserId: string): Promise<(RewardsPurchase & { item?: RewardStoreItem })[]>;
   getParentRewardItems(parentUserId: string, childUserId: string): Promise<RewardStoreItem[]>;
+
+  // Reward Redemptions
+  redeemReward(childUserId: string, purchaseId: string): Promise<RewardRedemption>;
+  getRedemptionHistory(childUserId: string): Promise<RewardRedemption[]>;
+  getChildRedemptions(childUserId: string): Promise<(RewardRedemption & { item?: RewardStoreItem })[]>;
 
   // Reading Lists
   getReadingLists(userId: string): Promise<ReadingList[]>;
@@ -1799,6 +1807,78 @@ export class PgStorage implements IStorage {
         )
       )
       .orderBy(desc(rewardStoreItems.createdAt));
+  }
+
+  // Reward Redemptions
+  async redeemReward(childUserId: string, purchaseId: string): Promise<RewardRedemption> {
+    const db = getDb();
+    
+    // Verify the purchase belongs to this child
+    const [purchase] = await db
+      .select()
+      .from(rewardsPurchases)
+      .where(
+        and(
+          eq(rewardsPurchases.id, purchaseId),
+          eq(rewardsPurchases.childUserId, childUserId)
+        )
+      );
+    
+    if (!purchase) {
+      throw new Error("Purchase not found");
+    }
+    
+    // Check if already redeemed
+    const [existing] = await db
+      .select()
+      .from(rewardRedemptions)
+      .where(eq(rewardRedemptions.rewardPurchaseId, purchaseId));
+    
+    if (existing) {
+      throw new Error("This reward has already been redeemed");
+    }
+    
+    // Create redemption record
+    const [redemption] = await db
+      .insert(rewardRedemptions)
+      .values({
+        childUserId,
+        rewardPurchaseId: purchaseId,
+        itemId: purchase.itemId,
+      })
+      .returning();
+    
+    return redemption;
+  }
+
+  async getRedemptionHistory(childUserId: string): Promise<RewardRedemption[]> {
+    return await getDb()
+      .select()
+      .from(rewardRedemptions)
+      .where(eq(rewardRedemptions.childUserId, childUserId))
+      .orderBy(desc(rewardRedemptions.redeemedAt));
+  }
+
+  async getChildRedemptions(childUserId: string): Promise<(RewardRedemption & { item?: RewardStoreItem })[]> {
+    const redemptions = await getDb()
+      .select()
+      .from(rewardRedemptions)
+      .where(eq(rewardRedemptions.childUserId, childUserId))
+      .orderBy(desc(rewardRedemptions.redeemedAt));
+    
+    // Fetch associated items
+    const redemptionsWithItems = await Promise.all(
+      redemptions.map(async (redemption) => {
+        const [item] = await getDb()
+          .select()
+          .from(rewardStoreItems)
+          .where(eq(rewardStoreItems.id, redemption.itemId));
+        
+        return { ...redemption, item };
+      })
+    );
+    
+    return redemptionsWithItems;
   }
 
   // Reading Lists

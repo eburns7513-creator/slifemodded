@@ -39,7 +39,7 @@ The application employs a custom theme system to differentiate between a child-f
 - Updated Open Book buttons to use blue theme matching the Assign button
 - Child tags turn green when they complete a reading list
 
-### Family Messenger Feature (NEW)
+### Family Messenger Feature
 - Added messages icon to TopBar available for both parent and child accounts
 - Clicking the messages icon opens a modal to create new conversations
 - Parent accounts can select which children to include in a conversation
@@ -52,6 +52,25 @@ The application employs a custom theme system to differentiate between a child-f
   - `GET /api/family/parent` - Get parent user for child accounts
 - FamilyMessenger component implemented at `client/src/components/FamilyMessenger.tsx`
 - Database tables added: `message_conversations`, `messages`, `message_participants`
+
+### Reward Redemption Feature (NEW)
+- Child users can now redeem purchased rewards through the Rewards Store page
+- Rewards are organized into two sections: "Your Rewards - Ready to Redeem" and "Redeemed Items"
+- Each unredeemed reward shows a "Redeem Reward" button with a yellow "Ready" badge
+- Redeemed rewards display a green checkmark badge and show "Your parent has been notified"
+- When a child redeems a reward, a notification is automatically sent to their parent containing:
+  - Child's name
+  - Reward item name
+- Backend API endpoints for redemption:
+  - `POST /api/rewards/redeem` - Redeem a purchased reward (creates notification for parent)
+  - `GET /api/rewards/redemptions` - Get child's redemption history
+- Database table added: `reward_redemptions` (tracks id, childUserId, rewardPurchaseId, itemId, redeemedAt)
+- Storage methods:
+  - `redeemReward(childUserId, purchaseId)` - Redeem a reward with duplicate prevention
+  - `getRedemptionHistory(childUserId)` - Get all redemptions for a child
+  - `getChildRedemptions(childUserId)` - Get redemptions with associated item details
+- Frontend RewardsStore component updated with redemption dialog and confirmation flow
+- Unread badge on notifications icon updates when parent receives child redemption notification
 
 ## External Dependencies
 
