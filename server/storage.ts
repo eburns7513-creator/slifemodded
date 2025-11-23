@@ -2090,7 +2090,7 @@ export class PgStorage implements IStorage {
       .select()
       .from(messages)
       .where(eq(messages.conversationId, conversationId))
-      .orderBy(desc(messages.createdAt));
+      .orderBy(asc(messages.createdAt));
   }
 
   async getUserConversations(userId: string): Promise<MessageConversation[]> {
