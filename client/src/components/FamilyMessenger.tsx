@@ -139,6 +139,17 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
     },
   });
 
+  const markMessagesAsReadMutation = useMutation({
+    mutationFn: async (conversationId: string) => {
+      return apiRequest("POST", `/api/messages/conversations/${conversationId}/mark-read`, {});
+    },
+    onSuccess: () => {
+      // Invalidate unread count and conversations list
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations"] });
+    },
+  });
+
   const handleToggleParticipant = (userId: string) => {
     setSelectedParticipants(prev =>
       prev.includes(userId)
@@ -156,6 +167,13 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       setMessageContent("");
     }
   }, [isOpen]);
+
+  // Mark messages as read when opening a conversation
+  useEffect(() => {
+    if (view === "detail" && selectedConversation) {
+      markMessagesAsReadMutation.mutate(selectedConversation.id);
+    }
+  }, [view, selectedConversation?.id]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>

@@ -299,6 +299,7 @@ export interface IStorage {
   getConversationMessages(conversationId: string): Promise<Message[]>;
   getUserConversations(userId: string): Promise<MessageConversation[]>;
   getUnreadMessageCount(userId: string): Promise<number>;
+  markConversationMessagesAsRead(conversationId: string, userId: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -2124,18 +2125,32 @@ export class PgStorage implements IStorage {
 
     if (participations.length === 0) return 0;
 
-    // Count messages in those conversations that weren't sent by this user
+    // Count messages in those conversations that weren't sent by this user and are unread
     const result = await getDb()
       .select({ count: count() })
       .from(messages)
       .where(
         and(
           inArray(messages.conversationId, participations.map(p => p.conversationId)),
-          ne(messages.senderId, userId)
+          ne(messages.senderId, userId),
+          eq(messages.isRead, false)
         )
       );
 
     return result[0]?.count || 0;
+  }
+
+  async markConversationMessagesAsRead(conversationId: string, userId: string): Promise<void> {
+    // Mark all messages in this conversation as read (excluding messages sent by this user)
+    await getDb()
+      .update(messages)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(messages.conversationId, conversationId),
+          ne(messages.senderId, userId)
+        )
+      );
   }
 }
 

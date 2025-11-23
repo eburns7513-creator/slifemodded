@@ -5423,6 +5423,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mark conversation messages as read
+  app.post("/api/messages/conversations/:id/mark-read", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      await storage.markConversationMessagesAsRead(req.params.id, req.user!.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark messages as read" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
