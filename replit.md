@@ -29,6 +29,16 @@ The application employs a custom theme system to differentiate between a child-f
 
 ## Recent Changes
 
+### Family Messenger Messaging Toggle (LATEST FIX)
+- Fixed child accounts not displaying in Family Account Manager by adding missing `messagingEnabled` column to database
+- Added `messagingEnabled` field to `userDisplayPreferences` table schema with default value of `true`
+- Implemented parent-controlled messaging toggle in child account settings under "Book Creator Access" section
+- Messages icon in TopBar now conditionally displays based on `messagingEnabled` preference
+- Updated backend `/api/family/children` endpoint to return `bookCreatorEnabled` field
+- Updated `/api/family/child-preferences` route to accept and save `messagingEnabled` parameter
+- Storage methods updated to handle `messagingEnabled` parameter in both `upsertUserDisplayPreferences` and `updateChildDisplayPreferences`
+- Fixed issue where database schema was out of sync with code - manually added column via SQL
+
 ### Reading Lists Feature
 - Separated parent account reading list page into "My Lists" (unassigned) and "Assigned Lists" (lists assigned to children) sections
 - Implemented parent ability to view individual child progress by clicking child badges in assigned lists - books completed by selected child display in green
@@ -73,7 +83,7 @@ The application employs a custom theme system to differentiate between a child-f
 - Frontend RewardsStore component updated with redemption dialog and confirmation flow
 - Unread badge on notifications icon updates when parent receives child redemption notification
 
-### Parent Redeemed Rewards Review Section (NEW)
+### Parent Redeemed Rewards Review Section
 - Added new "Redeemed Rewards" section at the bottom of Family Account Manager page
 - Parents can select a child to view all their redeemed rewards with detailed information
 - Redemptions are sorted by date (most recent first) and displayed in a scrollable list
