@@ -314,20 +314,26 @@ export default function ReadingLists() {
                         <p className="text-sm text-muted-foreground">No lists assigned to you yet.</p>
                       ) : (
                         <div className="space-y-2">
-                          {assignedLists.map((assignment: AssignedReadingList) => (
-                            <div key={assignment.id}>
-                              <Button
-                                className="w-full justify-start text-left bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
-                                onClick={() => setSelectedListId(assignment.readingListId)}
-                                data-testid={`button-select-assigned-list-${assignment.readingListId}`}
-                              >
-                                <div className="flex flex-col items-start min-w-0">
-                                  <span className="truncate">{assignment.list?.listName || "Unknown"}</span>
-                                  <span className="text-xs opacity-80">by {assignment.parentName}</span>
-                                </div>
-                              </Button>
-                            </div>
-                          ))}
+                          {assignedLists.map((assignment: AssignedReadingList) => {
+                            // Don't show assigned lists that are also in "My Lists"
+                            if (lists.some(l => l.id === assignment.readingListId)) {
+                              return null;
+                            }
+                            return (
+                              <div key={assignment.id}>
+                                <Button
+                                  className="w-full justify-start text-left bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-800"
+                                  onClick={() => setSelectedListId(assignment.readingListId)}
+                                  data-testid={`button-select-assigned-list-${assignment.readingListId}`}
+                                >
+                                  <div className="flex flex-col items-start min-w-0">
+                                    <span className="truncate">{assignment.list?.listName || "Unknown"}</span>
+                                    <span className="text-xs opacity-80">by {assignment.parentName}</span>
+                                  </div>
+                                </Button>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>

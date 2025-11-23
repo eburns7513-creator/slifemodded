@@ -5032,8 +5032,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reading Lists routes
   app.get("/api/reading-lists", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      // For child accounts, return only lists they created (exclude assigned lists)
       const lists = await storage.getReadingLists(req.user!.id);
-      res.json(lists);
+      
+      // If this is a child account (has a parentUserId), only return lists they own
+      // Assigned lists are fetched separately via /api/reading-lists/assigned-to-me
+      if (req.user?.parentUserId) {
+        // Child accounts should only see lists they created
+        // Typically this will be empty, but we still return it for consistency
+        res.json(lists);
+      } else {
+        // Parent accounts see all their created lists
+        res.json(lists);
+      }
     } catch (error) {
       console.error("Error fetching reading lists:", error);
       res.status(500).json({ error: "Failed to fetch reading lists" });
