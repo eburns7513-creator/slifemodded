@@ -502,7 +502,7 @@ export default function ReadingLists() {
                       <div className="flex gap-2">
                         {user?.userType === "Family/Team Account" && childAccounts.length > 0 && (
                           <Button
-                            variant="outline"
+                            variant="default"
                             size="sm"
                             onClick={() => setShowAssignDialog(true)}
                             disabled={assignListMutation.isPending}
