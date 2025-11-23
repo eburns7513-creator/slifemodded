@@ -167,7 +167,7 @@ export default function ReadingLists() {
             <div className="lg:col-span-3">
               {selectedListId ? (
                 <Card className="p-6">
-                  <div className="flex justify-between items-center mb-6">
+                  <div className="flex items-center justify-between p-3 mb-6">
                     <h2 className="font-semibold text-lg">
                       {lists.find((l: ReadingList) => l.id === selectedListId)?.listName}
                     </h2>
