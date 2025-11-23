@@ -221,7 +221,7 @@ export default function ReadingLists() {
                           data-testid={`item-book-${item.bookId}`}
                         >
                           <div className="flex-1">
-                            <h3 className="font-medium">{item.book?.title || "Unknown Book"}</h3>
+                            <h3 className={`font-medium ${isCompleted ? 'line-through decoration-red-500' : ''}`}>{item.book?.title || "Unknown Book"}</h3>
                             <div className="flex gap-2 mt-2 items-center">
                               {item.book?.category && (
                                 <Badge 
