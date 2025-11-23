@@ -11,8 +11,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Plus } from "lucide-react";
 
 interface User {
   id: string;
@@ -20,6 +23,21 @@ interface User {
   firstName?: string;
   lastName?: string;
   userType?: string;
+}
+
+interface Conversation {
+  id: string;
+  title?: string;
+  creatorId: string;
+  createdAt: string;
+}
+
+interface Message {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  content: string;
+  createdAt: string;
 }
 
 interface FamilyMessengerProps {
@@ -30,19 +48,40 @@ interface FamilyMessengerProps {
 export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  
+  // View state
+  const [view, setView] = useState<"list" | "create" | "detail">("list");
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  
+  // Create conversation state
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([]);
   const [messageTitle, setMessageTitle] = useState("");
+  
+  // Send message state
+  const [messageContent, setMessageContent] = useState("");
+
+  // Fetch conversations list
+  const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<Conversation[]>({
+    queryKey: ["/api/messages/conversations"],
+    enabled: isOpen && view === "list",
+  });
+
+  // Fetch messages in selected conversation
+  const { data: messages = [], isLoading: isLoadingMessages } = useQuery<Message[]>({
+    queryKey: ["/api/messages/conversations", selectedConversation?.id, "messages"],
+    enabled: view === "detail" && !!selectedConversation,
+  });
 
   // Fetch child accounts for parent users
   const { data: childAccounts = [] } = useQuery<User[]>({
     queryKey: ["/api/family/children"],
-    enabled: user?.userType === "Family/Team Account" && isOpen,
+    enabled: user?.userType === "Family/Team Account" && view === "create",
   });
 
   // Fetch parent user for child accounts
   const { data: parentUser } = useQuery<User>({
     queryKey: ["/api/family/parent"],
-    enabled: user?.userType !== "Family/Team Account" && isOpen,
+    enabled: user?.userType !== "Family/Team Account" && view === "create",
   });
 
   // Get available users to message with
@@ -65,13 +104,36 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       toast({ title: "Conversation created!" });
       setSelectedParticipants([]);
       setMessageTitle("");
-      onOpenChange(false);
+      setView("list");
       queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations"] });
     },
     onError: (error: Error) => {
       toast({ 
         title: "Error", 
         description: error.message || "Failed to create conversation", 
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const sendMessageMutation = useMutation({
+    mutationFn: async () => {
+      if (!messageContent.trim() || !selectedConversation) {
+        throw new Error("Message cannot be empty");
+      }
+      return apiRequest("POST", "/api/messages/send", {
+        conversationId: selectedConversation.id,
+        content: messageContent,
+      });
+    },
+    onSuccess: () => {
+      setMessageContent("");
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations", selectedConversation?.id, "messages"] });
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to send message", 
         variant: "destructive" 
       });
     },
@@ -87,77 +149,209 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
 
   useEffect(() => {
     if (!isOpen) {
+      setView("list");
+      setSelectedConversation(null);
       setSelectedParticipants([]);
       setMessageTitle("");
+      setMessageContent("");
     }
   }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-family-messenger">
-        <DialogHeader>
-          <DialogTitle>Start a Conversation</DialogTitle>
-          <DialogDescription>
-            Select who you want to message with
-          </DialogDescription>
+      <DialogContent className="flex flex-col max-h-[90vh]" data-testid="dialog-family-messenger">
+        {/* Header with dynamic title and Start Conversation button */}
+        <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div className="flex-1">
+            <DialogTitle data-testid="text-dialog-title">
+              {view === "list" && "Messages"}
+              {view === "create" && "Start a Conversation"}
+              {view === "detail" && selectedConversation?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {view === "list" && "Select a conversation to view messages"}
+              {view === "create" && "Select who you want to message with"}
+              {view === "detail" && "Send and receive messages"}
+            </DialogDescription>
+          </div>
+          {view !== "create" && (
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => setView("create")}
+              data-testid="button-start-conversation"
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          )}
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Conversation Title */}
-          <div>
-            <label className="text-sm font-medium mb-2 block">
-              Conversation Title
-            </label>
-            <Input
-              placeholder="e.g., Reading Progress Discussion"
-              value={messageTitle}
-              onChange={(e) => setMessageTitle(e.target.value)}
-              data-testid="input-conversation-title"
-            />
-          </div>
-
-          {/* Participant Selection */}
-          <div>
-            <label className="text-sm font-medium mb-2 block">
-              {user?.userType === "Family/Team Account" ? "Select Children" : "Parent"}
-            </label>
-            <div className="space-y-2 max-h-64 overflow-y-auto border rounded-md p-3">
-              {availableUsers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {user?.userType === "Family/Team Account"
-                    ? "No child accounts found"
-                    : "No parent account found"}
-                </p>
+        <div className="flex-1 overflow-hidden">
+          {/* Conversations List View */}
+          {view === "list" && (
+            <div className="space-y-2">
+              {isLoadingConversations ? (
+                <p className="text-sm text-muted-foreground">Loading conversations...</p>
+              ) : conversations.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No conversations yet. Start one!</p>
               ) : (
-                availableUsers.map((participant) => (
-                  <div key={participant.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`participant-${participant.id}`}
-                      checked={selectedParticipants.includes(participant.id)}
-                      onCheckedChange={() => handleToggleParticipant(participant.id)}
-                      data-testid={`checkbox-participant-${participant.id}`}
-                    />
-                    <label
-                      htmlFor={`participant-${participant.id}`}
-                      className="text-sm cursor-pointer flex-1"
-                    >
-                      {participant.firstName || participant.email}
-                    </label>
+                <ScrollArea className="h-96 pr-4">
+                  <div className="space-y-2">
+                    {conversations.map((conversation) => (
+                      <Button
+                        key={conversation.id}
+                        variant="outline"
+                        className="w-full justify-start text-left"
+                        onClick={() => {
+                          setSelectedConversation(conversation);
+                          setView("detail");
+                        }}
+                        data-testid={`button-conversation-${conversation.id}`}
+                      >
+                        <div className="flex flex-col flex-1">
+                          <span className="font-medium">{conversation.title || "Untitled"}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(conversation.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </Button>
+                    ))}
                   </div>
-                ))
+                </ScrollArea>
               )}
             </div>
-          </div>
+          )}
 
-          {/* Action Buttons */}
-          <div className="flex gap-2 justify-end pt-4">
-            <Button
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              data-testid="button-cancel-messenger"
-            >
-              Cancel
-            </Button>
+          {/* Create Conversation View */}
+          {view === "create" && (
+            <div className="space-y-4 overflow-y-auto max-h-96">
+              {/* Conversation Title */}
+              <div>
+                <label className="text-sm font-medium mb-2 block">
+                  Conversation Title
+                </label>
+                <Input
+                  placeholder="e.g., Reading Progress Discussion"
+                  value={messageTitle}
+                  onChange={(e) => setMessageTitle(e.target.value)}
+                  data-testid="input-conversation-title"
+                />
+              </div>
+
+              {/* Participant Selection */}
+              <div>
+                <label className="text-sm font-medium mb-2 block">
+                  {user?.userType === "Family/Team Account" ? "Select Children" : "Parent"}
+                </label>
+                <div className="space-y-2 border rounded-md p-3 max-h-48 overflow-y-auto">
+                  {availableUsers.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      {user?.userType === "Family/Team Account"
+                        ? "No child accounts found"
+                        : "No parent account found"}
+                    </p>
+                  ) : (
+                    availableUsers.map((participant) => (
+                      <div key={participant.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`participant-${participant.id}`}
+                          checked={selectedParticipants.includes(participant.id)}
+                          onCheckedChange={() => handleToggleParticipant(participant.id)}
+                          data-testid={`checkbox-participant-${participant.id}`}
+                        />
+                        <label
+                          htmlFor={`participant-${participant.id}`}
+                          className="text-sm cursor-pointer flex-1"
+                        >
+                          {participant.firstName || participant.email}
+                        </label>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Message Detail View */}
+          {view === "detail" && selectedConversation && (
+            <div className="flex flex-col h-full gap-4">
+              {/* Messages Display */}
+              <ScrollArea className="flex-1 border rounded-md p-4">
+                {isLoadingMessages ? (
+                  <p className="text-sm text-muted-foreground">Loading messages...</p>
+                ) : messages.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No messages yet. Start the conversation!</p>
+                ) : (
+                  <div className="space-y-3">
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex ${message.senderId === user?.id ? "justify-end" : "justify-start"}`}
+                      >
+                        <div
+                          className={`max-w-xs px-3 py-2 rounded-lg ${
+                            message.senderId === user?.id
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted"
+                          }`}
+                          data-testid={`text-message-${message.id}`}
+                        >
+                          <p className="text-sm break-words">{message.content}</p>
+                          <span className="text-xs opacity-70">
+                            {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+
+              {/* Message Input */}
+              <div className="flex gap-2">
+                <Textarea
+                  placeholder="Type a message..."
+                  value={messageContent}
+                  onChange={(e) => setMessageContent(e.target.value)}
+                  className="flex-1 min-h-12 max-h-24 resize-none"
+                  data-testid="textarea-message-input"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && e.ctrlKey) {
+                      sendMessageMutation.mutate();
+                    }
+                  }}
+                />
+                <Button
+                  onClick={() => sendMessageMutation.mutate()}
+                  disabled={sendMessageMutation.isPending || !messageContent.trim()}
+                  data-testid="button-send-message"
+                >
+                  {sendMessageMutation.isPending ? "Sending..." : "Send"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons Footer */}
+        <div className="flex gap-2 justify-between pt-4 border-t">
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (view === "create") {
+                setView("list");
+              } else if (view === "detail") {
+                setView("list");
+              } else {
+                onOpenChange(false);
+              }
+            }}
+            data-testid="button-back-or-cancel"
+          >
+            {view === "list" ? "Close" : "Back"}
+          </Button>
+          {view === "create" && (
             <Button
               onClick={() => createConversationMutation.mutate()}
               disabled={createConversationMutation.isPending || selectedParticipants.length === 0}
@@ -165,7 +359,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
             >
               {createConversationMutation.isPending ? "Creating..." : "Create Conversation"}
             </Button>
-          </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
