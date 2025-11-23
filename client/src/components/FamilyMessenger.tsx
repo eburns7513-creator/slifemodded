@@ -275,15 +275,15 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
 
           {/* Message Detail View */}
           {view === "detail" && selectedConversation && (
-            <div className="flex flex-col h-full gap-4">
+            <div className="flex flex-col flex-1 gap-4 overflow-hidden">
               {/* Messages Display */}
-              <ScrollArea className="flex-1 border rounded-md p-4">
+              <ScrollArea className="flex-1 border rounded-md p-4 min-h-0">
                 {isLoadingMessages ? (
                   <p className="text-sm text-muted-foreground">Loading messages...</p>
                 ) : messages.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No messages yet. Start the conversation!</p>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-3 pr-4">
                     {messages.map((message) => (
                       <div
                         key={message.id}
@@ -309,7 +309,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
               </ScrollArea>
 
               {/* Message Input */}
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-shrink-0">
                 <Textarea
                   placeholder="Type a message..."
                   value={messageContent}
