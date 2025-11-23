@@ -286,6 +286,26 @@ export default function ReadingLists() {
                 {user?.userType !== "Family/Team Account" && (
                   <div>
                     <h2 className="font-semibold text-lg mb-4">My Lists</h2>
+                    
+                    {/* Create New List */}
+                    <div className="space-y-3 mb-6">
+                      <Input
+                        placeholder="New list name..."
+                        value={newListName}
+                        onChange={(e) => setNewListName(e.target.value)}
+                        data-testid="input-new-list-name"
+                      />
+                      <Button
+                        onClick={handleCreateList}
+                        disabled={!newListName.trim() || createListMutation.isPending}
+                        className="w-full"
+                        data-testid="button-create-list"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create List
+                      </Button>
+                    </div>
+
                     {listsLoading ? (
                       <p className="text-sm text-muted-foreground">Loading lists...</p>
                     ) : lists.length === 0 ? (
