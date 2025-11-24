@@ -3552,6 +3552,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? `${req.user.firstName} ${req.user.lastName}`
         : req.user.email;
 
+      // Create an actual kudo instance in the database
+      await storage.createKudo({
+        parentUserId: req.user.id,
+        childUserId: childUserId,
+        itemName: kudo.itemName,
+        imageUrl: kudo.imageUrl,
+      });
+
       await storage.createNotification(
         childUserId,
         null,
