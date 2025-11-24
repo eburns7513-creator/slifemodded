@@ -278,7 +278,7 @@ export function TopBar() {
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground" style={{ width: '24px', height: '24px' }}>
                       <circle cx="12" cy="12" r="10" />
-                      <text x="12" y="15" fontSize="10" fontWeight="bold" textAnchor="middle" dominantBaseline="middle" fill="currentColor">K</text>
+                      <text x="12" y="12" fontSize="11" fontWeight="bold" textAnchor="middle" dominantBaseline="central" fill="currentColor">K</text>
                     </svg>
                   </Button>
                 )}
