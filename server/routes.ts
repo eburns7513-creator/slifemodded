@@ -4031,32 +4031,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/cart/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const itemId = req.params.id;
+      const userId = req.user!.id;
+      const isParent = req.user!.userType === "Family/Team Account";
       
-      // Handle virtual IDs (format: ${parentUserId}-${bookId})
-      // Virtual IDs are generated for consolidated items shown to parents
-      if (itemId.includes("-")) {
-        const parts = itemId.split("-");
-        // Check if this looks like a virtual ID (should have a bookId at the end)
-        if (parts.length >= 2) {
-          const potentialBookId = parts.slice(1).join("-"); // In case bookId has hyphens
-          
-          // Try to delete by bookId from the actual database
-          const items = await getDb()
-            .select()
-            .from(cartItems)
-            .where(eq(cartItems.bookId, potentialBookId));
-          
-          // If we found items matching this bookId, delete them (likely consolidat items)
-          if (items.length > 0) {
-            for (const item of items) {
-              await getDb().delete(cartItems).where(eq(cartItems.id, item.id));
-            }
-            return res.json({ success: true });
-          }
+      // If parent with a virtual ID (format: ${parentUserId}-${bookId})
+      // Virtual IDs are 73 chars: 36 (uuid) + 1 (hyphen) + 36 (uuid)
+      if (isParent && itemId.length === 73 && itemId.charAt(36) === "-") {
+        // Extract bookId from virtual ID
+        const bookId = itemId.substring(37); // Everything after the separator hyphen
+        
+        // Delete this bookId from ALL children's carts
+        const items = await getDb()
+          .select()
+          .from(cartItems)
+          .where(eq(cartItems.bookId, bookId));
+        
+        for (const item of items) {
+          await getDb().delete(cartItems).where(eq(cartItems.id, item.id));
         }
+        
+        return res.json({ success: true });
       }
       
-      // Otherwise, try normal delete by ID
+      // If child removing an item (not a virtual ID), only delete from their own cart
+      if (!isParent) {
+        // Verify the item belongs to this child before deleting
+        const item = await getDb()
+          .select()
+          .from(cartItems)
+          .where(eq(cartItems.id, itemId));
+        
+        if (item.length > 0 && item[0].userId === userId) {
+          await getDb().delete(cartItems).where(eq(cartItems.id, itemId));
+          return res.json({ success: true });
+        }
+        
+        return res.status(403).json({ error: "Not authorized to remove this item" });
+      }
+      
+      // Otherwise, try normal delete by ID (parent deleting from their own cart)
       await storage.removeFromCart(itemId);
       res.json({ success: true });
     } catch (error) {

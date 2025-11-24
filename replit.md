@@ -31,24 +31,35 @@ The application employs a custom theme system to differentiate between a child-f
 
 ### Shopping Cart Consolidation for Family Accounts (LATEST)
 - Fixed duplicate items when multiple children add the same book to cart
-- Added `requestedBy` field to cartItems table to track which children requested each item
-- Updated cart logic:
-  - When a child adds an item, it goes to parent's cart (not child's individual cart)
-  - If the same book is added by multiple children, it consolidates into a single cart item
-  - The `requestedBy` array tracks all children who requested the item
-- Modified `addToCart()` method:
-  - Routes child requests to parent's cart automatically
-  - Tracks multiple requesters in `requestedBy` field
-  - Prevents duplicate requesters in the array
-- Updated `getParentCartItems()` method:
-  - Returns parent's consolidated cart with book and user details for each requester
-  - Fetches User objects for all requesters to display their names
-- Updated Cart.tsx frontend:
-  - Displays all children who requested each item using badges
-  - Shows multiple badges when multiple children requested the same book
-- Database changes:
-  - Added `requested_by text[] DEFAULT ARRAY[]::text[]` column to cart_items table
-  - Consolidation is now automatic when children add items
+- Redesigned cart logic to properly isolate each child's cart while providing consolidated view to parents:
+  
+**Cart Architecture:**
+  - Each child adds items to their OWN cart (not routed to parent's cart)
+  - Each child sees only THEIR items when viewing their cart
+  - Parent sees ALL items from all children consolidated by bookId with child badges
+  
+**Modified `addToCart()` method:**
+  - Items are added to the requesting user's cart only
+  - No routing to parent cart during add operation
+  
+**Updated `getParentCartItems()` method:**
+  - Queries all children's carts and consolidates by bookId
+  - Merges quantities when multiple children have the same book
+  - Returns child names as badges showing who requested each item
+  - Creates virtual IDs for consolidated items: `${parentUserId}-${bookId}`
+  
+**Smart Deletion Logic:**
+  - **Child removes item**: Deletes only from their own cart (won't affect consolidated view if other children have it)
+  - **Parent removes consolidated item**: Deletes from ALL children's carts who have that bookId
+  - Virtual ID format (73 chars): `${36-char-parentUserId}-${36-char-bookId}`
+  
+**Cart Display Behavior:**
+  - Child 1 adds A, B, C → sees 3 items in their cart
+  - Child 2 adds X, Y → sees 2 items in their cart
+  - Parent sees 5 consolidated items (or 4 if same book in both carts)
+  - If child1 and child2 both have item X:
+    - Child 1 removes it → Parent sees it only from child 2
+    - Parent removes it → Removed from both children's carts
 
 ### Parent-Controlled Purchases Toggle
 - Added `purchasesEnabled` field to users table for global parent account control
