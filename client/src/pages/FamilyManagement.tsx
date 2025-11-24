@@ -1463,7 +1463,7 @@ export default function FamilyManagement() {
                   <p className="text-sm font-medium">Kudos for {getChildName(selectedChildForKudos)}</p>
                   <Button onClick={() => setShowAddKudoDialog(true)} size="sm" data-testid="button-add-kudo">
                     <Plus className="w-4 h-4 mr-2" />
-                    Add Kudo
+                    Add Kudos
                   </Button>
                 </div>
 
@@ -1734,11 +1734,11 @@ export default function FamilyManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Add Kudo Dialog */}
+      {/* Add Kudos Dialog */}
       <Dialog open={showAddKudoDialog} onOpenChange={setShowAddKudoDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Kudo</DialogTitle>
+            <DialogTitle>Add Kudos</DialogTitle>
             <DialogDescription>
               Create a kudo for {selectedChildForKudos ? getChildName(selectedChildForKudos) : "child"}
             </DialogDescription>
