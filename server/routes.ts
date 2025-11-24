@@ -3358,6 +3358,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Kudos routes
+  app.get("/api/kudos", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const kudosList = await storage.getKudos(req.user.id);
+      res.json(kudosList);
+    } catch (error) {
+      console.error("Error fetching kudos:", error);
+      res.status(500).json({ error: "Failed to fetch kudos" });
+    }
+  });
+
+  app.post("/api/kudos", requireAuth as any, upload.single("image"), async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can create kudos" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ error: "Image is required" });
+      }
+
+      const { childUserId, itemName } = req.body;
+
+      if (!childUserId || !itemName) {
+        return res.status(400).json({ error: "childUserId and itemName are required" });
+      }
+
+      const imageUrl = `/uploads/${req.file.filename}`;
+
+      const kudo = await storage.createKudo({
+        parentUserId: req.user.id,
+        childUserId,
+        itemName,
+        imageUrl,
+      });
+
+      res.json(kudo);
+    } catch (error) {
+      console.error("Error creating kudo:", error);
+      res.status(500).json({ error: "Failed to create kudo" });
+    }
+  });
+
+  app.put("/api/kudos/:kudoId", requireAuth as any, upload.single("image"), async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can edit kudos" });
+      }
+
+      const { kudoId } = req.params;
+      
+      // Verify ownership before updating
+      const kudo = await storage.getKudoById(kudoId);
+      
+      if (!kudo) {
+        return res.status(404).json({ error: "Kudo not found" });
+      }
+      
+      if (kudo.parentUserId !== req.user.id) {
+        return res.status(403).json({ error: "You can only edit your own kudos" });
+      }
+
+      const { itemName } = req.body;
+      
+      const updateData: any = {};
+      if (itemName) updateData.itemName = itemName;
+      if (req.file) updateData.imageUrl = `/uploads/${req.file.filename}`;
+
+      const updatedKudo = await storage.updateKudo(kudoId, updateData);
+      res.json(updatedKudo);
+    } catch (error) {
+      console.error("Error updating kudo:", error);
+      res.status(500).json({ error: "Failed to update kudo" });
+    }
+  });
+
+  app.delete("/api/kudos/:kudoId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can delete kudos" });
+      }
+
+      const { kudoId } = req.params;
+      
+      // Verify ownership before deleting
+      const kudo = await storage.getKudoById(kudoId);
+      
+      if (!kudo) {
+        return res.status(404).json({ error: "Kudo not found" });
+      }
+      
+      if (kudo.parentUserId !== req.user.id) {
+        return res.status(403).json({ error: "You can only delete your own kudos" });
+      }
+
+      await storage.deleteKudo(kudoId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting kudo:", error);
+      res.status(500).json({ error: "Failed to delete kudo" });
+    }
+  });
+
+  app.get("/api/kudos/parent/:childId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can view child kudos" });
+      }
+
+      const { childId } = req.params;
+      const kudosList = await storage.getParentKudos(req.user.id, childId);
+      res.json(kudosList);
+    } catch (error) {
+      console.error("Error fetching parent kudos:", error);
+      res.status(500).json({ error: "Failed to fetch parent kudos" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth as any, async (req: AuthRequest, res) => {
     try {

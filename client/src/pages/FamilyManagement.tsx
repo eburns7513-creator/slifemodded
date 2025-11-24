@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart, Copy } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart, Copy, Trophy } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -80,6 +80,15 @@ interface RewardRedemption {
   };
 }
 
+interface Kudo {
+  id: string;
+  itemName: string;
+  imageUrl: string;
+  parentUserId: string;
+  childUserId: string;
+  createdAt: string;
+}
+
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
   "Children's Books (Kindergarten)",
@@ -113,6 +122,16 @@ export default function FamilyManagement() {
   const [editRewardPointsCost, setEditRewardPointsCost] = useState("");
   const [editRewardPreviewUrl, setEditRewardPreviewUrl] = useState<string>("");
   const [editRewardSelectedFile, setEditRewardSelectedFile] = useState<File | null>(null);
+  const [selectedChildForKudos, setSelectedChildForKudos] = useState<string>("");
+  const [showAddKudoDialog, setShowAddKudoDialog] = useState(false);
+  const [kudoItemName, setKudoItemName] = useState("");
+  const [kudoSelectedFile, setKudoSelectedFile] = useState<File | null>(null);
+  const [kudoPreviewUrl, setKudoPreviewUrl] = useState<string>("");
+  const [showEditKudoDialog, setShowEditKudoDialog] = useState(false);
+  const [editingKudoId, setEditingKudoId] = useState<string | null>(null);
+  const [editKudoItemName, setEditKudoItemName] = useState("");
+  const [editKudoPreviewUrl, setEditKudoPreviewUrl] = useState<string>("");
+  const [editKudoSelectedFile, setEditKudoSelectedFile] = useState<File | null>(null);
 
   const getInviteUrl = (inviteCode: string) => {
     const baseUrl = window.location.origin;
@@ -346,6 +365,11 @@ export default function FamilyManagement() {
     enabled: !!selectedChildForRedemptions,
   });
 
+  const { data: kudosList = [], isLoading: kudosLoading } = useQuery<Kudo[]>({
+    queryKey: ["/api/kudos/parent", selectedChildForKudos],
+    enabled: !!selectedChildForKudos,
+  });
+
   const createRewardItemMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       const response = await fetch("/api/rewards/items", {
@@ -433,6 +457,93 @@ export default function FamilyManagement() {
     },
   });
 
+  const createKudoMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch("/api/kudos", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to create kudo");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kudos/parent"] });
+      toast({
+        title: "Success",
+        description: "Kudo created successfully!",
+      });
+      setShowAddKudoDialog(false);
+      resetKudoForm();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteKudoMutation = useMutation({
+    mutationFn: async (kudoId: string) => {
+      return apiRequest("DELETE", `/api/kudos/${kudoId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kudos/parent"] });
+      toast({
+        title: "Success",
+        description: "Kudo deleted successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete kudo",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateKudoMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const kudoId = formData.get("kudoId");
+      const response = await fetch(`/api/kudos/${kudoId}`, {
+        method: "PUT",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to update kudo");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kudos/parent"] });
+      toast({
+        title: "Success",
+        description: "Kudo updated successfully!",
+      });
+      setShowEditKudoDialog(false);
+      resetEditKudoForm();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSendInvite = () => {
     if (!inviteEmail || !inviteEmail.includes("@")) {
       toast({
@@ -499,6 +610,51 @@ export default function FamilyManagement() {
     setEditRewardSelectedFile(null);
     setEditRewardPreviewUrl("");
     setEditingRewardId(null);
+  };
+
+  const resetKudoForm = () => {
+    setKudoItemName("");
+    setKudoSelectedFile(null);
+    setKudoPreviewUrl("");
+  };
+
+  const resetEditKudoForm = () => {
+    setEditKudoItemName("");
+    setEditKudoSelectedFile(null);
+    setEditKudoPreviewUrl("");
+    setEditingKudoId(null);
+  };
+
+  const handleKudoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setKudoSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setKudoPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleEditKudoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setEditKudoSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditKudoPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleOpenEditKudoDialog = (kudo: Kudo) => {
+    setEditingKudoId(kudo.id);
+    setEditKudoItemName(kudo.itemName);
+    setEditKudoPreviewUrl(kudo.imageUrl);
+    setEditKudoSelectedFile(null);
+    setShowEditKudoDialog(true);
   };
 
   const handleRewardFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -581,6 +737,54 @@ export default function FamilyManagement() {
   const handleDeleteRewardItem = (itemId: string) => {
     if (confirm("Are you sure you want to delete this reward item?")) {
       deleteRewardItemMutation.mutate(itemId);
+    }
+  };
+
+  const handleKudoSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!selectedChildForKudos || !kudoItemName || !kudoSelectedFile) {
+      toast({
+        title: "Error",
+        description: "Please fill in all fields and select an image",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("childUserId", selectedChildForKudos);
+    formData.append("itemName", kudoItemName);
+    formData.append("image", kudoSelectedFile);
+
+    createKudoMutation.mutate(formData);
+  };
+
+  const handleEditKudoSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!editKudoItemName) {
+      toast({
+        title: "Error",
+        description: "Please fill in the item name",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("kudoId", editingKudoId || "");
+    formData.append("itemName", editKudoItemName);
+    if (editKudoSelectedFile) {
+      formData.append("image", editKudoSelectedFile);
+    }
+
+    updateKudoMutation.mutate(formData);
+  };
+
+  const handleDeleteKudo = (kudoId: string) => {
+    if (confirm("Are you sure you want to delete this kudo?")) {
+      deleteKudoMutation.mutate(kudoId);
     }
   };
 
@@ -1224,6 +1428,99 @@ export default function FamilyManagement() {
         </CardContent>
       </Card>
 
+      {/* Kudos Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Trophy className="w-5 h-5" />
+            Kudos
+          </CardTitle>
+          <CardDescription>Create and manage kudos for children (free, parent-only recognition)</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="child-select-kudos">Select Child Account</Label>
+            <Select value={selectedChildForKudos} onValueChange={setSelectedChildForKudos}>
+              <SelectTrigger id="child-select-kudos" data-testid="select-child-kudos">
+                <SelectValue placeholder="Select a child account to manage kudos" />
+              </SelectTrigger>
+              <SelectContent>
+                {children.map((child) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.firstName && child.lastName
+                      ? `${child.firstName} ${child.lastName} (${child.email})`
+                      : child.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {selectedChildForKudos && (
+            <>
+              <div className="space-y-3 pt-3 border-t">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium">Kudos for {getChildName(selectedChildForKudos)}</p>
+                  <Button onClick={() => setShowAddKudoDialog(true)} size="sm" data-testid="button-add-kudo">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Kudo
+                  </Button>
+                </div>
+
+                {kudosLoading ? (
+                  <div className="text-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Loading kudos...</p>
+                  </div>
+                ) : kudosList.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No kudos yet.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-4">
+                    {kudosList.map((kudo) => (
+                      <div key={kudo.id} className="flex flex-col gap-2">
+                        <div className="w-[100px] h-[100px] relative bg-muted rounded-md overflow-hidden">
+                          <img
+                            src={kudo.imageUrl}
+                            alt={kudo.itemName}
+                            className="w-full h-full object-cover"
+                            data-testid={`img-kudo-${kudo.id}`}
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1 w-[100px]">
+                          <p className="text-xs font-medium truncate" data-testid={`text-kudo-name-${kudo.id}`}>
+                            {kudo.itemName}
+                          </p>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto p-1 text-xs flex-1"
+                              onClick={() => handleOpenEditKudoDialog(kudo)}
+                              data-testid={`button-edit-kudo-${kudo.id}`}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto p-1 text-xs"
+                              onClick={() => handleDeleteKudo(kudo.id)}
+                              data-testid={`button-delete-kudo-${kudo.id}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Add Reward Item Dialog */}
       <Dialog open={showAddRewardDialog} onOpenChange={setShowAddRewardDialog}>
         <DialogContent className="max-w-md">
@@ -1431,6 +1728,191 @@ export default function FamilyManagement() {
                 data-testid="button-submit-edit-reward"
               >
                 {updateRewardItemMutation.isPending ? "Updating..." : "Update"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Kudo Dialog */}
+      <Dialog open={showAddKudoDialog} onOpenChange={setShowAddKudoDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Kudo</DialogTitle>
+            <DialogDescription>
+              Create a kudo for {selectedChildForKudos ? getChildName(selectedChildForKudos) : "child"}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleKudoSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="kudo-item-name">Kudo Name</Label>
+              <Input
+                id="kudo-item-name"
+                value={kudoItemName}
+                onChange={(e) => setKudoItemName(e.target.value)}
+                placeholder="e.g., Great Job On Homework"
+                required
+                data-testid="input-kudo-name"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="kudo-image">Kudo Image</Label>
+              <div className="mt-2">
+                {kudoPreviewUrl ? (
+                  <div className="relative">
+                    <img
+                      src={kudoPreviewUrl}
+                      alt="Preview"
+                      className="w-full h-40 object-cover rounded-lg"
+                      data-testid="img-kudo-preview"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => {
+                        setKudoSelectedFile(null);
+                        setKudoPreviewUrl("");
+                      }}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="kudo-image"
+                    className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50"
+                  >
+                    <Upload className="w-6 h-6 mb-1 text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">Click to upload</p>
+                    <input
+                      id="kudo-image"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleKudoFileChange}
+                      className="hidden"
+                      required
+                      data-testid="input-kudo-image"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowAddKudoDialog(false);
+                  resetKudoForm();
+                }}
+                disabled={createKudoMutation.isPending}
+                data-testid="button-cancel-kudo"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createKudoMutation.isPending}
+                data-testid="button-submit-kudo"
+              >
+                {createKudoMutation.isPending ? "Creating..." : "Create"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Kudo Dialog */}
+      <Dialog open={showEditKudoDialog} onOpenChange={setShowEditKudoDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Kudo</DialogTitle>
+            <DialogDescription>
+              Update the kudo details
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleEditKudoSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="edit-kudo-item-name">Kudo Name</Label>
+              <Input
+                id="edit-kudo-item-name"
+                value={editKudoItemName}
+                onChange={(e) => setEditKudoItemName(e.target.value)}
+                placeholder="e.g., Great Job On Homework"
+                required
+                data-testid="input-edit-kudo-name"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-kudo-image">Kudo Image (Optional)</Label>
+              <div className="mt-2">
+                {editKudoPreviewUrl ? (
+                  <div className="relative">
+                    <img
+                      src={editKudoPreviewUrl}
+                      alt="Preview"
+                      className="w-full h-40 object-cover rounded-lg"
+                      data-testid="img-edit-kudo-preview"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => {
+                        setEditKudoSelectedFile(null);
+                        setEditKudoPreviewUrl("");
+                      }}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="edit-kudo-image"
+                    className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50"
+                  >
+                    <Upload className="w-6 h-6 mb-1 text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">Click to upload new image</p>
+                    <input
+                      id="edit-kudo-image"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleEditKudoFileChange}
+                      className="hidden"
+                      data-testid="input-edit-kudo-image"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowEditKudoDialog(false);
+                  resetEditKudoForm();
+                }}
+                disabled={updateKudoMutation.isPending}
+                data-testid="button-cancel-edit-kudo"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={updateKudoMutation.isPending}
+                data-testid="button-submit-edit-kudo"
+              >
+                {updateKudoMutation.isPending ? "Updating..." : "Update"}
               </Button>
             </DialogFooter>
           </form>

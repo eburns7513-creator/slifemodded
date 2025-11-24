@@ -488,6 +488,20 @@ export const insertRewardStoreItemSchema = createInsertSchema(rewardStoreItems).
 export type InsertRewardStoreItem = z.infer<typeof insertRewardStoreItemSchema>;
 export type RewardStoreItem = typeof rewardStoreItems.$inferSelect;
 
+// Kudos table - parent-given kudos for children (free, no points)
+export const kudos = pgTable("kudos", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itemName: varchar("item_name").notNull(),
+  imageUrl: varchar("image_url").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertKudosSchema = createInsertSchema(kudos).omit({ id: true, createdAt: true });
+export type InsertKudos = z.infer<typeof insertKudosSchema>;
+export type Kudo = typeof kudos.$inferSelect;
+
 // Rewards purchases table
 export const rewardsPurchases = pgTable("rewards_purchases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

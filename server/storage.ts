@@ -278,6 +278,14 @@ export interface IStorage {
   getRewardsPurchaseHistory(childUserId: string): Promise<(RewardsPurchase & { item?: RewardStoreItem })[]>;
   getParentRewardItems(parentUserId: string, childUserId: string): Promise<RewardStoreItem[]>;
 
+  // Kudos
+  getKudos(childUserId: string): Promise<Kudo[]>;
+  getKudoById(id: string): Promise<Kudo | undefined>;
+  createKudo(item: InsertKudos): Promise<Kudo>;
+  updateKudo(id: string, item: Partial<InsertKudos>): Promise<Kudo>;
+  deleteKudo(id: string): Promise<void>;
+  getParentKudos(parentUserId: string, childUserId: string): Promise<Kudo[]>;
+
   // Reward Redemptions
   redeemReward(childUserId: string, purchaseId: string): Promise<RewardRedemption>;
   getRedemptionHistory(childUserId: string): Promise<RewardRedemption[]>;
@@ -1882,6 +1890,54 @@ export class PgStorage implements IStorage {
     await getDb()
       .delete(rewardStoreItems)
       .where(eq(rewardStoreItems.id, id));
+  }
+
+  // Kudos Methods
+  async getKudos(childUserId: string): Promise<Kudo[]> {
+    return await getDb()
+      .select()
+      .from(kudos)
+      .where(eq(kudos.childUserId, childUserId))
+      .orderBy(desc(kudos.createdAt));
+  }
+
+  async getKudoById(id: string): Promise<Kudo | undefined> {
+    const [kudo] = await getDb()
+      .select()
+      .from(kudos)
+      .where(eq(kudos.id, id));
+    return kudo;
+  }
+
+  async createKudo(item: InsertKudos): Promise<Kudo> {
+    const [newKudo] = await getDb()
+      .insert(kudos)
+      .values(item)
+      .returning();
+    return newKudo;
+  }
+
+  async updateKudo(id: string, item: Partial<InsertKudos>): Promise<Kudo> {
+    const [updatedKudo] = await getDb()
+      .update(kudos)
+      .set(item)
+      .where(eq(kudos.id, id))
+      .returning();
+    return updatedKudo;
+  }
+
+  async deleteKudo(id: string): Promise<void> {
+    await getDb()
+      .delete(kudos)
+      .where(eq(kudos.id, id));
+  }
+
+  async getParentKudos(parentUserId: string, childUserId: string): Promise<Kudo[]> {
+    return await getDb()
+      .select()
+      .from(kudos)
+      .where(and(eq(kudos.parentUserId, parentUserId), eq(kudos.childUserId, childUserId)))
+      .orderBy(desc(kudos.createdAt));
   }
 
   async purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase> {
