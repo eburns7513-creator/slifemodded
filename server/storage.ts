@@ -272,6 +272,7 @@ export interface IStorage {
   getRewardStoreItems(childUserId: string): Promise<RewardStoreItem[]>;
   getRewardStoreItemById(id: string): Promise<RewardStoreItem | undefined>;
   createRewardStoreItem(item: InsertRewardStoreItem): Promise<RewardStoreItem>;
+  updateRewardStoreItem(id: string, item: Partial<InsertRewardStoreItem>): Promise<RewardStoreItem>;
   deleteRewardStoreItem(id: string): Promise<void>;
   purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase>;
   getRewardsPurchaseHistory(childUserId: string): Promise<(RewardsPurchase & { item?: RewardStoreItem })[]>;
@@ -1866,6 +1867,15 @@ export class PgStorage implements IStorage {
       .values(item)
       .returning();
     return newItem;
+  }
+
+  async updateRewardStoreItem(id: string, item: Partial<InsertRewardStoreItem>): Promise<RewardStoreItem> {
+    const [updatedItem] = await getDb()
+      .update(rewardStoreItems)
+      .set(item)
+      .where(eq(rewardStoreItems.id, id))
+      .returning();
+    return updatedItem;
   }
 
   async deleteRewardStoreItem(id: string): Promise<void> {

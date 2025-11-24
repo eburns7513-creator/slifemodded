@@ -3143,6 +3143,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/rewards/items/:itemId", requireAuth as any, upload.single("image"), async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can edit reward items" });
+      }
+
+      const { itemId } = req.params;
+      
+      // Verify ownership before updating
+      const item = await storage.getRewardStoreItemById(itemId);
+      
+      if (!item) {
+        return res.status(404).json({ error: "Reward item not found" });
+      }
+      
+      if (item.parentUserId !== req.user.id) {
+        return res.status(403).json({ error: "You can only edit your own reward items" });
+      }
+
+      const { itemName, pointsCost } = req.body;
+      
+      const updateData: any = {};
+      if (itemName) updateData.itemName = itemName;
+      if (pointsCost) updateData.pointsCost = parseInt(pointsCost, 10);
+      if (req.file) updateData.imageUrl = `/uploads/${req.file.filename}`;
+
+      const updatedItem = await storage.updateRewardStoreItem(itemId, updateData);
+      res.json(updatedItem);
+    } catch (error) {
+      console.error("Error updating reward item:", error);
+      res.status(500).json({ error: "Failed to update reward item" });
+    }
+  });
+
   app.delete("/api/rewards/items/:itemId", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

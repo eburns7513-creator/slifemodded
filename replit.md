@@ -29,7 +29,20 @@ The application employs a custom theme system to differentiate between a child-f
 
 ## Recent Changes
 
-### Shopping Cart Consolidation for Family Accounts (LATEST)
+### Reward Items Edit Functionality (LATEST)
+- Added ability to edit existing reward items in rewards store management
+- Implemented PUT endpoint `/api/rewards/items/:itemId` for updating reward items
+- Parents can now edit:
+  - Item name
+  - Points cost value
+  - Item image (optional - keeps existing image if not changed)
+- Edit button added next to delete button on each reward item card
+- Edit dialog displays current item information with prefilled values
+- Backend storage method `updateRewardStoreItem()` added to handle partial updates
+- Image update is optional - if no new image is provided, existing image is retained
+- Full ownership verification ensures parents can only edit their own reward items
+
+### Shopping Cart Consolidation for Family Accounts
 - Fixed duplicate items when multiple children add the same book to cart
 - Redesigned cart logic to properly isolate each child's cart while providing consolidated view to parents:
   

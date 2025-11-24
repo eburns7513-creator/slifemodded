@@ -107,6 +107,12 @@ export default function FamilyManagement() {
   const [selectedChildForRedemptions, setSelectedChildForRedemptions] = useState<string>("");
   const [parentMessagingEnabled, setParentMessagingEnabled] = useState(true);
   const [parentPurchasesEnabled, setParentPurchasesEnabled] = useState(true);
+  const [showEditRewardDialog, setShowEditRewardDialog] = useState(false);
+  const [editingRewardId, setEditingRewardId] = useState<string | null>(null);
+  const [editRewardItemName, setEditRewardItemName] = useState("");
+  const [editRewardPointsCost, setEditRewardPointsCost] = useState("");
+  const [editRewardPreviewUrl, setEditRewardPreviewUrl] = useState<string>("");
+  const [editRewardSelectedFile, setEditRewardSelectedFile] = useState<File | null>(null);
 
   const getInviteUrl = (inviteCode: string) => {
     const baseUrl = window.location.origin;
@@ -393,6 +399,40 @@ export default function FamilyManagement() {
     },
   });
 
+  const updateRewardItemMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const itemId = formData.get("itemId");
+      const response = await fetch(`/api/rewards/items/${itemId}`, {
+        method: "PUT",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to update reward item");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/rewards/parent"] });
+      toast({
+        title: "Success",
+        description: "Reward item updated successfully!",
+      });
+      setShowEditRewardDialog(false);
+      resetEditRewardForm();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSendInvite = () => {
     if (!inviteEmail || !inviteEmail.includes("@")) {
       toast({
@@ -453,6 +493,14 @@ export default function FamilyManagement() {
     setRewardPreviewUrl("");
   };
 
+  const resetEditRewardForm = () => {
+    setEditRewardItemName("");
+    setEditRewardPointsCost("");
+    setEditRewardSelectedFile(null);
+    setEditRewardPreviewUrl("");
+    setEditingRewardId(null);
+  };
+
   const handleRewardFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -463,6 +511,27 @@ export default function FamilyManagement() {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleEditRewardFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setEditRewardSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditRewardPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleOpenEditRewardDialog = (item: RewardItem) => {
+    setEditingRewardId(item.id);
+    setEditRewardItemName(item.itemName);
+    setEditRewardPointsCost(item.pointsCost.toString());
+    setEditRewardPreviewUrl(item.imageUrl);
+    setEditRewardSelectedFile(null);
+    setShowEditRewardDialog(true);
   };
 
   const handleRewardSubmit = (e: React.FormEvent) => {
@@ -484,6 +553,29 @@ export default function FamilyManagement() {
     formData.append("image", rewardSelectedFile);
 
     createRewardItemMutation.mutate(formData);
+  };
+
+  const handleEditRewardSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!editRewardItemName || !editRewardPointsCost) {
+      toast({
+        title: "Error",
+        description: "Please fill in all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("itemId", editingRewardId || "");
+    formData.append("itemName", editRewardItemName);
+    formData.append("pointsCost", editRewardPointsCost);
+    if (editRewardSelectedFile) {
+      formData.append("image", editRewardSelectedFile);
+    }
+
+    updateRewardItemMutation.mutate(formData);
   };
 
   const handleDeleteRewardItem = (itemId: string) => {
@@ -1009,15 +1101,26 @@ export default function FamilyManagement() {
                             <Star className="w-3 h-3 text-yellow-500 flex-shrink-0" />
                             <span className="truncate" data-testid={`text-reward-cost-${item.id}`}>{item.pointsCost} pts</span>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-auto p-1 text-xs"
-                            onClick={() => handleDeleteRewardItem(item.id)}
-                            data-testid={`button-delete-reward-${item.id}`}
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </Button>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto p-1 text-xs flex-1"
+                              onClick={() => handleOpenEditRewardDialog(item)}
+                              data-testid={`button-edit-reward-${item.id}`}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto p-1 text-xs"
+                              onClick={() => handleDeleteRewardItem(item.id)}
+                              data-testid={`button-delete-reward-${item.id}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1222,6 +1325,112 @@ export default function FamilyManagement() {
                 data-testid="button-submit-reward"
               >
                 {createRewardItemMutation.isPending ? "Creating..." : "Create"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Reward Item Dialog */}
+      <Dialog open={showEditRewardDialog} onOpenChange={setShowEditRewardDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Reward Item</DialogTitle>
+            <DialogDescription>
+              Update the reward item details
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleEditRewardSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="edit-reward-item-name">Item Name</Label>
+              <Input
+                id="edit-reward-item-name"
+                value={editRewardItemName}
+                onChange={(e) => setEditRewardItemName(e.target.value)}
+                placeholder="e.g., Extra Screen Time"
+                required
+                data-testid="input-edit-reward-name"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-reward-points-cost">Points Cost</Label>
+              <Input
+                id="edit-reward-points-cost"
+                type="number"
+                min="1"
+                value={editRewardPointsCost}
+                onChange={(e) => setEditRewardPointsCost(e.target.value)}
+                placeholder="e.g., 100"
+                required
+                data-testid="input-edit-reward-cost"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-reward-image">Reward Image (Optional)</Label>
+              <div className="mt-2">
+                {editRewardPreviewUrl ? (
+                  <div className="relative">
+                    <img
+                      src={editRewardPreviewUrl}
+                      alt="Preview"
+                      className="w-full h-40 object-cover rounded-lg"
+                      data-testid="img-edit-reward-preview"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => {
+                        setEditRewardSelectedFile(null);
+                        setEditRewardPreviewUrl("");
+                      }}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="edit-reward-image"
+                    className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50"
+                  >
+                    <Upload className="w-6 h-6 mb-1 text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">Click to upload new image</p>
+                    <input
+                      id="edit-reward-image"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleEditRewardFileChange}
+                      className="hidden"
+                      data-testid="input-edit-reward-image"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowEditRewardDialog(false);
+                  resetEditRewardForm();
+                }}
+                disabled={updateRewardItemMutation.isPending}
+                data-testid="button-cancel-edit-reward"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={updateRewardItemMutation.isPending}
+                data-testid="button-submit-edit-reward"
+              >
+                {updateRewardItemMutation.isPending ? "Updating..." : "Update"}
               </Button>
             </DialogFooter>
           </form>
