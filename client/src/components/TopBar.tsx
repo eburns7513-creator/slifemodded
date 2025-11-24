@@ -86,7 +86,7 @@ export function TopBar() {
 
   const { data: receivedKudos = [] } = useQuery<any[]>({
     queryKey: ["/api/kudos/received"],
-    enabled: !!user && user?.userType === "Child Account",
+    enabled: !!user && !!user?.parentUserId,
     refetchInterval: 5000,
   });
 
@@ -291,7 +291,7 @@ export function TopBar() {
                   </Button>
                 )}
 
-                {user?.userType === "Child Account" && (
+                {!!user?.parentUserId && (
                   <Button
                     variant="ghost"
                     size="icon"

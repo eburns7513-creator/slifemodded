@@ -3503,7 +3503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Only child accounts can view their received kudos
-      if (req.user.userType !== "Child Account") {
+      if (!req.user.parentUserId) {
         return res.status(403).json({ error: "Only child accounts can view received kudos" });
       }
 
