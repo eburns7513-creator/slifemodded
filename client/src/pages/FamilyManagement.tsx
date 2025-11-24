@@ -1740,13 +1740,13 @@ export default function FamilyManagement() {
           <DialogHeader>
             <DialogTitle>Add Kudos</DialogTitle>
             <DialogDescription>
-              Create a kudo for {selectedChildForKudos ? getChildName(selectedChildForKudos) : "child"}
+              Create kudos for {selectedChildForKudos ? getChildName(selectedChildForKudos) : "child"}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleKudoSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="kudo-item-name">Kudo Name</Label>
+              <Label htmlFor="kudo-item-name">Kudos Name</Label>
               <Input
                 id="kudo-item-name"
                 value={kudoItemName}
@@ -1758,7 +1758,7 @@ export default function FamilyManagement() {
             </div>
 
             <div>
-              <Label htmlFor="kudo-image">Kudo Image</Label>
+              <Label htmlFor="kudo-image">Kudos Image</Label>
               <div className="mt-2">
                 {kudoPreviewUrl ? (
                   <div className="relative">
