@@ -32,7 +32,9 @@ export function ReceivedKudos({ isOpen, onOpenChange }: ReceivedKudosProps) {
   const { data: receivedKudos = [] } = useQuery<Kudo[]>({
     queryKey: ["/api/kudos/received"],
     enabled: isOpen,
-    refetchInterval: 5000,
+    refetchInterval: 3000,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   const formatDate = (dateString: string) => {
