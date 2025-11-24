@@ -3496,6 +3496,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/kudos/received", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Only child accounts can view their received kudos
+      if (req.user.userType !== "Child Account") {
+        return res.status(403).json({ error: "Only child accounts can view received kudos" });
+      }
+
+      const receivedKudos = await storage.getChildReceivedKudos(req.user.id);
+      res.json(receivedKudos);
+    } catch (error) {
+      console.error("Error fetching received kudos:", error);
+      res.status(500).json({ error: "Failed to fetch received kudos" });
+    }
+  });
+
   app.post("/api/kudos/give", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

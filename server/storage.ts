@@ -1943,6 +1943,14 @@ export class PgStorage implements IStorage {
       .orderBy(desc(kudos.createdAt));
   }
 
+  async getChildReceivedKudos(childUserId: string): Promise<Kudo[]> {
+    return await getDb()
+      .select()
+      .from(kudos)
+      .where(eq(kudos.childUserId, childUserId))
+      .orderBy(desc(kudos.createdAt));
+  }
+
   async purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase> {
     const db = getDb();
     

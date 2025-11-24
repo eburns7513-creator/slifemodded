@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare } from "lucide-react";
 import { FamilyMessenger } from "./FamilyMessenger";
 import { KudosGiver } from "./KudosGiver";
+import { ReceivedKudos } from "./ReceivedKudos";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -46,6 +47,7 @@ export function TopBar() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMessengerOpen, setIsMessengerOpen] = useState(false);
   const [isKudosGiverOpen, setIsKudosGiverOpen] = useState(false);
+  const [isReceivedKudosOpen, setIsReceivedKudosOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
   const { toast } = useToast();
@@ -80,6 +82,12 @@ export function TopBar() {
   const { data: userPoints } = useQuery<{ totalPoints: number }>({
     queryKey: ["/api/user/points"],
     enabled: !!user && !!user.parentUserId,
+  });
+
+  const { data: receivedKudos = [] } = useQuery<any[]>({
+    queryKey: ["/api/kudos/received"],
+    enabled: !!user && user?.userType === "Child Account",
+    refetchInterval: 5000,
   });
 
   useEffect(() => {
@@ -280,6 +288,26 @@ export function TopBar() {
                       <circle cx="12" cy="12" r="10" />
                       <text x="12" y="12" fontSize="11" fontWeight="bold" textAnchor="middle" dominantBaseline="central" fill="currentColor">K</text>
                     </svg>
+                  </Button>
+                )}
+
+                {user?.userType === "Child Account" && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsReceivedKudosOpen(true)}
+                    data-testid="button-view-kudos"
+                    className="relative"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground" style={{ width: '24px', height: '24px' }}>
+                      <circle cx="12" cy="12" r="10" />
+                      <text x="12" y="12" fontSize="11" fontWeight="bold" textAnchor="middle" dominantBaseline="central" fill="currentColor">K</text>
+                    </svg>
+                    {receivedKudos && receivedKudos.length > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none" data-testid="badge-new-kudos">
+                        {receivedKudos.length}
+                      </span>
+                    )}
                   </Button>
                 )}
 
@@ -588,6 +616,7 @@ export function TopBar() {
 
       <FamilyMessenger isOpen={isMessengerOpen} onOpenChange={setIsMessengerOpen} />
       <KudosGiver isOpen={isKudosGiverOpen} onOpenChange={setIsKudosGiverOpen} />
+      <ReceivedKudos isOpen={isReceivedKudosOpen} onOpenChange={setIsReceivedKudosOpen} />
     </>
   );
 }
