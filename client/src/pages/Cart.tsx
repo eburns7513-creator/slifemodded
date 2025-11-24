@@ -28,9 +28,17 @@ export default function Cart() {
     mutationFn: async (id: string) => {
       return apiRequest("DELETE", `/api/cart/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      queryClient.refetchQueries({ queryKey: ["/api/cart"] });
       toast({ title: "Item removed from cart" });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Error removing item", 
+        description: "Failed to remove item from cart",
+        variant: "destructive"
+      });
     },
   });
 
@@ -38,9 +46,17 @@ export default function Cart() {
     mutationFn: async () => {
       return apiRequest("DELETE", "/api/cart");
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      queryClient.refetchQueries({ queryKey: ["/api/cart"] });
       toast({ title: "Cart cleared" });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Error clearing cart", 
+        description: "Failed to clear cart",
+        variant: "destructive"
+      });
     },
   });
 
