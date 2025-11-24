@@ -71,7 +71,10 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
         description: "Kudo given successfully!",
       });
       setSelectedKudoId("");
+      // Invalidate parent's kudos list
       queryClient.invalidateQueries({ queryKey: ["/api/kudos/parent"] });
+      // Refetch child's received kudos to show the new kudo immediately
+      queryClient.refetchQueries({ queryKey: ["/api/kudos/received"] });
     },
     onError: (error: Error) => {
       toast({

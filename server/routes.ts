@@ -3507,6 +3507,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Only child accounts can view received kudos" });
       }
 
+      // Prevent HTTP-level caching to ensure fresh data
+      res.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.set("Pragma", "no-cache");
+      res.set("Expires", "0");
+
       const receivedKudos = await storage.getChildReceivedKudos(req.user.id);
       res.json(receivedKudos);
     } catch (error) {
