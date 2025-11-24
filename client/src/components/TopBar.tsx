@@ -84,8 +84,8 @@ export function TopBar() {
     enabled: !!user && !!user.parentUserId,
   });
 
-  const { data: receivedKudos = [] } = useQuery<any[]>({
-    queryKey: ["/api/kudos/received"],
+  const { data: unreadKudos } = useQuery<{ count: number }>({
+    queryKey: ["/api/kudos/unread-count"],
     enabled: !!user && !!user?.parentUserId,
     refetchInterval: 5000,
   });
@@ -303,9 +303,9 @@ export function TopBar() {
                       <circle cx="12" cy="12" r="10" />
                       <text x="12" y="12" fontSize="11" fontWeight="bold" textAnchor="middle" dominantBaseline="central" fill="currentColor">K</text>
                     </svg>
-                    {receivedKudos && receivedKudos.length > 0 && (
+                    {unreadKudos && unreadKudos.count > 0 && (
                       <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none" data-testid="badge-new-kudos">
-                        {receivedKudos.length}
+                        {unreadKudos.count}
                       </span>
                     )}
                   </Button>

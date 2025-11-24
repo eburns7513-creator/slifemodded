@@ -495,6 +495,7 @@ export const kudos = pgTable("kudos", {
   childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   itemName: varchar("item_name").notNull(),
   imageUrl: varchar("image_url").notNull(),
+  viewed: boolean("viewed").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

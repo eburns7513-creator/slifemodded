@@ -3520,6 +3520,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/kudos/unread-count", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Only child accounts have unread kudos
+      if (!req.user.parentUserId) {
+        return res.json({ count: 0 });
+      }
+
+      const count = await storage.getUnreadKudosCount(req.user.id);
+      res.json({ count });
+    } catch (error) {
+      console.error("Error fetching unread kudos count:", error);
+      res.status(500).json({ error: "Failed to fetch unread kudos count" });
+    }
+  });
+
+  app.post("/api/kudos/mark-viewed", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Only child accounts can mark kudos as viewed
+      if (!req.user.parentUserId) {
+        return res.status(403).json({ error: "Only child accounts can mark kudos as viewed" });
+      }
+
+      await storage.markKudosAsViewed(req.user.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error marking kudos as viewed:", error);
+      res.status(500).json({ error: "Failed to mark kudos as viewed" });
+    }
+  });
+
   app.post("/api/kudos/give", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

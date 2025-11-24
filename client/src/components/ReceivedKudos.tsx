@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface Kudo {
   id: string;
@@ -36,6 +38,19 @@ export function ReceivedKudos({ isOpen, onOpenChange }: ReceivedKudosProps) {
     staleTime: 0,
     gcTime: 0,
   });
+
+  const markViewedMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/kudos/mark-viewed", {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kudos/unread-count"] });
+    },
+  });
+
+  useEffect(() => {
+    if (isOpen && receivedKudos.length > 0) {
+      markViewedMutation.mutate();
+    }
+  }, [isOpen, receivedKudos.length]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

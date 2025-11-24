@@ -1951,6 +1951,21 @@ export class PgStorage implements IStorage {
       .orderBy(desc(kudos.createdAt));
   }
 
+  async getUnreadKudosCount(childUserId: string): Promise<number> {
+    const result = await getDb()
+      .select({ count: sql`COUNT(*)` })
+      .from(kudos)
+      .where(and(eq(kudos.childUserId, childUserId), eq(kudos.viewed, false)));
+    return Number(result[0]?.count || 0);
+  }
+
+  async markKudosAsViewed(childUserId: string): Promise<void> {
+    await getDb()
+      .update(kudos)
+      .set({ viewed: true })
+      .where(and(eq(kudos.childUserId, childUserId), eq(kudos.viewed, false)));
+  }
+
   async purchaseRewardItem(childUserId: string, itemId: string): Promise<RewardsPurchase> {
     const db = getDb();
     
