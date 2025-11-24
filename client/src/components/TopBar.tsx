@@ -315,12 +315,12 @@ export function TopBar() {
 
                 {(user.isAdmin || user.bookCreatorEnabled) && (
                   <Button
-                    size="sm"
                     onClick={() => setLocation("/manage")}
                     data-testid="button-open-book-creator"
+                    className="flex items-center gap-2"
                   >
-                    <BookOpen className="w-5 h-5 mr-2" />
-                    Book Creator/Editor
+                    <BookOpen className="w-4 h-4" />
+                    <span className="text-sm font-medium">Book Creator</span>
                   </Button>
                 )}
 
