@@ -91,12 +91,14 @@ export function ReceivedKudos({ isOpen, onOpenChange }: ReceivedKudosProps) {
                   className="flex items-center gap-3 p-3 border rounded-lg"
                   data-testid={`kudo-received-group-${kudo.itemName}`}
                 >
-                  <div className="w-12 h-12 rounded bg-muted overflow-hidden flex-shrink-0 relative">
-                    <img
-                      src={kudo.imageUrl}
-                      alt={kudo.itemName}
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="relative flex-shrink-0">
+                    <div className="w-12 h-12 rounded bg-muted overflow-hidden">
+                      <img
+                        src={kudo.imageUrl}
+                        alt={kudo.itemName}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                     {kudo.count > 1 && (
                       <Badge 
                         className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs font-bold"
