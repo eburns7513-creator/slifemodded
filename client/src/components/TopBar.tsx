@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare, Ribbon } from "lucide-react";
+import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare, Medal } from "lucide-react";
 import { FamilyMessenger } from "./FamilyMessenger";
 import { KudosGiver } from "./KudosGiver";
 import { Input } from "@/components/ui/input";
@@ -276,7 +276,7 @@ export function TopBar() {
                     data-testid="button-give-kudos"
                     className="relative"
                   >
-                    <Ribbon className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                    <Medal className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
                   </Button>
                 )}
 
