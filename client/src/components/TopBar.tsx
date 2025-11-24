@@ -2,8 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare } from "lucide-react";
+import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare, Trophy } from "lucide-react";
 import { FamilyMessenger } from "./FamilyMessenger";
+import { KudosGiver } from "./KudosGiver";
 import { Input } from "@/components/ui/input";
 import { Book } from "@shared/schema";
 import {
@@ -44,6 +45,7 @@ export function TopBar() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMessengerOpen, setIsMessengerOpen] = useState(false);
+  const [isKudosGiverOpen, setIsKudosGiverOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
   const { toast } = useToast();
@@ -263,6 +265,18 @@ export function TopBar() {
                   >
                     <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" data-testid="icon-points" />
                     <span className="text-sm font-semibold" data-testid="text-points-count">{userPoints.totalPoints}</span>
+                  </Button>
+                )}
+
+                {user?.userType === "Family/Team Account" && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsKudosGiverOpen(true)}
+                    data-testid="button-give-kudos"
+                    className="relative"
+                  >
+                    <Trophy className="text-yellow-500 fill-yellow-500" style={{ width: '24px', height: '24px' }} />
                   </Button>
                 )}
 
@@ -570,6 +584,7 @@ export function TopBar() {
       </Dialog>
 
       <FamilyMessenger isOpen={isMessengerOpen} onOpenChange={setIsMessengerOpen} />
+      <KudosGiver isOpen={isKudosGiverOpen} onOpenChange={setIsKudosGiverOpen} />
     </>
   );
 }

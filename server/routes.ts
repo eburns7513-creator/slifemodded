@@ -3496,6 +3496,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/kudos/give", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Family/Team Account") {
+        return res.status(403).json({ error: "Only Family/Team accounts can give kudos" });
+      }
+
+      const { childUserId, kudoId } = req.body;
+
+      if (!childUserId || !kudoId) {
+        return res.status(400).json({ error: "childUserId and kudoId are required" });
+      }
+
+      // Verify the kudo belongs to this parent
+      const kudo = await storage.getKudoById(kudoId);
+      if (!kudo) {
+        return res.status(404).json({ error: "Kudo not found" });
+      }
+
+      if (kudo.parentUserId !== req.user.id) {
+        return res.status(403).json({ error: "You can only give your own kudos" });
+      }
+
+      // Create a notification for the child
+      const childUser = await storage.getUser(childUserId);
+      if (!childUser) {
+        return res.status(404).json({ error: "Child user not found" });
+      }
+
+      // Get parent name
+      const parentName = req.user.firstName && req.user.lastName
+        ? `${req.user.firstName} ${req.user.lastName}`
+        : req.user.email;
+
+      await storage.createNotification({
+        userId: childUserId,
+        title: "You received a kudo!",
+        message: `${parentName} gave you a kudo: ${kudo.itemName}`,
+        type: "kudo",
+        relatedId: kudoId,
+        isRead: false,
+      });
+
+      res.json({ success: true, message: "Kudo given successfully!" });
+    } catch (error) {
+      console.error("Error giving kudo:", error);
+      res.status(500).json({ error: "Failed to give kudo" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth as any, async (req: AuthRequest, res) => {
     try {
