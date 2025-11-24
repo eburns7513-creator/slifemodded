@@ -29,7 +29,28 @@ The application employs a custom theme system to differentiate between a child-f
 
 ## Recent Changes
 
-### Parent-Controlled Purchases Toggle (LATEST)
+### Shopping Cart Consolidation for Family Accounts (LATEST)
+- Fixed duplicate items when multiple children add the same book to cart
+- Added `requestedBy` field to cartItems table to track which children requested each item
+- Updated cart logic:
+  - When a child adds an item, it goes to parent's cart (not child's individual cart)
+  - If the same book is added by multiple children, it consolidates into a single cart item
+  - The `requestedBy` array tracks all children who requested the item
+- Modified `addToCart()` method:
+  - Routes child requests to parent's cart automatically
+  - Tracks multiple requesters in `requestedBy` field
+  - Prevents duplicate requesters in the array
+- Updated `getParentCartItems()` method:
+  - Returns parent's consolidated cart with book and user details for each requester
+  - Fetches User objects for all requesters to display their names
+- Updated Cart.tsx frontend:
+  - Displays all children who requested each item using badges
+  - Shows multiple badges when multiple children requested the same book
+- Database changes:
+  - Added `requested_by text[] DEFAULT ARRAY[]::text[]` column to cart_items table
+  - Consolidation is now automatic when children add items
+
+### Parent-Controlled Purchases Toggle
 - Added `purchasesEnabled` field to users table for global parent account control
 - Implemented toggle in "Parent Account Settings" section of Family Management page
 - Child accounts can still add items to cart when purchases are disabled

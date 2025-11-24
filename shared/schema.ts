@@ -276,10 +276,11 @@ export const cartItems = pgTable("cart_items", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
   quantity: integer("quantity").notNull().default(1),
+  requestedBy: text("requested_by").array().default(sql`ARRAY[]::text[]`), // Track which child users requested this item
   addedAt: timestamp("added_at").notNull().defaultNow(),
 });
 
-export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, addedAt: true });
+export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, addedAt: true, requestedBy: true });
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 

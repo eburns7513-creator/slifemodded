@@ -117,10 +117,14 @@ export default function Cart() {
                         <h3 className="font-medium text-lg mb-2">{item.book?.title || "Unknown Book"}</h3>
                         <div className="flex flex-col gap-2">
                           <p className="text-sm text-muted-foreground">${item.book?.price || "0.00"}</p>
-                          {user?.userType === "Family/Team Account" && item.user && (
-                            <Badge variant="secondary" className="w-fit">
-                              {item.user.firstName || item.user.pseudonym || item.user.email}
-                            </Badge>
+                          {user?.userType === "Family/Team Account" && (item.users?.length ?? 0) > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {item.users?.map((u: any) => (
+                                <Badge key={u.id} variant="secondary">
+                                  {u.firstName || u.pseudonym || u.email}
+                                </Badge>
+                              ))}
+                            </div>
                           )}
                         </div>
                       </div>
