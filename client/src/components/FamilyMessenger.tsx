@@ -237,9 +237,9 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       setSelectedChildId("");
       setSelectedKudoId("");
       
-      // Invalidate both kudos and messages queries
-      queryClient.invalidateQueries({ queryKey: ["/api/kudos/received"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations", selectedConversation.id, "messages"] });
+      // Refetch both kudos and messages queries to ensure fresh data
+      await queryClient.refetchQueries({ queryKey: ["/api/kudos/received"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/messages/conversations", selectedConversation.id, "messages"] });
     } catch (error) {
       toast({
         title: "Error",
