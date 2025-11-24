@@ -436,6 +436,7 @@ export type BookShare = typeof bookShares.$inferSelect;
 // Points ranges table - defines point ranges for different age groups/reading levels
 export const pointsRanges = pgTable("points_ranges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   fromPercentage: integer("from_percentage").notNull(),
   toPercentage: integer("to_percentage").notNull(),
@@ -443,7 +444,7 @@ export const pointsRanges = pgTable("points_ranges", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const insertPointsRangeSchema = createInsertSchema(pointsRanges).omit({ id: true, createdAt: true });
+export const insertPointsRangeSchema = createInsertSchema(pointsRanges).omit({ id: true, createdAt: true, parentUserId: true });
 export type InsertPointsRange = z.infer<typeof insertPointsRangeSchema>;
 export type PointsRange = typeof pointsRanges.$inferSelect;
 
