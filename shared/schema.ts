@@ -440,11 +440,6 @@ export const pointsRanges = pgTable("points_ranges", {
   fromPercentage: integer("from_percentage").notNull(),
   toPercentage: integer("to_percentage").notNull(),
   pointsValue: integer("points_value").notNull(),
-  parentUserId: varchar("parent_user_id"),
-  name: text("name"),
-  minScore: integer("min_score"),
-  maxScore: integer("max_score"),
-  pointsReward: integer("points_reward"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
