@@ -920,9 +920,13 @@ export default function FamilyManagement() {
                       >
                         <div className="flex-1">
                           <p className="text-sm">
-                            <span className="font-medium">{range.fromPercentage}% - {range.toPercentage}%</span>
+                            <span className="font-medium">
+                              {(range.fromPercentage ?? range.minScore ?? 0)}% - {(range.toPercentage ?? range.maxScore ?? 0)}%
+                            </span>
                             {" = "}
-                            <span className="text-primary font-semibold">{range.pointsValue} points</span>
+                            <span className="text-primary font-semibold">
+                              {(range.pointsValue ?? range.pointsReward ?? 0)} points
+                            </span>
                           </p>
                         </div>
                         <Button

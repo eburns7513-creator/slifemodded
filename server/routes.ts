@@ -2913,7 +2913,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const range = await storage.createPointsRange({
-        parentUserId: req.user.id,
         childUserId,
         fromPercentage,
         toPercentage,

@@ -436,11 +436,15 @@ export type BookShare = typeof bookShares.$inferSelect;
 // Points ranges table - defines point ranges for different age groups/reading levels
 export const pointsRanges = pgTable("points_ranges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  name: text("name").notNull(),
-  minScore: integer("min_score").notNull(),
-  maxScore: integer("max_score").notNull(),
-  pointsReward: integer("points_reward").notNull(),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  fromPercentage: integer("from_percentage").notNull(),
+  toPercentage: integer("to_percentage").notNull(),
+  pointsValue: integer("points_value").notNull(),
+  parentUserId: varchar("parent_user_id"),
+  name: text("name"),
+  minScore: integer("min_score"),
+  maxScore: integer("max_score"),
+  pointsReward: integer("points_reward"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
