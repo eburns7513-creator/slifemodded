@@ -1331,46 +1331,28 @@ export class PgStorage implements IStorage {
       .insert(bookCartEvents)
       .values({ userId, bookId });
     
-    // If this is a child account, add to parent's cart instead
-    const user = await this.getUser(userId);
-    let targetCartUserId = userId;
-    
-    if (user?.parentUserId) {
-      // This is a child - add to parent's cart
-      targetCartUserId = user.parentUserId;
-    }
-    
-    // Check if item already exists in target cart
+    // Add to user's own cart (each child has their own cart)
     const [existing] = await getDb()
       .select()
       .from(cartItems)
-      .where(and(eq(cartItems.userId, targetCartUserId), eq(cartItems.bookId, bookId)));
+      .where(and(eq(cartItems.userId, userId), eq(cartItems.bookId, bookId)));
     
     if (existing) {
-      // Item already in cart - add requester if not already there
-      const requestedBy = (existing.requestedBy || []) as string[];
-      if (!requestedBy.includes(userId)) {
-        requestedBy.push(userId);
-      }
-      
+      // Item already in cart - increase quantity
       const [updated] = await getDb()
         .update(cartItems)
-        .set({ 
-          quantity: existing.quantity + quantity,
-          requestedBy: requestedBy
-        })
+        .set({ quantity: existing.quantity + quantity })
         .where(eq(cartItems.id, existing.id))
         .returning();
       return updated;
     } else {
-      // Add new item with requester
+      // Add new item to user's cart
       const [newItem] = await getDb()
         .insert(cartItems)
         .values({ 
-          userId: targetCartUserId, 
+          userId, 
           bookId, 
-          quantity,
-          requestedBy: [userId] // Track who added it
+          quantity
         })
         .returning();
       return newItem;
@@ -1395,30 +1377,79 @@ export class PgStorage implements IStorage {
   }
 
   async getParentCartItems(parentUserId: string): Promise<(CartItem & { book?: Book; users?: User[] })[]> {
-    // Get parent's cart items (which should include items from all children via consolidation)
-    const items = await getDb()
+    // Get all children of this parent
+    const children = await getDb()
+      .select()
+      .from(users)
+      .where(eq(users.parentUserId, parentUserId));
+    
+    const childIds = children.map(c => c.id);
+    
+    // Get cart items from all children
+    let allChildItems: CartItem[] = [];
+    if (childIds.length > 0) {
+      allChildItems = await getDb()
+        .select()
+        .from(cartItems)
+        .where(inArray(cartItems.userId, childIds));
+    }
+    
+    // Also get parent's own cart items
+    const parentCartItems = await getDb()
       .select()
       .from(cartItems)
       .where(eq(cartItems.userId, parentUserId));
-
-    // Fetch book details and user details for requesters
-    const itemsWithDetails = await Promise.all(
-      items.map(async (item) => {
+    
+    // Consolidate items by bookId
+    const consolidatedMap = new Map<string, { bookId: string; quantity: number; requesterIds: string[] }>();
+    
+    // Add parent's items
+    for (const item of parentCartItems) {
+      consolidatedMap.set(item.bookId, {
+        bookId: item.bookId,
+        quantity: item.quantity,
+        requesterIds: [parentUserId]
+      });
+    }
+    
+    // Add children's items
+    for (const item of allChildItems) {
+      const existing = consolidatedMap.get(item.bookId);
+      if (existing) {
+        // Consolidate: add quantity and add child to requesters if not already there
+        existing.quantity += item.quantity;
+        if (!existing.requesterIds.includes(item.userId)) {
+          existing.requesterIds.push(item.userId);
+        }
+      } else {
+        consolidatedMap.set(item.bookId, {
+          bookId: item.bookId,
+          quantity: item.quantity,
+          requesterIds: [item.userId]
+        });
+      }
+    }
+    
+    // Convert to CartItem format with book and user details
+    const consolidatedItems = await Promise.all(
+      Array.from(consolidatedMap.values()).map(async (item) => {
         const book = await this.getBook(item.bookId);
-        // Get user details for each requester
-        const requestedByIds = (item.requestedBy || []) as string[];
         const users = await Promise.all(
-          requestedByIds.map(id => this.getUser(id))
+          item.requesterIds.map(id => this.getUser(id))
         );
-        return { 
-          ...item, 
-          book, 
+        return {
+          id: `${parentUserId}-${item.bookId}`, // Virtual ID for consolidated items
+          userId: parentUserId,
+          bookId: item.bookId,
+          quantity: item.quantity,
+          requestedBy: item.requesterIds,
+          book,
           users: users.filter(u => u !== undefined) as User[]
         };
       })
     );
 
-    return itemsWithDetails;
+    return consolidatedItems;
   }
 
   // Orders

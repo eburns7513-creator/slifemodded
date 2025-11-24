@@ -4008,7 +4008,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/cart/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { quantity } = req.body;
-      const item = await storage.updateCartItem(req.params.id, quantity);
+      const itemId = req.params.id;
+      
+      // Handle virtual IDs (format: parentUserId-bookId)
+      if (itemId.includes("-") && !itemId.includes("a-") && req.user!.userType === "Family/Team Account") {
+        // This might be a virtual ID - try to extract bookId
+        const parts = itemId.split("-");
+        if (parts.length === 5 && parts[0].length === 8) {
+          // Likely a UUID-based virtual ID, just use the real database update
+          const item = await storage.updateCartItem(itemId, quantity);
+          return res.json(item);
+        }
+      }
+      
+      const item = await storage.updateCartItem(itemId, quantity);
       res.json(item);
     } catch (error) {
       res.status(500).json({ error: "Failed to update cart item" });
@@ -4017,7 +4030,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/cart/:id", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      await storage.removeFromCart(req.params.id);
+      const itemId = req.params.id;
+      
+      // Handle virtual IDs (format: ${parentUserId}-${bookId})
+      // Virtual IDs are generated for consolidated items shown to parents
+      if (itemId.includes("-")) {
+        const parts = itemId.split("-");
+        // Check if this looks like a virtual ID (should have a bookId at the end)
+        if (parts.length >= 2) {
+          const potentialBookId = parts.slice(1).join("-"); // In case bookId has hyphens
+          
+          // Try to delete by bookId from the actual database
+          const items = await getDb()
+            .select()
+            .from(cartItems)
+            .where(eq(cartItems.bookId, potentialBookId));
+          
+          // If we found items matching this bookId, delete them (likely consolidat items)
+          if (items.length > 0) {
+            for (const item of items) {
+              await getDb().delete(cartItems).where(eq(cartItems.id, item.id));
+            }
+            return res.json({ success: true });
+          }
+        }
+      }
+      
+      // Otherwise, try normal delete by ID
+      await storage.removeFromCart(itemId);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to remove from cart" });
