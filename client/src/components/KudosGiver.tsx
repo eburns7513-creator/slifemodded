@@ -76,7 +76,7 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
     onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to give kudo",
+        description: error.message || "Failed to give kudos",
         variant: "destructive",
       });
     },
@@ -98,9 +98,9 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Give a Kudo</DialogTitle>
+          <DialogTitle>Give Kudos</DialogTitle>
           <DialogDescription>
-            Select a child and choose a kudo to give them recognition
+            Select a child and choose kudos to give them recognition
           </DialogDescription>
         </DialogHeader>
 
@@ -123,7 +123,7 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
 
           {selectedChildId && (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Select Kudo</label>
+              <label className="text-sm font-medium">Select Kudos</label>
               {kudos.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No kudos available. Create kudos in Family Management first.
@@ -177,7 +177,7 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
               }
               data-testid="button-give-kudo"
             >
-              {giveKudoMutation.isPending ? "Giving..." : "Give Kudo"}
+              {giveKudoMutation.isPending ? "Giving..." : "Give Kudos"}
             </Button>
           </div>
         </div>
