@@ -53,6 +53,13 @@ interface Message {
   };
 }
 
+interface Kudo {
+  id: string;
+  itemName: string;
+  imageUrl: string;
+  childUserId: string;
+}
+
 interface FamilyMessengerProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -72,6 +79,11 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
   
   // Send message state
   const [messageContent, setMessageContent] = useState("");
+
+  // Kudos state
+  const [isKudosModalOpen, setIsKudosModalOpen] = useState(false);
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+  const [selectedKudoId, setSelectedKudoId] = useState<string>("");
 
   // Ref for auto-scrolling to bottom
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -108,12 +120,23 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
     enabled: user?.userType !== "Family/Team Account" && view === "create",
   });
 
+  // Fetch kudos for selected child
+  const { data: kudos = [] } = useQuery<Kudo[]>({
+    queryKey: ["/api/kudos/parent", selectedChildId],
+    enabled: !!selectedChildId && isKudosModalOpen,
+  });
+
   // Get available users to message with
   const availableUsers = user?.userType === "Family/Team Account" 
     ? childAccounts 
     : parentUser 
       ? [parentUser, ...siblingAccounts]
       : [];
+
+  // Get conversation child participants (only children for kudos giving)
+  const conversationChildParticipants = selectedConversation?.participants?.filter(
+    (p) => p.id !== user?.id // Filter out current user
+  ) || [];
 
   const createConversationMutation = useMutation({
     mutationFn: async () => {
@@ -186,6 +209,37 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
     );
   };
 
+  const handleSendKudo = async (childId: string, kudoId: string, kudo: Kudo) => {
+    if (!selectedConversation) return;
+
+    // Send kudos as a message with format: [KUDOS]itemName|imageUrl|childId
+    const kudosMessageContent = `[KUDOS]${kudo.itemName}|${kudo.imageUrl}|${childId}`;
+    
+    try {
+      await apiRequest("POST", "/api/messages/send", {
+        conversationId: selectedConversation.id,
+        content: kudosMessageContent,
+      });
+      
+      toast({
+        title: "Success",
+        description: `Kudos sent to the conversation!`,
+      });
+      
+      setIsKudosModalOpen(false);
+      setSelectedChildId("");
+      setSelectedKudoId("");
+      
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations", selectedConversation.id, "messages"] });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to send kudos",
+        variant: "destructive",
+      });
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) {
       setView("list");
@@ -193,6 +247,9 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       setSelectedParticipants([]);
       setMessageTitle("");
       setMessageContent("");
+      setIsKudosModalOpen(false);
+      setSelectedChildId("");
+      setSelectedKudoId("");
     }
   }, [isOpen]);
 
@@ -209,6 +266,24 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
+
+  const isKudosMessage = (content: string) => content.startsWith("[KUDOS]");
+  const parseKudosMessage = (content: string) => {
+    const parts = content.replace("[KUDOS]", "").split("|");
+    return {
+      itemName: parts[0],
+      imageUrl: parts[1],
+      childId: parts[2],
+    };
+  };
+
+  const getChildName = (childId: string) => {
+    const child = conversationChildParticipants.find((c) => c.id === childId);
+    if (!child) return "Unknown";
+    return child.firstName && child.lastName
+      ? `${child.firstName} ${child.lastName}`
+      : child.email.split("@")[0];
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -227,16 +302,32 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
               {view === "detail" && "Send and receive messages"}
             </DialogDescription>
           </div>
-          {view !== "create" && (
-            <Button
-              size="icon"
-              variant="outline"
-              onClick={() => setView("create")}
-              data-testid="button-start-conversation"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          )}
+          <div className="flex gap-1">
+            {view === "detail" && user?.userType === "Family/Team Account" && conversationChildParticipants.length > 0 && (
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => setIsKudosModalOpen(true)}
+                data-testid="button-open-kudos-in-message"
+                title="Send kudos"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '20px', height: '20px' }}>
+                  <circle cx="12" cy="12" r="10" />
+                  <text x="12" y="12" fontSize="10" fontWeight="bold" textAnchor="middle" dominantBaseline="central" fill="currentColor">K</text>
+                </svg>
+              </Button>
+            )}
+            {view !== "create" && (
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => setView("create")}
+                data-testid="button-start-conversation"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-hidden flex flex-col">
@@ -349,26 +440,65 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                         key={message.id}
                         className={`flex ${message.senderId === user?.id ? "justify-end" : "justify-start"}`}
                       >
-                        <div
-                          className={`max-w-xs rounded-lg px-3 py-2 ${
-                            message.senderId === user?.id
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted"
-                          }`}
-                          data-testid={`text-message-${message.id}`}
-                        >
-                          <p className="text-sm break-words">{message.content}</p>
-                          <span className="text-xs opacity-70 block mt-1">
-                            {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                          {message.senderId !== user?.id && message.sender && (
-                            <p className="text-xs font-semibold mt-1">
-                              {message.sender.firstName && message.sender.lastName
-                                ? `${message.sender.firstName} ${message.sender.lastName}`
-                                : message.sender.email}
-                            </p>
-                          )}
-                        </div>
+                        {isKudosMessage(message.content) ? (
+                          <div
+                            className={`max-w-xs rounded-lg p-3 ${
+                              message.senderId === user?.id
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted"
+                            }`}
+                            data-testid={`kudo-message-${message.id}`}
+                          >
+                            {(() => {
+                              const kudos = parseKudosMessage(message.content);
+                              return (
+                                <div className="space-y-2">
+                                  <div className="w-24 h-24 rounded bg-white overflow-hidden">
+                                    <img
+                                      src={kudos.imageUrl}
+                                      alt={kudos.itemName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                  <div>
+                                    <p className="font-semibold text-sm">{kudos.itemName}</p>
+                                    {message.senderId !== user?.id && message.sender && (
+                                      <p className="text-xs opacity-70 mt-1">
+                                        from {message.sender.firstName && message.sender.lastName
+                                          ? `${message.sender.firstName} ${message.sender.lastName}`
+                                          : message.sender.email}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <span className="text-xs opacity-70 block">
+                                    {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                  </span>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        ) : (
+                          <div
+                            className={`max-w-xs rounded-lg px-3 py-2 ${
+                              message.senderId === user?.id
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted"
+                            }`}
+                            data-testid={`text-message-${message.id}`}
+                          >
+                            <p className="text-sm break-words">{message.content}</p>
+                            <span className="text-xs opacity-70 block mt-1">
+                              {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            {message.senderId !== user?.id && message.sender && (
+                              <p className="text-xs font-semibold mt-1">
+                                {message.sender.firstName && message.sender.lastName
+                                  ? `${message.sender.firstName} ${message.sender.lastName}`
+                                  : message.sender.email}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                     <div ref={messagesEndRef} />
@@ -401,6 +531,101 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
             </div>
           )}
         </div>
+
+        {/* Kudos Modal */}
+        <Dialog open={isKudosModalOpen} onOpenChange={setIsKudosModalOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Send Kudos in Conversation</DialogTitle>
+              <DialogDescription>
+                Select a child and choose kudos to send
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Select Child</label>
+                <select
+                  value={selectedChildId}
+                  onChange={(e) => {
+                    setSelectedChildId(e.target.value);
+                    setSelectedKudoId("");
+                  }}
+                  className="w-full p-2 border rounded-md text-sm"
+                  data-testid="select-child-for-message-kudo"
+                >
+                  <option value="">Choose a child</option>
+                  {conversationChildParticipants.map((child) => (
+                    <option key={child.id} value={child.id}>
+                      {getChildName(child.id)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedChildId && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Select Kudos</label>
+                  {kudos.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No kudos available. Create kudos in Family Management first.
+                    </p>
+                  ) : (
+                    <ScrollArea className="h-64 border rounded-lg p-4">
+                      <div className="space-y-3">
+                        {kudos.map((kudo) => (
+                          <button
+                            key={kudo.id}
+                            onClick={() => setSelectedKudoId(kudo.id)}
+                            className={`w-full text-left p-3 border rounded-lg hover-elevate transition ${
+                              selectedKudoId === kudo.id
+                                ? "border-primary bg-primary/5"
+                                : "border-border"
+                            }`}
+                            data-testid={`kudo-option-message-${kudo.id}`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-12 h-12 rounded bg-muted overflow-hidden flex-shrink-0">
+                                <img
+                                  src={kudo.imageUrl}
+                                  alt={kudo.itemName}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <p className="font-medium text-sm">{kudo.itemName}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsKudosModalOpen(false)}
+                  data-testid="button-cancel-message-kudo"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
+                    const selected = kudos.find((k) => k.id === selectedKudoId);
+                    if (selected) {
+                      handleSendKudo(selectedChildId, selectedKudoId, selected);
+                    }
+                  }}
+                  disabled={!selectedChildId || !selectedKudoId}
+                  data-testid="button-send-kudo-in-message"
+                >
+                  Send Kudos
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Action Buttons Footer */}
         <div className="flex gap-2 justify-between pt-4 border-t">
