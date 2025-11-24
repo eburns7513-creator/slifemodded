@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare, Award } from "lucide-react";
+import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare } from "lucide-react";
+import trophyIcon from "@assets/—Pngtree—first prize gold trophy icon_5219704_1764022754303.png";
 import { FamilyMessenger } from "./FamilyMessenger";
 import { KudosGiver } from "./KudosGiver";
 import { Input } from "@/components/ui/input";
@@ -276,7 +277,7 @@ export function TopBar() {
                     data-testid="button-give-kudos"
                     className="relative"
                   >
-                    <Award className="text-yellow-500 fill-yellow-500" style={{ width: '24px', height: '24px' }} />
+                    <img src={trophyIcon} alt="Give Kudos" style={{ width: '24px', height: '24px' }} />
                   </Button>
                 )}
 
