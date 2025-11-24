@@ -114,6 +114,9 @@ import {
   type InsertRewardRedemption,
   type ListCompletionBonus,
   type InsertListCompletionBonus,
+  type Kudo,
+  type InsertKudos,
+  kudos,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc, asc, inArray, ne } from "drizzle-orm";
