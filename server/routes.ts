@@ -3533,14 +3533,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? `${req.user.firstName} ${req.user.lastName}`
         : req.user.email;
 
-      await storage.createNotification({
-        userId: childUserId,
-        title: "You received a kudo!",
-        message: `${parentName} gave you a kudo: ${kudo.itemName}`,
-        type: "kudo",
-        relatedId: kudoId,
-        isRead: false,
-      });
+      await storage.createNotification(
+        childUserId,
+        null,
+        "kudo",
+        `${parentName} gave you a kudo: ${kudo.itemName}`
+      );
 
       res.json({ success: true, message: "Kudo given successfully!" });
     } catch (error) {
