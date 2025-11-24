@@ -216,6 +216,13 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
     const kudosMessageContent = `[KUDOS]${kudo.itemName}|${kudo.imageUrl}|${childId}`;
     
     try {
+      // First, record the kudos in the database
+      await apiRequest("POST", "/api/kudos/give", {
+        childUserId: childId,
+        kudoId: kudoId,
+      });
+      
+      // Then, send the visual kudos message
       await apiRequest("POST", "/api/messages/send", {
         conversationId: selectedConversation.id,
         content: kudosMessageContent,
@@ -230,6 +237,8 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       setSelectedChildId("");
       setSelectedKudoId("");
       
+      // Invalidate both kudos and messages queries
+      queryClient.invalidateQueries({ queryKey: ["/api/kudos/received"] });
       queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations", selectedConversation.id, "messages"] });
     } catch (error) {
       toast({
