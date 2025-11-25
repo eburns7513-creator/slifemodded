@@ -330,6 +330,7 @@ export default function Home() {
   // Pagination state for book sections (5 books per page, max 25 books)
   const [popularPage, setPopularPage] = useState(0);
   const [recentPage, setRecentPage] = useState(0);
+  const [recentlyViewedPage, setRecentlyViewedPage] = useState(0);
   const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
   
   // Quiz state
@@ -2747,11 +2748,38 @@ export default function Home() {
                 <h2 className="font-heading text-2xl">Recently Viewed</h2>
               </div>
               <div className="relative flex items-center gap-4">
+                {/* Left Arrow */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setRecentlyViewedPage(recentlyViewedPage - 1)}
+                  className="absolute left-0 -translate-x-12 z-10"
+                  disabled={recentlyViewedPage === 0}
+                  style={{ visibility: recentlyViewedPage === 0 ? 'hidden' : 'visible' }}
+                  data-testid="button-recently-viewed-prev"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </Button>
+                
+                {/* Books Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
-                  {recentlyViewedBooks.slice(0, BOOKS_PER_PAGE).map((book) => (
+                  {getPaginatedBooks(recentlyViewedBooks, recentlyViewedPage).map((book) => (
                     <BookCardWithTooltip key={book.id} book={book} />
                   ))}
                 </div>
+                
+                {/* Right Arrow */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setRecentlyViewedPage(recentlyViewedPage + 1)}
+                  className="absolute right-0 translate-x-12 z-10"
+                  disabled={recentlyViewedPage >= getTotalPages(recentlyViewedBooks.length) - 1}
+                  style={{ visibility: recentlyViewedPage >= getTotalPages(recentlyViewedBooks.length) - 1 ? 'hidden' : 'visible' }}
+                  data-testid="button-recently-viewed-next"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </Button>
               </div>
             </div>
           )}
