@@ -19,6 +19,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Star } from "lucide-react";
 
 interface Kudo {
   id: string;
@@ -157,7 +158,10 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
                           <div className="flex-1">
                             <p className="font-medium text-sm">{kudo.itemName}</p>
                             {kudo.points > 0 && (
-                              <p className="text-xs text-muted-foreground">+{kudo.points} points</p>
+                              <div className="flex items-center gap-1 mt-1">
+                                <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                                <p className="text-xs text-muted-foreground">+{kudo.points}</p>
+                              </div>
                             )}
                           </div>
                         </div>
