@@ -287,7 +287,7 @@ export interface IStorage {
   createKudo(item: InsertKudos): Promise<Kudo>;
   updateKudo(id: string, item: Partial<InsertKudos>): Promise<Kudo>;
   deleteKudo(id: string): Promise<void>;
-  getParentKudos(parentUserId: string, childUserId: string): Promise<Kudo[]>;
+  getParentKudos(parentUserId: string): Promise<Kudo[]>;
 
   // Reward Redemptions
   redeemReward(childUserId: string, purchaseId: string): Promise<RewardRedemption>;
@@ -1935,11 +1935,11 @@ export class PgStorage implements IStorage {
       .where(eq(kudos.id, id));
   }
 
-  async getParentKudos(parentUserId: string, childUserId: string): Promise<Kudo[]> {
+  async getParentKudos(parentUserId: string): Promise<Kudo[]> {
     return await getDb()
       .select()
       .from(kudos)
-      .where(and(eq(kudos.parentUserId, parentUserId), eq(kudos.childUserId, childUserId)))
+      .where(and(eq(kudos.parentUserId, parentUserId), sql`${kudos.childUserId} IS NULL`))
       .orderBy(desc(kudos.createdAt));
   }
 

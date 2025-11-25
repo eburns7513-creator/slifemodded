@@ -3387,10 +3387,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Image is required" });
       }
 
-      const { childUserId, itemName, points } = req.body;
+      const { itemName, points } = req.body;
 
-      if (!childUserId || !itemName) {
-        return res.status(400).json({ error: "childUserId and itemName are required" });
+      if (!itemName) {
+        return res.status(400).json({ error: "itemName is required" });
       }
 
       const imageUrl = `/uploads/${req.file.filename}`;
@@ -3398,7 +3398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const kudo = await storage.createKudo({
         parentUserId: req.user.id,
-        childUserId,
+        childUserId: null,
         itemName,
         imageUrl,
         points: pointsValue,
@@ -3487,11 +3487,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       if (req.user.userType !== "Family/Team Account") {
-        return res.status(403).json({ error: "Only Family/Team accounts can view child kudos" });
+        return res.status(403).json({ error: "Only Family/Team accounts can view parent kudos" });
       }
 
-      const { childId } = req.params;
-      const kudosList = await storage.getParentKudos(req.user.id, childId);
+      const kudosList = await storage.getParentKudos(req.user.id);
       res.json(kudosList);
     } catch (error) {
       console.error("Error fetching parent kudos:", error);

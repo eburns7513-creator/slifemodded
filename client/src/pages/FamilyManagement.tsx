@@ -369,8 +369,8 @@ export default function FamilyManagement() {
   });
 
   const { data: kudosList = [], isLoading: kudosLoading } = useQuery<Kudo[]>({
-    queryKey: ["/api/kudos/parent", selectedChildForKudos],
-    enabled: !!selectedChildForKudos,
+    queryKey: ["/api/kudos/parent"],
+    enabled: user?.userType === "Family/Team Account",
   });
 
   const createRewardItemMutation = useMutation({
@@ -749,7 +749,7 @@ export default function FamilyManagement() {
   const handleKudoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!selectedChildForKudos || !kudoItemName || !kudoSelectedFile) {
+    if (!kudoItemName || !kudoSelectedFile) {
       toast({
         title: "Error",
         description: "Please fill in all fields and select an image",
@@ -759,7 +759,6 @@ export default function FamilyManagement() {
     }
 
     const formData = new FormData();
-    formData.append("childUserId", selectedChildForKudos);
     formData.append("itemName", kudoItemName);
     formData.append("points", kudoPoints || "0");
     formData.append("image", kudoSelectedFile);
@@ -1446,86 +1445,64 @@ export default function FamilyManagement() {
           <CardDescription>Create and manage kudos for children (free, parent-only recognition)</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="child-select-kudos">Select Child Account</Label>
-            <Select value={selectedChildForKudos} onValueChange={setSelectedChildForKudos}>
-              <SelectTrigger id="child-select-kudos" data-testid="select-child-kudos">
-                <SelectValue placeholder="Select a child account to manage kudos" />
-              </SelectTrigger>
-              <SelectContent>
-                {children.map((child) => (
-                  <SelectItem key={child.id} value={child.id}>
-                    {child.firstName && child.lastName
-                      ? `${child.firstName} ${child.lastName} (${child.email})`
-                      : child.email}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium">Your Kudos Templates</p>
+              <Button onClick={() => setShowAddKudoDialog(true)} size="sm" data-testid="button-add-kudo">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Kudos
+              </Button>
+            </div>
 
-          {selectedChildForKudos && (
-            <>
-              <div className="space-y-3 pt-3 border-t">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Kudos for {getChildName(selectedChildForKudos)}</p>
-                  <Button onClick={() => setShowAddKudoDialog(true)} size="sm" data-testid="button-add-kudo">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Kudos
-                  </Button>
-                </div>
-
-                {kudosLoading ? (
-                  <div className="text-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">Loading kudos...</p>
-                  </div>
-                ) : kudosList.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No kudos yet.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-4">
-                    {kudosList.map((kudo) => (
-                      <div key={kudo.id} className="flex flex-col gap-2">
-                        <div className="w-[100px] h-[100px] relative bg-muted rounded-md overflow-hidden">
-                          <img
-                            src={kudo.imageUrl}
-                            alt={kudo.itemName}
-                            className="w-full h-full object-cover"
-                            data-testid={`img-kudo-${kudo.id}`}
-                          />
-                        </div>
-                        <div className="flex flex-col gap-1 w-[100px]">
-                          <p className="text-xs font-medium truncate" data-testid={`text-kudo-name-${kudo.id}`}>
-                            {kudo.itemName}
-                          </p>
-                          <div className="flex gap-1">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-auto p-1 text-xs flex-1"
-                              onClick={() => handleOpenEditKudoDialog(kudo)}
-                              data-testid={`button-edit-kudo-${kudo.id}`}
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-auto p-1 text-xs"
-                              onClick={() => handleDeleteKudo(kudo.id)}
-                              data-testid={`button-delete-kudo-${kudo.id}`}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            {kudosLoading ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">Loading kudos...</p>
               </div>
-            </>
-          )}
+            ) : kudosList.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No kudos yet. Create one to get started!</p>
+            ) : (
+              <div className="flex flex-wrap gap-4">
+                {kudosList.map((kudo) => (
+                  <div key={kudo.id} className="flex flex-col gap-2">
+                    <div className="w-[100px] h-[100px] relative bg-muted rounded-md overflow-hidden">
+                      <img
+                        src={kudo.imageUrl}
+                        alt={kudo.itemName}
+                        className="w-full h-full object-cover"
+                        data-testid={`img-kudo-${kudo.id}`}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1 w-[100px]">
+                      <p className="text-xs font-medium truncate" data-testid={`text-kudo-name-${kudo.id}`}>
+                        {kudo.itemName}
+                      </p>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-auto p-1 text-xs flex-1"
+                          onClick={() => handleOpenEditKudoDialog(kudo)}
+                          data-testid={`button-edit-kudo-${kudo.id}`}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-auto p-1 text-xs"
+                          onClick={() => handleDeleteKudo(kudo.id)}
+                          data-testid={`button-delete-kudo-${kudo.id}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -1746,9 +1723,9 @@ export default function FamilyManagement() {
       <Dialog open={showAddKudoDialog} onOpenChange={setShowAddKudoDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Kudos</DialogTitle>
+            <DialogTitle>Add Kudos Template</DialogTitle>
             <DialogDescription>
-              Create kudos for {selectedChildForKudos ? getChildName(selectedChildForKudos) : "child"}
+              Create a new kudos template you can give to children
             </DialogDescription>
           </DialogHeader>
 
