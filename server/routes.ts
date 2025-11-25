@@ -3480,7 +3480,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/kudos/parent/:childId", requireAuth as any, async (req: AuthRequest, res) => {
+  app.get("/api/kudos/parent", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Not authenticated" });
