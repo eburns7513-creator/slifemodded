@@ -119,7 +119,7 @@ import {
   kudos,
 } from "@shared/schema";
 import { getDb } from "../db";
-import { eq, and, or, avg, count, desc, asc, inArray, ne } from "drizzle-orm";
+import { eq, and, or, avg, count, desc, asc, inArray, ne, isNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -1939,7 +1939,7 @@ export class PgStorage implements IStorage {
     return await getDb()
       .select()
       .from(kudos)
-      .where(and(eq(kudos.parentUserId, parentUserId), sql`${kudos.childUserId} IS NULL`))
+      .where(and(eq(kudos.parentUserId, parentUserId), isNull(kudos.childUserId)))
       .orderBy(desc(kudos.createdAt));
   }
 
