@@ -2746,12 +2746,10 @@ export default function Home() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-heading text-2xl">Recently Viewed</h2>
               </div>
-              <div className="relative flex items-center gap-4">
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
-                  {recentlyViewedBooks.slice(0, BOOKS_PER_PAGE).map((book) => (
-                    <BookCardWithTooltip key={book.id} book={book} />
-                  ))}
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {recentlyViewedBooks.slice(0, BOOKS_PER_PAGE).map((book) => (
+                  <BookCardWithTooltip key={book.id} book={book} />
+                ))}
               </div>
             </div>
           )}
