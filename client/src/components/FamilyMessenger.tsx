@@ -366,29 +366,26 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
             )}
             {view === "detail" && selectedConversation && (
               <>
-                {selectedConversation.creatorId === user?.id ? (
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    onClick={() => deleteConversationMutation.mutate(selectedConversation.id)}
-                    disabled={deleteConversationMutation.isPending}
-                    data-testid="button-delete-conversation"
-                    title="Delete conversation for all members"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                ) : (
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    onClick={() => clearConversationMutation.mutate(selectedConversation.id)}
-                    disabled={clearConversationMutation.isPending}
-                    data-testid="button-clear-conversation"
-                    title="Clear conversation from your list"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => deleteConversationMutation.mutate(selectedConversation.id)}
+                  disabled={deleteConversationMutation.isPending || selectedConversation.creatorId !== user?.id}
+                  data-testid="button-delete-conversation"
+                  title="Delete conversation for all members"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => clearConversationMutation.mutate(selectedConversation.id)}
+                  disabled={clearConversationMutation.isPending || selectedConversation.creatorId === user?.id}
+                  data-testid="button-clear-conversation"
+                  title="Clear conversation from your list"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </>
             )}
             {view !== "create" && (
@@ -441,37 +438,34 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                           )}
                         </div>
                         <div className="flex gap-1 flex-shrink-0">
-                          {conversation.creatorId === user?.id ? (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteConversationMutation.mutate(conversation.id);
-                              }}
-                              disabled={deleteConversationMutation.isPending}
-                              data-testid={`button-delete-conversation-list-${conversation.id}`}
-                              title="Delete conversation for all members"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          ) : (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                clearConversationMutation.mutate(conversation.id);
-                              }}
-                              disabled={clearConversationMutation.isPending}
-                              data-testid={`button-clear-conversation-list-${conversation.id}`}
-                              title="Clear conversation from your list"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteConversationMutation.mutate(conversation.id);
+                            }}
+                            disabled={deleteConversationMutation.isPending || conversation.creatorId !== user?.id}
+                            data-testid={`button-delete-conversation-list-${conversation.id}`}
+                            title="Delete conversation for all members"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              clearConversationMutation.mutate(conversation.id);
+                            }}
+                            disabled={clearConversationMutation.isPending || conversation.creatorId === user?.id}
+                            data-testid={`button-clear-conversation-list-${conversation.id}`}
+                            title="Clear conversation from your list"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
                     ))}
