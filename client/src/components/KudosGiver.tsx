@@ -24,6 +24,7 @@ interface Kudo {
   id: string;
   itemName: string;
   imageUrl: string;
+  points: number;
   childUserId: string;
 }
 
@@ -153,7 +154,12 @@ export function KudosGiver({ isOpen, onOpenChange }: KudosGiverProps) {
                               className="w-full h-full object-cover"
                             />
                           </div>
-                          <p className="font-medium text-sm">{kudo.itemName}</p>
+                          <div className="flex-1">
+                            <p className="font-medium text-sm">{kudo.itemName}</p>
+                            {kudo.points > 0 && (
+                              <p className="text-xs text-muted-foreground">+{kudo.points} points</p>
+                            )}
+                          </div>
                         </div>
                       </button>
                     ))}

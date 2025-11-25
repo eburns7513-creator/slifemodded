@@ -3387,19 +3387,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Image is required" });
       }
 
-      const { childUserId, itemName } = req.body;
+      const { childUserId, itemName, points } = req.body;
 
       if (!childUserId || !itemName) {
         return res.status(400).json({ error: "childUserId and itemName are required" });
       }
 
       const imageUrl = `/uploads/${req.file.filename}`;
+      const pointsValue = points ? parseInt(points, 10) : 0;
 
       const kudo = await storage.createKudo({
         parentUserId: req.user.id,
         childUserId,
         itemName,
         imageUrl,
+        points: pointsValue,
       });
 
       res.json(kudo);
@@ -3432,10 +3434,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "You can only edit your own kudos" });
       }
 
-      const { itemName } = req.body;
+      const { itemName, points } = req.body;
       
       const updateData: any = {};
       if (itemName) updateData.itemName = itemName;
+      if (points !== undefined) updateData.points = parseInt(points, 10);
       if (req.file) updateData.imageUrl = `/uploads/${req.file.filename}`;
 
       const updatedKudo = await storage.updateKudo(kudoId, updateData);
@@ -3601,13 +3604,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         childUserId: childUserId,
         itemName: kudo.itemName,
         imageUrl: kudo.imageUrl,
+        points: kudo.points,
       });
+
+      // Award points to the child if points value is set
+      if (kudo.points > 0) {
+        await storage.updateChildPoints(childUserId, kudo.points);
+      }
 
       await storage.createNotification(
         childUserId,
         null,
         "kudo",
-        `${parentName} gave you a kudo: ${kudo.itemName}`
+        `${parentName} gave you a kudo: ${kudo.itemName}${kudo.points > 0 ? ` (+${kudo.points} points)` : ''}`
       );
 
       res.json({ success: true, message: "Kudo given successfully!" });

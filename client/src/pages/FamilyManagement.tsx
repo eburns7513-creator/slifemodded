@@ -84,6 +84,7 @@ interface Kudo {
   id: string;
   itemName: string;
   imageUrl: string;
+  points: number;
   parentUserId: string;
   childUserId: string;
   createdAt: string;
@@ -125,11 +126,13 @@ export default function FamilyManagement() {
   const [selectedChildForKudos, setSelectedChildForKudos] = useState<string>("");
   const [showAddKudoDialog, setShowAddKudoDialog] = useState(false);
   const [kudoItemName, setKudoItemName] = useState("");
+  const [kudoPoints, setKudoPoints] = useState("");
   const [kudoSelectedFile, setKudoSelectedFile] = useState<File | null>(null);
   const [kudoPreviewUrl, setKudoPreviewUrl] = useState<string>("");
   const [showEditKudoDialog, setShowEditKudoDialog] = useState(false);
   const [editingKudoId, setEditingKudoId] = useState<string | null>(null);
   const [editKudoItemName, setEditKudoItemName] = useState("");
+  const [editKudoPoints, setEditKudoPoints] = useState("");
   const [editKudoPreviewUrl, setEditKudoPreviewUrl] = useState<string>("");
   const [editKudoSelectedFile, setEditKudoSelectedFile] = useState<File | null>(null);
 
@@ -614,12 +617,14 @@ export default function FamilyManagement() {
 
   const resetKudoForm = () => {
     setKudoItemName("");
+    setKudoPoints("");
     setKudoSelectedFile(null);
     setKudoPreviewUrl("");
   };
 
   const resetEditKudoForm = () => {
     setEditKudoItemName("");
+    setEditKudoPoints("");
     setEditKudoSelectedFile(null);
     setEditKudoPreviewUrl("");
     setEditingKudoId(null);
@@ -652,6 +657,7 @@ export default function FamilyManagement() {
   const handleOpenEditKudoDialog = (kudo: Kudo) => {
     setEditingKudoId(kudo.id);
     setEditKudoItemName(kudo.itemName);
+    setEditKudoPoints(kudo.points.toString());
     setEditKudoPreviewUrl(kudo.imageUrl);
     setEditKudoSelectedFile(null);
     setShowEditKudoDialog(true);
@@ -755,6 +761,7 @@ export default function FamilyManagement() {
     const formData = new FormData();
     formData.append("childUserId", selectedChildForKudos);
     formData.append("itemName", kudoItemName);
+    formData.append("points", kudoPoints || "0");
     formData.append("image", kudoSelectedFile);
 
     createKudoMutation.mutate(formData);
@@ -775,6 +782,7 @@ export default function FamilyManagement() {
     const formData = new FormData();
     formData.append("kudoId", editingKudoId || "");
     formData.append("itemName", editKudoItemName);
+    formData.append("points", editKudoPoints || "0");
     if (editKudoSelectedFile) {
       formData.append("image", editKudoSelectedFile);
     }
@@ -1758,6 +1766,19 @@ export default function FamilyManagement() {
             </div>
 
             <div>
+              <Label htmlFor="kudo-points">Points Value (Optional)</Label>
+              <Input
+                id="kudo-points"
+                type="number"
+                value={kudoPoints}
+                onChange={(e) => setKudoPoints(e.target.value)}
+                placeholder="e.g., 10"
+                min="0"
+                data-testid="input-kudo-points"
+              />
+            </div>
+
+            <div>
               <Label htmlFor="kudo-image">Kudos Image</Label>
               <div className="mt-2">
                 {kudoPreviewUrl ? (
@@ -1847,6 +1868,19 @@ export default function FamilyManagement() {
                 placeholder="e.g., Great Job On Homework"
                 required
                 data-testid="input-edit-kudo-name"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-kudo-points">Points Value (Optional)</Label>
+              <Input
+                id="edit-kudo-points"
+                type="number"
+                value={editKudoPoints}
+                onChange={(e) => setEditKudoPoints(e.target.value)}
+                placeholder="e.g., 10"
+                min="0"
+                data-testid="input-edit-kudo-points"
               />
             </div>
 
