@@ -6089,6 +6089,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete conversation (creator only)
+  app.delete("/api/messages/conversations/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const conversation = await getDb()
+        .select()
+        .from(messageConversations)
+        .where(eq(messageConversations.id, req.params.id));
+      
+      if (conversation.length === 0) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+      
+      if (conversation[0].creatorId !== req.user!.id) {
+        return res.status(403).json({ error: "Only the creator can delete this conversation" });
+      }
+      
+      await storage.deleteMessageConversation(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting conversation:", error);
+      res.status(500).json({ error: "Failed to delete conversation" });
+    }
+  });
+
+  // Clear conversation for user (hide from their list)
+  app.post("/api/messages/conversations/:id/clear", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      // Verify user is a participant
+      const isParticipant = await getDb()
+        .select()
+        .from(messageParticipants)
+        .where(
+          and(
+            eq(messageParticipants.conversationId, req.params.id),
+            eq(messageParticipants.userId, req.user!.id)
+          )
+        );
+      
+      if (isParticipant.length === 0) {
+        return res.status(403).json({ error: "User is not a participant in this conversation" });
+      }
+      
+      await storage.clearConversationForUser(req.params.id, req.user!.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error clearing conversation:", error);
+      res.status(500).json({ error: "Failed to clear conversation" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

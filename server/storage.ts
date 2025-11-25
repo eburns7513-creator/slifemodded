@@ -325,6 +325,8 @@ export interface IStorage {
   getUserConversations(userId: string): Promise<MessageConversation[]>;
   getUnreadMessageCount(userId: string): Promise<number>;
   markConversationMessagesAsRead(conversationId: string, userId: string): Promise<void>;
+  deleteMessageConversation(conversationId: string): Promise<void>;
+  clearConversationForUser(conversationId: string, userId: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -2488,6 +2490,47 @@ export class PgStorage implements IStorage {
         and(
           inArray(messageReadStatus.messageId, conversationMessages.map(m => m.id)),
           eq(messageReadStatus.userId, userId)
+        )
+      );
+  }
+
+  async deleteMessageConversation(conversationId: string): Promise<void> {
+    // Delete all read status entries for messages in this conversation
+    const conversationMessages = await getDb()
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId));
+    
+    if (conversationMessages.length > 0) {
+      await getDb()
+        .delete(messageReadStatus)
+        .where(inArray(messageReadStatus.messageId, conversationMessages.map(m => m.id)));
+    }
+    
+    // Delete all messages in this conversation
+    await getDb()
+      .delete(messages)
+      .where(eq(messages.conversationId, conversationId));
+    
+    // Delete all participants
+    await getDb()
+      .delete(messageParticipants)
+      .where(eq(messageParticipants.conversationId, conversationId));
+    
+    // Delete the conversation
+    await getDb()
+      .delete(messageConversations)
+      .where(eq(messageConversations.id, conversationId));
+  }
+
+  async clearConversationForUser(conversationId: string, userId: string): Promise<void> {
+    // Remove user from conversation participants
+    await getDb()
+      .delete(messageParticipants)
+      .where(
+        and(
+          eq(messageParticipants.conversationId, conversationId),
+          eq(messageParticipants.userId, userId)
         )
       );
   }

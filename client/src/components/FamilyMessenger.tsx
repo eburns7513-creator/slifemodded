@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 
 interface User {
   id: string;
@@ -201,6 +201,44 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
     },
   });
 
+  const deleteConversationMutation = useMutation({
+    mutationFn: async (conversationId: string) => {
+      return apiRequest("DELETE", `/api/messages/conversations/${conversationId}`, {});
+    },
+    onSuccess: () => {
+      toast({ title: "Conversation deleted" });
+      setView("list");
+      setSelectedConversation(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations"] });
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to delete conversation", 
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const clearConversationMutation = useMutation({
+    mutationFn: async (conversationId: string) => {
+      return apiRequest("POST", `/api/messages/conversations/${conversationId}/clear`, {});
+    },
+    onSuccess: () => {
+      toast({ title: "Conversation cleared from your list" });
+      setView("list");
+      setSelectedConversation(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/conversations"] });
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to clear conversation", 
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleToggleParticipant = (userId: string) => {
     setSelectedParticipants(prev =>
       prev.includes(userId)
@@ -325,6 +363,33 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                   <text x="12" y="12" fontSize="10" fontWeight="bold" textAnchor="middle" dominantBaseline="central" fill="currentColor">K</text>
                 </svg>
               </Button>
+            )}
+            {view === "detail" && selectedConversation && (
+              <>
+                {selectedConversation.creatorId === user?.id ? (
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => deleteConversationMutation.mutate(selectedConversation.id)}
+                    disabled={deleteConversationMutation.isPending}
+                    data-testid="button-delete-conversation"
+                    title="Delete conversation for all members"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => clearConversationMutation.mutate(selectedConversation.id)}
+                    disabled={clearConversationMutation.isPending}
+                    data-testid="button-clear-conversation"
+                    title="Clear conversation from your list"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </>
             )}
             {view !== "create" && (
               <Button
