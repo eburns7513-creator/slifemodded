@@ -416,30 +416,64 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                 <ScrollArea className="h-96 pr-4">
                   <div className="space-y-2">
                     {conversations.map((conversation) => (
-                      <Button
+                      <div
                         key={conversation.id}
-                        className={`w-full justify-start text-left ${conversation.hasUnreadMessages ? 'bg-primary text-white hover:bg-primary/90' : 'bg-white dark:bg-slate-950 border'}`}
-                        variant={conversation.hasUnreadMessages ? "default" : "outline"}
-                        onClick={() => {
-                          setSelectedConversation(conversation);
-                          setView("detail");
-                        }}
-                        data-testid={`button-conversation-${conversation.id}`}
+                        className={`flex items-center gap-2 p-3 rounded-md border group ${conversation.hasUnreadMessages ? 'bg-primary text-white' : 'bg-white dark:bg-slate-950'}`}
                       >
-                        <div className="flex flex-col flex-1">
-                          <span className="font-medium">{conversation.title || "Untitled"}</span>
-                          <span className={`text-xs ${conversation.hasUnreadMessages ? 'text-white/80' : 'text-muted-foreground'}`}>
+                        <div
+                          className="flex-1 cursor-pointer"
+                          onClick={() => {
+                            setSelectedConversation(conversation);
+                            setView("detail");
+                          }}
+                          data-testid={`button-conversation-${conversation.id}`}
+                        >
+                          <span className="font-medium block">{conversation.title || "Untitled"}</span>
+                          <span className={`text-xs block ${conversation.hasUnreadMessages ? 'text-white/80' : 'text-muted-foreground'}`}>
                             {new Date(conversation.createdAt).toLocaleDateString()}
                           </span>
                           {conversation.participants && conversation.participants.length > 0 && (
-                            <span className={`text-xs mt-1 ${conversation.hasUnreadMessages ? 'text-white/70' : 'text-muted-foreground'}`}>
+                            <span className={`text-xs mt-1 block ${conversation.hasUnreadMessages ? 'text-white/70' : 'text-muted-foreground'}`}>
                               {conversation.participants
                                 .map((p) => p.firstName && p.lastName ? `${p.firstName} ${p.lastName}` : p.email.split("@")[0])
                                 .join(", ")}
                             </span>
                           )}
                         </div>
-                      </Button>
+                        <div className="flex gap-1 flex-shrink-0">
+                          {conversation.creatorId === user?.id ? (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteConversationMutation.mutate(conversation.id);
+                              }}
+                              disabled={deleteConversationMutation.isPending}
+                              data-testid={`button-delete-conversation-list-${conversation.id}`}
+                              title="Delete conversation for all members"
+                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                clearConversationMutation.mutate(conversation.id);
+                              }}
+                              disabled={clearConversationMutation.isPending}
+                              data-testid={`button-clear-conversation-list-${conversation.id}`}
+                              title="Clear conversation from your list"
+                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </ScrollArea>
