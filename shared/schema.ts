@@ -411,6 +411,7 @@ export const accountInvitations = pgTable("account_invitations", {
   parentUserId: varchar("parent_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   email: text("email").notNull(),
   inviteCode: text("invite_code").notNull().unique(),
+  inviterType: text("inviter_type").notNull().default("family"), // "family" | "classroom"
   status: text("status").notNull().default("pending"), // pending | accepted | disabled | expired
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -419,6 +420,18 @@ export const accountInvitations = pgTable("account_invitations", {
 export const insertAccountInvitationSchema = createInsertSchema(accountInvitations).omit({ id: true, createdAt: true });
 export type InsertAccountInvitation = z.infer<typeof insertAccountInvitationSchema>;
 export type AccountInvitation = typeof accountInvitations.$inferSelect;
+
+// Classroom signup codes table - for classroom accounts to share signup codes
+export const classroomSignupCodes = pgTable("classroom_signup_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  classroomUserId: varchar("classroom_user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  signupCode: text("signup_code").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertClassroomSignupCodeSchema = createInsertSchema(classroomSignupCodes).omit({ id: true, createdAt: true });
+export type InsertClassroomSignupCode = z.infer<typeof insertClassroomSignupCodeSchema>;
+export type ClassroomSignupCode = typeof classroomSignupCodes.$inferSelect;
 
 // Book shares table - for family book sharing
 export const bookShares = pgTable("book_shares", {

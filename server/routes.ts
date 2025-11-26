@@ -2754,6 +2754,298 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Classroom signup code endpoints
+  app.get("/api/classroom/signup-code", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Classroom Account") {
+        return res.status(403).json({ error: "Only Classroom accounts can get signup codes" });
+      }
+
+      // Get or create classroom signup code
+      let signupCode = await storage.getClassroomSignupCode(req.user.id);
+      if (!signupCode) {
+        signupCode = await storage.createClassroomSignupCode(req.user.id);
+      }
+
+      const baseUrl = `${req.protocol}://${req.get("host")}`;
+      const signupUrl = `${baseUrl}/classroom-signup?code=${signupCode.signupCode}`;
+
+      res.json({
+        code: signupCode.signupCode,
+        url: signupUrl,
+      });
+    } catch (error) {
+      console.error("Get classroom signup code error:", error);
+      res.status(500).json({ error: "Failed to get signup code" });
+    }
+  });
+
+  // Verify classroom signup code (public endpoint)
+  app.get("/api/classroom/verify-code/:code", async (req, res) => {
+    try {
+      const { code } = req.params;
+      
+      if (!code) {
+        return res.status(400).json({ error: "Signup code is required" });
+      }
+
+      const result = await storage.getClassroomBySignupCode(code);
+      
+      if (!result) {
+        return res.status(404).json({ error: "Invalid classroom code" });
+      }
+
+      res.json({
+        classroomName: result.classroom.username || result.classroom.email,
+        classroomId: result.classroom.id,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to verify classroom code" });
+    }
+  });
+
+  // Signup precheck endpoint - checks if email exists and what actions are allowed
+  app.post("/api/auth/signup-precheck", async (req, res) => {
+    try {
+      const { email, mode, inviteCode, classroomCode } = req.body;
+      
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      if (!mode || (mode !== "family" && mode !== "classroom")) {
+        return res.status(400).json({ error: "Mode must be 'family' or 'classroom'" });
+      }
+
+      const existingUser = await storage.getUserByEmail(email);
+      
+      if (!existingUser) {
+        return res.json({
+          accountExists: false,
+          action: "create_new",
+          message: null,
+        });
+      }
+
+      // Check the type of existing account
+      const isChild = !!existingUser.parentUserId || !!existingUser.classroomAccountId;
+      const hasFamily = !!existingUser.parentUserId;
+      const hasClassroom = !!existingUser.classroomAccountId;
+
+      // Reader/Content Creator/Parent accounts cannot be linked
+      if (!isChild) {
+        return res.json({
+          accountExists: true,
+          action: "reject",
+          message: "This email is already registered. Please use a different email address.",
+          accountType: existingUser.userType,
+        });
+      }
+
+      // Child trying to register via classroom signup
+      if (mode === "classroom") {
+        if (hasClassroom) {
+          return res.json({
+            accountExists: true,
+            action: "reject",
+            message: "This email is already linked to a classroom account.",
+          });
+        }
+        if (hasFamily) {
+          // Can link to classroom
+          return res.json({
+            accountExists: true,
+            action: "require_login_then_link",
+            message: "This email is already linked to a family account. Would you like to also link it to this classroom?",
+            linkType: "classroom",
+          });
+        }
+      }
+
+      // Child trying to register via family signup
+      if (mode === "family") {
+        if (hasFamily) {
+          return res.json({
+            accountExists: true,
+            action: "reject",
+            message: "This email is already linked to a family account.",
+          });
+        }
+        if (hasClassroom) {
+          // Can link to family
+          return res.json({
+            accountExists: true,
+            action: "require_login_then_link",
+            message: "This email is already linked to a classroom account. Would you like to also link it to this family?",
+            linkType: "family",
+          });
+        }
+      }
+
+      return res.json({
+        accountExists: true,
+        action: "reject",
+        message: "This email is already registered.",
+      });
+    } catch (error) {
+      console.error("Signup precheck error:", error);
+      res.status(500).json({ error: "Failed to check account status" });
+    }
+  });
+
+  // Link existing child account to classroom (requires authentication)
+  app.post("/api/auth/link-to-classroom", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { classroomCode } = req.body;
+      if (!classroomCode) {
+        return res.status(400).json({ error: "Classroom code is required" });
+      }
+
+      // Verify the user is a child account with a family parent
+      if (!req.user.parentUserId) {
+        return res.status(400).json({ error: "Only child accounts can link to classrooms" });
+      }
+
+      // Check if already linked to a classroom
+      if (req.user.classroomAccountId) {
+        return res.status(400).json({ error: "Already linked to a classroom" });
+      }
+
+      // Verify the classroom code
+      const classroomResult = await storage.getClassroomBySignupCode(classroomCode);
+      if (!classroomResult) {
+        return res.status(404).json({ error: "Invalid classroom code" });
+      }
+
+      // Link the child to the classroom
+      const updatedUser = await storage.linkChildToClassroom(req.user.id, classroomResult.classroom.id);
+
+      res.json({
+        success: true,
+        message: "Successfully linked to classroom",
+        classroomName: classroomResult.classroom.username || classroomResult.classroom.email,
+      });
+    } catch (error) {
+      console.error("Link to classroom error:", error);
+      res.status(500).json({ error: "Failed to link to classroom" });
+    }
+  });
+
+  // Link existing child account to family (requires authentication)
+  app.post("/api/auth/link-to-family", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { inviteCode } = req.body;
+      if (!inviteCode) {
+        return res.status(400).json({ error: "Invite code is required" });
+      }
+
+      // Verify the user is a child account with a classroom parent
+      if (!req.user.classroomAccountId) {
+        return res.status(400).json({ error: "Only classroom-linked accounts can link to families" });
+      }
+
+      // Check if already linked to a family
+      if (req.user.parentUserId) {
+        return res.status(400).json({ error: "Already linked to a family" });
+      }
+
+      // Verify the invitation
+      const invitation = await storage.getInvitationByCode(inviteCode);
+      if (!invitation) {
+        return res.status(404).json({ error: "Invalid invitation code" });
+      }
+
+      if (invitation.status !== "pending") {
+        return res.status(400).json({ error: "Invitation has already been used or revoked" });
+      }
+
+      if (new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ error: "Invitation has expired" });
+      }
+
+      // Verify email matches
+      if (invitation.email !== req.user.email) {
+        return res.status(400).json({ error: "This invitation is for a different email address" });
+      }
+
+      // Link the child to the family
+      const updatedUser = await storage.linkChildToFamily(req.user.id, invitation.parentUserId);
+      
+      // Mark invitation as accepted
+      await storage.updateInvitationStatus(invitation.id, "accepted");
+
+      res.json({
+        success: true,
+        message: "Successfully linked to family",
+      });
+    } catch (error) {
+      console.error("Link to family error:", error);
+      res.status(500).json({ error: "Failed to link to family" });
+    }
+  });
+
+  // Classroom signup - register new account linked to classroom
+  app.post("/api/auth/register-with-classroom-code", async (req, res) => {
+    try {
+      const { classroomCode, email, password, preferredLanguage } = req.body;
+      
+      if (!classroomCode || !email || !password) {
+        return res.status(400).json({ error: "Classroom code, email, and password are required" });
+      }
+
+      // Verify the classroom code
+      const classroomResult = await storage.getClassroomBySignupCode(classroomCode);
+      if (!classroomResult) {
+        return res.status(404).json({ error: "Invalid classroom code" });
+      }
+
+      // Check if email already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        // Check if they can be linked
+        if (existingUser.parentUserId && !existingUser.classroomAccountId) {
+          return res.status(400).json({ 
+            error: "This email is already linked to a family account. Please log in to link to this classroom.",
+            requiresLogin: true,
+          });
+        }
+        return res.status(400).json({ error: "This email is already registered" });
+      }
+
+      // Create child user account linked to classroom
+      const user = await storage.createUser({ 
+        email, 
+        password, 
+        isAdmin: false, 
+        userType: "Reader",
+        preferredLanguage: preferredLanguage || "en",
+        classroomAccountId: classroomResult.classroom.id,
+        activeParentContext: "classroom",
+        bookCreatorEnabled: false,
+      });
+
+      res.json({ 
+        success: true,
+        message: "Account created successfully"
+      });
+    } catch (error) {
+      console.error("Classroom registration failed:", error);
+      res.status(500).json({ error: "Failed to register with classroom code" });
+    }
+  });
+
   // Family/Team Account routes
   app.post("/api/family/send-invite", requireAuth as any, async (req: AuthRequest, res) => {
     try {
@@ -2783,7 +3075,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
 
-      const invitation = await storage.createAccountInvitation(req.user.id, email, expiresAt);
+      // Determine inviter type based on user type
+      const inviterType = req.user.userType === "Classroom Account" ? "classroom" : "family";
+      const invitation = await storage.createAccountInvitation(req.user.id, email, expiresAt, inviterType);
       
       // Send the invitation email
       let emailSent = false;

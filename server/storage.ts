@@ -117,6 +117,9 @@ import {
   type Kudo,
   type InsertKudos,
   kudos,
+  type ClassroomSignupCode,
+  type InsertClassroomSignupCode,
+  classroomSignupCodes,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc, asc, inArray, ne, isNull } from "drizzle-orm";
@@ -208,7 +211,7 @@ export interface IStorage {
   updateChildDisplayPreferences(parentUserId: string, childUserId: string, visibleCategories: string[]): Promise<UserDisplayPreferences | undefined>;
   
   // Account Invitations (Family/Team Accounts)
-  createAccountInvitation(parentUserId: string, email: string, expiresAt: Date): Promise<AccountInvitation>;
+  createAccountInvitation(parentUserId: string, email: string, expiresAt: Date, inviterType?: "family" | "classroom"): Promise<AccountInvitation>;
   getAccountInvitation(inviteCode: string): Promise<AccountInvitation | undefined>;
   getInvitationByCode(inviteCode: string): Promise<AccountInvitation | undefined>;
   updateInvitationStatus(invitationId: string, status: string): Promise<AccountInvitation | undefined>;
@@ -217,7 +220,13 @@ export interface IStorage {
   getChildAccounts(parentUserId: string): Promise<User[]>;
   getClassroomChildren(classroomAccountId: string): Promise<User[]>;
   linkChildToClassroom(childUserId: string, classroomAccountId: string): Promise<User>;
+  linkChildToFamily(childUserId: string, familyAccountId: string): Promise<User>;
   updateChildBookCreatorAccess(parentUserId: string, childUserId: string, enabled: boolean): Promise<User | undefined>;
+  
+  // Classroom Signup Codes
+  getClassroomSignupCode(classroomUserId: string): Promise<ClassroomSignupCode | undefined>;
+  getClassroomBySignupCode(signupCode: string): Promise<{ classroom: User; signupCode: ClassroomSignupCode } | undefined>;
+  createClassroomSignupCode(classroomUserId: string): Promise<ClassroomSignupCode>;
 
   // Tags
   getFrequentTags(limit?: number): Promise<{ tag: string; count: number }[]>;
@@ -1197,7 +1206,7 @@ export class PgStorage implements IStorage {
   }
 
   // Account Invitations
-  async createAccountInvitation(parentUserId: string, email: string, expiresAt: Date): Promise<AccountInvitation> {
+  async createAccountInvitation(parentUserId: string, email: string, expiresAt: Date, inviterType: "family" | "classroom" = "family"): Promise<AccountInvitation> {
     const inviteCode = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     const [invitation] = await getDb()
       .insert(accountInvitations)
@@ -1205,6 +1214,7 @@ export class PgStorage implements IStorage {
         parentUserId,
         email,
         inviteCode,
+        inviterType,
         expiresAt,
         status: "pending",
       })
@@ -1323,6 +1333,50 @@ export class PgStorage implements IStorage {
       .where(eq(users.id, childUserId))
       .returning();
     return updated;
+  }
+
+  async linkChildToFamily(childUserId: string, familyAccountId: string): Promise<User> {
+    const [updated] = await getDb()
+      .update(users)
+      .set({ parentUserId: familyAccountId })
+      .where(eq(users.id, childUserId))
+      .returning();
+    return updated;
+  }
+
+  async getClassroomSignupCode(classroomUserId: string): Promise<ClassroomSignupCode | undefined> {
+    const [code] = await getDb()
+      .select()
+      .from(classroomSignupCodes)
+      .where(eq(classroomSignupCodes.classroomUserId, classroomUserId));
+    return code;
+  }
+
+  async getClassroomBySignupCode(signupCode: string): Promise<{ classroom: User; signupCode: ClassroomSignupCode } | undefined> {
+    const [result] = await getDb()
+      .select()
+      .from(classroomSignupCodes)
+      .where(eq(classroomSignupCodes.signupCode, signupCode));
+    
+    if (!result) return undefined;
+    
+    const classroom = await this.getUser(result.classroomUserId);
+    if (!classroom) return undefined;
+    
+    return { classroom, signupCode: result };
+  }
+
+  async createClassroomSignupCode(classroomUserId: string): Promise<ClassroomSignupCode> {
+    // Generate a unique 8-character alphanumeric code
+    const signupCode = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const [code] = await getDb()
+      .insert(classroomSignupCodes)
+      .values({
+        classroomUserId,
+        signupCode,
+      })
+      .returning();
+    return code;
   }
 
   async updateChildBookCreatorAccess(parentUserId: string, childUserId: string, enabled: boolean): Promise<User | undefined> {
