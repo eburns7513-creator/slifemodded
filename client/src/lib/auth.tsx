@@ -9,6 +9,8 @@ interface User {
   bookCreatorEnabled: boolean;
   purchasesEnabled?: boolean;
   parentUserId?: string | null;
+  classroomAccountId?: string | null;
+  activeParentContext?: string | null; // "family" | "classroom"
   firstName?: string | null;
   lastName?: string | null;
   pseudonym?: string | null;
@@ -16,13 +18,28 @@ interface User {
   preferredLanguage?: string | null;
 }
 
+interface ParentOption {
+  id: string;
+  type: "family" | "classroom";
+  email: string;
+}
+
+interface LoginResult {
+  user?: User;
+  requiresParentSelection?: boolean;
+  parentOptions?: ParentOption[];
+  tempToken?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  selectParentContext: (tempToken: string, parentType: "family" | "classroom") => Promise<void>;
   register: (email: string, password: string, userType: string, preferredLanguage?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }) => Promise<void>;
+  switchParentContext: (parentType: "family" | "classroom") => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -52,10 +69,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string): Promise<LoginResult> {
     const data = await apiRequest("POST", "/api/auth/login", { email, password });
+    
+    // Check if parent selection is required (child with both family and classroom account)
+    if (data.requiresParentSelection) {
+      return {
+        requiresParentSelection: true,
+        parentOptions: data.parentOptions,
+        tempToken: data.tempToken
+      };
+    }
+    
     setUser(data);
     // Invalidate and refetch books after login to show user's books
+    queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+    queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+    return { user: data };
+  }
+
+  async function selectParentContext(tempToken: string, parentType: "family" | "classroom") {
+    const data = await apiRequest("POST", "/api/auth/select-parent-context", { tempToken, parentType });
+    setUser(data);
+    queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+    queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
+  }
+
+  async function switchParentContext(parentType: "family" | "classroom") {
+    const data = await apiRequest("POST", "/api/auth/switch-parent-context", { parentType });
+    setUser(data);
     queryClient.invalidateQueries({ queryKey: ["/api/books"] });
     queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
   }
@@ -82,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, selectParentContext, register, logout, updateProfile, switchParentContext }}>
       {children}
     </AuthContext.Provider>
   );

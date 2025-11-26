@@ -133,6 +133,8 @@ export interface IStorage {
   updateUserProfile(id: string, data: { firstName?: string; lastName?: string; pseudonym?: string; copyrightInfo?: string; preferredLanguage?: string }): Promise<User | undefined>;
   updateUserMessagingEnabled(id: string, messagingEnabled: boolean): Promise<User>;
   updateUserPurchasesEnabled(id: string, purchasesEnabled: boolean): Promise<User>;
+  updateUserActiveParentContext(id: string, activeParentContext: string): Promise<User>;
+  updateUserClassroomAccount(id: string, classroomAccountId: string): Promise<User>;
   
   // Books
   getBooks(userId?: string, includePublic?: boolean): Promise<Book[]>;
@@ -414,6 +416,24 @@ export class PgStorage implements IStorage {
     const [updated] = await getDb()
       .update(users)
       .set({ purchasesEnabled })
+      .where(eq(users.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateUserActiveParentContext(id: string, activeParentContext: string): Promise<User> {
+    const [updated] = await getDb()
+      .update(users)
+      .set({ activeParentContext })
+      .where(eq(users.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateUserClassroomAccount(id: string, classroomAccountId: string): Promise<User> {
+    const [updated] = await getDb()
+      .update(users)
+      .set({ classroomAccountId })
       .where(eq(users.id, id))
       .returning();
     return updated;

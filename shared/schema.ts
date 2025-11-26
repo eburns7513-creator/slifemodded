@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   messagingEnabled: boolean("messaging_enabled").notNull().default(true), // Global messaging toggle for parents, default enabled
   purchasesEnabled: boolean("purchases_enabled").notNull().default(true), // Global purchases toggle for parents, default enabled
   parentUserId: varchar("parent_user_id"),
+  classroomAccountId: varchar("classroom_account_id"), // Links child to a classroom account (separate from family/team account)
+  activeParentContext: text("active_parent_context"), // "family" | "classroom" - which parent context the child is currently using
   firstName: text("first_name"),
   lastName: text("last_name"),
   pseudonym: text("pseudonym"),

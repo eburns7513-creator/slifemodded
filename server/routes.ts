@@ -192,6 +192,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Store for temporary login tokens (for parent selection flow)
+  const tempLoginTokens = new Map<string, { userId: string; expires: Date }>();
+
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
@@ -210,6 +213,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid credentials" });
       }
       
+      // Check if child has both family and classroom accounts
+      if (user.parentUserId && user.classroomAccountId) {
+        // Get parent info for display
+        const familyParent = await storage.getUser(user.parentUserId);
+        const classroomParent = await storage.getUser(user.classroomAccountId);
+        
+        // Generate temporary token for parent selection
+        const tempToken = crypto.randomUUID();
+        tempLoginTokens.set(tempToken, { 
+          userId: user.id, 
+          expires: new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+        });
+        
+        return res.json({
+          requiresParentSelection: true,
+          parentOptions: [
+            { id: user.parentUserId, type: "family", email: familyParent?.email || "Family Account" },
+            { id: user.classroomAccountId, type: "classroom", email: classroomParent?.email || "Classroom Account" }
+          ],
+          tempToken
+        });
+      }
+      
       req.session.userId = user.id;
       
       res.json({ 
@@ -219,6 +245,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userType: user.userType,
         bookCreatorEnabled: user.bookCreatorEnabled,
         parentUserId: user.parentUserId,
+        classroomAccountId: user.classroomAccountId,
+        activeParentContext: user.activeParentContext,
         firstName: user.firstName,
         lastName: user.lastName,
         pseudonym: user.pseudonym,
@@ -227,6 +255,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to login" });
+    }
+  });
+
+  // Select parent context after login (for children with both family and classroom accounts)
+  app.post("/api/auth/select-parent-context", async (req, res) => {
+    try {
+      const { tempToken, parentType } = req.body;
+      
+      if (!tempToken || !parentType) {
+        return res.status(400).json({ error: "Missing tempToken or parentType" });
+      }
+      
+      const tokenData = tempLoginTokens.get(tempToken);
+      if (!tokenData) {
+        return res.status(401).json({ error: "Invalid or expired token" });
+      }
+      
+      if (tokenData.expires < new Date()) {
+        tempLoginTokens.delete(tempToken);
+        return res.status(401).json({ error: "Token expired" });
+      }
+      
+      // Update user's active parent context
+      await storage.updateUserActiveParentContext(tokenData.userId, parentType);
+      
+      // Clean up token
+      tempLoginTokens.delete(tempToken);
+      
+      // Log the user in
+      req.session.userId = tokenData.userId;
+      
+      const user = await storage.getUser(tokenData.userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json({ 
+        id: user.id, 
+        email: user.email, 
+        isAdmin: user.isAdmin,
+        userType: user.userType,
+        bookCreatorEnabled: user.bookCreatorEnabled,
+        parentUserId: user.parentUserId,
+        classroomAccountId: user.classroomAccountId,
+        activeParentContext: parentType,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        pseudonym: user.pseudonym,
+        copyrightInfo: user.copyrightInfo,
+        preferredLanguage: user.preferredLanguage
+      });
+    } catch (error) {
+      console.error("Select parent context error:", error);
+      res.status(500).json({ error: "Failed to select parent context" });
+    }
+  });
+
+  // Switch parent context for logged-in child user
+  app.post("/api/auth/switch-parent-context", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { parentType } = req.body;
+      if (!parentType || !["family", "classroom"].includes(parentType)) {
+        return res.status(400).json({ error: "Invalid parentType" });
+      }
+      
+      // Verify user has both parent types
+      const user = await storage.getUser(req.user.id);
+      if (!user || !user.parentUserId || !user.classroomAccountId) {
+        return res.status(400).json({ error: "User does not have both parent types" });
+      }
+      
+      // Update active parent context
+      await storage.updateUserActiveParentContext(req.user.id, parentType);
+      
+      res.json({ 
+        id: user.id, 
+        email: user.email, 
+        isAdmin: user.isAdmin,
+        userType: user.userType,
+        bookCreatorEnabled: user.bookCreatorEnabled,
+        parentUserId: user.parentUserId,
+        classroomAccountId: user.classroomAccountId,
+        activeParentContext: parentType,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        pseudonym: user.pseudonym,
+        copyrightInfo: user.copyrightInfo,
+        preferredLanguage: user.preferredLanguage
+      });
+    } catch (error) {
+      console.error("Switch parent context error:", error);
+      res.status(500).json({ error: "Failed to switch parent context" });
     }
   });
 
@@ -285,6 +409,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       bookCreatorEnabled: user.bookCreatorEnabled,
       purchasesEnabled: user.purchasesEnabled,
       parentUserId: user.parentUserId,
+      classroomAccountId: user.classroomAccountId,
+      activeParentContext: user.activeParentContext,
       firstName: user.firstName,
       lastName: user.lastName,
       pseudonym: user.pseudonym,
