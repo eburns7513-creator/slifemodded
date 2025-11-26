@@ -145,12 +145,13 @@ export function PageTurner({
               width: '41px',
               height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
-              borderColor: 'hsl(42 15% 90%)'
+              borderColor: 'hsl(42 15% 90%)',
+              transform: 'translateX(4px)'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
           >
-            <ChevronLeft className="w-6 h-6" style={{ marginLeft: '4px' }} />
+            <ChevronLeft className="w-6 h-6 mx-auto" />
           </button>
         )}
 
