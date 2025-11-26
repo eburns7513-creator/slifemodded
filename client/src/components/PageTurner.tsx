@@ -206,11 +206,11 @@ export function PageTurner({
               variant="default"
               onClick={onReadPage}
               className="rounded-full shadow-lg"
-              style={{ width: '43px', height: '43px' }}
+              style={{ width: '43px', height: '43px', transform: 'translateX(2px)' }}
               disabled={isPreloadingImages || isAccessRestricted}
               data-testid="button-play-narration"
             >
-              <Play className="w-5 h-5" />
+              <Play className="w-5 h-5" style={{ transform: 'translateX(2px)' }} />
             </Button>
           ) : (
             <Button
@@ -218,11 +218,11 @@ export function PageTurner({
               variant="secondary"
               onClick={onStopNarration}
               className="rounded-full shadow-lg"
-              style={{ width: '43px', height: '43px' }}
+              style={{ width: '43px', height: '43px', transform: 'translateX(2px)' }}
               disabled={isAccessRestricted}
               data-testid="button-stop-narration"
             >
-              <Square className="w-5 h-5" />
+              <Square className="w-5 h-5" style={{ transform: 'translateX(2px)' }} />
             </Button>
           )}
         </div>
