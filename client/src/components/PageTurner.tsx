@@ -146,7 +146,7 @@ export function PageTurner({
               height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)',
-              transform: 'translateX(8px)',
+              transform: 'translateX(10px)',
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
