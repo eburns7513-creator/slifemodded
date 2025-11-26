@@ -2635,7 +2635,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can send invitations" });
       }
 
@@ -2731,7 +2731,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can view invitations" });
       }
 
@@ -2748,7 +2748,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can disable invitations" });
       }
 
@@ -2766,7 +2766,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can view child accounts" });
       }
 
@@ -2801,7 +2801,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can manage child preferences" });
       }
 
@@ -2837,7 +2837,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can manage child book creator access" });
       }
 
@@ -2894,7 +2894,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can create points ranges" });
       }
 
@@ -2933,7 +2933,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can view points ranges" });
       }
 
@@ -2952,7 +2952,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can delete points ranges" });
       }
 
@@ -2972,7 +2972,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can access messaging settings" });
       }
 
@@ -2989,7 +2989,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can update messaging settings" });
       }
 
@@ -3014,7 +3014,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can access purchases settings" });
       }
 
@@ -3031,7 +3031,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can update purchases settings" });
       }
 
@@ -3112,7 +3112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can create reward items" });
       }
 
@@ -3149,7 +3149,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can edit reward items" });
       }
 
@@ -3187,7 +3187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can delete reward items" });
       }
 
@@ -3255,7 +3255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can view child reward items" });
       }
 
@@ -3338,7 +3338,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can view child redemptions" });
       }
 
@@ -3379,7 +3379,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can create kudos" });
       }
 
@@ -3417,7 +3417,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can edit kudos" });
       }
 
@@ -3455,7 +3455,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can delete kudos" });
       }
 
@@ -3486,7 +3486,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can view parent kudos" });
       }
 
@@ -3566,7 +3566,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user.userType !== "Family/Team Account") {
+      if (req.user.userType !== "Family/Team Account" && req.user.userType !== "Classroom Account") {
         return res.status(403).json({ error: "Only Family/Team accounts can give kudos" });
       }
 
