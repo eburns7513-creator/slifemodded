@@ -150,7 +150,9 @@ export function PageTurner({
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              padding: '0px'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
@@ -175,7 +177,9 @@ export function PageTurner({
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              padding: '0px'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-next-page"
