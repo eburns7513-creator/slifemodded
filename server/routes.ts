@@ -2886,6 +2886,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Endpoint for classroom accounts to link to existing children by email
+  app.post("/api/classroom/link-child", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Classroom Account") {
+        return res.status(403).json({ error: "Only Classroom accounts can link children" });
+      }
+
+      const { email } = req.body;
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      // Find the child account by email
+      const child = await storage.getUserByEmail(email);
+      if (!child) {
+        return res.status(404).json({ error: "No user found with this email" });
+      }
+
+      // Verify they are a child account (have a parentUserId)
+      if (!child.parentUserId) {
+        return res.status(400).json({ error: "This user is not a child account" });
+      }
+
+      // Check if child is already linked to this classroom
+      if (child.classroomAccountId === req.user.id) {
+        return res.status(400).json({ error: "This child is already linked to your classroom" });
+      }
+
+      // Check if child is already linked to another classroom
+      if (child.classroomAccountId) {
+        return res.status(400).json({ error: "This child is already linked to another classroom" });
+      }
+
+      // Link the child to this classroom account
+      const updated = await storage.linkChildToClassroom(child.id, req.user.id);
+      
+      res.json({
+        id: updated.id,
+        email: updated.email,
+        firstName: updated.firstName,
+        lastName: updated.lastName,
+      });
+    } catch (error) {
+      console.error("Link child to classroom error:", error);
+      res.status(500).json({ error: "Failed to link child to classroom" });
+    }
+  });
+
+  // Get classroom's linked children
+  app.get("/api/classroom/children", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user.userType !== "Classroom Account") {
+        return res.status(403).json({ error: "Only Classroom accounts can view linked children" });
+      }
+
+      const children = await storage.getClassroomChildren(req.user.id);
+      
+      // Fetch display preferences for each child and sanitize response
+      const childrenWithPreferences = await Promise.all(
+        children.map(async (child) => {
+          const prefs = await storage.getUserDisplayPreferences(child.id);
+          return {
+            id: child.id,
+            email: child.email,
+            firstName: child.firstName,
+            lastName: child.lastName,
+            bookCreatorEnabled: child.bookCreatorEnabled,
+            preferredLanguage: child.preferredLanguage,
+            displayPreferences: prefs,
+          };
+        })
+      );
+      
+      res.json(childrenWithPreferences);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get classroom children" });
+    }
+  });
+
   app.get("/api/family/children", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
@@ -2896,7 +2983,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Only Family/Team accounts can view child accounts" });
       }
 
-      const children = await storage.getChildAccounts(req.user.id);
+      // For Classroom accounts, use the classroom-specific method
+      const children = req.user.userType === "Classroom Account" 
+        ? await storage.getClassroomChildren(req.user.id)
+        : await storage.getChildAccounts(req.user.id);
       
       // Fetch display preferences for each child and sanitize response
       const childrenWithPreferences = await Promise.all(

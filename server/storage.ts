@@ -215,6 +215,8 @@ export interface IStorage {
   getParentInvitations(parentUserId: string): Promise<AccountInvitation[]>;
   acceptAccountInvitation(inviteCode: string, userId: string): Promise<void>;
   getChildAccounts(parentUserId: string): Promise<User[]>;
+  getClassroomChildren(classroomAccountId: string): Promise<User[]>;
+  linkChildToClassroom(childUserId: string, classroomAccountId: string): Promise<User>;
   updateChildBookCreatorAccess(parentUserId: string, childUserId: string, enabled: boolean): Promise<User | undefined>;
 
   // Tags
@@ -1304,6 +1306,23 @@ export class PgStorage implements IStorage {
       .from(users)
       .where(eq(users.parentUserId, parentUserId));
     return children;
+  }
+
+  async getClassroomChildren(classroomAccountId: string): Promise<User[]> {
+    const children = await getDb()
+      .select()
+      .from(users)
+      .where(eq(users.classroomAccountId, classroomAccountId));
+    return children;
+  }
+
+  async linkChildToClassroom(childUserId: string, classroomAccountId: string): Promise<User> {
+    const [updated] = await getDb()
+      .update(users)
+      .set({ classroomAccountId })
+      .where(eq(users.id, childUserId))
+      .returning();
+    return updated;
   }
 
   async updateChildBookCreatorAccess(parentUserId: string, childUserId: string, enabled: boolean): Promise<User | undefined> {
