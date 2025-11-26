@@ -157,7 +157,7 @@ export function PageTurner({
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
           >
-            <ChevronLeft className="w-6 h-6 mx-auto" style={{ transform: 'translateX(2px)' }} />
+            <ChevronLeft className="w-6 h-6 mx-auto" />
           </button>
         )}
 
