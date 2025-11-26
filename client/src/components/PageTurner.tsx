@@ -146,7 +146,7 @@ export function PageTurner({
               height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)',
-              transform: 'translateX(6px)',
+              transform: 'translateX(8px)',
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
@@ -180,7 +180,7 @@ export function PageTurner({
               justifyContent: 'center',
               boxSizing: 'border-box',
               padding: '0px',
-              transform: 'translateX(2px)'
+              transform: 'translateX(8px)'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-next-page"
