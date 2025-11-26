@@ -199,18 +199,18 @@ export function PageTurner({
         (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
         (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
       ) && (
-        <div className="fixed flex gap-2" style={{ right: '12px', bottom: '20px', zIndex: 9999 }}>
+        <div className="fixed flex gap-2" style={{ right: '10px', bottom: '20px', zIndex: 9999 }}>
           {!isPlayingAudio ? (
             <Button
               size="icon"
               variant="default"
               onClick={onReadPage}
               className="rounded-full shadow-lg"
-              style={{ width: '43px', height: '43px', transform: 'translateX(2px)' }}
+              style={{ width: '43px', height: '43px' }}
               disabled={isPreloadingImages || isAccessRestricted}
               data-testid="button-play-narration"
             >
-              <Play className="w-5 h-5" style={{ transform: 'translateX(2px)' }} />
+              <Play className="w-5 h-5" />
             </Button>
           ) : (
             <Button
@@ -218,11 +218,11 @@ export function PageTurner({
               variant="secondary"
               onClick={onStopNarration}
               className="rounded-full shadow-lg"
-              style={{ width: '43px', height: '43px', transform: 'translateX(2px)' }}
+              style={{ width: '43px', height: '43px' }}
               disabled={isAccessRestricted}
               data-testid="button-stop-narration"
             >
-              <Square className="w-5 h-5" style={{ transform: 'translateX(2px)' }} />
+              <Square className="w-5 h-5" />
             </Button>
           )}
         </div>
