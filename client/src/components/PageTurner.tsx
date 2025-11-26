@@ -146,7 +146,7 @@ export function PageTurner({
               height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)',
-              transform: 'translateX(4px)'
+              transform: 'translateX(6px)'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
