@@ -157,7 +157,7 @@ export function PageTurner({
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
           >
-            <ChevronLeft className="w-6 h-6" style={{ marginLeft: '2px' }} />
+            <ChevronLeft className="w-6 h-6" style={{ transform: 'translateX(2px)' }} />
           </button>
         )}
 
@@ -185,9 +185,9 @@ export function PageTurner({
             data-testid="button-next-page"
           >
             {isLastPage ? (
-              <FileQuestion className="w-6 h-6" style={{ marginLeft: '2px' }} />
+              <FileQuestion className="w-6 h-6" style={{ transform: 'translateX(2px)' }} />
             ) : (
-              <ChevronRight className="w-6 h-6" style={{ marginLeft: '2px' }} />
+              <ChevronRight className="w-6 h-6" style={{ transform: 'translateX(2px)' }} />
             )}
           </button>
         )}
