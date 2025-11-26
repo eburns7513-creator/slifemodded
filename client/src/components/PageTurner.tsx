@@ -140,18 +140,22 @@ export function PageTurner({
         {canGoBack && (
           <button
             onClick={() => handlePageTurn("back")}
-            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            className="backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
             style={{
               width: '41px',
               height: '41px',
               backgroundColor: 'hsl(42 15% 98%)',
               borderColor: 'hsl(42 15% 90%)',
-              transform: 'translateX(6px)'
+              transform: 'translateX(6px)',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
           >
-            <ChevronLeft className="w-6 h-6 mx-auto" />
+            <ChevronLeft className="w-6 h-6" />
           </button>
         )}
 
@@ -161,13 +165,14 @@ export function PageTurner({
         {canGoForward && (
           <button
             onClick={() => handlePageTurn("forward")}
-            className="rounded-lg backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            className="backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
             style={{
               width: '41px',
               height: '41px',
               backgroundColor: 'hsl(217 91% 60%)',
               borderColor: 'hsl(217 91% 50%)',
               color: 'white',
+              borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
