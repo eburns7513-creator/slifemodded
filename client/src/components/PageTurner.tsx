@@ -167,15 +167,18 @@ export function PageTurner({
               height: '41px',
               backgroundColor: 'hsl(217 91% 60%)',
               borderColor: 'hsl(217 91% 50%)',
-              color: 'white'
+              color: 'white',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-next-page"
           >
             {isLastPage ? (
-              <FileQuestion className="w-6 h-6 mx-auto" />
+              <FileQuestion className="w-6 h-6" />
             ) : (
-              <ChevronRight className="w-6 h-6 mx-auto" />
+              <ChevronRight className="w-6 h-6" />
             )}
           </button>
         )}
