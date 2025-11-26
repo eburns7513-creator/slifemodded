@@ -157,7 +157,7 @@ export function PageTurner({
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-previous-page"
           >
-            <ChevronLeft className="w-6 h-6" style={{ transform: 'translateX(2px)' }} />
+            <ChevronLeft className="w-6 h-6 mx-auto" />
           </button>
         )}
 
@@ -179,15 +179,16 @@ export function PageTurner({
               alignItems: 'center',
               justifyContent: 'center',
               boxSizing: 'border-box',
-              padding: '0px'
+              padding: '0px',
+              transform: 'translateX(2px)'
             }}
             disabled={isAnimating || isPreloadingImages || isAccessRestricted}
             data-testid="button-next-page"
           >
             {isLastPage ? (
-              <FileQuestion className="w-6 h-6" style={{ transform: 'translateX(2px)' }} />
+              <FileQuestion className="w-6 h-6 mx-auto" />
             ) : (
-              <ChevronRight className="w-6 h-6" style={{ transform: 'translateX(2px)' }} />
+              <ChevronRight className="w-6 h-6 mx-auto" />
             )}
           </button>
         )}
