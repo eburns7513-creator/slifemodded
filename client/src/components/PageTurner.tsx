@@ -194,14 +194,13 @@ export function PageTurner({
 
     try {
       const storyText = getStoryText();
-      const response = await apiRequest("POST", "/api/reading-analysis/analyze", {
+      const result = await apiRequest("POST", "/api/reading-analysis/analyze", {
         audioBase64: recordedAudioBase64Ref.current,
         storyText,
         durationSeconds: recordingDurationRef.current,
         mimeType: 'audio/webm'
       });
 
-      const result = await response.json();
       if (result.error) {
         throw new Error(result.error);
       }
