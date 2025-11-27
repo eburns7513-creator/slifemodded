@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, TrendingUp, Volume2 } from "lucide-react";
+import { ArrowLeft, TrendingUp, Volume2, RotateCcw } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ReadingAnalysisResult } from "@shared/schema";
 
@@ -12,6 +12,7 @@ export default function ReadingAnalysisResults() {
   const [, navigate] = useLocation();
   const [results, setResults] = useState<ReadingAnalysisResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isClearing, setIsClearing] = useState(false);
 
   useEffect(() => {
     const fetchResults = async () => {
@@ -30,6 +31,23 @@ export default function ReadingAnalysisResults() {
     }
   }, [bookId]);
 
+  const handleBackToBook = () => {
+    navigate(`/?book=${bookId}`);
+  };
+
+  const handleTryAgain = async () => {
+    if (!bookId) return;
+    
+    setIsClearing(true);
+    try {
+      await apiRequest("DELETE", `/api/reading-analysis/results/${bookId}`);
+      navigate(`/?book=${bookId}`);
+    } catch (error) {
+      console.error("Error clearing results:", error);
+      navigate(`/?book=${bookId}`);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="w-full h-screen flex items-center justify-center bg-background">
@@ -46,7 +64,7 @@ export default function ReadingAnalysisResults() {
       <div className="w-full h-screen flex items-center justify-center bg-background">
         <div className="text-center space-y-4">
           <p className="text-muted-foreground">No analysis results found</p>
-          <Button onClick={() => navigate("/reader")}>Back to Reader</Button>
+          <Button onClick={handleBackToBook}>Back to Book</Button>
         </div>
       </div>
     );
@@ -64,7 +82,7 @@ export default function ReadingAnalysisResults() {
           <Button
             size="icon"
             variant="ghost"
-            onClick={() => navigate("/reader")}
+            onClick={handleBackToBook}
             data-testid="button-back"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -177,17 +195,19 @@ export default function ReadingAnalysisResults() {
         {/* Action Buttons */}
         <div className="flex gap-3 justify-center pt-4">
           <Button
-            onClick={() => navigate("/reader")}
+            onClick={handleBackToBook}
             variant="outline"
             data-testid="button-back-to-book"
           >
             Back to Book
           </Button>
           <Button
-            onClick={() => window.location.reload()}
+            onClick={handleTryAgain}
+            disabled={isClearing}
             data-testid="button-new-recording"
           >
-            Try Another Recording
+            <RotateCcw className="w-4 h-4 mr-2" />
+            {isClearing ? "Starting..." : "Try Another Recording"}
           </Button>
         </div>
       </div>
