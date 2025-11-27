@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Page, SoundButton, Character, Book } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
@@ -97,6 +98,7 @@ export function PageTurner({
   onRegenerateQuiz,
   onReturnToBeginning,
 }: PageTurnerProps) {
+  const [, navigate] = useLocation();
   const [isAnimating, setIsAnimating] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [hasRecordedAudio, setHasRecordedAudio] = useState(false);
@@ -302,6 +304,13 @@ export function PageTurner({
     await new Promise(resolve => setTimeout(resolve, 300));
     await analyzeCurrentPage();
     setIsAnalyzing(false);
+    
+    // Navigate to analysis results page after last page analysis
+    if (book?.id) {
+      setTimeout(() => {
+        navigate(`/analysis-results/${book.id}`);
+      }, 1000);
+    }
   };
 
   const canGoBack = currentPage > 1;
