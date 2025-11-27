@@ -2218,7 +2218,7 @@ export default function Home() {
       autoPageTurnTimeoutRef.current = null;
     }
     
-    if (narrationMode === "off") {
+    if (narrationMode === "off" || narrationMode === "reading-analysis") {
       if (pageChangeTimeoutRef.current) {
         clearTimeout(pageChangeTimeoutRef.current);
         pageChangeTimeoutRef.current = null;
