@@ -229,7 +229,7 @@ export function PageTurner({
       )}
 
       {/* Reading Analysis Record Button */}
-      {narrationMode === "reading-analysis" && (
+      {narrationMode === "reading-analysis" && currentPage > 1 && (
         <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
           <Button
             size="icon"
