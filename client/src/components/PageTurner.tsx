@@ -581,7 +581,7 @@ export function PageTurner({
       )}
 
       {/* Reading Analysis Controls + Modal */}
-      {narrationMode === "reading-analysis" && currentPage > 0 && (
+      {narrationMode === "reading-analysis" && currentPage > 1 && (
         <>
           {/* Analysis Modal */}
           {isAnalyzing && (
