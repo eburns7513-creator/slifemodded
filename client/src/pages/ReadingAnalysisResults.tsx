@@ -127,6 +127,10 @@ export default function ReadingAnalysisResults() {
                     <div className="text-xs text-muted-foreground">Need Practice</div>
                     <div className="text-2xl font-bold text-orange-500">{result.incorrectWords}</div>
                   </div>
+                  <div className="bg-muted/50 p-3 rounded-md">
+                    <div className="text-xs text-muted-foreground">Total Words</div>
+                    <div className="text-2xl font-bold text-purple-600">{result.totalWords}</div>
+                  </div>
                 </div>
 
                 {/* Feedback */}

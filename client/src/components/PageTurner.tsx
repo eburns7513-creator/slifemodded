@@ -250,13 +250,16 @@ export function PageTurner({
         return;
       }
 
+      const totalWords = pageText.trim().split(/\s+/).length;
+
       await apiRequest("POST", "/api/reading-analysis/analyze-page", {
         audioBase64: recordedAudioBase64Ref.current,
         pageText,
         pageNumber: currentPage,
         bookId: book?.id,
         durationSeconds: recordingDurationRef.current,
-        mimeType: 'audio/webm'
+        mimeType: 'audio/webm',
+        totalWords
       });
 
       // Reset for next page

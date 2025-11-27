@@ -719,6 +719,7 @@ export const readingAnalysisResults = pgTable("reading_analysis_results", {
   wpm: integer("wpm").notNull(),
   feedback: text("feedback").notNull(),
   mispronouncedWords: text("mispronounced_words").array().default(sql`ARRAY[]::text[]`),
+  totalWords: integer("total_words").notNull().default(0),
   analyzedAt: timestamp("analyzed_at").notNull().defaultNow(),
 });
 

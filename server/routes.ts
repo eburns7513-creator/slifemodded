@@ -6653,7 +6653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reading Analysis - Per-page analysis with database storage
   app.post("/api/reading-analysis/analyze-page", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const { audioBase64, pageText, pageNumber, bookId, durationSeconds, mimeType = 'audio/webm' } = req.body;
+      const { audioBase64, pageText, pageNumber, bookId, durationSeconds, mimeType = 'audio/webm', totalWords } = req.body;
 
       if (!audioBase64 || !pageText || pageNumber === undefined || !bookId) {
         return res.status(400).json({ error: "Audio, page text, page number, and book ID are required" });
@@ -6734,7 +6734,8 @@ Return a valid JSON object.
         incorrectWords: result.incorrectWords || 0,
         wpm: Math.round(result.wpm || 0),
         feedback: result.feedback || "",
-        mispronouncedWords: result.mispronouncedWords || []
+        mispronouncedWords: result.mispronouncedWords || [],
+        totalWords: totalWords || 0
       });
 
       res.json(result);
