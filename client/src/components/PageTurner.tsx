@@ -3,7 +3,7 @@ import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion, Mic } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface QuizData {
@@ -195,7 +195,7 @@ export function PageTurner({
       </div>
 
       {/* Narration Controls */}
-      {narrationMode !== "off" && (
+      {(narrationMode === "full-auto" || narrationMode === "manual-page-turn") && (
         (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
         (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
       ) && (
@@ -225,6 +225,22 @@ export function PageTurner({
               <Square className="w-5 h-5" />
             </Button>
           )}
+        </div>
+      )}
+
+      {/* Reading Analysis Record Button */}
+      {narrationMode === "reading-analysis" && (
+        <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
+          <Button
+            size="icon"
+            variant="default"
+            className="rounded-full shadow-lg"
+            style={{ width: '43px', height: '43px' }}
+            disabled={isPreloadingImages || isAccessRestricted}
+            data-testid="button-record-reading"
+          >
+            <Mic className="w-5 h-5" />
+          </Button>
         </div>
       )}
 
