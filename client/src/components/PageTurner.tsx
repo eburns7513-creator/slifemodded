@@ -123,16 +123,29 @@ export function PageTurner({
         audioChunksRef.current.push(event.data);
       };
 
-      mediaRecorder.onstop = () => {
+      mediaRecorder.onstop = async () => {
         recordingDurationRef.current = Math.round((Date.now() - recordingStartTimeRef.current) / 1000);
         const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        
+        // Compress audio if needed - limit to ~5MB base64 (rough ~3.75MB binary)
+        let finalBlob = audioBlob;
+        const maxBlobSize = 3.75 * 1024 * 1024; // 3.75MB
+        
+        if (audioBlob.size > maxBlobSize) {
+          // Slice the blob to max duration (keep first part of recording)
+          const ratio = maxBlobSize / audioBlob.size;
+          const newDuration = recordingDurationRef.current * ratio;
+          recordingDurationRef.current = Math.round(newDuration);
+          finalBlob = audioBlob.slice(0, maxBlobSize);
+        }
+        
         const reader = new FileReader();
         reader.onloadend = () => {
           const base64Audio = reader.result as string;
           recordedAudioBase64Ref.current = base64Audio.split(",")[1]; // Extract base64 without data URL prefix
           setHasRecordedAudio(true);
         };
-        reader.readAsDataURL(audioBlob);
+        reader.readAsDataURL(finalBlob);
         stream.getTracks().forEach(track => track.stop());
       };
 
