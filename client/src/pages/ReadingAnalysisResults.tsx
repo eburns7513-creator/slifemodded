@@ -7,7 +7,8 @@ import { apiRequest } from "@/lib/queryClient";
 import type { ReadingAnalysisResult } from "@shared/schema";
 
 export default function ReadingAnalysisResults() {
-  const [bookId] = useParams<{ bookId: string }>();
+  const params = useParams<{ bookId: string }>();
+  const bookId = params.bookId;
   const [, navigate] = useLocation();
   const [results, setResults] = useState<ReadingAnalysisResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);

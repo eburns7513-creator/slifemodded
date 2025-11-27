@@ -112,13 +112,16 @@ export function PageTurner({
   const recordedAudioBase64Ref = useRef<string>("");
   const recordingStartTimeRef = useRef<number>(0);
   const recordingDurationRef = useRef<number>(0);
+  const analyzingPageRef = useRef<number>(0);
+  const audioReadyResolveRef = useRef<(() => void) | null>(null);
+  const audioProcessingPromiseRef = useRef<Promise<void> | null>(null);
 
   const currentPageData = pages.find((p) => p.pageNumber === currentPage);
   const isLastPage = currentPage === pages.length;
 
-  // Auto-start recording for pages 2+ in reading analysis mode (but NOT page 1)
+  // Auto-start recording for pages 3+ in reading analysis mode (page 2 is manual start)
   useEffect(() => {
-    if (narrationMode === "reading-analysis" && currentPage > 1 && !isRecording && !isAnalyzing) {
+    if (narrationMode === "reading-analysis" && currentPage > 2 && !isRecording && !isAnalyzing) {
       setTimeout(() => startRecording(), 300);
     }
   }, [currentPage, narrationMode]);
@@ -150,13 +153,23 @@ export function PageTurner({
           finalBlob = audioBlob.slice(0, maxBlobSize);
         }
         
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64Audio = reader.result as string;
-          recordedAudioBase64Ref.current = base64Audio.split(",")[1]; // Extract base64 without data URL prefix
-          setHasRecordedAudio(true);
-        };
-        reader.readAsDataURL(finalBlob);
+        // Create a promise for audio processing that can be awaited later
+        audioProcessingPromiseRef.current = new Promise<void>((resolveProcessing) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64Audio = reader.result as string;
+            recordedAudioBase64Ref.current = base64Audio.split(",")[1]; // Extract base64 without data URL prefix
+            setHasRecordedAudio(true);
+            // Resolve the audio ready promise if waiting
+            if (audioReadyResolveRef.current) {
+              audioReadyResolveRef.current();
+              audioReadyResolveRef.current = null;
+            }
+            resolveProcessing();
+          };
+          reader.readAsDataURL(finalBlob);
+        });
+        
         stream.getTracks().forEach(track => track.stop());
       };
 
@@ -179,6 +192,42 @@ export function PageTurner({
     }
   };
 
+  // Returns a Promise that resolves when audio is ready
+  const waitForAudioReady = async (): Promise<boolean> => {
+    // If recording is still active, stop it first
+    if (mediaRecorderRef.current) {
+      return new Promise((resolve) => {
+        // Set up the resolve function to be called when audio is ready
+        audioReadyResolveRef.current = () => resolve(true);
+        
+        // Set a timeout in case something goes wrong
+        const timeout = setTimeout(() => {
+          audioReadyResolveRef.current = null;
+          resolve(!!recordedAudioBase64Ref.current);
+        }, 10000); // 10 second max wait
+        
+        // Store original resolve to clear timeout when resolved
+        const originalResolve = audioReadyResolveRef.current;
+        audioReadyResolveRef.current = () => {
+          clearTimeout(timeout);
+          originalResolve();
+        };
+        
+        // Stop the recording - this will trigger onstop callback
+        mediaRecorderRef.current!.stop();
+        mediaRecorderRef.current = null;
+        setIsRecording(false);
+      });
+    }
+    
+    // Recording already stopped - wait for any ongoing audio processing
+    if (audioProcessingPromiseRef.current) {
+      await audioProcessingPromiseRef.current;
+    }
+    
+    return !!recordedAudioBase64Ref.current;
+  };
+
   // Get dialogue text for current page only
   const getPageText = (pageNum: number) => {
     const pageData = pages.find(p => p.pageNumber === pageNum);
@@ -192,82 +241,39 @@ export function PageTurner({
     return dialogueTexts.join(" ");
   };
 
-  // Concatenate all dialogue box text from all pages in order
-  const getStoryText = () => {
-    const allText: string[] = [];
-    pages.forEach(page => {
-      if (page.images) {
-        page.images.forEach((img: { isDialogueBox?: boolean; dialogueText?: string }) => {
-          if (img.isDialogueBox && img.dialogueText) {
-            allText.push(img.dialogueText);
-          }
-        });
-      }
-    });
-    return allText.join(" ");
-  };
-
-  const analyzeReading = async () => {
+  const analyzeCurrentPage = async (): Promise<boolean> => {
     if (!recordedAudioBase64Ref.current) {
-      setAnalysisError("No audio recording found. Please record your reading first.");
-      return;
+      throw new Error("No audio recording available");
+    }
+    if (currentPage === 0) {
+      throw new Error("Cannot analyze cover page");
     }
 
-    setIsAnalyzing(true);
-    setAnalysisError(null);
-
-    try {
-      const storyText = getStoryText();
-      const result = await apiRequest("POST", "/api/reading-analysis/analyze", {
-        audioBase64: recordedAudioBase64Ref.current,
-        storyText,
-        durationSeconds: recordingDurationRef.current,
-        mimeType: 'audio/webm'
-      });
-
-      if (result.error) {
-        throw new Error(result.error);
-      }
-      setAnalysisResult(result);
-      setShowAnalysisResults(true);
-    } catch (error) {
-      console.error("Failed to analyze reading:", error);
-      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze reading");
-    } finally {
-      setIsAnalyzing(false);
+    const pageText = getPageText(currentPage);
+    if (!pageText) {
+      throw new Error("No text found on this page");
     }
-  };
 
-  const analyzeCurrentPage = async () => {
-    if (!recordedAudioBase64Ref.current) return;
-    if (currentPage === 0) return; // Skip cover page
+    const totalWords = pageText.trim().split(/\s+/).length;
 
-    try {
-      const pageText = getPageText(currentPage);
-      if (!pageText) {
-        return;
-      }
+    await apiRequest("POST", "/api/reading-analysis/analyze-page", {
+      audioBase64: recordedAudioBase64Ref.current,
+      pageText,
+      pageNumber: currentPage,
+      bookId: book?.id,
+      durationSeconds: recordingDurationRef.current,
+      mimeType: 'audio/webm',
+      totalWords
+    });
 
-      const totalWords = pageText.trim().split(/\s+/).length;
-
-      await apiRequest("POST", "/api/reading-analysis/analyze-page", {
-        audioBase64: recordedAudioBase64Ref.current,
-        pageText,
-        pageNumber: currentPage,
-        bookId: book?.id,
-        durationSeconds: recordingDurationRef.current,
-        mimeType: 'audio/webm',
-        totalWords
-      });
-
-      // Reset for next page
-      recordedAudioBase64Ref.current = "";
-      audioChunksRef.current = [];
-      recordingDurationRef.current = 0;
-    } catch (error) {
-      console.error("Error analyzing page:", error);
-      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze page");
-    }
+    // Only reset after successful analysis
+    recordedAudioBase64Ref.current = "";
+    audioChunksRef.current = [];
+    recordingDurationRef.current = 0;
+    audioProcessingPromiseRef.current = null;
+    setHasRecordedAudio(false);
+    
+    return true;
   };
 
   const handlePageTurn = async (direction: "forward" | "back") => {
@@ -275,23 +281,54 @@ export function PageTurner({
 
     const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
 
-    // Analyze current page before turning if in reading analysis mode
-    if (narrationMode === "reading-analysis" && currentPage > 1) {
-      stopRecording();
-      if (recordedAudioBase64Ref.current) {
-        setIsAnalyzing(true);
-        console.log("[PageTurner] Starting page analysis for page", currentPage);
-        await new Promise(resolve => setTimeout(resolve, 300));
-        await analyzeCurrentPage();
-        console.log("[PageTurner] Page analysis complete");
-        // Keep modal visible during page transition
-        await new Promise(resolve => setTimeout(resolve, 2000));
+    // Analyze current page before turning if in reading analysis mode and going forward
+    if (direction === "forward" && narrationMode === "reading-analysis" && currentPage > 1) {
+      // Step 1: Show modal FIRST to indicate we're processing
+      analyzingPageRef.current = currentPage;
+      setIsAnalyzing(true);
+      setAnalysisError(null); // Clear any previous error
+      
+      // Step 2: Wait for audio to be fully processed (stops recording if needed)
+      console.log("[PageTurner] Waiting for audio to be ready...");
+      const hasAudio = await waitForAudioReady();
+      
+      // Step 3: Check if we have audio to analyze
+      if (!hasAudio || !recordedAudioBase64Ref.current) {
+        console.log("[PageTurner] No audio recorded for page", currentPage);
+        setIsAnalyzing(false);
+        setAnalysisError("Please record your reading before continuing to the next page.");
+        return; // Block navigation - stay on current page
       }
+      
+      // Step 4: Make API call and wait for response
+      let analysisSucceeded = false;
+      try {
+        console.log("[PageTurner] Analyzing page", currentPage);
+        analysisSucceeded = await analyzeCurrentPage();
+        console.log("[PageTurner] Analysis complete for page", currentPage, "success:", analysisSucceeded);
+        
+        // Step 5: Keep modal visible briefly so user sees completion
+        await new Promise(resolve => setTimeout(resolve, 800));
+      } catch (error) {
+        console.error("[PageTurner] Analysis failed:", error);
+        setIsAnalyzing(false);
+        setAnalysisError(error instanceof Error ? error.message : "Analysis failed. Please try again.");
+        return; // Block navigation on error - stay on current page
+      }
+      
+      // Step 6: Verify analysis succeeded before proceeding
+      if (!analysisSucceeded) {
+        setIsAnalyzing(false);
+        setAnalysisError("Analysis did not complete successfully. Please try again.");
+        return; // Block navigation
+      }
+      
+      // Step 7: Hide modal
+      setIsAnalyzing(false);
     }
 
-    setIsAnalyzing(false);
+    // Step 8: Complete page turn (only reached if analysis succeeded or not in reading-analysis mode)
     setIsAnimating(true);
-
     setTimeout(() => {
       onPageChange(newPage);
       setIsAnimating(false);
@@ -299,25 +336,47 @@ export function PageTurner({
   };
 
   const handleAnalyzeLastPage = async () => {
-    if (isRecording || isAnalyzing) return;
+    if (isAnalyzing) return;
+    
+    // Show modal first
+    analyzingPageRef.current = currentPage;
+    setIsAnalyzing(true);
+    setAnalysisError(null); // Clear any previous error
+    
+    // Wait for audio to be ready (stops recording if still running)
+    console.log("[PageTurner] Waiting for audio to be ready...");
+    await waitForAudioReady();
+    
     if (!recordedAudioBase64Ref.current) {
-      setAnalysisError("No audio recorded for this page");
-      return;
+      setIsAnalyzing(false);
+      setAnalysisError("No audio recorded for this page. Please record your reading first.");
+      return; // Stay on page - don't navigate
     }
 
-    stopRecording();
-    setIsAnalyzing(true);
-    console.log("[PageTurner] Starting last page analysis");
-    await new Promise(resolve => setTimeout(resolve, 300));
-    await analyzeCurrentPage();
-    console.log("[PageTurner] Last page analysis complete, navigating to results");
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // Attempt analysis
+    let analysisSucceeded = false;
+    try {
+      console.log("[PageTurner] Starting last page analysis");
+      analysisSucceeded = await analyzeCurrentPage();
+      console.log("[PageTurner] Last page analysis complete, success:", analysisSucceeded);
+      
+      // Keep modal visible briefly
+      await new Promise(resolve => setTimeout(resolve, 800));
+    } catch (error) {
+      console.error("[PageTurner] Last page analysis failed:", error);
+      setIsAnalyzing(false);
+      setAnalysisError(error instanceof Error ? error.message : "Analysis failed. Please try again.");
+      return; // Stay on page - don't navigate
+    }
+    
     setIsAnalyzing(false);
     
-    // Navigate to analysis results page after last page analysis
-    if (book?.id) {
+    // Only navigate if analysis succeeded
+    if (analysisSucceeded && book?.id) {
       console.log("[PageTurner] Navigating to results page for book", book.id);
       navigate(`/analysis-results/${book.id}`);
+    } else if (!analysisSucceeded) {
+      setAnalysisError("Analysis did not complete successfully. Please try again.");
     }
   };
 
@@ -502,38 +561,9 @@ export function PageTurner({
 
         {/* Refresh Button - Hidden on last page, will show on quiz instead */}
 
-        {/* Analyze Reading Button - On last page when in reading-analysis mode with recorded audio */}
-        {isLastPage && narrationMode === "reading-analysis" && hasRecordedAudio && !isRecording && (
-          <button
-            onClick={analyzeReading}
-            className="backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            style={{
-              width: '41px',
-              height: '41px',
-              backgroundColor: 'hsl(142 76% 36%)',
-              borderColor: 'hsl(142 76% 28%)',
-              color: 'white',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxSizing: 'border-box',
-              padding: '0px',
-              transform: 'translateX(8px)'
-            }}
-            disabled={isAnalyzing || isAccessRestricted}
-            data-testid="button-analyze-reading"
-          >
-            {isAnalyzing ? (
-              <Loader2 className="w-6 h-6 mx-auto animate-spin" />
-            ) : (
-              <BarChart3 className="w-6 h-6 mx-auto" />
-            )}
-          </button>
-        )}
 
-        {/* Next Page Button */}
-        {canGoForward && (
+        {/* Next Page Button - Hide on last page when in reading-analysis mode */}
+        {canGoForward && !(isLastPage && narrationMode === "reading-analysis") && (
           <button
             onClick={() => handlePageTurn("forward")}
             className="backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
@@ -597,38 +627,27 @@ export function PageTurner({
         </div>
       )}
 
-      {/* Reading Analysis Controls + Modal */}
-      {narrationMode === "reading-analysis" && (
+      {/* Reading Analysis Modal - Always on top when analyzing */}
+      {isAnalyzing && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-[9999]">
+          <div className="text-center space-y-4">
+            <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
+            <h3 className="text-xl font-heading font-semibold text-white">Analyzing Page {analyzingPageRef.current}</h3>
+            <p className="text-muted-foreground">Processing your reading...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Reading Analysis Controls - Only show on page 2+ */}
+      {narrationMode === "reading-analysis" && currentPage > 1 && (
         <>
-          {/* Analysis Modal - Show when analyzing */}
-          {isAnalyzing && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-[9999]">
-              <div className="text-center space-y-4">
-                <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
-                <h3 className="text-xl font-heading font-semibold text-white">Analyzing Page {currentPage}</h3>
-                <p className="text-muted-foreground">Processing your reading...</p>
-              </div>
-            </div>
-          )}
-          
           <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
             {/* Last page controls */}
             {isLastPage ? (
               <>
-                {!isRecording ? (
-                  <Button
-                    size="icon"
-                    variant="default"
-                    className="rounded-full shadow-lg"
-                    style={{ width: '43px', height: '43px' }}
-                    disabled={isPreloadingImages || isAccessRestricted}
-                    onClick={startRecording}
-                    data-testid="button-record-reading"
-                  >
-                    <Mic className="w-5 h-5" />
-                  </Button>
-                ) : (
+                {isRecording ? (
                   <>
+                    {/* While recording: show stop button */}
                     <Button
                       size="icon"
                       variant="secondary"
@@ -640,20 +659,50 @@ export function PageTurner({
                     >
                       <Square className="w-5 h-5" />
                     </Button>
+                  </>
+                ) : hasRecordedAudio ? (
+                  <>
+                    {/* After recording stopped with audio: show re-record and analyze buttons */}
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      className="rounded-full shadow-lg"
+                      style={{ width: '43px', height: '43px' }}
+                      disabled={isPreloadingImages || isAccessRestricted}
+                      onClick={startRecording}
+                      data-testid="button-rerecord"
+                    >
+                      <Mic className="w-5 h-5" />
+                    </Button>
                     <Button
                       size="icon"
                       variant="default"
-                      className="rounded-full shadow-lg"
+                      className="rounded-full shadow-lg bg-green-600 hover:bg-green-700"
                       style={{ width: '43px', height: '43px' }}
-                      disabled={isAccessRestricted || !recordedAudioBase64Ref.current}
+                      disabled={isAccessRestricted}
                       onClick={handleAnalyzeLastPage}
                       data-testid="button-analyze-last-page"
                     >
                       <BarChart3 className="w-5 h-5" />
                     </Button>
                     <div className="absolute" style={{ right: '0px', bottom: '-40px', animation: 'bounce 2s infinite' }}>
-                      <ChevronDown className="w-6 h-6 text-primary" style={{ animation: 'bounce 1s infinite' }} />
+                      <ChevronDown className="w-6 h-6 text-green-600" style={{ animation: 'bounce 1s infinite' }} />
                     </div>
+                  </>
+                ) : (
+                  <>
+                    {/* No recording yet: show start recording button */}
+                    <Button
+                      size="icon"
+                      variant="default"
+                      className="rounded-full shadow-lg"
+                      style={{ width: '43px', height: '43px' }}
+                      disabled={isPreloadingImages || isAccessRestricted}
+                      onClick={startRecording}
+                      data-testid="button-record-reading"
+                    >
+                      <Mic className="w-5 h-5" />
+                    </Button>
                   </>
                 )}
               </>
