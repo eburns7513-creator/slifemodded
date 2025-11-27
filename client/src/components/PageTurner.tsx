@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
@@ -112,13 +112,6 @@ export function PageTurner({
   const recordingDurationRef = useRef<number>(0);
 
   const currentPageData = pages.find((p) => p.pageNumber === currentPage);
-
-  // Auto-start recording when entering page 1 in reading analysis mode
-  useEffect(() => {
-    if (narrationMode === "reading-analysis" && currentPage === 1 && !isRecording) {
-      setTimeout(() => startRecording(), 300);
-    }
-  }, [currentPage, narrationMode]);
 
   const startRecording = async () => {
     try {
