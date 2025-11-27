@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion, Mic, ChevronDown } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
 
 interface QuizData {
@@ -88,8 +88,49 @@ export function PageTurner({
   onReturnToBeginning,
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordedAudioBase64Ref = useRef<string>("");
 
   const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunksRef.current.push(event.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64Audio = reader.result as string;
+          recordedAudioBase64Ref.current = base64Audio.split(",")[1]; // Extract base64 without data URL prefix
+        };
+        reader.readAsDataURL(audioBlob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorder.start();
+      mediaRecorderRef.current = mediaRecorder;
+      setIsRecording(true);
+    } catch (error) {
+      console.error("Failed to start recording:", error);
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      mediaRecorderRef.current = null;
+      setIsRecording(false);
+    }
+  };
 
   const handlePageTurn = (direction: "forward" | "back") => {
     if (isAnimating) return;
@@ -231,16 +272,45 @@ export function PageTurner({
       {/* Reading Analysis Record Button */}
       {narrationMode === "reading-analysis" && currentPage > 1 && (
         <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
-          <Button
-            size="icon"
-            variant="default"
-            className="rounded-full shadow-lg"
-            style={{ width: '43px', height: '43px' }}
-            disabled={isPreloadingImages || isAccessRestricted}
-            data-testid="button-record-reading"
-          >
-            <Mic className="w-5 h-5" />
-          </Button>
+          {!isRecording ? (
+            <Button
+              size="icon"
+              variant="default"
+              className="rounded-full shadow-lg"
+              style={{ width: '43px', height: '43px' }}
+              disabled={isPreloadingImages || isAccessRestricted}
+              onClick={startRecording}
+              data-testid="button-record-reading"
+            >
+              <Mic className="w-5 h-5" />
+            </Button>
+          ) : (
+            <>
+              <Button
+                size="icon"
+                variant="secondary"
+                className="rounded-full shadow-lg"
+                style={{ width: '43px', height: '43px' }}
+                disabled={isAccessRestricted}
+                onClick={stopRecording}
+                data-testid="button-stop-recording"
+              >
+                <Square className="w-5 h-5" />
+              </Button>
+              {/* Animated arrow on last page */}
+              {isLastPage && (
+                <div className="absolute" style={{ right: '0px', bottom: '-40px', animation: 'bounce 2s infinite' }}>
+                  <ChevronDown className="w-6 h-6 text-primary" style={{ animation: 'bounce 1s infinite' }} />
+                </div>
+              )}
+            </>
+          )}
+          <style>{`
+            @keyframes bounce {
+              0%, 100% { transform: translateY(0); }
+              50% { transform: translateY(8px); }
+            }
+          `}</style>
         </div>
       )}
 
