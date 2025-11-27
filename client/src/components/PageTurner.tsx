@@ -104,6 +104,7 @@ export function PageTurner({
   const [analysisResult, setAnalysisResult] = useState<ReadingAnalysisResult | null>(null);
   const [showAnalysisResults, setShowAnalysisResults] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [allPageResults, setAllPageResults] = useState<ReadingAnalysisResult[]>([]);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordedAudioBase64Ref = useRef<string>("");
@@ -168,6 +169,19 @@ export function PageTurner({
     }
   };
 
+  // Get dialogue text for current page only
+  const getPageText = (pageNum: number) => {
+    const pageData = pages.find(p => p.pageNumber === pageNum);
+    if (!pageData?.images) return "";
+    const dialogueTexts: string[] = [];
+    pageData.images.forEach((img: { isDialogueBox?: boolean; dialogueText?: string }) => {
+      if (img.isDialogueBox && img.dialogueText) {
+        dialogueTexts.push(img.dialogueText);
+      }
+    });
+    return dialogueTexts.join(" ");
+  };
+
   // Concatenate all dialogue box text from all pages in order
   const getStoryText = () => {
     const allText: string[] = [];
@@ -214,8 +228,49 @@ export function PageTurner({
     }
   };
 
-  const handlePageTurn = (direction: "forward" | "back") => {
-    if (isAnimating) return;
+  const analyzeCurrentPage = async () => {
+    if (!recordedAudioBase64Ref.current) return;
+    if (currentPage === 0) return; // Skip cover page
+
+    setIsAnalyzing(true);
+    try {
+      const pageText = getPageText(currentPage);
+      if (!pageText) {
+        setIsAnalyzing(false);
+        return;
+      }
+
+      await apiRequest("POST", "/api/reading-analysis/analyze-page", {
+        audioBase64: recordedAudioBase64Ref.current,
+        pageText,
+        pageNumber: currentPage,
+        bookId: book?.id,
+        durationSeconds: recordingDurationRef.current,
+        mimeType: 'audio/webm'
+      });
+
+      // Reset for next page
+      recordedAudioBase64Ref.current = "";
+      audioChunksRef.current = [];
+      recordingDurationRef.current = 0;
+    } catch (error) {
+      console.error("Error analyzing page:", error);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handlePageTurn = async (direction: "forward" | "back") => {
+    if (isAnimating || isAnalyzing) return;
+
+    // Analyze current page before turning if in reading analysis mode and not on cover
+    if (narrationMode === "reading-analysis" && currentPage > 0 && hasRecordedAudio && isRecording) {
+      stopRecording();
+      setIsAnalyzing(true);
+      await new Promise(resolve => setTimeout(resolve, 500)); // Wait for recording to process
+      await analyzeCurrentPage();
+      setIsAnalyzing(false);
+    }
 
     setIsAnimating(true);
     const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
@@ -223,6 +278,11 @@ export function PageTurner({
     setTimeout(() => {
       onPageChange(newPage);
       setIsAnimating(false);
+      
+      // Resume recording on new page if in reading analysis mode
+      if (narrationMode === "reading-analysis" && newPage > 0 && !isLastPage) {
+        startRecording();
+      }
     }, 400);
   };
 

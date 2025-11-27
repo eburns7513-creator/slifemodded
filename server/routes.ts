@@ -6650,7 +6650,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Reading Analysis - Analyze recorded audio against story text
+  // Reading Analysis - Per-page analysis with database storage
+  app.post("/api/reading-analysis/analyze-page", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { audioBase64, pageText, pageNumber, bookId, durationSeconds, mimeType = 'audio/webm' } = req.body;
+
+      if (!audioBase64 || !pageText || pageNumber === undefined || !bookId) {
+        return res.status(400).json({ error: "Audio, page text, page number, and book ID are required" });
+      }
+
+      const apiKey = process.env.READING_ANALYSIS_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Reading analysis API key not configured" });
+      }
+
+      // Ensure clean base64 and mimeType
+      const cleanedBase64 = audioBase64.includes(',') ? audioBase64.split(',')[1] : audioBase64;
+      const cleanMimeType = mimeType.split(';')[0];
+
+      const ai = new GoogleGenAI({ apiKey });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: cleanMimeType,
+                data: cleanedBase64
+              }
+            },
+            {
+              text: `
+You are an expert reading tutor for children. 
+Analyze this audio recording of a child reading the page text below.
+
+Page Text: "${pageText}"
+Audio Duration: ${durationSeconds || 0} seconds.
+
+Compare the audio strictly to the text.
+Calculate:
+1. Accuracy Percentage
+2. Correct Words
+3. Incorrect Words
+4. WPM (Words Per Minute)
+5. Feedback
+6. Mispronounced Words
+
+Return a valid JSON object.
+`
+            }
+          ]
+        },
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              accuracyPercentage: { type: Type.NUMBER },
+              correctWords: { type: Type.NUMBER },
+              incorrectWords: { type: Type.NUMBER },
+              wpm: { type: Type.NUMBER },
+              feedback: { type: Type.STRING },
+              mispronouncedWords: { 
+                type: Type.ARRAY, 
+                items: { type: Type.STRING } 
+              }
+            }
+          }
+        }
+      });
+
+      const resultText = response.text;
+      const result = JSON.parse(resultText || "{}");
+
+      // Store result in database
+      await storage.saveReadingAnalysisResult({
+        userId: req.user!.id,
+        bookId,
+        pageNumber,
+        accuracyPercentage: Math.round(result.accuracyPercentage || 0),
+        correctWords: result.correctWords || 0,
+        incorrectWords: result.incorrectWords || 0,
+        wpm: Math.round(result.wpm || 0),
+        feedback: result.feedback || "",
+        mispronouncedWords: result.mispronouncedWords || []
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error analyzing page:", error);
+      res.status(500).json({ error: "Failed to analyze page" });
+    }
+  });
+
+  // Get all reading analysis results for a book
+  app.get("/api/reading-analysis/results/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const results = await storage.getReadingAnalysisResults(req.user!.id, req.params.bookId);
+      res.json(results);
+    } catch (error) {
+      console.error("Error fetching analysis results:", error);
+      res.status(500).json({ error: "Failed to fetch results" });
+    }
+  });
+
+  // Reading Analysis - Analyze recorded audio against story text (legacy full-book)
   app.post("/api/reading-analysis/analyze", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { audioBase64, storyText, durationSeconds, mimeType = 'audio/webm' } = req.body;
