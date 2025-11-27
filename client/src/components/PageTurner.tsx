@@ -281,10 +281,11 @@ export function PageTurner({
       setIsAnalyzing(true);
       await new Promise(resolve => setTimeout(resolve, 300)); // Wait for recording to process
       await analyzeCurrentPage();
-      await new Promise(resolve => setTimeout(resolve, 1500)); // Wait for modal to display
-      setIsAnalyzing(false);
+      // Don't reset isAnalyzing here - wait for full modal display duration
+      await new Promise(resolve => setTimeout(resolve, 1500));
     }
 
+    setIsAnalyzing(false);
     setIsAnimating(true);
 
     setTimeout(() => {
@@ -337,8 +338,8 @@ export function PageTurner({
     );
   }
   
-  // Show Reading Analysis Results
-  if (showAnalysisResults && analysisResult) {
+  // For per-page analysis, don't show results here - navigate to results page
+  if (showAnalysisResults && analysisResult && narrationMode !== "reading-analysis") {
     return (
       <div className="relative w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-b from-background to-muted/30">
         <div className="max-w-2xl w-full space-y-6">
@@ -589,9 +590,9 @@ export function PageTurner({
       )}
 
       {/* Reading Analysis Controls + Modal */}
-      {narrationMode === "reading-analysis" && currentPage > 1 && (
+      {narrationMode === "reading-analysis" && (
         <>
-          {/* Analysis Modal */}
+          {/* Analysis Modal - Show when analyzing any page */}
           {isAnalyzing && (
             <div className="fixed inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm z-50">
               <div className="text-center space-y-4">
