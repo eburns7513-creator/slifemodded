@@ -67,6 +67,8 @@ import {
   type InsertMessageParticipant,
   type MessageReadStatus,
   type InsertMessageReadStatus,
+  type ReadingAnalysisResult,
+  type InsertReadingAnalysisResult,
   books,
   characters,
   soundEffects,
@@ -106,6 +108,7 @@ import {
   messageConversations,
   messageParticipants,
   messageReadStatus,
+  readingAnalysisResults,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
@@ -2626,6 +2629,41 @@ export class PgStorage implements IStorage {
           eq(messageParticipants.userId, userId)
         )
       );
+  }
+
+  async saveReadingAnalysisResult(result: InsertReadingAnalysisResult): Promise<ReadingAnalysisResult> {
+    const inserted = await getDb()
+      .insert(readingAnalysisResults)
+      .values(result)
+      .returning();
+    return inserted[0];
+  }
+
+  async getReadingAnalysisResults(userId: string, bookId: string): Promise<ReadingAnalysisResult[]> {
+    return getDb()
+      .select()
+      .from(readingAnalysisResults)
+      .where(
+        and(
+          eq(readingAnalysisResults.userId, userId),
+          eq(readingAnalysisResults.bookId, bookId)
+        )
+      )
+      .orderBy(asc(readingAnalysisResults.pageNumber));
+  }
+
+  async getPageAnalysisResult(userId: string, bookId: string, pageNumber: number): Promise<ReadingAnalysisResult | undefined> {
+    const result = await getDb()
+      .select()
+      .from(readingAnalysisResults)
+      .where(
+        and(
+          eq(readingAnalysisResults.userId, userId),
+          eq(readingAnalysisResults.bookId, bookId),
+          eq(readingAnalysisResults.pageNumber, pageNumber)
+        )
+      );
+    return result[0];
   }
 }
 

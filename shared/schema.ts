@@ -706,3 +706,22 @@ export const savedReports = pgTable("saved_reports", {
 export const insertSavedReportSchema = createInsertSchema(savedReports).omit({ id: true, createdAt: true });
 export type InsertSavedReport = z.infer<typeof insertSavedReportSchema>;
 export type SavedReport = typeof savedReports.$inferSelect;
+
+// Reading analysis results table - stores per-page analysis results
+export const readingAnalysisResults = pgTable("reading_analysis_results", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  pageNumber: integer("page_number").notNull(),
+  accuracyPercentage: integer("accuracy_percentage").notNull(),
+  correctWords: integer("correct_words").notNull(),
+  incorrectWords: integer("incorrect_words").notNull(),
+  wpm: integer("wpm").notNull(),
+  feedback: text("feedback").notNull(),
+  mispronouncedWords: text("mispronounced_words").array().default(sql`ARRAY[]::text[]`),
+  analyzedAt: timestamp("analyzed_at").notNull().defaultNow(),
+});
+
+export const insertReadingAnalysisResultSchema = createInsertSchema(readingAnalysisResults).omit({ id: true, analyzedAt: true });
+export type InsertReadingAnalysisResult = z.infer<typeof insertReadingAnalysisResultSchema>;
+export type ReadingAnalysisResult = typeof readingAnalysisResults.$inferSelect;
