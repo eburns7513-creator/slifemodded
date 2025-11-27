@@ -218,6 +218,41 @@ export function PageTurner({
   const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
   const isLastPage = currentPage === pages.length;
   
+  // Show Loading Modal while Analyzing
+  if (isAnalyzing) {
+    return (
+      <div className="relative w-full h-full flex items-center justify-center bg-background/95 backdrop-blur-sm">
+        <div className="text-center space-y-4">
+          <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
+          <h3 className="text-xl font-heading font-semibold">Analyzing Your Reading</h3>
+          <p className="text-muted-foreground">Please wait while we review your recording...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show Error if Analysis Failed
+  if (analysisError) {
+    return (
+      <div className="relative w-full h-full flex items-center justify-center bg-background/95 backdrop-blur-sm">
+        <div className="max-w-md text-center space-y-4">
+          <XCircle className="w-12 h-12 text-red-500 mx-auto" />
+          <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
+          <p className="text-muted-foreground">{analysisError}</p>
+          <Button
+            onClick={() => {
+              setAnalysisError(null);
+              setShowAnalysisResults(false);
+            }}
+            data-testid="button-close-error"
+          >
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  
   // Show Reading Analysis Results
   if (showAnalysisResults && analysisResult) {
     return (
