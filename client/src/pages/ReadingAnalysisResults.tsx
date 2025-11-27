@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, TrendingUp, Volume2, RotateCcw } from "lucide-react";
+import { ArrowLeft, TrendingUp, Volume2, RotateCcw, Calendar } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ReadingAnalysisResult } from "@shared/schema";
 
@@ -12,7 +12,6 @@ export default function ReadingAnalysisResults() {
   const [, navigate] = useLocation();
   const [results, setResults] = useState<ReadingAnalysisResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isClearing, setIsClearing] = useState(false);
 
   useEffect(() => {
     const fetchResults = async () => {
@@ -35,17 +34,8 @@ export default function ReadingAnalysisResults() {
     navigate(`/?book=${bookId}`);
   };
 
-  const handleTryAgain = async () => {
-    if (!bookId) return;
-    
-    setIsClearing(true);
-    try {
-      await apiRequest("DELETE", `/api/reading-analysis/results/${bookId}`);
-      navigate(`/?book=${bookId}`);
-    } catch (error) {
-      console.error("Error clearing results:", error);
-      navigate(`/?book=${bookId}`);
-    }
+  const handleTryAgain = () => {
+    navigate(`/?book=${bookId}`);
   };
 
   if (isLoading) {
@@ -125,7 +115,15 @@ export default function ReadingAnalysisResults() {
               >
                 {/* Page Header */}
                 <div className="border-b pb-3">
-                  <h3 className="text-lg font-heading font-semibold">Page {result.pageNumber}</h3>
+                  <div className="flex justify-between items-start">
+                    <h3 className="text-lg font-heading font-semibold">Page {result.pageNumber}</h3>
+                    {result.analyzedAt && (
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(result.analyzedAt).toLocaleDateString()} {new Date(result.analyzedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Metrics Grid */}
@@ -203,11 +201,10 @@ export default function ReadingAnalysisResults() {
           </Button>
           <Button
             onClick={handleTryAgain}
-            disabled={isClearing}
             data-testid="button-new-recording"
           >
             <RotateCcw className="w-4 h-4 mr-2" />
-            {isClearing ? "Starting..." : "Try Another Recording"}
+            Try Another Recording
           </Button>
         </div>
       </div>

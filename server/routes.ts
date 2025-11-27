@@ -6756,17 +6756,6 @@ Return a valid JSON object.
     }
   });
 
-  // Delete all reading analysis results for a book (to start fresh)
-  app.delete("/api/reading-analysis/results/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
-    try {
-      await storage.deleteReadingAnalysisResults(req.user!.id, req.params.bookId);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error deleting analysis results:", error);
-      res.status(500).json({ error: "Failed to delete results" });
-    }
-  });
-
   // Reading Analysis - Analyze recorded audio against story text (legacy full-book)
   app.post("/api/reading-analysis/analyze", requireAuth as any, async (req: AuthRequest, res) => {
     try {

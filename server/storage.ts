@@ -2666,16 +2666,6 @@ export class PgStorage implements IStorage {
     return result[0];
   }
 
-  async deleteReadingAnalysisResults(userId: string, bookId: string): Promise<void> {
-    await getDb()
-      .delete(readingAnalysisResults)
-      .where(
-        and(
-          eq(readingAnalysisResults.userId, userId),
-          eq(readingAnalysisResults.bookId, bookId)
-        )
-      );
-  }
 }
 
 export const storage = new PgStorage();
