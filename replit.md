@@ -29,7 +29,30 @@ The application employs a custom theme system to differentiate between a child-f
 
 ## Recent Changes
 
-### Reward Items Edit Functionality (LATEST)
+### Reading Analysis Integration (LATEST)
+- Added "Reading Analysis" as the 4th narration mode in the book reader (alongside Off, Full Auto, Manual Page Turn)
+- Implemented audio recording functionality with microphone access:
+  - Record button appears in bottom-right when in Reading Analysis mode (after cover page)
+  - Stop button replaces record button while actively recording
+  - Animated arrow indicator appears on last page to remind users to stop recording
+- Backend endpoint `/api/reading-analysis/analyze` integrates with Google Gemini API:
+  - Accepts base64 audio and concatenated story text from all dialogue boxes
+  - Uses `@google/genai` package with `gemini-2.5-flash` model
+  - Returns structured JSON analysis with accuracy metrics
+  - Requires `READING_ANALYSIS_API_KEY` secret
+- Analyze button appears next to quiz button on last page when:
+  - Narration mode is "reading-analysis"
+  - User has recorded audio
+  - User is not currently recording
+- Reading Analysis Results page displays:
+  - Accuracy percentage, correct words, incorrect words, WPM
+  - Encouraging feedback text
+  - List of mispronounced words to practice
+  - "Try Again" and "Back to Book" action buttons
+- Audio is stored as BASE64 format in browser memory for API submission
+- Recording duration is tracked for accurate WPM calculation
+
+### Reward Items Edit Functionality
 - Added ability to edit existing reward items in rewards store management
 - Implemented PUT endpoint `/api/rewards/items/:itemId` for updating reward items
 - Parents can now edit:

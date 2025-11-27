@@ -11,6 +11,7 @@ import type { AuthRequest } from "./types";
 import PDFDocument from "pdfkit";
 import Epub from "epub-gen-memory";
 import { sql, and, eq, gte, lt, inArray } from "drizzle-orm";
+import { GoogleGenAI, Type } from "@google/genai";
 import {
   insertBookSchema,
   insertSectionSchema,
@@ -6646,6 +6647,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error clearing conversation:", error);
       res.status(500).json({ error: "Failed to clear conversation" });
+    }
+  });
+
+  // Reading Analysis - Analyze recorded audio against story text
+  app.post("/api/reading-analysis/analyze", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { audioBase64, storyText, durationSeconds } = req.body;
+
+      if (!audioBase64 || !storyText) {
+        return res.status(400).json({ error: "Audio and story text are required" });
+      }
+
+      const apiKey = process.env.READING_ANALYSIS_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Reading analysis API key not configured" });
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inlineData: {
+                  mimeType: 'audio/webm',
+                  data: audioBase64
+                }
+              },
+              {
+                text: `
+You are an expert reading tutor for children. 
+Analyze the provided audio recording of a child reading the Reference Text below.
+
+Reference Text: "${storyText}"
+Audio Duration: ${durationSeconds || 0} seconds.
+
+Compare the audio strictly to the text.
+Calculate:
+1. Accuracy Percentage - How many words were read correctly
+2. Correct Words - Number of words pronounced correctly
+3. Incorrect Words - Number of words mispronounced or skipped
+4. WPM (Words Per Minute) - Reading speed
+5. Feedback - Encouraging feedback for the child with specific tips
+6. Mispronounced Words - List of words that were mispronounced
+
+Return the result as a valid JSON object with these exact keys:
+{
+  "accuracyPercentage": number,
+  "correctWords": number,
+  "incorrectWords": number,
+  "wpm": number,
+  "feedback": string,
+  "mispronouncedWords": string[]
+}
+`
+              }
+            ]
+          }
+        ],
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              accuracyPercentage: { type: Type.NUMBER },
+              correctWords: { type: Type.NUMBER },
+              incorrectWords: { type: Type.NUMBER },
+              wpm: { type: Type.NUMBER },
+              feedback: { type: Type.STRING },
+              mispronouncedWords: { 
+                type: Type.ARRAY, 
+                items: { type: Type.STRING } 
+              }
+            }
+          }
+        }
+      });
+
+      const resultText = response.text;
+      const result = JSON.parse(resultText || "{}");
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error analyzing reading:", error);
+      res.status(500).json({ error: "Failed to analyze reading" });
     }
   });
 

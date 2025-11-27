@@ -3,8 +3,18 @@ import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion, Mic, ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Square, ShoppingCart, RotateCcw, FileQuestion, Mic, ChevronDown, BarChart3, ArrowLeft, Loader2, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
+import { apiRequest } from "@/lib/queryClient";
+
+interface ReadingAnalysisResult {
+  accuracyPercentage: number;
+  correctWords: number;
+  incorrectWords: number;
+  wpm: number;
+  feedback: string;
+  mispronouncedWords: string[];
+}
 
 interface QuizData {
   questions: Array<{
@@ -89,9 +99,16 @@ export function PageTurner({
 }: PageTurnerProps) {
   const [isAnimating, setIsAnimating] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [hasRecordedAudio, setHasRecordedAudio] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<ReadingAnalysisResult | null>(null);
+  const [showAnalysisResults, setShowAnalysisResults] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordedAudioBase64Ref = useRef<string>("");
+  const recordingStartTimeRef = useRef<number>(0);
+  const recordingDurationRef = useRef<number>(0);
 
   const currentPageData = pages.find((p) => p.pageNumber === currentPage);
 
@@ -100,17 +117,20 @@ export function PageTurner({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
       audioChunksRef.current = [];
+      recordingStartTimeRef.current = Date.now();
 
       mediaRecorder.ondataavailable = (event) => {
         audioChunksRef.current.push(event.data);
       };
 
       mediaRecorder.onstop = () => {
+        recordingDurationRef.current = Math.round((Date.now() - recordingStartTimeRef.current) / 1000);
         const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
         const reader = new FileReader();
         reader.onloadend = () => {
           const base64Audio = reader.result as string;
           recordedAudioBase64Ref.current = base64Audio.split(",")[1]; // Extract base64 without data URL prefix
+          setHasRecordedAudio(true);
         };
         reader.readAsDataURL(audioBlob);
         stream.getTracks().forEach(track => track.stop());
@@ -119,6 +139,9 @@ export function PageTurner({
       mediaRecorder.start();
       mediaRecorderRef.current = mediaRecorder;
       setIsRecording(true);
+      setHasRecordedAudio(false);
+      setAnalysisResult(null);
+      setAnalysisError(null);
     } catch (error) {
       console.error("Failed to start recording:", error);
     }
@@ -129,6 +152,52 @@ export function PageTurner({
       mediaRecorderRef.current.stop();
       mediaRecorderRef.current = null;
       setIsRecording(false);
+    }
+  };
+
+  // Concatenate all dialogue box text from all pages in order
+  const getStoryText = () => {
+    const allText: string[] = [];
+    pages.forEach(page => {
+      if (page.images) {
+        page.images.forEach((img: { isDialogueBox?: boolean; dialogueText?: string }) => {
+          if (img.isDialogueBox && img.dialogueText) {
+            allText.push(img.dialogueText);
+          }
+        });
+      }
+    });
+    return allText.join(" ");
+  };
+
+  const analyzeReading = async () => {
+    if (!recordedAudioBase64Ref.current) {
+      setAnalysisError("No audio recording found. Please record your reading first.");
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+
+    try {
+      const storyText = getStoryText();
+      const response = await apiRequest("POST", "/api/reading-analysis/analyze", {
+        audioBase64: recordedAudioBase64Ref.current,
+        storyText,
+        durationSeconds: recordingDurationRef.current
+      });
+
+      const result = await response.json();
+      if (result.error) {
+        throw new Error(result.error);
+      }
+      setAnalysisResult(result);
+      setShowAnalysisResults(true);
+    } catch (error) {
+      console.error("Failed to analyze reading:", error);
+      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze reading");
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -148,6 +217,106 @@ export function PageTurner({
   const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
   const isLastPage = currentPage === pages.length;
   
+  // Show Reading Analysis Results
+  if (showAnalysisResults && analysisResult) {
+    return (
+      <div className="relative w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-b from-background to-muted/30">
+        <div className="max-w-2xl w-full space-y-6">
+          {/* Header */}
+          <div className="text-center space-y-2">
+            <h2 className="text-3xl font-heading font-bold" data-testid="text-analysis-title">Reading Analysis Results</h2>
+            <p className="text-muted-foreground">Here's how you did!</p>
+          </div>
+
+          {/* Main Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-card rounded-lg p-4 text-center shadow-sm border">
+              <div className="text-4xl font-bold text-primary" data-testid="text-accuracy">
+                {Math.round(analysisResult.accuracyPercentage)}%
+              </div>
+              <div className="text-sm text-muted-foreground">Accuracy</div>
+            </div>
+            <div className="bg-card rounded-lg p-4 text-center shadow-sm border">
+              <div className="text-4xl font-bold text-green-600" data-testid="text-correct-words">
+                {analysisResult.correctWords}
+              </div>
+              <div className="text-sm text-muted-foreground">Correct Words</div>
+            </div>
+            <div className="bg-card rounded-lg p-4 text-center shadow-sm border">
+              <div className="text-4xl font-bold text-orange-500" data-testid="text-incorrect-words">
+                {analysisResult.incorrectWords}
+              </div>
+              <div className="text-sm text-muted-foreground">Need Practice</div>
+            </div>
+            <div className="bg-card rounded-lg p-4 text-center shadow-sm border">
+              <div className="text-4xl font-bold text-blue-600" data-testid="text-wpm">
+                {Math.round(analysisResult.wpm)}
+              </div>
+              <div className="text-sm text-muted-foreground">Words/Min</div>
+            </div>
+          </div>
+
+          {/* Feedback */}
+          <div className="bg-card rounded-lg p-5 shadow-sm border">
+            <h3 className="font-semibold mb-2 flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              Feedback
+            </h3>
+            <p className="text-muted-foreground" data-testid="text-feedback">{analysisResult.feedback}</p>
+          </div>
+
+          {/* Mispronounced Words */}
+          {analysisResult.mispronouncedWords && analysisResult.mispronouncedWords.length > 0 && (
+            <div className="bg-card rounded-lg p-5 shadow-sm border">
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-orange-500" />
+                Words to Practice
+              </h3>
+              <div className="flex flex-wrap gap-2" data-testid="list-mispronounced-words">
+                {analysisResult.mispronouncedWords.map((word, index) => (
+                  <span 
+                    key={index} 
+                    className="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 rounded-full text-sm font-medium"
+                    data-testid={`text-mispronounced-word-${index}`}
+                  >
+                    {word}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowAnalysisResults(false);
+                setAnalysisResult(null);
+                setHasRecordedAudio(false);
+                recordedAudioBase64Ref.current = "";
+              }}
+              data-testid="button-try-again"
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Try Again
+            </Button>
+            <Button
+              onClick={() => {
+                setShowAnalysisResults(false);
+                onPageChange(pages.length);
+              }}
+              data-testid="button-back-to-book"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Book
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (showQuiz && onRegenerateQuiz && onReturnToBeginning && book) {
     return (
       <Quiz 
@@ -203,6 +372,36 @@ export function PageTurner({
         )}
 
         {/* Refresh Button - Hidden on last page, will show on quiz instead */}
+
+        {/* Analyze Reading Button - On last page when in reading-analysis mode with recorded audio */}
+        {isLastPage && narrationMode === "reading-analysis" && hasRecordedAudio && !isRecording && (
+          <button
+            onClick={analyzeReading}
+            className="backdrop-blur-sm border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            style={{
+              width: '41px',
+              height: '41px',
+              backgroundColor: 'hsl(142 76% 36%)',
+              borderColor: 'hsl(142 76% 28%)',
+              color: 'white',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              padding: '0px',
+              transform: 'translateX(8px)'
+            }}
+            disabled={isAnalyzing || isAccessRestricted}
+            data-testid="button-analyze-reading"
+          >
+            {isAnalyzing ? (
+              <Loader2 className="w-6 h-6 mx-auto animate-spin" />
+            ) : (
+              <BarChart3 className="w-6 h-6 mx-auto" />
+            )}
+          </button>
+        )}
 
         {/* Next Page Button */}
         {canGoForward && (
