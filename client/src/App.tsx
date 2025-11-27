@@ -22,6 +22,7 @@ import BookApproval from "@/pages/BookApproval";
 import Notifications from "@/pages/Notifications";
 import FamilyManagement from "@/pages/FamilyManagement";
 import RewardsStore from "@/pages/RewardsStore";
+import ReadingAnalysisResults from "@/pages/ReadingAnalysisResults";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/notifications" component={Notifications} />
       <Route path="/family" component={FamilyManagement} />
       <Route path="/rewards" component={RewardsStore} />
+      <Route path="/analysis-results/:bookId" component={ReadingAnalysisResults} />
       <Route component={NotFound} />
     </Switch>
   );
