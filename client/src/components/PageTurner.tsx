@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
@@ -112,6 +112,13 @@ export function PageTurner({
   const recordingDurationRef = useRef<number>(0);
 
   const currentPageData = pages.find((p) => p.pageNumber === currentPage);
+
+  // Auto-start recording when entering page 1 in reading analysis mode
+  useEffect(() => {
+    if (narrationMode === "reading-analysis" && currentPage === 1 && !isRecording) {
+      setTimeout(() => startRecording(), 300);
+    }
+  }, [currentPage, narrationMode]);
 
   const startRecording = async () => {
     try {
@@ -263,25 +270,27 @@ export function PageTurner({
   const handlePageTurn = async (direction: "forward" | "back") => {
     if (isAnimating || isAnalyzing) return;
 
+    const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
+    const isLastPage = currentPage === pages.length;
+
     // Analyze current page before turning if in reading analysis mode and not on cover
-    if (narrationMode === "reading-analysis" && currentPage > 0 && hasRecordedAudio && isRecording) {
+    if (narrationMode === "reading-analysis" && currentPage > 0 && recordedAudioBase64Ref.current) {
       stopRecording();
       setIsAnalyzing(true);
-      await new Promise(resolve => setTimeout(resolve, 500)); // Wait for recording to process
+      await new Promise(resolve => setTimeout(resolve, 300)); // Wait for recording to process
       await analyzeCurrentPage();
       setIsAnalyzing(false);
     }
 
     setIsAnimating(true);
-    const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
 
     setTimeout(() => {
       onPageChange(newPage);
       setIsAnimating(false);
       
       // Resume recording on new page if in reading analysis mode
-      if (narrationMode === "reading-analysis" && newPage > 0 && !isLastPage) {
-        startRecording();
+      if (narrationMode === "reading-analysis" && newPage > 0 && newPage < pages.length) {
+        setTimeout(() => startRecording(), 300);
       }
     }, 400);
   };
@@ -289,19 +298,6 @@ export function PageTurner({
   const canGoBack = currentPage > 1;
   const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
   const isLastPage = currentPage === pages.length;
-  
-  // Show Loading Modal while Analyzing
-  if (isAnalyzing) {
-    return (
-      <div className="relative w-full h-full flex items-center justify-center bg-background/95 backdrop-blur-sm">
-        <div className="text-center space-y-4">
-          <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
-          <h3 className="text-xl font-heading font-semibold">Analyzing Your Reading</h3>
-          <p className="text-muted-foreground">Please wait while we review your recording...</p>
-        </div>
-      </div>
-    );
-  }
 
   // Show Error if Analysis Failed
   if (analysisError) {
@@ -576,49 +572,62 @@ export function PageTurner({
         </div>
       )}
 
-      {/* Reading Analysis Record Button */}
-      {narrationMode === "reading-analysis" && currentPage > 1 && (
-        <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
-          {!isRecording ? (
-            <Button
-              size="icon"
-              variant="default"
-              className="rounded-full shadow-lg"
-              style={{ width: '43px', height: '43px' }}
-              disabled={isPreloadingImages || isAccessRestricted}
-              onClick={startRecording}
-              data-testid="button-record-reading"
-            >
-              <Mic className="w-5 h-5" />
-            </Button>
-          ) : (
-            <>
+      {/* Reading Analysis Record Button + Modal */}
+      {narrationMode === "reading-analysis" && currentPage > 0 && (
+        <>
+          {/* Analysis Modal */}
+          {isAnalyzing && (
+            <div className="fixed inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm z-50">
+              <div className="text-center space-y-4">
+                <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
+                <h3 className="text-xl font-heading font-semibold">Analyzing Page {currentPage}</h3>
+                <p className="text-muted-foreground">Processing your reading...</p>
+              </div>
+            </div>
+          )}
+          
+          <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
+            {!isRecording ? (
               <Button
                 size="icon"
-                variant="secondary"
+                variant="default"
                 className="rounded-full shadow-lg"
                 style={{ width: '43px', height: '43px' }}
-                disabled={isAccessRestricted}
-                onClick={stopRecording}
-                data-testid="button-stop-recording"
+                disabled={isPreloadingImages || isAccessRestricted}
+                onClick={startRecording}
+                data-testid="button-record-reading"
               >
-                <Square className="w-5 h-5" />
+                <Mic className="w-5 h-5" />
               </Button>
-              {/* Animated arrow on last page */}
-              {isLastPage && (
-                <div className="absolute" style={{ right: '0px', bottom: '-40px', animation: 'bounce 2s infinite' }}>
-                  <ChevronDown className="w-6 h-6 text-primary" style={{ animation: 'bounce 1s infinite' }} />
-                </div>
-              )}
-            </>
-          )}
-          <style>{`
-            @keyframes bounce {
-              0%, 100% { transform: translateY(0); }
-              50% { transform: translateY(8px); }
-            }
-          `}</style>
-        </div>
+            ) : (
+              <>
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  className="rounded-full shadow-lg"
+                  style={{ width: '43px', height: '43px' }}
+                  disabled={isAccessRestricted}
+                  onClick={stopRecording}
+                  data-testid="button-stop-recording"
+                >
+                  <Square className="w-5 h-5" />
+                </Button>
+                {/* Animated arrow on last page */}
+                {isLastPage && (
+                  <div className="absolute" style={{ right: '0px', bottom: '-40px', animation: 'bounce 2s infinite' }}>
+                    <ChevronDown className="w-6 h-6 text-primary" style={{ animation: 'bounce 1s infinite' }} />
+                  </div>
+                )}
+              </>
+            )}
+            <style>{`
+              @keyframes bounce {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(8px); }
+              }
+            `}</style>
+          </div>
+        </>
       )}
 
       {/* Page Content */}
