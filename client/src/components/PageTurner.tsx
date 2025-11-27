@@ -184,7 +184,8 @@ export function PageTurner({
       const response = await apiRequest("POST", "/api/reading-analysis/analyze", {
         audioBase64: recordedAudioBase64Ref.current,
         storyText,
-        durationSeconds: recordingDurationRef.current
+        durationSeconds: recordingDurationRef.current,
+        mimeType: 'audio/webm'
       });
 
       const result = await response.json();

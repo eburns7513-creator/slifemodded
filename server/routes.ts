@@ -6653,7 +6653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reading Analysis - Analyze recorded audio against story text
   app.post("/api/reading-analysis/analyze", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const { audioBase64, storyText, durationSeconds } = req.body;
+      const { audioBase64, storyText, durationSeconds, mimeType = 'audio/webm' } = req.body;
 
       if (!audioBase64 || !storyText) {
         return res.status(400).json({ error: "Audio and story text are required" });
@@ -6664,51 +6664,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Reading analysis API key not configured" });
       }
 
+      // Ensure clean base64 and mimeType (remove data URL headers and codecs)
+      const cleanedBase64 = audioBase64.includes(',') ? audioBase64.split(',')[1] : audioBase64;
+      const cleanMimeType = mimeType.split(';')[0];
+
       const ai = new GoogleGenAI({ apiKey });
 
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: 'audio/webm',
-                  data: audioBase64
-                }
-              },
-              {
-                text: `
-You are an expert reading tutor for children. 
-Analyze the provided audio recording of a child reading the Reference Text below.
-
-Reference Text: "${storyText}"
-Audio Duration: ${durationSeconds || 0} seconds.
-
-Compare the audio strictly to the text.
-Calculate:
-1. Accuracy Percentage - How many words were read correctly
-2. Correct Words - Number of words pronounced correctly
-3. Incorrect Words - Number of words mispronounced or skipped
-4. WPM (Words Per Minute) - Reading speed
-5. Feedback - Encouraging feedback for the child with specific tips
-6. Mispronounced Words - List of words that were mispronounced
-
-Return the result as a valid JSON object with these exact keys:
-{
-  "accuracyPercentage": number,
-  "correctWords": number,
-  "incorrectWords": number,
-  "wpm": number,
-  "feedback": string,
-  "mispronouncedWords": string[]
-}
-`
+        contents: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: cleanMimeType,
+                data: cleanedBase64
               }
-            ]
-          }
-        ],
+            },
+            {
+              text: `
+    You are an expert reading tutor for children. 
+    Analyze the provided audio recording of a child reading the Reference Text below.
+    
+    Reference Text: "${storyText.substring(0, 50)}..." 
+    Audio Duration: ${durationSeconds || 0} seconds.
+    
+    Compare the audio strictly to the text.
+    Calculate:
+    1. Accuracy Percentage
+    2. Correct Words
+    3. Incorrect Words
+    4. WPM (Words Per Minute)
+    5. Feedback
+    6. Mispronounced Words
+    
+    Return the result as a valid JSON object.
+    `
+            }
+          ]
+        },
         config: {
           responseMimeType: "application/json",
           responseSchema: {
