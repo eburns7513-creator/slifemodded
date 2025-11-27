@@ -275,14 +275,18 @@ export function PageTurner({
 
     const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
 
-    // Analyze current page before turning if in reading analysis mode and not on cover
-    if (narrationMode === "reading-analysis" && currentPage > 1 && recordedAudioBase64Ref.current) {
+    // Analyze current page before turning if in reading analysis mode
+    if (narrationMode === "reading-analysis" && currentPage > 1) {
       stopRecording();
-      setIsAnalyzing(true);
-      await new Promise(resolve => setTimeout(resolve, 300)); // Wait for recording to process
-      await analyzeCurrentPage();
-      // Don't reset isAnalyzing here - wait for full modal display duration
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (recordedAudioBase64Ref.current) {
+        setIsAnalyzing(true);
+        console.log("[PageTurner] Starting page analysis for page", currentPage);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        await analyzeCurrentPage();
+        console.log("[PageTurner] Page analysis complete");
+        // Keep modal visible during page transition
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
     }
 
     setIsAnalyzing(false);
@@ -303,12 +307,16 @@ export function PageTurner({
 
     stopRecording();
     setIsAnalyzing(true);
+    console.log("[PageTurner] Starting last page analysis");
     await new Promise(resolve => setTimeout(resolve, 300));
     await analyzeCurrentPage();
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    console.log("[PageTurner] Last page analysis complete, navigating to results");
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsAnalyzing(false);
     
     // Navigate to analysis results page after last page analysis
     if (book?.id) {
+      console.log("[PageTurner] Navigating to results page for book", book.id);
       navigate(`/analysis-results/${book.id}`);
     }
   };
@@ -592,12 +600,12 @@ export function PageTurner({
       {/* Reading Analysis Controls + Modal */}
       {narrationMode === "reading-analysis" && (
         <>
-          {/* Analysis Modal - Show when analyzing any page */}
+          {/* Analysis Modal - Show when analyzing */}
           {isAnalyzing && (
-            <div className="fixed inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm z-50">
+            <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-[9999]">
               <div className="text-center space-y-4">
                 <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
-                <h3 className="text-xl font-heading font-semibold">Analyzing Page {currentPage}</h3>
+                <h3 className="text-xl font-heading font-semibold text-white">Analyzing Page {currentPage}</h3>
                 <p className="text-muted-foreground">Processing your reading...</p>
               </div>
             </div>
