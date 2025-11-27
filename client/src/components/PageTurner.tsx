@@ -281,6 +281,8 @@ export function PageTurner({
       setIsAnalyzing(true);
       await new Promise(resolve => setTimeout(resolve, 300)); // Wait for recording to process
       await analyzeCurrentPage();
+      // Keep analyzing state true during page turn to keep modal visible
+      await new Promise(resolve => setTimeout(resolve, 1500)); // Wait for modal to display
       setIsAnalyzing(false);
     }
 
