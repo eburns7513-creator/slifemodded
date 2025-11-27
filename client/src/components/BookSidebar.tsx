@@ -670,6 +670,17 @@ export function BookSidebar({
               Narration Off
             </button>
             <button
+              onClick={() => onNarrationModeChange("reading-analysis")}
+              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
+                narrationMode === "reading-analysis"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover-elevate active-elevate-2 border-border"
+              }`}
+              data-testid="button-narration-mode-reading-analysis"
+            >
+              Reading Analysis
+            </button>
+            <button
               onClick={() => onNarrationModeChange("full-auto")}
               disabled={!narrationInfo?.isConsistent && narrationInfo?.type !== 'none'}
               className={`px-2 py-2 text-xs rounded-md border transition-colors ${
@@ -696,17 +707,6 @@ export function BookSidebar({
               data-testid="button-narration-mode-manual-page-turn"
             >
               Manual Page Turn
-            </button>
-            <button
-              onClick={() => onNarrationModeChange("reading-analysis")}
-              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                narrationMode === "reading-analysis"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "hover-elevate active-elevate-2 border-border"
-              }`}
-              data-testid="button-narration-mode-reading-analysis"
-            >
-              Reading Analysis
             </button>
           </div>
           )}
