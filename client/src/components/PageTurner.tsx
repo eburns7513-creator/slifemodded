@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Page, SoundButton, Character, Book, ReaderPage } from "@shared/schema";
+import { Page, SoundButton, Character, Book } from "@shared/schema";
 import { BookPage } from "./BookPage";
 import { Quiz, TranslatedStrings } from "./Quiz";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ interface QuizResult {
 }
 
 interface PageTurnerProps {
-  pages: ReaderPage[];
+  pages: Page[];
   currentPage: number;
   onPageChange: (pageNumber: number) => void;
   onReadPage: () => void;
@@ -549,7 +549,7 @@ export function PageTurner({
       {/* Narration Controls */}
       {(narrationMode === "full-auto" || narrationMode === "manual-page-turn") && (
         (currentPageData?.audioSegments && currentPageData.audioSegments.length > 0) || 
-        (currentPageData?.images && currentPageData.images.some(img => img.isDialogueBox && img.useNarration))
+        (currentPageData?.images && currentPageData.images.some((img: any) => img.isDialogueBox && img.useNarration))
       ) && (
         <div className="fixed flex gap-2" style={{ right: '8px', bottom: '20px', zIndex: 9999 }}>
           {!isPlayingAudio ? (
