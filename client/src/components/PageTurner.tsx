@@ -242,11 +242,9 @@ export function PageTurner({
     if (!recordedAudioBase64Ref.current) return;
     if (currentPage === 0) return; // Skip cover page
 
-    setIsAnalyzing(true);
     try {
       const pageText = getPageText(currentPage);
       if (!pageText) {
-        setIsAnalyzing(false);
         return;
       }
 
@@ -268,8 +266,7 @@ export function PageTurner({
       recordingDurationRef.current = 0;
     } catch (error) {
       console.error("Error analyzing page:", error);
-    } finally {
-      setIsAnalyzing(false);
+      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze page");
     }
   };
 
@@ -279,12 +276,11 @@ export function PageTurner({
     const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
 
     // Analyze current page before turning if in reading analysis mode and not on cover
-    if (narrationMode === "reading-analysis" && currentPage > 0 && recordedAudioBase64Ref.current) {
+    if (narrationMode === "reading-analysis" && currentPage > 1 && recordedAudioBase64Ref.current) {
       stopRecording();
       setIsAnalyzing(true);
       await new Promise(resolve => setTimeout(resolve, 300)); // Wait for recording to process
       await analyzeCurrentPage();
-      // Keep analyzing state true during page turn to keep modal visible
       await new Promise(resolve => setTimeout(resolve, 1500)); // Wait for modal to display
       setIsAnalyzing(false);
     }
@@ -308,13 +304,11 @@ export function PageTurner({
     setIsAnalyzing(true);
     await new Promise(resolve => setTimeout(resolve, 300));
     await analyzeCurrentPage();
-    setIsAnalyzing(false);
+    await new Promise(resolve => setTimeout(resolve, 1500));
     
     // Navigate to analysis results page after last page analysis
     if (book?.id) {
-      setTimeout(() => {
-        navigate(`/analysis-results/${book.id}`);
-      }, 1000);
+      navigate(`/analysis-results/${book.id}`);
     }
   };
 
