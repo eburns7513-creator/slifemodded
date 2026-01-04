@@ -6995,15 +6995,9 @@ Return a valid JSON object.
         const childName = fullName || child.email.split("@")[0] || "Your child";
         await storage.createNotification(
           child.parentUserId,
+          null,
           "reward_redeemed",
-          `${childName} used ${purchase.item.itemName} from the mobile app`,
-          {
-            childUserId,
-            itemId: purchase.item.id,
-            itemName: purchase.item.itemName,
-            screenTimeMinutes: purchase.item.screenTimeMinutes,
-            redeemedVia: "mobile_app",
-          }
+          `${childName} used ${purchase.item.itemName} from the mobile app`
         );
       }
       
