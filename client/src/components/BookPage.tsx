@@ -21,7 +21,7 @@ interface BookPageProps {
   translatedTextMap?: Map<string, string>;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap }: BookPageProps) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap, children }: BookPageProps & { children?: React.ReactNode }) {
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [clickableTextOpen, setClickableTextOpen] = useState(false);
@@ -693,6 +693,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         translateFrom={translateFrom}
         translateTo={translateTo}
       />
+
+      {children}
     </div>
   );
 }

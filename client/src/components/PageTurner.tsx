@@ -717,41 +717,6 @@ export function PageTurner({
       <div className="relative w-full h-full flex items-center justify-center p-4">
         {currentPageData ? (
           <div className="relative w-full h-full flex items-center justify-center">
-            {/* Analysis Modal Overlay */}
-            {isAnalyzing && (
-              <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] pointer-events-none rounded-lg">
-                <div className="flex flex-col items-center gap-4 text-center p-6 bg-card border rounded-xl shadow-2xl pointer-events-auto">
-                  <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                  <div className="space-y-1">
-                    <h3 className="text-xl font-heading font-bold" data-testid="text-analyzing-page">
-                      Analyzing Page {analyzingPageRef.current}
-                    </h3>
-                    <p className="text-muted-foreground">Processing your reading...</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Analysis Error Overlay */}
-            {analysisError && (
-              <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] rounded-lg">
-                <div className="max-w-md text-center space-y-4 p-6 bg-card border rounded-xl shadow-2xl">
-                  <XCircle className="w-12 h-12 text-red-500 mx-auto" />
-                  <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
-                  <p className="text-muted-foreground">{analysisError}</p>
-                  <Button
-                    onClick={() => {
-                      setAnalysisError(null);
-                      setShowAnalysisResults(false);
-                    }}
-                    data-testid="button-close-error"
-                  >
-                    Try Again
-                  </Button>
-                </div>
-              </div>
-            )}
-
             <BookPage
               key={`page-${currentPage}`}
               page={currentPageData}
@@ -765,7 +730,42 @@ export function PageTurner({
               translateFrom={translateFrom}
               translateTo={translateTo}
               translatedTextMap={translatedTextMap}
-            />
+            >
+              {/* Analysis Modal Overlay */}
+              {isAnalyzing && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] pointer-events-none rounded-lg">
+                  <div className="flex flex-col items-center gap-4 text-center p-6 bg-card border rounded-xl shadow-2xl pointer-events-auto">
+                    <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                    <div className="space-y-1">
+                      <h3 className="text-xl font-heading font-bold" data-testid="text-analyzing-page">
+                        Analyzing Page {analyzingPageRef.current}
+                      </h3>
+                      <p className="text-muted-foreground">Processing your reading...</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Analysis Error Overlay */}
+              {analysisError && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] rounded-lg">
+                  <div className="max-w-md text-center space-y-4 p-6 bg-card border rounded-xl shadow-2xl">
+                    <XCircle className="w-12 h-12 text-red-500 mx-auto" />
+                    <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
+                    <p className="text-muted-foreground">{analysisError}</p>
+                    <Button
+                      onClick={() => {
+                        setAnalysisError(null);
+                        setShowAnalysisResults(false);
+                      }}
+                      data-testid="button-close-error"
+                    >
+                      Try Again
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </BookPage>
           </div>
         ) : (
           <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
