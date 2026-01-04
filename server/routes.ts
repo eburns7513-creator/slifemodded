@@ -6847,6 +6847,57 @@ Return a valid JSON object.
 
   // ==================== Mobile App Endpoints ====================
   
+  // POST login endpoint for mobile app authentication
+  app.post("/api/mobile/login", async (req, res) => {
+    try {
+      const apiKey = req.headers["x-api-key"];
+      
+      if (!apiKey || apiKey !== process.env.MOBILE_APP_API_KEY) {
+        return res.status(401).json({ error: "Invalid API key" });
+      }
+      
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ error: "Email and password are required" });
+      }
+      
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user || !user.password) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      const valid = await bcrypt.compare(password, user.password);
+      if (!valid) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      // Determine account type
+      let accountType: "parent" | "child";
+      if (user.parentUserId) {
+        accountType = "child";
+      } else if (user.userType === "Family/Team Account" || user.userType === "Classroom Account") {
+        accountType = "parent";
+      } else {
+        return res.status(403).json({ error: "This account type is not supported for mobile login" });
+      }
+      
+      res.json({
+        success: true,
+        userId: user.id,
+        email: user.email,
+        accountType,
+        firstName: user.firstName || null,
+        lastName: user.lastName || null,
+        parentUserId: user.parentUserId || null,
+      });
+    } catch (error) {
+      console.error("Error during mobile login:", error);
+      res.status(500).json({ error: "Login failed" });
+    }
+  });
+  
   // GET endpoint for mobile app to retrieve unredeemed screen time rewards for a child
   app.get("/api/mobile/screen-time-rewards/:childUserId", async (req, res) => {
     try {

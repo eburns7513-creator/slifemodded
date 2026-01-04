@@ -10,6 +10,94 @@ x-api-key: <MOBILE_APP_API_KEY>
 
 ---
 
+## POST /api/mobile/login
+
+Authenticates a parent or child account and returns user information.
+
+### Request
+
+```http
+POST /api/mobile/login HTTP/1.1
+Host: your-domain.replit.app
+Content-Type: application/json
+x-api-key: your-mobile-app-api-key
+
+{
+  "email": "user@example.com",
+  "password": "userpassword"
+}
+```
+
+### Response (Success - Parent Account - 200)
+
+```json
+{
+  "success": true,
+  "userId": "parent-uuid-123",
+  "email": "parent@example.com",
+  "accountType": "parent",
+  "firstName": "John",
+  "lastName": "Smith",
+  "parentUserId": null
+}
+```
+
+### Response (Success - Child Account - 200)
+
+```json
+{
+  "success": true,
+  "userId": "child-uuid-456",
+  "email": "child@example.com",
+  "accountType": "child",
+  "firstName": "Emma",
+  "lastName": "Smith",
+  "parentUserId": "parent-uuid-123"
+}
+```
+
+### Response (Invalid API Key - 401)
+
+```json
+{
+  "error": "Invalid API key"
+}
+```
+
+### Response (Missing Parameters - 400)
+
+```json
+{
+  "error": "Email and password are required"
+}
+```
+
+### Response (Invalid Credentials - 401)
+
+```json
+{
+  "error": "Invalid credentials"
+}
+```
+
+### Response (Unsupported Account Type - 403)
+
+```json
+{
+  "error": "This account type is not supported for mobile login"
+}
+```
+
+### Response (Server Error - 500)
+
+```json
+{
+  "error": "Login failed"
+}
+```
+
+---
+
 ## GET /api/mobile/screen-time-rewards/:childUserId
 
 Retrieves all unredeemed screen time rewards for a child account.
