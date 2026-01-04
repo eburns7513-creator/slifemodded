@@ -727,10 +727,10 @@ export function PageTurner({
       {/* Page Content */}
       <div className="relative w-full h-full flex items-center justify-center p-4">
         {currentPageData ? (
-          <div className="relative">
+          <div className="relative w-full h-full flex items-center justify-center">
             {/* Analysis Modal Overlay */}
             {isAnalyzing && (
-              <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm pointer-events-none rounded-lg">
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] pointer-events-none rounded-lg">
                 <div className="flex flex-col items-center gap-4 text-center p-6 bg-card border rounded-xl shadow-2xl pointer-events-auto">
                   <Loader2 className="w-12 h-12 text-primary animate-spin" />
                   <div className="space-y-1">
@@ -745,7 +745,7 @@ export function PageTurner({
 
             {/* Analysis Error Overlay */}
             {analysisError && (
-              <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm rounded-lg">
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] rounded-lg">
                 <div className="max-w-md text-center space-y-4 p-6 bg-card border rounded-xl shadow-2xl">
                   <XCircle className="w-12 h-12 text-red-500 mx-auto" />
                   <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>

@@ -1,4 +1,4 @@
-import { Page, SoundButton, Character, ReaderPage } from "@shared/schema";
+import { Page, SoundButton, Character } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { NarrationMode } from "./BookSidebar";
@@ -7,7 +7,7 @@ import { DictionaryLookup, ClickableTextPopover } from "./DictionaryLookup";
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 
 interface BookPageProps {
-  page: ReaderPage;
+  page: Page;
   onSoundButtonClick: (soundButton: SoundButton) => void;
   characters?: Character[];
   className?: string;
@@ -385,7 +385,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     }
   });
   
-  const legacySegments = groupedDialogueBoxes.length === 0 ? (page.audioSegments || []).map(seg => ({
+  const legacySegments = groupedDialogueBoxes.length === 0 ? (page.audioSegments || []).map((seg: any) => ({
     ...seg,
     isLegacy: true,
     layerType: "legacy" as const,
@@ -658,7 +658,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       })}
 
       {/* Sound Buttons - using same coordinate system as editor */}
-      {page.soundButtons && page.soundButtons.length > 0 && page.soundButtons.map((soundButton, idx) => (
+      {page.soundButtons && page.soundButtons.length > 0 && page.soundButtons.map((soundButton: SoundButton, idx: number) => (
         <Button
           key={`sound-${idx}`}
           size="icon"
