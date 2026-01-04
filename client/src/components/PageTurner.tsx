@@ -726,102 +726,58 @@ export function PageTurner({
 
       {/* Page Content */}
       <div className="relative w-full h-full flex items-center justify-center p-4">
-        {/* Analysis Modal Overlay */}
-        {isAnalyzing && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm pointer-events-none rounded-lg">
-            <div className="flex flex-col items-center gap-4 text-center p-6 bg-card border rounded-xl shadow-2xl pointer-events-auto">
-              <Loader2 className="w-12 h-12 text-primary animate-spin" />
-              <div className="space-y-1">
-                <h3 className="text-xl font-heading font-bold" data-testid="text-analyzing-page">
-                  Analyzing Page {analyzingPageRef.current}
-                </h3>
-                <p className="text-muted-foreground">Processing your reading...</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Analysis Error Overlay */}
-        {analysisError && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm rounded-lg">
-            <div className="max-w-md text-center space-y-4 p-6 bg-card border rounded-xl shadow-2xl">
-              <XCircle className="w-12 h-12 text-red-500 mx-auto" />
-              <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
-              <p className="text-muted-foreground">{analysisError}</p>
-              <Button
-                onClick={() => {
-                  setAnalysisError(null);
-                  setShowAnalysisResults(false);
-                }}
-                data-testid="button-close-error"
-              >
-                Try Again
-              </Button>
-            </div>
-          </div>
-        )}
-
         {currentPageData ? (
-          <>
-            {/* Read limit message - show on ALL pages when read limit is reached */}
-            {isAccessRestricted && book && book.readLimitType === "reads" && book.maxReads ? (
-              <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
-                <div className="max-w-md text-center space-y-4">
-                  <h3 className="font-heading text-2xl" data-testid="text-read-limit-title">
-                    You have reached your maximum number of free reads for this book
-                  </h3>
-                  <p className="text-lg font-semibold" data-testid="text-read-count">
-                    Reads {currentReadsCount}/{book.maxReads}
-                  </p>
-                  {book.price && onAddToCart && (
-                    <Button
-                      onClick={() => onAddToCart(book)}
-                      size="lg"
-                      data-testid="button-add-to-cart-read-limit"
-                    >
-                      <ShoppingCart className="w-4 h-4 mr-2" />
-                      Add to Cart (${book.price})
-                    </Button>
-                  )}
+          <div className="relative">
+            {/* Analysis Modal Overlay */}
+            {isAnalyzing && (
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm pointer-events-none rounded-lg">
+                <div className="flex flex-col items-center gap-4 text-center p-6 bg-card border rounded-xl shadow-2xl pointer-events-auto">
+                  <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                  <div className="space-y-1">
+                    <h3 className="text-xl font-heading font-bold" data-testid="text-analyzing-page">
+                      Analyzing Page {analyzingPageRef.current}
+                    </h3>
+                    <p className="text-muted-foreground">Processing your reading...</p>
+                  </div>
                 </div>
               </div>
-            ) : book && book.readLimitType === "pages" && book.maxPages && currentPage > book.maxPages ? (
-              /* Page limit message - show AFTER the last accessible page */
-              <div className="absolute inset-0 flex items-center justify-center bg-background/95 backdrop-blur-sm p-8 z-30">
-                <div className="max-w-md text-center space-y-4">
-                  <h3 className="font-heading text-2xl">Page Limit Reached</h3>
-                  <p className="text-muted-foreground">
-                    This book is limited to {book.maxPages} pages. To continue reading, please add it to your cart.
-                  </p>
-                  {book.price && onAddToCart && (
-                    <Button
-                      onClick={() => onAddToCart(book)}
-                      size="lg"
-                      data-testid="button-add-to-cart-page-limit"
-                    >
-                      <ShoppingCart className="w-4 h-4 mr-2" />
-                      Add to Cart (${book.price})
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <BookPage
-                key={`page-${currentPage}`}
-                page={currentPageData}
-                onSoundButtonClick={onSoundButtonClick}
-                characters={characters}
-                currentPlayingIndex={currentPlayingIndex}
-                currentWordIndex={currentWordIndex}
-                narrationMode={narrationMode}
-                onDialogueBoxClick={onDialogueBoxClick}
-                highlightedDialogueImages={highlightedDialogueImages}
-                translateFrom={translateFrom}
-                translateTo={translateTo}
-                translatedTextMap={translatedTextMap}
-              />
             )}
-          </>
+
+            {/* Analysis Error Overlay */}
+            {analysisError && (
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm rounded-lg">
+                <div className="max-w-md text-center space-y-4 p-6 bg-card border rounded-xl shadow-2xl">
+                  <XCircle className="w-12 h-12 text-red-500 mx-auto" />
+                  <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
+                  <p className="text-muted-foreground">{analysisError}</p>
+                  <Button
+                    onClick={() => {
+                      setAnalysisError(null);
+                      setShowAnalysisResults(false);
+                    }}
+                    data-testid="button-close-error"
+                  >
+                    Try Again
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <BookPage
+              key={`page-${currentPage}`}
+              page={currentPageData}
+              onSoundButtonClick={onSoundButtonClick}
+              characters={characters}
+              currentPlayingIndex={currentPlayingIndex}
+              currentWordIndex={currentWordIndex}
+              narrationMode={narrationMode}
+              onDialogueBoxClick={onDialogueBoxClick}
+              highlightedDialogueImages={highlightedDialogueImages}
+              translateFrom={translateFrom}
+              translateTo={translateTo}
+              translatedTextMap={translatedTextMap}
+            />
+          </div>
         ) : (
           <div className="h-full bg-card/30 rounded-lg flex items-center justify-center">
             <p className="text-muted-foreground">No page found</p>
