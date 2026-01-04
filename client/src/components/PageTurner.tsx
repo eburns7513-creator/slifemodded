@@ -605,17 +605,6 @@ export function PageTurner({
         </div>
       )}
 
-      {/* Reading Analysis Modal - Always on top when analyzing */}
-      {isAnalyzing && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-[9999]">
-          <div className="text-center space-y-4">
-            <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
-            <h3 className="text-xl font-heading font-semibold text-white">Analyzing Page {analyzingPageRef.current}</h3>
-            <p className="text-muted-foreground">Processing your reading...</p>
-          </div>
-        </div>
-      )}
-
       {/* Reading Analysis Controls - Only show on page 2+ */}
       {narrationMode === "reading-analysis" && currentPage > 1 && (
         <>
