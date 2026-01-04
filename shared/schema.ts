@@ -496,6 +496,8 @@ export const rewardStoreItems = pgTable("reward_store_items", {
   itemName: varchar("item_name").notNull(),
   imageUrl: varchar("image_url").notNull(),
   pointsCost: integer("points_cost").notNull(),
+  rewardType: text("reward_type").notNull().default("custom"), // "screen_time" | "custom"
+  screenTimeMinutes: integer("screen_time_minutes"), // Only used when rewardType is "screen_time"
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

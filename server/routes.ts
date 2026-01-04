@@ -3627,17 +3627,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Only Family/Team accounts can create reward items" });
       }
 
-      if (!req.file) {
-        return res.status(400).json({ error: "Image is required" });
-      }
-
-      const { childUserId, itemName, pointsCost } = req.body;
+      const { childUserId, itemName, pointsCost, rewardType, screenTimeMinutes } = req.body;
 
       if (!childUserId || !itemName || !pointsCost) {
         return res.status(400).json({ error: "childUserId, itemName, and pointsCost are required" });
       }
 
-      const imageUrl = `/uploads/${req.file.filename}`;
+      // For screen_time rewards, image is optional and we use a default
+      // For custom rewards, image is required
+      let imageUrl: string;
+      if (req.file) {
+        imageUrl = `/uploads/${req.file.filename}`;
+      } else if (rewardType === "screen_time") {
+        // Use a placeholder URL that the frontend can recognize as the default screen time icon
+        imageUrl = "screen_time_default";
+      } else {
+        return res.status(400).json({ error: "Image is required for custom rewards" });
+      }
 
       const item = await storage.createRewardStoreItem({
         parentUserId: req.user.id,
@@ -3645,6 +3651,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         itemName,
         imageUrl,
         pointsCost: parseInt(pointsCost, 10),
+        rewardType: rewardType || "custom",
+        screenTimeMinutes: screenTimeMinutes ? parseInt(screenTimeMinutes, 10) : null,
       });
 
       res.json(item);

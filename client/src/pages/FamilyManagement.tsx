@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart, Copy, Trophy } from "lucide-react";
+import { Users, Send, Settings, Trash2, Plus, Upload, Star, CheckCircle2, MessageSquare, ShoppingCart, Copy, Trophy, Timer, Clock } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -64,6 +64,8 @@ interface RewardItem {
   pointsCost: number;
   parentUserId: string;
   childUserId: string;
+  rewardType: string;
+  screenTimeMinutes: number | null;
   createdAt: string;
 }
 
@@ -114,6 +116,8 @@ export default function FamilyManagement() {
   const [rewardPointsCost, setRewardPointsCost] = useState("");
   const [rewardSelectedFile, setRewardSelectedFile] = useState<File | null>(null);
   const [rewardPreviewUrl, setRewardPreviewUrl] = useState<string>("");
+  const [rewardType, setRewardType] = useState<"screen_time" | "custom">("custom");
+  const [screenTimeMinutes, setScreenTimeMinutes] = useState<string>("");
   const [selectedChildForRedemptions, setSelectedChildForRedemptions] = useState<string>("");
   const [parentMessagingEnabled, setParentMessagingEnabled] = useState(true);
   const [parentPurchasesEnabled, setParentPurchasesEnabled] = useState(true);
@@ -605,6 +609,8 @@ export default function FamilyManagement() {
     setRewardPointsCost("");
     setRewardSelectedFile(null);
     setRewardPreviewUrl("");
+    setRewardType("custom");
+    setScreenTimeMinutes("");
   };
 
   const resetEditRewardForm = () => {
@@ -699,10 +705,35 @@ export default function FamilyManagement() {
   const handleRewardSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!selectedChildForRewards || !rewardItemName || !rewardPointsCost || !rewardSelectedFile) {
+    // Build the item name based on reward type
+    let finalItemName = rewardItemName;
+    if (rewardType === "screen_time" && screenTimeMinutes) {
+      finalItemName = `${screenTimeMinutes} Minutes Screen Time`;
+    }
+
+    if (!selectedChildForRewards || !finalItemName || !rewardPointsCost) {
       toast({
         title: "Error",
-        description: "Please fill in all fields and select an image",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // For screen time, we use the default icon, for custom we require an image
+    if (rewardType === "custom" && !rewardSelectedFile && !rewardPreviewUrl) {
+      toast({
+        title: "Error",
+        description: "Please select an image for the custom reward",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (rewardType === "screen_time" && !screenTimeMinutes) {
+      toast({
+        title: "Error",
+        description: "Please enter the amount of screen time in minutes",
         variant: "destructive",
       });
       return;
@@ -710,9 +741,15 @@ export default function FamilyManagement() {
 
     const formData = new FormData();
     formData.append("childUserId", selectedChildForRewards);
-    formData.append("itemName", rewardItemName);
+    formData.append("itemName", finalItemName);
     formData.append("pointsCost", rewardPointsCost);
-    formData.append("image", rewardSelectedFile);
+    formData.append("rewardType", rewardType);
+    if (rewardType === "screen_time") {
+      formData.append("screenTimeMinutes", screenTimeMinutes);
+    }
+    if (rewardSelectedFile) {
+      formData.append("image", rewardSelectedFile);
+    }
 
     createRewardItemMutation.mutate(formData);
   };
@@ -1297,12 +1334,21 @@ export default function FamilyManagement() {
                     {rewardItems.map((item) => (
                       <div key={item.id} className="flex flex-col gap-2">
                         <div className="w-[100px] h-[100px] relative bg-muted rounded-md overflow-hidden">
-                          <img
-                            src={item.imageUrl}
-                            alt={item.itemName}
-                            className="w-full h-full object-cover"
-                            data-testid={`img-reward-${item.id}`}
-                          />
+                          {item.imageUrl === "screen_time_default" ? (
+                            <div 
+                              className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600"
+                              data-testid={`img-reward-${item.id}`}
+                            >
+                              <Timer className="w-10 h-10 text-white" />
+                            </div>
+                          ) : (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.itemName}
+                              className="w-full h-full object-cover"
+                              data-testid={`img-reward-${item.id}`}
+                            />
+                          )}
                         </div>
                         <div className="flex flex-col gap-1 w-[100px]">
                           <p className="text-xs font-medium truncate" data-testid={`text-reward-name-${item.id}`}>
@@ -1508,7 +1554,7 @@ export default function FamilyManagement() {
 
       {/* Add Reward Item Dialog */}
       <Dialog open={showAddRewardDialog} onOpenChange={setShowAddRewardDialog}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add Reward Item</DialogTitle>
             <DialogDescription>
@@ -1517,17 +1563,92 @@ export default function FamilyManagement() {
           </DialogHeader>
 
           <form onSubmit={handleRewardSubmit} className="space-y-4">
+            {/* Standard Rewards Section */}
             <div>
-              <Label htmlFor="reward-item-name">Item Name</Label>
-              <Input
-                id="reward-item-name"
-                value={rewardItemName}
-                onChange={(e) => setRewardItemName(e.target.value)}
-                placeholder="e.g., Extra Screen Time"
-                required
-                data-testid="input-reward-name"
-              />
+              <Label className="text-sm font-medium">Standard Rewards</Label>
+              <p className="text-xs text-muted-foreground mb-2">Select a standard reward type or create a custom one</p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRewardType("screen_time");
+                    setRewardItemName("");
+                  }}
+                  className={`flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all ${
+                    rewardType === "screen_time" 
+                      ? "border-primary bg-primary/10" 
+                      : "border-muted hover:border-muted-foreground/50"
+                  }`}
+                  data-testid="button-select-screen-time"
+                >
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 ${
+                    rewardType === "screen_time" ? "bg-primary text-primary-foreground" : "bg-muted"
+                  }`}>
+                    <Timer className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-medium">Screen Time</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRewardType("custom");
+                    setScreenTimeMinutes("");
+                    setRewardItemName("");
+                  }}
+                  className={`flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all ${
+                    rewardType === "custom" 
+                      ? "border-primary bg-primary/10" 
+                      : "border-muted hover:border-muted-foreground/50"
+                  }`}
+                  data-testid="button-select-custom"
+                >
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 ${
+                    rewardType === "custom" ? "bg-primary text-primary-foreground" : "bg-muted"
+                  }`}>
+                    <Star className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-medium">Custom</span>
+                </button>
+              </div>
             </div>
+
+            {/* Screen Time Minutes - Only show when screen_time is selected */}
+            {rewardType === "screen_time" && (
+              <div>
+                <Label htmlFor="screen-time-minutes">Screen Time (Minutes)</Label>
+                <Input
+                  id="screen-time-minutes"
+                  type="number"
+                  min="1"
+                  value={screenTimeMinutes}
+                  onChange={(e) => setScreenTimeMinutes(e.target.value)}
+                  placeholder="e.g., 30"
+                  required
+                  data-testid="input-screen-time-minutes"
+                />
+                {screenTimeMinutes && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Reward name: <span className="font-medium">{screenTimeMinutes} Minutes Screen Time</span>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Item Name - Only show for custom rewards */}
+            {rewardType === "custom" && (
+              <div>
+                <Label htmlFor="reward-item-name">Item Name</Label>
+                <Input
+                  id="reward-item-name"
+                  value={rewardItemName}
+                  onChange={(e) => setRewardItemName(e.target.value)}
+                  placeholder="e.g., Ice Cream Trip"
+                  required
+                  data-testid="input-reward-name"
+                />
+              </div>
+            )}
 
             <div>
               <Label htmlFor="reward-points-cost">Points Cost</Label>
@@ -1543,10 +1664,34 @@ export default function FamilyManagement() {
               />
             </div>
 
+            {/* Reward Image - Show upload for custom, show preview for screen time */}
             <div>
-              <Label htmlFor="reward-image">Reward Image</Label>
+              <Label htmlFor="reward-image">Reward Image {rewardType === "screen_time" && "(Optional)"}</Label>
               <div className="mt-2">
-                {rewardPreviewUrl ? (
+                {rewardType === "screen_time" && !rewardPreviewUrl && !rewardSelectedFile ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-24 h-24 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                      <Timer className="w-12 h-12 text-white" />
+                    </div>
+                    <p className="text-xs text-muted-foreground">Default Screen Time icon will be used</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => document.getElementById("reward-image")?.click()}
+                    >
+                      Upload Custom Image
+                    </Button>
+                    <input
+                      id="reward-image"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleRewardFileChange}
+                      className="hidden"
+                      data-testid="input-reward-image"
+                    />
+                  </div>
+                ) : rewardPreviewUrl ? (
                   <div className="relative">
                     <img
                       src={rewardPreviewUrl}
@@ -1580,7 +1725,7 @@ export default function FamilyManagement() {
                       accept="image/*"
                       onChange={handleRewardFileChange}
                       className="hidden"
-                      required
+                      required={rewardType === "custom"}
                       data-testid="input-reward-image"
                     />
                   </label>

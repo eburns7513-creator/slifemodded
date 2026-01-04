@@ -7,7 +7,7 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, Star, Package, Check } from "lucide-react";
+import { ShoppingCart, Star, Package, Check, Timer } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,8 @@ interface RewardItem {
   pointsCost: number;
   parentUserId: string;
   childUserId: string;
+  rewardType: string;
+  screenTimeMinutes: number | null;
   createdAt: string;
 }
 
@@ -258,12 +260,21 @@ export default function RewardsStore() {
                 return (
                   <Card key={item.id} className="overflow-hidden">
                     <div className="aspect-square relative bg-muted">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.itemName}
-                        className="w-full h-full object-cover"
-                        data-testid={`img-reward-${item.id}`}
-                      />
+                      {item.imageUrl === "screen_time_default" ? (
+                        <div 
+                          className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600"
+                          data-testid={`img-reward-${item.id}`}
+                        >
+                          <Timer className="w-16 h-16 text-white" />
+                        </div>
+                      ) : (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.itemName}
+                          className="w-full h-full object-cover"
+                          data-testid={`img-reward-${item.id}`}
+                        />
+                      )}
                     </div>
                     <CardHeader>
                       <CardTitle className="text-lg" data-testid={`text-item-name-${item.id}`}>
@@ -317,12 +328,21 @@ export default function RewardsStore() {
                 return (
                   <Card key={item.id} className="overflow-hidden">
                     <div className="aspect-square relative bg-muted">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.itemName}
-                        className="w-full h-full object-cover"
-                        data-testid={`img-unredeemed-${item.id}`}
-                      />
+                      {item.imageUrl === "screen_time_default" ? (
+                        <div 
+                          className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600"
+                          data-testid={`img-unredeemed-${item.id}`}
+                        >
+                          <Timer className="w-16 h-16 text-white" />
+                        </div>
+                      ) : (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.itemName}
+                          className="w-full h-full object-cover"
+                          data-testid={`img-unredeemed-${item.id}`}
+                        />
+                      )}
                       <div className="absolute top-2 right-2 flex items-center gap-1">
                         <div className="bg-yellow-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
                           Ready
@@ -367,12 +387,21 @@ export default function RewardsStore() {
                 return (
                   <Card key={purchase.id} className="overflow-hidden opacity-75">
                     <div className="aspect-square relative bg-muted">
-                      <img
-                        src={purchase.item.imageUrl}
-                        alt={purchase.item.itemName}
-                        className="w-full h-full object-cover"
-                        data-testid={`img-redeemed-${purchase.id}`}
-                      />
+                      {purchase.item.imageUrl === "screen_time_default" ? (
+                        <div 
+                          className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600"
+                          data-testid={`img-redeemed-${purchase.id}`}
+                        >
+                          <Timer className="w-16 h-16 text-white" />
+                        </div>
+                      ) : (
+                        <img
+                          src={purchase.item.imageUrl}
+                          alt={purchase.item.itemName}
+                          className="w-full h-full object-cover"
+                          data-testid={`img-redeemed-${purchase.id}`}
+                        />
+                      )}
                       <div className="absolute top-2 right-2 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1">
                         <Check className="w-4 h-4" />
                         Redeemed
@@ -418,11 +447,17 @@ export default function RewardsStore() {
           {selectedItem && (
             <div className="py-4">
               <div className="w-40 h-40 relative bg-muted rounded-lg overflow-hidden mx-auto mb-4">
-                <img
-                  src={selectedItem.imageUrl}
-                  alt={selectedItem.itemName}
-                  className="w-full h-full object-cover"
-                />
+                {selectedItem.imageUrl === "screen_time_default" ? (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600">
+                    <Timer className="w-16 h-16 text-white" />
+                  </div>
+                ) : (
+                  <img
+                    src={selectedItem.imageUrl}
+                    alt={selectedItem.itemName}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               <div className="space-y-2">
                 <h3 className="font-semibold text-lg">{selectedItem.itemName}</h3>
@@ -477,11 +512,17 @@ export default function RewardsStore() {
           {selectedRedemption && selectedRedemption.item && (
             <div className="py-4">
               <div className="w-40 h-40 relative bg-muted rounded-lg overflow-hidden mx-auto mb-4">
-                <img
-                  src={selectedRedemption.item.imageUrl}
-                  alt={selectedRedemption.item.itemName}
-                  className="w-full h-full object-cover"
-                />
+                {selectedRedemption.item.imageUrl === "screen_time_default" ? (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600">
+                    <Timer className="w-16 h-16 text-white" />
+                  </div>
+                ) : (
+                  <img
+                    src={selectedRedemption.item.imageUrl}
+                    alt={selectedRedemption.item.itemName}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               <div className="space-y-2">
                 <h3 className="font-semibold text-lg">{selectedRedemption.item.itemName}</h3>
