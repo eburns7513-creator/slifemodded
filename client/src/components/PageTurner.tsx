@@ -383,28 +383,6 @@ export function PageTurner({
   const canGoBack = currentPage > 1;
   const canGoForward = currentPage <= pages.length; // Allow going forward from last page to quiz
 
-  // Show Error if Analysis Failed
-  if (analysisError) {
-    return (
-      <div className="relative w-full h-full flex items-center justify-center bg-background/95 backdrop-blur-sm">
-        <div className="max-w-md text-center space-y-4">
-          <XCircle className="w-12 h-12 text-red-500 mx-auto" />
-          <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
-          <p className="text-muted-foreground">{analysisError}</p>
-          <Button
-            onClick={() => {
-              setAnalysisError(null);
-              setShowAnalysisResults(false);
-            }}
-            data-testid="button-close-error"
-          >
-            Try Again
-          </Button>
-        </div>
-      </div>
-    );
-  }
-  
   // For per-page analysis, don't show results here - navigate to results page
   if (showAnalysisResults && analysisResult && narrationMode !== "reading-analysis") {
     return (
@@ -747,7 +725,42 @@ export function PageTurner({
       )}
 
       {/* Page Content */}
-      <div className="w-full h-full flex items-center justify-center p-4">
+      <div className="relative w-full h-full flex items-center justify-center p-4">
+        {/* Analysis Modal Overlay */}
+        {isAnalyzing && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm pointer-events-none rounded-lg">
+            <div className="flex flex-col items-center gap-4 text-center p-6 bg-card border rounded-xl shadow-2xl pointer-events-auto">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+              <div className="space-y-1">
+                <h3 className="text-xl font-heading font-bold" data-testid="text-analyzing-page">
+                  Analyzing Page {analyzingPageRef.current}
+                </h3>
+                <p className="text-muted-foreground">Processing your reading...</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Analysis Error Overlay */}
+        {analysisError && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm rounded-lg">
+            <div className="max-w-md text-center space-y-4 p-6 bg-card border rounded-xl shadow-2xl">
+              <XCircle className="w-12 h-12 text-red-500 mx-auto" />
+              <h3 className="text-xl font-heading font-semibold">Analysis Error</h3>
+              <p className="text-muted-foreground">{analysisError}</p>
+              <Button
+                onClick={() => {
+                  setAnalysisError(null);
+                  setShowAnalysisResults(false);
+                }}
+                data-testid="button-close-error"
+              >
+                Try Again
+              </Button>
+            </div>
+          </div>
+        )}
+
         {currentPageData ? (
           <>
             {/* Read limit message - show on ALL pages when read limit is reached */}
