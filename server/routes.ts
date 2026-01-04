@@ -6845,6 +6845,130 @@ Return a valid JSON object.
     }
   });
 
+  // ==================== Mobile App Endpoints ====================
+  
+  // GET endpoint for mobile app to retrieve unredeemed screen time rewards for a child
+  app.get("/api/mobile/screen-time-rewards/:childUserId", async (req, res) => {
+    try {
+      const { childUserId } = req.params;
+      const apiKey = req.headers["x-api-key"];
+      
+      // Basic API key validation for mobile app
+      if (!apiKey || apiKey !== process.env.MOBILE_APP_API_KEY) {
+        return res.status(401).json({ error: "Invalid API key" });
+      }
+      
+      if (!childUserId) {
+        return res.status(400).json({ error: "childUserId is required" });
+      }
+      
+      // Get all purchases for this child
+      const purchases = await storage.getRewardsPurchaseHistory(childUserId);
+      
+      // Get all redemptions for this child
+      const redemptions = await storage.getChildRedemptions(childUserId);
+      const redeemedPurchaseIds = new Set(redemptions.map(r => r.rewardPurchaseId));
+      
+      // Filter to only unredeemed screen time rewards
+      const unredeemedScreenTimeRewards = purchases
+        .filter(purchase => {
+          // Must not be redeemed
+          if (redeemedPurchaseIds.has(purchase.id)) return false;
+          // Must be a screen time reward
+          if (!purchase.item) return false;
+          return purchase.item.rewardType === "screen_time";
+        })
+        .map(purchase => ({
+          purchaseId: purchase.id,
+          itemId: purchase.item!.id,
+          itemName: purchase.item!.itemName,
+          screenTimeMinutes: purchase.item!.screenTimeMinutes,
+          icon: purchase.item!.imageUrl === "screen_time_default" ? "timer" : purchase.item!.imageUrl,
+          purchasedAt: purchase.purchasedAt,
+        }));
+      
+      res.json({
+        childUserId,
+        unredeemedCount: unredeemedScreenTimeRewards.length,
+        rewards: unredeemedScreenTimeRewards,
+      });
+    } catch (error) {
+      console.error("Error fetching screen time rewards for mobile:", error);
+      res.status(500).json({ error: "Failed to fetch screen time rewards" });
+    }
+  });
+  
+  // POST webhook for mobile app to redeem a screen time reward
+  app.post("/api/mobile/redeem-screen-time", async (req, res) => {
+    try {
+      const apiKey = req.headers["x-api-key"];
+      
+      // Basic API key validation for mobile app
+      if (!apiKey || apiKey !== process.env.MOBILE_APP_API_KEY) {
+        return res.status(401).json({ error: "Invalid API key" });
+      }
+      
+      const { purchaseId, childUserId } = req.body;
+      
+      if (!purchaseId || !childUserId) {
+        return res.status(400).json({ error: "purchaseId and childUserId are required" });
+      }
+      
+      // Verify the purchase belongs to this child and is a screen time reward
+      const purchases = await storage.getRewardsPurchaseHistory(childUserId);
+      const purchase = purchases.find(p => p.id === purchaseId);
+      
+      if (!purchase) {
+        return res.status(404).json({ error: "Purchase not found for this child" });
+      }
+      
+      if (!purchase.item || purchase.item.rewardType !== "screen_time") {
+        return res.status(400).json({ error: "This purchase is not a screen time reward" });
+      }
+      
+      // Check if already redeemed
+      const redemptions = await storage.getChildRedemptions(childUserId);
+      const alreadyRedeemed = redemptions.some(r => r.rewardPurchaseId === purchaseId);
+      
+      if (alreadyRedeemed) {
+        return res.status(400).json({ error: "This reward has already been redeemed" });
+      }
+      
+      // Redeem the reward
+      const redemption = await storage.redeemReward(childUserId, purchaseId);
+      
+      // Notify parent
+      const child = await storage.getUser(childUserId);
+      if (child && child.parentUserId) {
+        const fullName = [child.firstName, child.lastName].filter(Boolean).join(" ");
+        const childName = fullName || child.email.split("@")[0] || "Your child";
+        await storage.createNotification(
+          child.parentUserId,
+          "reward_redeemed",
+          `${childName} used ${purchase.item.itemName} from the mobile app`,
+          {
+            childUserId,
+            itemId: purchase.item.id,
+            itemName: purchase.item.itemName,
+            screenTimeMinutes: purchase.item.screenTimeMinutes,
+            redeemedVia: "mobile_app",
+          }
+        );
+      }
+      
+      res.json({
+        success: true,
+        redemptionId: redemption.id,
+        redeemedAt: redemption.redeemedAt,
+        itemName: purchase.item.itemName,
+        screenTimeMinutes: purchase.item.screenTimeMinutes,
+      });
+    } catch (error) {
+      console.error("Error redeeming screen time reward via mobile:", error);
+      res.status(500).json({ error: "Failed to redeem screen time reward" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
