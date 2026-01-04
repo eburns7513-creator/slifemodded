@@ -1,0 +1,110 @@
+This app will work with the Storylife Final web app in this account. Its purpose is to control screen time available to children for specific apps.
+
+The app will include the following functions:
+
+All endpoints require an API key passed in the x-api-key header.
+
+x-api-key: <MOBILE_APP_API_KEY>
+
+
+A Storylife login:
+
+1. username and password inputs
+2. A remember me function which remembers both the username and the password and prepopulates them in the inputs.
+3. A logged in as user bar across the top which displays First Name, Last Name  and account type of logged in user (display once user logged in)
+
+Login endpoint:
+
+
+POST /api/mobile/login
+Authenticates a parent or child account and returns user information.
+
+Request:
+
+{
+  "email": "user@example.com",
+  "password": "userpassword"
+}
+Response (Parent):
+
+{
+  "success": true,
+  "userId": "parent-uuid-123",
+  "email": "parent@example.com",
+  "accountType": "parent",
+  "firstName": "John",
+  "lastName": "Smith",
+  "parentUserId": null
+}
+Response (Child):
+
+{
+  "success": true,
+  "userId": "child-uuid-456",
+  "email": "child@example.com",
+  "accountType": "child",
+  "firstName": "Emma",
+  "lastName": "Smith",
+  "parentUserId": "parent-uuid-123"
+}
+
+The area under the logged in as bar functions differently based on account type logged in.
+
+If parent account:
+
+If the parent account is logged in then display a list of all apps installed on the phone with toggle switches (default off) and remember state of toggles when changed
+
+The purpose of the toggle is to select which apps require screen time to be accessible. Screen time will be covered below, for now the only thing to know is that when the toggle is turned on for an app then the child account user should required to enter a pin code set in the parent account settings for the app and when a child account has screen time available the pin will not be required.
+
+If no user is logged in then the app should require the pin code
+
+If child account is logged in then the get screentime api call should be made to retrieve available nonredeemed screen time rewards. Each reward should be listed as an individual item.
+
+Get Rewards API call: 
+
+GET /api/mobile/screen-time-rewards/:childUserId
+Retrieves all unredeemed screen time rewards for a child.
+
+Response:
+
+{
+  "childUserId": "abc123-child-user-id",
+  "unredeemedCount": 2,
+  "rewards": [
+    {
+      "purchaseId": "purchase-uuid-1",
+      "itemName": "30 Minutes Screen Time",
+      "screenTimeMinutes": 30,
+      "icon": "timer",
+      "purchasedAt": "2026-01-04T20:30:00.000Z"
+    }
+  ]
+}
+
+The child account logged in should be able to select a screen time reward to redeem and redeem it. When a screen time reward has been redeemed an API call should be made to redeem it in the web app database:
+
+
+POST /api/mobile/redeem-screen-time
+Redeems a screen time reward. Notifies the parent.
+
+Request:
+
+{
+  "purchaseId": "purchase-uuid-1",
+  "childUserId": "abc123-child-user-id"
+}
+Response:
+
+{
+  "success": true,
+  "redemptionId": "redemption-uuid-1",
+  "redeemedAt": "2026-01-04T21:00:00.000Z",
+  "itemName": "30 Minutes Screen Time",
+  "screenTimeMinutes": 30
+}
+
+
+When redeemed:
+
+1. A new API call should be made to display available screen time rewards
+2. A countdown should show for number of minutes included in the redeemed screen time reward (counting down)
