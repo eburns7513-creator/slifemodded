@@ -5,12 +5,14 @@ import { storage } from "./storage";
 import { getDb } from "../db";
 import multer from "multer";
 import path from "path";
+import fs from "fs";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import type { AuthRequest } from "./types";
 import PDFDocument from "pdfkit";
 import Epub from "epub-gen-memory";
 import { sql, and, eq, gte, lt, inArray } from "drizzle-orm";
+import AdmZip from "adm-zip";
 import { GoogleGenAI, Type } from "@google/genai";
 import {
   insertBookSchema,
@@ -754,6 +756,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         bookLanguage: req.body.bookLanguage || null,
         price: req.body.price || null,
         dialogueDelay: req.body.dialogueDelay ? parseInt(req.body.dialogueDelay) : 0,
+        templateId: req.body.templateId || null,
       };
 
       const validatedData = insertBookSchema.parse(bookData);
@@ -7011,6 +7014,256 @@ Return a valid JSON object.
     } catch (error) {
       console.error("Error redeeming screen time reward via mobile:", error);
       res.status(500).json({ error: "Failed to redeem screen time reward" });
+    }
+  });
+
+  // ============================================
+  // BOOK TEMPLATES API
+  // ============================================
+
+  // Get all templates (public + user's own)
+  app.get("/api/templates", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const templates = await storage.getBookTemplates(req.user!.id);
+      // Include asset counts for each template
+      const templatesWithCounts = await Promise.all(
+        templates.map(async (template) => {
+          const assets = await storage.getTemplateAssets(template.id);
+          const assetCounts = {
+            borders: assets.filter((a) => a.category === "border").length,
+            backgrounds: assets.filter((a) => a.category === "background").length,
+            characters: assets.filter((a) => a.category === "character").length,
+            additionalImages: assets.filter((a) => a.category === "additional_image").length,
+          };
+          return { ...template, assetCounts };
+        })
+      );
+      res.json(templatesWithCounts);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      res.status(500).json({ error: "Failed to fetch templates" });
+    }
+  });
+
+  // Get single template with all assets
+  app.get("/api/templates/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const template = await storage.getBookTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      const assets = await storage.getTemplateAssets(template.id);
+      const groupedAssets = {
+        borders: assets.filter((a) => a.category === "border"),
+        backgrounds: assets.filter((a) => a.category === "background"),
+        characters: assets.filter((a) => a.category === "character"),
+        additionalImages: assets.filter((a) => a.category === "additional_image"),
+      };
+      res.json({ ...template, assets: groupedAssets });
+    } catch (error) {
+      console.error("Error fetching template:", error);
+      res.status(500).json({ error: "Failed to fetch template" });
+    }
+  });
+
+  // Create new template (metadata only)
+  app.post("/api/templates", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { name, description, isPublic } = req.body;
+      if (!name) {
+        return res.status(400).json({ error: "Template name is required" });
+      }
+      const template = await storage.createBookTemplate({
+        name,
+        description: description || null,
+        ownerId: req.user!.id,
+        isPublic: isPublic || false,
+        thumbnailUrl: null,
+      });
+      res.status(201).json(template);
+    } catch (error) {
+      console.error("Error creating template:", error);
+      res.status(500).json({ error: "Failed to create template" });
+    }
+  });
+
+  // Upload zip file to create/update template with assets
+  app.post("/api/templates/upload", requireAuth as any, upload.single("file"), async (req: AuthRequest, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No zip file uploaded" });
+      }
+
+      const zipPath = req.file.path;
+      const zip = new AdmZip(zipPath);
+      const zipEntries = zip.getEntries();
+
+      // Extract template name from zip file name (without extension)
+      const templateName = req.body.name || path.basename(req.file.originalname, ".zip");
+
+      // Create the template first
+      const template = await storage.createBookTemplate({
+        name: templateName,
+        description: req.body.description || null,
+        ownerId: req.user!.id,
+        isPublic: req.body.isPublic === "true",
+        thumbnailUrl: null,
+      });
+
+      // Folder name to category mapping
+      const folderCategoryMap: Record<string, string> = {
+        borders: "border",
+        backgrounds: "background",
+        characters: "character",
+        "additional images": "additional_image",
+        "additional_images": "additional_image",
+        additionalimages: "additional_image",
+      };
+
+      // Extract and save assets
+      const assets: { category: string; label: string; fileUrl: string }[] = [];
+      const allowedExtensions = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"];
+
+      for (const entry of zipEntries) {
+        if (entry.isDirectory) continue;
+
+        const entryPath = entry.entryName;
+        const pathParts = entryPath.split("/").filter(Boolean);
+
+        // We expect: FolderName/FileName or just FileName at root level
+        if (pathParts.length < 1) continue;
+
+        // Get the folder name (first level)
+        const folderName = pathParts.length > 1 ? pathParts[0].toLowerCase() : null;
+        const fileName = pathParts[pathParts.length - 1];
+        const ext = path.extname(fileName).toLowerCase();
+
+        if (!allowedExtensions.includes(ext)) continue;
+
+        // Determine category from folder
+        let category = "additional_image"; // default
+        if (folderName && folderCategoryMap[folderName]) {
+          category = folderCategoryMap[folderName];
+        }
+
+        // Extract file and save to uploads
+        const uniqueFilename = `template-${template.id}-${Date.now()}-${Math.random().toString(36).substring(7)}${ext}`;
+        const outputPath = path.join("uploads", uniqueFilename);
+        
+        fs.writeFileSync(outputPath, entry.getData());
+
+        const fileUrl = `/uploads/${uniqueFilename}`;
+        const label = path.basename(fileName, ext);
+
+        assets.push({ category, label, fileUrl });
+
+        await storage.createTemplateAsset({
+          templateId: template.id,
+          category,
+          label,
+          fileUrl,
+          metadata: null,
+        });
+      }
+
+      // Clean up uploaded zip file
+      fs.unlinkSync(zipPath);
+
+      // Set thumbnail from first background or any first image
+      const firstBackground = assets.find((a) => a.category === "background");
+      const thumbnailUrl = firstBackground?.fileUrl || assets[0]?.fileUrl || null;
+      if (thumbnailUrl) {
+        await storage.updateBookTemplate(template.id, { thumbnailUrl });
+      }
+
+      res.status(201).json({
+        ...template,
+        thumbnailUrl,
+        assetCount: assets.length,
+        assetCounts: {
+          borders: assets.filter((a) => a.category === "border").length,
+          backgrounds: assets.filter((a) => a.category === "background").length,
+          characters: assets.filter((a) => a.category === "character").length,
+          additionalImages: assets.filter((a) => a.category === "additional_image").length,
+        },
+      });
+    } catch (error) {
+      console.error("Error uploading template:", error);
+      // Clean up zip file if it exists
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      res.status(500).json({ error: "Failed to upload template" });
+    }
+  });
+
+  // Update template
+  app.patch("/api/templates/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const template = await storage.getBookTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      if (template.ownerId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to update this template" });
+      }
+      const { name, description, isPublic } = req.body;
+      const updated = await storage.updateBookTemplate(req.params.id, {
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+        ...(isPublic !== undefined && { isPublic }),
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating template:", error);
+      res.status(500).json({ error: "Failed to update template" });
+    }
+  });
+
+  // Delete template
+  app.delete("/api/templates/:id", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const template = await storage.getBookTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      if (template.ownerId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to delete this template" });
+      }
+      
+      // Delete asset files from disk
+      const assets = await storage.getTemplateAssets(req.params.id);
+      for (const asset of assets) {
+        const filePath = path.join(".", asset.fileUrl);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      
+      await storage.deleteBookTemplate(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting template:", error);
+      res.status(500).json({ error: "Failed to delete template" });
+    }
+  });
+
+  // Get template assets by template ID
+  app.get("/api/templates/:id/assets", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const template = await storage.getBookTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      // Check if user has access (owner, public template, or admin)
+      if (!template.isPublic && template.ownerId !== req.user!.id && !req.user!.isAdmin) {
+        return res.status(403).json({ error: "Not authorized to access this template" });
+      }
+      const assets = await storage.getTemplateAssets(req.params.id);
+      res.json(assets);
+    } catch (error) {
+      console.error("Error fetching template assets:", error);
+      res.status(500).json({ error: "Failed to fetch template assets" });
     }
   });
 

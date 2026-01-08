@@ -1,4 +1,4 @@
-import { SectionPage, AudioSegment, SoundButton, Character, SoundEffect, type Image } from "@shared/schema";
+import { SectionPage, AudioSegment, SoundButton, Character, SoundEffect, TemplateAsset, type Image } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,7 @@ import { assignDialogueBoxNumbers, renumberDialogueBoxes, getNextDialogueBoxNumb
 interface SectionPageEditorProps {
   page?: SectionPage;
   sectionId: string;
+  templateId?: string;
   nextPageNumber?: number;
   characters: Character[];
   soundEffects: SoundEffect[];
@@ -645,6 +646,7 @@ const snapToGrid = (percentX: number, percentY: number, containerWidth: number, 
 export function SectionPageEditor({
   page,
   sectionId,
+  templateId,
   nextPageNumber,
   characters,
   soundEffects,
@@ -668,6 +670,25 @@ export function SectionPageEditor({
   const [hideOrderNumber, setHideOrderNumber] = useState(false);
   const [expandedDialogues, setExpandedDialogues] = useState<Set<number>>(new Set());
   const { toast } = useToast();
+
+  // Fetch template assets when a templateId is provided
+  const { data: templateAssets = [] } = useQuery<TemplateAsset[]>({
+    queryKey: ["/api/templates", templateId, "assets"],
+    queryFn: async () => {
+      if (!templateId) return [];
+      const res = await fetch(`/api/templates/${templateId}/assets`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!templateId,
+  });
+
+  // Group template assets by category
+  const templateBackgrounds = templateAssets.filter(a => a.category === "background");
+  const templateBorders = templateAssets.filter(a => a.category === "border");
+  const templateCharacters = templateAssets.filter(a => a.category === "character");
+  const templateAdditionalImages = templateAssets.filter(a => a.category === "additional_image");
+
   const [imagesCollapsed, setImagesCollapsed] = useState(true);
   const [pageSettingsCollapsed, setPageSettingsCollapsed] = useState(false);
   const [lastVoiceSourceType, setLastVoiceSourceType] = useState<"audio_file" | "speechify_voice">("audio_file");
@@ -2605,6 +2626,96 @@ export function SectionPageEditor({
                 <Images className="w-3 h-3" />
                 <span className="text-xs">My Images</span>
               </Button>
+              {templateId && templateAssets.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-1 h-8"
+                      data-testid="button-template-assets"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      <span className="text-xs">Template Assets</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-64 max-h-80 overflow-y-auto">
+                    {templateBackgrounds.length > 0 && (
+                      <>
+                        <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Backgrounds</div>
+                        <div className="grid grid-cols-3 gap-1 p-2">
+                          {templateBackgrounds.map((asset) => (
+                            <button
+                              key={asset.id}
+                              type="button"
+                              className="relative aspect-square overflow-hidden rounded border hover-elevate"
+                              onClick={() => handleImageBankSelect(asset.fileUrl)}
+                              data-testid={`template-asset-${asset.id}`}
+                            >
+                              <img src={asset.fileUrl} alt={asset.label} className="w-full h-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {templateBorders.length > 0 && (
+                      <>
+                        <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Borders</div>
+                        <div className="grid grid-cols-3 gap-1 p-2">
+                          {templateBorders.map((asset) => (
+                            <button
+                              key={asset.id}
+                              type="button"
+                              className="relative aspect-square overflow-hidden rounded border hover-elevate"
+                              onClick={() => handleImageBankSelect(asset.fileUrl)}
+                              data-testid={`template-asset-${asset.id}`}
+                            >
+                              <img src={asset.fileUrl} alt={asset.label} className="w-full h-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {templateCharacters.length > 0 && (
+                      <>
+                        <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Characters</div>
+                        <div className="grid grid-cols-3 gap-1 p-2">
+                          {templateCharacters.map((asset) => (
+                            <button
+                              key={asset.id}
+                              type="button"
+                              className="relative aspect-square overflow-hidden rounded border hover-elevate"
+                              onClick={() => handleImageBankSelect(asset.fileUrl)}
+                              data-testid={`template-asset-${asset.id}`}
+                            >
+                              <img src={asset.fileUrl} alt={asset.label} className="w-full h-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {templateAdditionalImages.length > 0 && (
+                      <>
+                        <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Additional Images</div>
+                        <div className="grid grid-cols-3 gap-1 p-2">
+                          {templateAdditionalImages.map((asset) => (
+                            <button
+                              key={asset.id}
+                              type="button"
+                              className="relative aspect-square overflow-hidden rounded border hover-elevate"
+                              onClick={() => handleImageBankSelect(asset.fileUrl)}
+                              data-testid={`template-asset-${asset.id}`}
+                            >
+                              <img src={asset.fileUrl} alt={asset.label} className="w-full h-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               <div className="flex items-center gap-1">
                 <Label htmlFor="page-background-color-header" className="text-xs whitespace-nowrap">BG:</Label>
                 <Input
