@@ -123,6 +123,12 @@ import {
   type ClassroomSignupCode,
   type InsertClassroomSignupCode,
   classroomSignupCodes,
+  type BookTemplate,
+  type InsertBookTemplate,
+  type TemplateAsset,
+  type InsertTemplateAsset,
+  bookTemplates,
+  templateAssets,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc, asc, inArray, ne, isNull } from "drizzle-orm";
@@ -343,6 +349,19 @@ export interface IStorage {
   markConversationMessagesAsRead(conversationId: string, userId: string): Promise<void>;
   deleteMessageConversation(conversationId: string): Promise<void>;
   clearConversationForUser(conversationId: string, userId: string): Promise<void>;
+
+  // Book Templates
+  getBookTemplates(userId?: string): Promise<BookTemplate[]>;
+  getBookTemplate(id: string): Promise<BookTemplate | undefined>;
+  createBookTemplate(template: InsertBookTemplate): Promise<BookTemplate>;
+  updateBookTemplate(id: string, template: Partial<BookTemplate>): Promise<BookTemplate>;
+  deleteBookTemplate(id: string): Promise<void>;
+  
+  // Template Assets
+  getTemplateAssets(templateId: string): Promise<TemplateAsset[]>;
+  createTemplateAsset(asset: InsertTemplateAsset): Promise<TemplateAsset>;
+  deleteTemplateAsset(id: string): Promise<void>;
+  deleteAllTemplateAssets(templateId: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -2664,6 +2683,86 @@ export class PgStorage implements IStorage {
         )
       );
     return result[0];
+  }
+
+  // Book Templates
+  async getBookTemplates(userId?: string): Promise<BookTemplate[]> {
+    if (userId) {
+      return getDb()
+        .select()
+        .from(bookTemplates)
+        .where(
+          or(
+            eq(bookTemplates.ownerId, userId),
+            eq(bookTemplates.isPublic, true)
+          )
+        )
+        .orderBy(desc(bookTemplates.createdAt));
+    }
+    return getDb()
+      .select()
+      .from(bookTemplates)
+      .where(eq(bookTemplates.isPublic, true))
+      .orderBy(desc(bookTemplates.createdAt));
+  }
+
+  async getBookTemplate(id: string): Promise<BookTemplate | undefined> {
+    const [template] = await getDb()
+      .select()
+      .from(bookTemplates)
+      .where(eq(bookTemplates.id, id));
+    return template;
+  }
+
+  async createBookTemplate(template: InsertBookTemplate): Promise<BookTemplate> {
+    const [created] = await getDb()
+      .insert(bookTemplates)
+      .values(template)
+      .returning();
+    return created;
+  }
+
+  async updateBookTemplate(id: string, template: Partial<BookTemplate>): Promise<BookTemplate> {
+    const [updated] = await getDb()
+      .update(bookTemplates)
+      .set(template)
+      .where(eq(bookTemplates.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteBookTemplate(id: string): Promise<void> {
+    await getDb()
+      .delete(bookTemplates)
+      .where(eq(bookTemplates.id, id));
+  }
+
+  // Template Assets
+  async getTemplateAssets(templateId: string): Promise<TemplateAsset[]> {
+    return getDb()
+      .select()
+      .from(templateAssets)
+      .where(eq(templateAssets.templateId, templateId));
+  }
+
+  async createTemplateAsset(asset: InsertTemplateAsset): Promise<TemplateAsset> {
+    const [created] = await getDb()
+      .insert(templateAssets)
+      .values(asset)
+      .returning();
+    return created;
+  }
+
+  async deleteTemplateAsset(id: string): Promise<void> {
+    await getDb()
+      .delete(templateAssets)
+      .where(eq(templateAssets.id, id));
+  }
+
+  async deleteAllTemplateAssets(templateId: string): Promise<void> {
+    await getDb()
+      .delete(templateAssets)
+      .where(eq(templateAssets.templateId, templateId));
   }
 
 }
