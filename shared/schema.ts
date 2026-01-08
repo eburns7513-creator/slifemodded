@@ -124,6 +124,7 @@ export const books = pgTable("books", {
   price: text("price"), // Book price in dollars
   dialogueDelay: integer("dialogue_delay").default(0), // Global delay in milliseconds between dialogue boxes during narration
   availableToChildren: boolean("available_to_children").notNull().default(false), // Parent can make books available to child accounts
+  templateId: varchar("template_id"), // Links to book template if created from template
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -728,3 +729,36 @@ export const readingAnalysisResults = pgTable("reading_analysis_results", {
 export const insertReadingAnalysisResultSchema = createInsertSchema(readingAnalysisResults).omit({ id: true, analyzedAt: true });
 export type InsertReadingAnalysisResult = z.infer<typeof insertReadingAnalysisResultSchema>;
 export type ReadingAnalysisResult = typeof readingAnalysisResults.$inferSelect;
+
+// Template asset category type
+export const templateAssetCategories = ["border", "background", "character", "additional_image"] as const;
+export type TemplateAssetCategory = typeof templateAssetCategories[number];
+
+// Book templates table - stores template metadata
+export const bookTemplates = pgTable("book_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  ownerId: varchar("owner_id").references(() => users.id, { onDelete: 'cascade' }),
+  isPublic: boolean("is_public").notNull().default(false),
+  thumbnailUrl: text("thumbnail_url"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertBookTemplateSchema = createInsertSchema(bookTemplates).omit({ id: true, createdAt: true });
+export type InsertBookTemplate = z.infer<typeof insertBookTemplateSchema>;
+export type BookTemplate = typeof bookTemplates.$inferSelect;
+
+// Template assets table - stores individual assets within a template
+export const templateAssets = pgTable("template_assets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  templateId: varchar("template_id").notNull().references(() => bookTemplates.id, { onDelete: 'cascade' }),
+  category: text("category").notNull(), // "border" | "background" | "character" | "additional_image"
+  label: text("label").notNull(),
+  fileUrl: text("file_url").notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+});
+
+export const insertTemplateAssetSchema = createInsertSchema(templateAssets).omit({ id: true });
+export type InsertTemplateAsset = z.infer<typeof insertTemplateAssetSchema>;
+export type TemplateAsset = typeof templateAssets.$inferSelect;
