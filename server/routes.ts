@@ -592,6 +592,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/meetings/potential-invitees", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      // Get children if user is parent
+      const children = await storage.getChildAccounts(userId);
+      // Get parent if user is child
+      const user = await storage.getUser(userId);
+      let parent = null;
+      if (user?.parentUserId) {
+        parent = await storage.getUser(user.parentUserId);
+      }
+      
+      const invitees = [
+        ...children.map(c => ({ id: c.id, email: c.email, firstName: c.firstName, lastName: c.lastName, type: 'child' })),
+        ...(parent ? [{ id: parent.id, email: parent.email, firstName: parent.firstName, lastName: parent.lastName, type: 'parent' }] : [])
+      ];
+      
+      res.json(invitees);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch potential invitees" });
+    }
+  });
+
+  app.post("/api/meetings/invite", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { meetingId, roomUrl, inviteeIds } = req.body;
+      const senderId = req.user!.id;
+      
+      if (!meetingId || !roomUrl || !inviteeIds || !Array.isArray(inviteeIds)) {
+        return res.status(400).json({ error: "Missing required invitation data" });
+      }
+
+      for (const inviteeId of inviteeIds) {
+        // Find existing conversation between these two users
+        let conversation = await storage.getConversationBetweenUsers(senderId, inviteeId);
+        if (!conversation) {
+          conversation = await storage.createConversation([senderId, inviteeId]);
+        }
+        
+        // Send the invitation message
+        await storage.createMessage({
+          conversationId: conversation.id,
+          senderId,
+          content: `I've invited you to a video reading session! Join here: ${roomUrl}`,
+          metadata: { type: 'meeting_invite', meetingId, roomUrl }
+        } as any);
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Invitation error:", error);
+      res.status(500).json({ error: "Failed to send invitations" });
+    }
+  });
+
   app.delete("/api/meetings/:meetingId", async (req, res) => {
     try {
       if (!process.env.WHEREBY_API_KEY) {

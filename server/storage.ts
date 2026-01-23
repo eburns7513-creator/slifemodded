@@ -334,6 +334,9 @@ export interface IStorage {
   getParentAllAssignments(parentUserId: string): Promise<ReadingListAssignment[]>;
   getReadingListsContainingBook(bookId: string): Promise<ReadingList[]>;
   isReadingListComplete(listId: string, userId: string): Promise<boolean>;
+  
+  getConversationBetweenUsers(user1Id: string, user2Id: string): Promise<MessageConversation | undefined>;
+  createConversation(participantIds: string[]): Promise<MessageConversation>;
 
   // List completion bonuses
   createListCompletionBonus(bonus: InsertListCompletionBonus): Promise<ListCompletionBonus>;
@@ -2501,6 +2504,48 @@ export class PgStorage implements IStorage {
   }
 
   // Messages
+  async getConversationBetweenUsers(user1Id: string, user2Id: string): Promise<MessageConversation | undefined> {
+    const user1Participations = await getDb()
+      .select({ conversationId: messageParticipants.conversationId })
+      .from(messageParticipants)
+      .where(eq(messageParticipants.userId, user1Id));
+
+    const user2Participations = await getDb()
+      .select({ conversationId: messageParticipants.conversationId })
+      .from(messageParticipants)
+      .where(eq(messageParticipants.userId, user2Id));
+
+    const user1ConvIds = user1Participations.map(p => p.conversationId);
+    const commonConvId = user2Participations.find(p => user1ConvIds.includes(p.conversationId))?.conversationId;
+
+    if (!commonConvId) return undefined;
+
+    const [conversation] = await getDb()
+      .select()
+      .from(messageConversations)
+      .where(eq(messageConversations.id, commonConvId));
+    
+    return conversation;
+  }
+
+  async createConversation(participantIds: string[]): Promise<MessageConversation> {
+    const [conversation] = await getDb()
+      .insert(messageConversations)
+      .values({})
+      .returning();
+
+    for (const userId of participantIds) {
+      await getDb()
+        .insert(messageParticipants)
+        .values({
+          conversationId: conversation.id,
+          userId,
+        });
+    }
+
+    return conversation;
+  }
+
   async createMessageConversation(conversation: InsertMessageConversation): Promise<MessageConversation> {
     const [result] = await getDb()
       .insert(messageConversations)
