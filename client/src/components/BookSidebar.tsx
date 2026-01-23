@@ -82,7 +82,16 @@ export function BookSidebar({
 
   const createMeetingMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/meetings");
+      const res = await fetch("/api/meetings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create meeting");
+      }
       return res.json();
     },
     onSuccess: (data) => {
