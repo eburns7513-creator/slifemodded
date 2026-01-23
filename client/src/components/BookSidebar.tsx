@@ -1,21 +1,31 @@
-import { Book, Page, Section, SectionPage, ReaderPage } from "@shared/schema";
+import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check, X } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check, X, Video, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { languages } from "@/lib/languages";
 import { translateText } from "@/lib/translation";
 import { FlagIcon } from "@/components/FlagIcon";
+import { apiRequest } from "@/lib/queryClient";
+import "@whereby.com/browser-sdk/embed";
+
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      'whereby-embed': any;
+    }
+  }
+}
 
 export type NarrationMode = "off" | "full-auto" | "manual-page-turn" | "reading-analysis";
 export type TranslationMode = "both" | "text-only" | "audio-only";
 
 interface BookSidebarProps {
   book: Book;
-  pages: ReaderPage[];
+  pages: any[];
   currentPage: number;
   onPageSelect: (pageNumber: number) => void;
   onClose: () => void;
@@ -68,6 +78,24 @@ export function BookSidebar({
   const [activeTab, setActiveTab] = useState<"book" | "video">("book");
   const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
   const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
+  const [roomUrl, setRoomUrl] = useState<string | null>(null);
+
+  const createMeetingMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/meetings");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setRoomUrl(data.hostRoomUrl);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to create meeting",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleCollapseToggle = (collapsed: boolean) => {
     setIsCollapsed(collapsed);
@@ -614,16 +642,43 @@ export function BookSidebar({
           </div>
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Languages className="w-8 h-8 text-primary" />
-          </div>
-          <div className="space-y-2">
-            <h3 className="font-heading text-xl">Video Reading Panel</h3>
-            <p className="text-sm text-muted-foreground">
-              Video call features are coming soon! This space will allow for interactive video reading sessions.
-            </p>
-          </div>
+        <div className="flex-1 flex flex-col p-4 space-y-4">
+          {!roomUrl && !createMeetingMutation.isPending && (
+            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                <Video className="w-8 h-8 text-primary" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-heading text-xl">Video Reading</h3>
+                <p className="text-sm text-muted-foreground">
+                  Start a video call to read this book together with a friend or family member.
+                </p>
+              </div>
+              <Button
+                onClick={() => createMeetingMutation.mutate()}
+                className="w-full py-6 text-lg font-heading hover-elevate active-elevate-2"
+                data-testid="button-start-meeting"
+              >
+                Start Meeting
+              </Button>
+            </div>
+          )}
+
+          {createMeetingMutation.isPending && (
+            <div className="flex-1 flex flex-col items-center justify-center space-y-4">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+              <p className="font-heading text-lg">Creating room...</p>
+            </div>
+          )}
+
+          {roomUrl && (
+            <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
+              <whereby-embed 
+                room={roomUrl} 
+                style={{ width: "100%", height: "100%", border: "none" }}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

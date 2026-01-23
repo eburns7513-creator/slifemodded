@@ -547,6 +547,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/meetings", async (req, res) => {
+    try {
+      if (!process.env.WHEREBY_API_KEY) {
+        return res.status(500).json({ message: "Whereby API key not configured" });
+      }
+
+      const endDate = new Date();
+      endDate.setHours(endDate.getHours() + 2);
+
+      const response = await fetch("https://api.whereby.dev/v1/meetings", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${process.env.WHEREBY_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          endDate: endDate.toISOString(),
+          isLocked: false,
+          roomMode: "normal",
+          roomNamePrefix: "SL",
+          roomNamePattern: "human-short",
+          fields: ["hostRoomUrl"]
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Whereby API error:", errorData);
+        throw new Error("Failed to create Whereby meeting");
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (error: any) {
+      console.error("Meeting creation error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Tags
   app.get("/api/tags/frequent", async (req, res) => {
     try {
