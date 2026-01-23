@@ -79,6 +79,7 @@ export function BookSidebar({
   const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
   const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
+  const [meetingId, setMeetingId] = useState<string | null>(null);
 
   const createMeetingMutation = useMutation({
     mutationFn: async () => {
@@ -96,6 +97,7 @@ export function BookSidebar({
     },
     onSuccess: (data) => {
       setRoomUrl(data.hostRoomUrl);
+      setMeetingId(data.meetingId);
     },
     onError: (error: any) => {
       toast({
@@ -105,6 +107,53 @@ export function BookSidebar({
       });
     },
   });
+
+  const deleteMeetingMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/meetings/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete meeting");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      setRoomUrl(null);
+      setMeetingId(null);
+      toast({
+        title: "Meeting ended",
+        description: "The video call has been closed.",
+      });
+    },
+  });
+
+  useEffect(() => {
+    if (!roomUrl || !meetingId) return;
+
+    const handleMeetingEnd = () => {
+      if (meetingId) {
+        deleteMeetingMutation.mutate(meetingId);
+      }
+    };
+
+    const handleReady = () => {
+      console.log("Whereby meeting ready");
+    };
+
+    const elm = document.querySelector("whereby-embed");
+    if (elm) {
+      elm.addEventListener("ready", handleReady);
+      elm.addEventListener("meeting_end", handleMeetingEnd);
+    }
+
+    return () => {
+      if (elm) {
+        elm.removeEventListener("ready", handleReady);
+        elm.removeEventListener("meeting_end", handleMeetingEnd);
+      }
+    };
+  }, [roomUrl, meetingId]);
 
   const handleCollapseToggle = (collapsed: boolean) => {
     setIsCollapsed(collapsed);

@@ -568,7 +568,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           roomMode: "normal",
           roomNamePrefix: "SL",
           roomNamePattern: "human-short",
-          fields: ["hostRoomUrl"]
+          fields: ["hostRoomUrl", "roomUrl"]
         })
       });
 
@@ -579,9 +579,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const data = await response.json();
-      res.json(data);
+      res.json({
+        meetingId: data.meetingId,
+        roomUrl: data.roomUrl,
+        hostRoomUrl: data.hostRoomUrl,
+        startDate: data.startDate,
+        endDate: data.endDate
+      });
     } catch (error: any) {
       console.error("Meeting creation error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/meetings/:meetingId", async (req, res) => {
+    try {
+      if (!process.env.WHEREBY_API_KEY) {
+        throw new Error("WHEREBY_API_KEY is not configured");
+      }
+
+      const response = await fetch(`https://api.whereby.dev/v1/meetings/${req.params.meetingId}`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${process.env.WHEREBY_API_KEY}`,
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to delete Whereby meeting");
+      }
+
+      res.json({ message: "Meeting deleted successfully" });
+    } catch (error: any) {
+      console.error("Whereby Delete Error:", error);
       res.status(500).json({ message: error.message });
     }
   });
