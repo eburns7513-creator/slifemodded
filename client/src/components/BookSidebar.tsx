@@ -676,6 +676,26 @@ export function BookSidebar({
                     Narration Off
                   </button>
                   <button
+                    onClick={() => onNarrationModeChange("full-auto")}
+                    className={`px-2 py-2 text-xs rounded-md border transition-colors ${
+                      narrationMode === "full-auto"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "hover-elevate active-elevate-2 border-border"
+                    }`}
+                  >
+                    Full Auto
+                  </button>
+                  <button
+                    onClick={() => onNarrationModeChange("manual-page-turn")}
+                    className={`px-2 py-2 text-xs rounded-md border transition-colors ${
+                      narrationMode === "manual-page-turn"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "hover-elevate active-elevate-2 border-border"
+                    }`}
+                  >
+                    Manual Turn
+                  </button>
+                  <button
                     onClick={() => onNarrationModeChange("reading-analysis")}
                     className={`px-2 py-2 text-xs rounded-md border transition-colors ${
                       narrationMode === "reading-analysis"
