@@ -65,6 +65,7 @@ export function BookSidebar({
   currentReadsCount = 0,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState<"book" | "video">("book");
   const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
   const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
 
@@ -85,10 +86,8 @@ export function BookSidebar({
     enabled: !!book.id,
   });
 
-  // Use pages from the pages prop (already renumbered correctly) instead of fetching separately
   const allSectionPages = pages.filter((p: any) => !p.isCoverPage && p.sectionId);
 
-  // Auto-expand section containing current page
   useEffect(() => {
     if (allSectionPages.length > 0 && sections.length > 0) {
       const currentPageData = allSectionPages.find(p => p.pageNumber === currentPage);
@@ -98,7 +97,6 @@ export function BookSidebar({
     }
   }, [currentPage, allSectionPages, sections, pages]);
 
-  // Translate narration messages when languages are selected
   useEffect(() => {
     const translateMessages = async () => {
       if (translateFrom && translateTo && narrationInfo?.isConsistent && narrationInfo.type !== 'none') {
@@ -224,502 +222,410 @@ export function BookSidebar({
 
   return (
     <div className="w-full h-full bg-card border-r flex flex-col">
-      <div className="p-4 border-b">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
-                {book.title}
-              </h2>
-              {onToggleFavorite && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => onToggleFavorite(book)}
-                  data-testid="button-sidebar-favorite"
-                  className="shrink-0"
-                >
-                  <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-                </Button>
-              )}
-            </div>
-          </div>
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => handleCollapseToggle(true)}
-            data-testid="button-collapse-sidebar"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-        </div>
-        {book.category && (
-          <p className="text-xs text-muted-foreground mb-1" data-testid="text-sidebar-category">
-            {book.category}
-          </p>
-        )}
-        {book.tags && book.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1" data-testid="div-sidebar-tags">
-            {book.tags.map((tag, idx) => (
-              <span 
-                key={idx} 
-                className="text-xs bg-muted px-2 py-0.5 rounded-md"
-                data-testid={`tag-sidebar-${idx}`}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="flex gap-2 mt-3">
-          {(() => {
-            const numericPrice = typeof book.price === 'string' 
-              ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
-              : typeof book.price === 'number' 
-              ? book.price 
-              : 0;
-            return numericPrice > 0 && onAddToCart && !isPurchased;
-          })() && (
-            <Button
-              variant="default"
-              size="sm"
-              className="flex-1 min-w-0"
-              onClick={() => onAddToCart?.(book)}
-              data-testid="button-sidebar-add-to-cart"
-            >
-              <ShoppingCart className="w-4 h-4 mr-2 shrink-0" />
-              <span className="truncate">Add to Cart (${book.price})</span>
-            </Button>
-          )}
-          {isPurchased && (
-            <Button
-              variant="default"
-              size="sm"
-              className="flex-1 bg-green-600 hover:bg-green-700 border-green-600"
-              disabled
-              data-testid="button-sidebar-purchased"
-            >
-              <Check className="w-4 h-4 mr-2" />
-              Purchased
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <ScrollArea className="flex-1">
-        <div className="p-2 space-y-2">
-          {/* Info messages */}
-          {!infoMessagesDismissed && (() => {
-            const hasNarrationMessage = !narrationInfo?.type || (narrationInfo?.type && !narrationInfo?.isConsistent);
-            const hasReadLimitMessage = !isPurchased && book.accessType !== 'unlimited' && (
-              book.accessType === 'purchase_only' || 
-              (book.readLimitType === 'reads' && book.maxReads) || 
-              (book.readLimitType === 'pages' && book.maxPages)
-            );
-            const hasPublicationMessage = !book.isPublic;
-            const hasMessages = hasNarrationMessage || hasReadLimitMessage || hasPublicationMessage;
-            
-            return hasMessages && (
-              <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md relative">
-                <button
-                  onClick={() => setInfoMessagesDismissed(true)}
-                  className="absolute top-2 right-2 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/20 rounded p-1"
-                  data-testid="button-dismiss-info"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-                <div className="space-y-2 text-xs text-yellow-600 dark:text-yellow-400 font-medium pr-6">
-                  {/* Narration message */}
-                  {!narrationInfo?.type && (
-                    <p>The author has not provided narration, default narration is provided by Storylife.</p>
-                  )}
-                  {narrationInfo?.type && !narrationInfo?.isConsistent && (
-                    <p>Narration options are limited because narration is not consistent across all pages.</p>
-                  )}
-                  
-                  {/* Read limitations */}
-                  {!isPurchased && book.accessType === 'purchase_only' && (
-                    <p>
-                      The author has required purchase to read this book.
-                    </p>
-                  )}
-                  {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'reads' && book.maxReads && (
-                    <p>
-                      The author has limited this book to {book.maxReads} {book.maxReads === 1 ? 'reading' : 'readings'} without purchase. 
-                      You have {Math.max(0, book.maxReads - currentReadsCount)} {Math.max(0, book.maxReads - currentReadsCount) === 1 ? 'reading' : 'readings'} remaining.
-                    </p>
-                  )}
-                  {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'pages' && book.maxPages && (
-                    <p>
-                      The author has limited readings of this book to {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} without purchase.
-                    </p>
-                  )}
-                  
-                  {/* Publication status */}
-                  {!book.isPublic && book.approvalStatus !== 'pending_approval' && (
-                    <p>You have not yet made this book public.</p>
-                  )}
-                  {!book.isPublic && book.approvalStatus === 'pending_approval' && (
-                    <p>This book is pending public approval by Storylife.</p>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
-          
-          {/* Book Cover entry */}
-          {pages.some((p: any) => p.isCoverPage) && (
-            <button
-              onClick={() => {
-                const coverPage = pages.find((p: any) => p.isCoverPage);
-                if (coverPage) onPageSelect(coverPage.pageNumber);
-              }}
-              className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
-                pages.find((p: any) => p.isCoverPage)?.pageNumber === currentPage
-                  ? "bg-green-500 text-white"
-                  : "hover-elevate active-elevate-2 text-foreground"
-              }`}
-              data-testid="button-book-cover"
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span className="flex-1 text-left">Book Cover</span>
-            </button>
-          )}
-          
-          {sections
-            .sort((a, b) => a.order - b.order)
-            .map((section) => {
-              const isExpanded = expandedSections.has(section.id);
-              const sectionPages = allSectionPages.filter(p => p.sectionId === section.id);
-              
-              // Check if current page is a cover page
-              const isOnCoverPage = pages.some((p: any) => p.isCoverPage && p.pageNumber === currentPage);
-              
-              // Only highlight section/pages if we're NOT on the cover page
-              const isSectionPageCurrent = !isOnCoverPage && section.displaySectionPage && sectionPages[0] && sectionPages[0].pageNumber === currentPage;
-              const isCurrentSection = !isOnCoverPage && (sectionPages.some(p => p.pageNumber === currentPage) || isSectionPageCurrent);
-              
-              return (
-                <div key={section.id} className="space-y-1">
-                  <div className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
-                      isCurrentSection
-                        ? "bg-green-500 text-white"
-                        : "hover-elevate active-elevate-2 text-foreground"
-                    }`}>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSection(section.id);
-                      }}
-                      className="shrink-0"
-                      data-testid={`button-toggle-section-${section.id}`}
-                    >
-                      {isExpanded ? (
-                        <ChevronDown className="w-4 h-4" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (section.displaySectionPage && sectionPages[0]) {
-                          onPageSelect(sectionPages[0].pageNumber);
-                        }
-                        toggleSection(section.id);
-                      }}
-                      className="flex-1 text-left"
-                      data-testid={`button-section-${section.id}`}
-                    >
-                      <span>{section.title}</span>
-                    </button>
-                  </div>
-                  
-                  {isExpanded && (
-                    <div className="ml-4 space-y-1">
-                      {sectionPages.map((page, index) => {
-                        if (section.displaySectionPage && index === 0) return null;
-                        return (
-                          <button
-                            key={page.id}
-                            onClick={() => onPageSelect(page.pageNumber)}
-                            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
-                              !isOnCoverPage && currentPage === page.pageNumber
-                                ? "bg-green-500 text-white"
-                                : "hover-elevate active-elevate-2"
-                            }`}
-                            data-testid={`button-page-${page.pageNumber}`}
-                          >
-                            <p className="text-sm">Page {(page as any).contentPageNumber || page.pageNumber}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-        </div>
-      </ScrollArea>
-
-      <div className="p-4 border-t space-y-3">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Languages className="w-4 h-4" />
-              <span>Translation</span>
-            </div>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              onClick={() => setIsTranslationExpanded(!isTranslationExpanded)}
-              data-testid="button-toggle-translation"
-              className="h-6 w-6"
-            >
-              {isTranslationExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </Button>
-          </div>
-          {isTranslationExpanded && (
-          <>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">From</label>
-              <Select
-                value={translateFrom}
-                onValueChange={(value) => onTranslateFromChange?.(value)}
-              >
-                <SelectTrigger data-testid="select-translate-from" className="h-9">
-                  {translateFrom ? (
-                    <span className="flex items-center">
-                      {(() => {
-                        const lang = languages.find(l => l.code === translateFrom);
-                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" /> : null;
-                      })()}
-                      <span>{languages.find(l => l.code === translateFrom)?.name}</span>
-                    </span>
-                  ) : (
-                    <SelectValue placeholder="Select language" />
-                  )}
-                </SelectTrigger>
-                <SelectContent>
-                  {languages.map((lang) => (
-                    <SelectItem key={lang.code} value={lang.code}>
-                      <span className="flex items-center">
-                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" />
-                        <span>{lang.name}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">To</label>
-              <Select
-                value={translateTo}
-                onValueChange={(value) => onTranslateToChange?.(value)}
-              >
-                <SelectTrigger data-testid="select-translate-to" className="h-9">
-                  {translateTo ? (
-                    <span className="flex items-center">
-                      {(() => {
-                        const lang = languages.find(l => l.code === translateTo);
-                        return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" /> : null;
-                      })()}
-                      <span>{languages.find(l => l.code === translateTo)?.name}</span>
-                    </span>
-                  ) : (
-                    <SelectValue placeholder="Select language" />
-                  )}
-                </SelectTrigger>
-                <SelectContent>
-                  {languages.map((lang) => (
-                    <SelectItem key={lang.code} value={lang.code}>
-                      <span className="flex items-center">
-                        <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" />
-                        <span>{lang.name}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          
-          {/* Translation Options - Only show after translation is complete */}
-          {translateFrom && translateTo && isTranslationComplete && narrationInfo?.isConsistent && narrationInfo.type !== 'none' && (
-            <div className="mt-2 space-y-2">
-              {/* Translation Mode Buttons */}
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    onTranslationModeChange?.(translationMode === "text-only" ? "both" : "text-only");
-                  }}
-                  className={`flex items-center justify-start gap-1.5 ${
-                    translationMode === "text-only" 
-                      ? "bg-sky-400/20 text-sky-700 dark:text-sky-300 border-sky-400/50" 
-                      : ""
-                  }`}
-                  aria-pressed={translationMode === "text-only"}
-                  data-testid="button-translate-text-only"
-                >
-                  <span className="text-xs truncate">Translate only text to</span>
-                  {(() => {
-                    const lang = languages.find(l => l.code === translateTo);
-                    return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 shrink-0" /> : null;
-                  })()}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    onTranslationModeChange?.(translationMode === "audio-only" ? "both" : "audio-only");
-                  }}
-                  className={`flex items-center justify-start gap-1.5 ${
-                    translationMode === "audio-only" 
-                      ? "bg-sky-400/20 text-sky-700 dark:text-sky-300 border-sky-400/50" 
-                      : ""
-                  }`}
-                  aria-pressed={translationMode === "audio-only"}
-                  data-testid="button-translate-audio-only"
-                >
-                  <span className="text-xs truncate">Translate only audio to</span>
-                  {(() => {
-                    const lang = languages.find(l => l.code === translateTo);
-                    return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 shrink-0" /> : null;
-                  })()}
-                </Button>
-              </div>
-            </div>
-          )}
-          </>
-          )}
-        </div>
-
-        {(book.enablePdfExport || book.enableEbookExport || book.enableKindleExport) && (
-          <div className="space-y-2">
-            <div className="text-sm font-semibold text-foreground">Export Options</div>
-            <div className="grid grid-cols-2 gap-2">
-              {book.enablePdfExport && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExportPdf}
-                  className="w-full"
-                  data-testid="button-export-pdf"
-                >
-                  <FileText className="w-4 h-4 mr-2" />
-                  PDF
-                </Button>
-              )}
-              {book.enableEbookExport && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExportEbook}
-                  className="w-full"
-                  data-testid="button-export-ebook"
-                >
-                  <BookMarked className="w-4 h-4 mr-2" />
-                  EPUB
-                </Button>
-              )}
-              {book.enableKindleExport && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExportKindle}
-                  className="w-full"
-                  data-testid="button-export-kindle"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Kindle
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-        
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold text-foreground">Narration Mode</div>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              onClick={() => setIsNarrationExpanded(!isNarrationExpanded)}
-              data-testid="button-toggle-narration"
-              className="h-6 w-6"
-            >
-              {isNarrationExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </Button>
-          </div>
-          {isNarrationExpanded && (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => onNarrationModeChange("off")}
-              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                narrationMode === "off"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "hover-elevate active-elevate-2 border-border"
-              }`}
-              data-testid="button-narration-mode-off"
-            >
-              Narration Off
-            </button>
-            <button
-              onClick={() => onNarrationModeChange("reading-analysis")}
-              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                narrationMode === "reading-analysis"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "hover-elevate active-elevate-2 border-border"
-              }`}
-              data-testid="button-narration-mode-reading-analysis"
-            >
-              Reading Analysis
-            </button>
-            <button
-              onClick={() => onNarrationModeChange("full-auto")}
-              disabled={!narrationInfo?.isConsistent && narrationInfo?.type !== 'none'}
-              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                narrationMode === "full-auto"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : !narrationInfo?.isConsistent && narrationInfo?.type !== 'none'
-                  ? "opacity-50 cursor-not-allowed border-border"
-                  : "hover-elevate active-elevate-2 border-border"
-              }`}
-              data-testid="button-narration-mode-full-auto"
-            >
-              Full Auto Play
-            </button>
-            <button
-              onClick={() => onNarrationModeChange("manual-page-turn")}
-              disabled={!narrationInfo?.isConsistent && narrationInfo?.type !== 'none'}
-              className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                narrationMode === "manual-page-turn"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : !narrationInfo?.isConsistent && narrationInfo?.type !== 'none'
-                  ? "opacity-50 cursor-not-allowed border-border"
-                  : "hover-elevate active-elevate-2 border-border"
-              }`}
-              data-testid="button-narration-mode-manual-page-turn"
-            >
-              Manual Page Turn
-            </button>
-          </div>
-          )}
-        </div>
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={onClose}
-          data-testid="button-close-book"
+      <div className="flex border-b">
+        <button
+          onClick={() => setActiveTab("book")}
+          className={`flex-1 py-3 text-sm font-heading transition-colors ${
+            activeTab === "book"
+              ? "bg-green-600 text-white"
+              : "bg-muted text-muted-foreground hover:bg-muted/80"
+          }`}
+          data-testid="button-tab-book"
         >
-          Close Book
-        </Button>
+          Book Panel
+        </button>
+        <button
+          onClick={() => setActiveTab("video")}
+          className={`flex-1 py-3 text-sm font-heading transition-colors ${
+            activeTab === "video"
+              ? "bg-green-600 text-white"
+              : "bg-muted text-muted-foreground hover:bg-muted/80"
+          }`}
+          data-testid="button-tab-video"
+        >
+          Video Reading
+        </button>
       </div>
+
+      {activeTab === "book" ? (
+        <>
+          <div className="p-4 border-b">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
+                    {book.title}
+                  </h2>
+                  {onToggleFavorite && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onToggleFavorite(book)}
+                      data-testid="button-sidebar-favorite"
+                      className="shrink-0"
+                    >
+                      <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => handleCollapseToggle(true)}
+                data-testid="button-collapse-sidebar"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+            </div>
+            {book.category && (
+              <p className="text-xs text-muted-foreground mb-1" data-testid="text-sidebar-category">
+                {book.category}
+              </p>
+            )}
+            {book.tags && book.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1" data-testid="div-sidebar-tags">
+                {book.tags.map((tag, idx) => (
+                  <span 
+                    key={idx} 
+                    className="text-xs bg-muted px-2 py-0.5 rounded-md"
+                    data-testid={`tag-sidebar-${idx}`}
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2 mt-3">
+              {(() => {
+                const numericPrice = typeof book.price === 'string' 
+                  ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
+                  : typeof book.price === 'number' 
+                  ? book.price 
+                  : 0;
+                return numericPrice > 0 && onAddToCart && !isPurchased;
+              })() && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="flex-1 min-w-0"
+                  onClick={() => onAddToCart?.(book)}
+                  data-testid="button-sidebar-add-to-cart"
+                >
+                  <ShoppingCart className="w-4 h-4 mr-2 shrink-0" />
+                  <span className="truncate">Add to Cart (${book.price})</span>
+                </Button>
+              )}
+              {isPurchased && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="flex-1 bg-green-600 hover:bg-green-700 border-green-600"
+                  disabled
+                  data-testid="button-sidebar-purchased"
+                >
+                  <Check className="w-4 h-4 mr-2" />
+                  Purchased
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <ScrollArea className="flex-1">
+            <div className="p-2 space-y-2">
+              {!infoMessagesDismissed && (() => {
+                const hasNarrationMessage = !narrationInfo?.type || (narrationInfo?.type && !narrationInfo?.isConsistent);
+                const hasReadLimitMessage = !isPurchased && book.accessType !== 'unlimited' && (
+                  book.accessType === 'purchase_only' || 
+                  (book.readLimitType === 'reads' && book.maxReads) || 
+                  (book.readLimitType === 'pages' && book.maxPages)
+                );
+                const hasPublicationMessage = !book.isPublic;
+                const hasMessages = hasNarrationMessage || hasReadLimitMessage || hasPublicationMessage;
+                
+                return hasMessages && (
+                  <div className="p-3 mb-2 bg-yellow-500/10 border border-yellow-500/30 rounded-md relative">
+                    <button
+                      onClick={() => setInfoMessagesDismissed(true)}
+                      className="absolute top-2 right-2 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/20 rounded p-1"
+                      data-testid="button-dismiss-info"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                    <div className="space-y-2 text-xs text-yellow-600 dark:text-yellow-400 font-medium pr-6">
+                      {!narrationInfo?.type && (
+                        <p>The author has not provided narration, default narration is provided by Storylife.</p>
+                      )}
+                      {narrationInfo?.type && !narrationInfo?.isConsistent && (
+                        <p>Narration options are limited because narration is not consistent across all pages.</p>
+                      )}
+                      
+                      {!isPurchased && book.accessType === 'purchase_only' && (
+                        <p>
+                          The author has required purchase to read this book.
+                        </p>
+                      )}
+                      {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'reads' && book.maxReads && (
+                        <p>
+                          The author has limited this book to {book.maxReads} {book.maxReads === 1 ? 'reading' : 'readings'} without purchase. 
+                          You have {Math.max(0, book.maxReads - currentReadsCount)} {Math.max(0, book.maxReads - currentReadsCount) === 1 ? 'reading' : 'readings'} remaining.
+                        </p>
+                      )}
+                      {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'pages' && book.maxPages && (
+                        <p>
+                          The author has limited readings of this book to {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} without purchase.
+                        </p>
+                      )}
+                      
+                      {!book.isPublic && book.approvalStatus !== 'pending_approval' && (
+                        <p>You have not yet made this book public.</p>
+                      )}
+                      {!book.isPublic && book.approvalStatus === 'pending_approval' && (
+                        <p>This book is pending public approval by Storylife.</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+              
+              {pages.some((p: any) => p.isCoverPage) && (
+                <button
+                  onClick={() => {
+                    const coverPage = pages.find((p: any) => p.isCoverPage);
+                    if (coverPage) onPageSelect(coverPage.pageNumber);
+                  }}
+                  className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
+                    pages.find((p: any) => p.isCoverPage)?.pageNumber === currentPage
+                      ? "bg-green-500 text-white"
+                      : "hover-elevate active-elevate-2 text-foreground"
+                  }`}
+                  data-testid="button-book-cover"
+                >
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span className="flex-1 text-left">Book Cover</span>
+                </button>
+              )}
+              
+              {sections
+                .sort((a, b) => a.order - b.order)
+                .map((section) => {
+                  const isExpanded = expandedSections.has(section.id);
+                  const sectionPages = allSectionPages.filter(p => p.sectionId === section.id);
+                  const isOnCoverPage = pages.some((p: any) => p.isCoverPage && p.pageNumber === currentPage);
+                  const isSectionPageCurrent = !isOnCoverPage && (section as any).displaySectionPage && sectionPages[0] && sectionPages[0].pageNumber === currentPage;
+                  const isCurrentSection = !isOnCoverPage && (sectionPages.some(p => p.pageNumber === currentPage) || isSectionPageCurrent);
+                  
+                  return (
+                    <div key={section.id} className="space-y-1">
+                      <div className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
+                          isCurrentSection
+                            ? "bg-green-500 text-white"
+                            : "hover-elevate active-elevate-2 text-foreground"
+                        }`}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSection(section.id);
+                          }}
+                          className="shrink-0"
+                          data-testid={`button-toggle-section-${section.id}`}
+                        >
+                          {isExpanded ? (
+                            <ChevronDown className="w-4 h-4" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" />
+                          )}
+                        </button>
+                        <button
+                          onClick={() => {
+                            if ((section as any).displaySectionPage && sectionPages[0]) {
+                              onPageSelect(sectionPages[0].pageNumber);
+                            }
+                            toggleSection(section.id);
+                          }}
+                          className="flex-1 text-left"
+                          data-testid={`button-section-${section.id}`}
+                        >
+                          <span>{section.title}</span>
+                        </button>
+                      </div>
+                      
+                      {isExpanded && (
+                        <div className="ml-4 space-y-1">
+                          {sectionPages.map((page, index) => {
+                            if ((section as any).displaySectionPage && index === 0) return null;
+                            return (
+                              <button
+                                key={page.id}
+                                onClick={() => onPageSelect(page.pageNumber)}
+                                className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+                                  !isOnCoverPage && currentPage === page.pageNumber
+                                    ? "bg-green-500 text-white"
+                                    : "hover-elevate active-elevate-2"
+                                }`}
+                                data-testid={`button-page-${page.pageNumber}`}
+                              >
+                                <p className="text-sm">Page {(page as any).contentPageNumber || page.pageNumber}</p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </ScrollArea>
+
+          <div className="p-4 border-t space-y-3">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Languages className="w-4 h-4" />
+                  <span>Translation</span>
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setIsTranslationExpanded(!isTranslationExpanded)}
+                  data-testid="button-toggle-translation"
+                  className="h-6 w-6"
+                >
+                  {isTranslationExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                </Button>
+              </div>
+              {isTranslationExpanded && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-xs text-muted-foreground">From</label>
+                    <Select
+                      value={translateFrom}
+                      onValueChange={(value) => onTranslateFromChange?.(value)}
+                    >
+                      <SelectTrigger data-testid="select-translate-from" className="h-9">
+                        {translateFrom ? (
+                          <span className="flex items-center">
+                            {(() => {
+                              const lang = languages.find(l => l.code === translateFrom);
+                              return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" /> : null;
+                            })()}
+                            <span>{languages.find(l => l.code === translateFrom)?.name}</span>
+                          </span>
+                        ) : (
+                          <SelectValue placeholder="Select language" />
+                        )}
+                      </SelectTrigger>
+                      <SelectContent>
+                        {languages.map((lang) => (
+                          <SelectItem key={lang.code} value={lang.code}>
+                            <span className="flex items-center">
+                              <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" />
+                              <span>{lang.name}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-muted-foreground">To</label>
+                    <Select
+                      value={translateTo}
+                      onValueChange={(value) => onTranslateToChange?.(value)}
+                    >
+                      <SelectTrigger data-testid="select-translate-to" className="h-9">
+                        {translateTo ? (
+                          <span className="flex items-center">
+                            {(() => {
+                              const lang = languages.find(l => l.code === translateTo);
+                              return lang ? <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" /> : null;
+                            })()}
+                            <span>{languages.find(l => l.code === translateTo)?.name}</span>
+                          </span>
+                        ) : (
+                          <SelectValue placeholder="Select language" />
+                        )}
+                      </SelectTrigger>
+                      <SelectContent>
+                        {languages.map((lang) => (
+                          <SelectItem key={lang.code} value={lang.code}>
+                            <span className="flex items-center">
+                              <FlagIcon countryCode={lang.countryCode} className="w-4 h-3 mr-2" />
+                              <span>{lang.name}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-semibold text-foreground">Narration Mode</div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setIsNarrationExpanded(!isNarrationExpanded)}
+                  data-testid="button-toggle-narration"
+                  className="h-6 w-6"
+                >
+                  {isNarrationExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                </Button>
+              </div>
+              {isNarrationExpanded && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => onNarrationModeChange("off")}
+                    className={`px-2 py-2 text-xs rounded-md border transition-colors ${
+                      narrationMode === "off"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "hover-elevate active-elevate-2 border-border"
+                    }`}
+                  >
+                    Narration Off
+                  </button>
+                  <button
+                    onClick={() => onNarrationModeChange("reading-analysis")}
+                    className={`px-2 py-2 text-xs rounded-md border transition-colors ${
+                      narrationMode === "reading-analysis"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "hover-elevate active-elevate-2 border-border"
+                    }`}
+                  >
+                    Reading Analysis
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={onClose}
+              data-testid="button-close-book"
+            >
+              Close Book
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+            <Languages className="w-8 h-8 text-primary" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-heading text-xl">Video Reading Panel</h3>
+            <p className="text-sm text-muted-foreground">
+              Video call features are coming soon! This space will allow for interactive video reading sessions.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
