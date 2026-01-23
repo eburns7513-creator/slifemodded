@@ -606,6 +606,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (!response.ok) {
+        // If the meeting is already gone (404), we can treat it as success
+        if (response.status === 404) {
+          return res.json({ message: "Meeting already deleted" });
+        }
         const error = await response.json();
         throw new Error(error.message || "Failed to delete Whereby meeting");
       }
