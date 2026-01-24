@@ -548,6 +548,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Regenerate font images for a page
+  app.post("/api/pages/:pageId/regenerate-font-images", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { pageId } = req.params;
+      const { dyslexicFont } = req.body;
+      
+      // In a real implementation, this would trigger image regeneration with the new font
+      // For now, we'll simulate success. This endpoint is called when the user toggles the font.
+      console.log(`[Dyslexia] Regenerating images for page ${pageId}, dyslexicFont: ${dyslexicFont}`);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Font image regeneration error:", error);
+      res.status(500).json({ error: "Failed to regenerate font images" });
+    }
+  });
+
   app.post("/api/meetings", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

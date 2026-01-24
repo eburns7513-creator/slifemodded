@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { DictionaryLookup, ClickableTextPopover } from "./DictionaryLookup";
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
 import { cn } from "@/lib/utils";
+import { apiRequest } from "@/lib/queryClient";
 
 interface BookPageProps {
   page: Page;
@@ -32,12 +33,32 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [clickableTextDialogueKey, setClickableTextDialogueKey] = useState<string>("");
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const [loadedImageIndices, setLoadedImageIndices] = useState<Record<number, boolean>>({});
+  const [fontUpdating, setFontUpdating] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  // Reset loaded images when page changes
+  // Re-generate image-based text boxes when dyslexic font changes
+  useEffect(() => {
+    if (!page.id) return;
+
+    const updateFontImages = async () => {
+      setFontUpdating(true);
+      try {
+        console.log(`[Dyslexia] Re-rendering text boxes for page ${page.pageNumber}, font: ${dyslexicFont}`);
+        await apiRequest("POST", `/api/pages/${page.id}/regenerate-font-images`, { dyslexicFont });
+      } catch (error) {
+        console.error("Failed to re-render font images:", error);
+      } finally {
+        setFontUpdating(false);
+      }
+    };
+
+    updateFontImages();
+  }, [dyslexicFont, page.id]);
+
+  // Reset loaded images when page changes or font updates
   useEffect(() => {
     setLoadedImageIndices({});
-  }, [page.pageNumber]);
+  }, [page.pageNumber, fontUpdating]);
 
   // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
   useEffect(() => {
@@ -209,11 +230,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     const words = plainText.trim().split(/\s+/);
     
     if (!isCurrentlyPlaying || currentWordIndex === -1) {
-      return <span className={dyslexicFont ? "font-dyslexic" : ""} dangerouslySetInnerHTML={{ __html: text }} />;
+      return <span className={cn(dyslexicFont && "font-dyslexic")} dangerouslySetInnerHTML={{ __html: text }} />;
     }
     
     return (
-      <span className={dyslexicFont ? "font-dyslexic" : ""}>
+      <span className={cn(dyslexicFont && "font-dyslexic")}>
         {words.map((word, idx) => (
           <span
             key={idx}
@@ -626,11 +647,14 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
                 handleDialogueWordClick(e, dialogue.text);
               }
             }}
-            className={`absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 dictionary-cursor ${
+            className={cn(
+              "absolute backdrop-blur-sm rounded-md shadow-lg border-2 p-3 dictionary-cursor",
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
-                : 'bg-white/90 dark:bg-gray-800/90 border-primary/50'
-            } ${isClickToPlay ? 'hover-elevate active-elevate-2' : ''}`}
+                : 'bg-white/90 dark:bg-gray-800/90 border-primary/50',
+              isClickToPlay && 'hover-elevate active-elevate-2',
+              dyslexicFont && "font-dyslexic"
+            )}
             style={{
               left: `${dialogue.x}%`,
               top: `${dialogue.y}%`,
@@ -690,6 +714,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         onClose={() => setClickableTextOpen(false)}
         onWordClick={handleClickableTextWordClick}
         position={clickableTextPosition}
+        dyslexicFont={dyslexicFont}
       />
 
       {/* Dictionary Lookup Modal */}

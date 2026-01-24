@@ -13,6 +13,7 @@ import { Volume2, Loader2, BookOpen } from "lucide-react";
 import { fetchWordDefinition, DictionaryEntry, WordWithTranslation } from "@/lib/dictionaryApi";
 import { FlagIcon } from "@/components/FlagIcon";
 import { languages } from "@/lib/languages";
+import { cn } from "@/lib/utils";
 
 interface DictionaryLookupProps {
   word: string;
@@ -388,9 +389,17 @@ interface ClickableTextPopoverProps {
   onClose: () => void;
   onWordClick: (word: string) => void;
   position: { x: number; y: number };
+  dyslexicFont?: boolean;
 }
 
-export function ClickableTextPopover({ text, isOpen, onClose, onWordClick, position }: ClickableTextPopoverProps) {
+export function ClickableTextPopover({
+  text,
+  isOpen,
+  onClose,
+  onWordClick,
+  position,
+  dyslexicFont = false,
+}: ClickableTextPopoverProps) {
   if (!isOpen) return null;
 
   const handleTextClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -417,7 +426,7 @@ export function ClickableTextPopover({ text, isOpen, onClose, onWordClick, posit
 
     const words = text.split(/(\s+)/);
     return (
-      <div className="text-base leading-relaxed">
+      <div className={cn("text-base leading-relaxed", dyslexicFont && "font-dyslexic")}>
         {words.map((segment, idx) => {
           const cleanWord = segment.replace(/[.,!?;:'"()]/g, '').trim();
           if (/\s/.test(segment)) {
@@ -452,7 +461,10 @@ export function ClickableTextPopover({ text, isOpen, onClose, onWordClick, posit
       
       {/* Popover */}
       <div
-        className="fixed z-[9999] bg-card border rounded-md shadow-lg"
+        className={cn(
+          "fixed z-[9999] bg-card border rounded-md shadow-lg",
+          dyslexicFont && "font-dyslexic"
+        )}
         style={{
           left: `${position.x}px`,
           top: `${position.y}px`,
