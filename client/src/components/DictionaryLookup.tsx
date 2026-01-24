@@ -494,21 +494,17 @@ export function ClickableTextPopover({
           </h3>
           
           {dyslexicFont && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-6 w-6">
-                  <Settings2 className="h-3 w-3" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setActiveFont("opendyslexic")}>
-                  OpenDyslexic
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setActiveFont("lexend")}>
-                  Lexend
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Font:</span>
+              <select 
+                value={activeFont}
+                onChange={(e) => setActiveFont(e.target.value as "opendyslexic" | "lexend")}
+                className="text-xs bg-transparent border rounded px-1 h-6 outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="opendyslexic">OpenDyslexic</option>
+                <option value="lexend">Lexend</option>
+              </select>
+            </div>
           )}
         </div>
         <div onClick={handleTextClick}>
