@@ -11,6 +11,7 @@ import { translateText } from "@/lib/translation";
 import { FlagIcon } from "@/components/FlagIcon";
 import { apiRequest } from "@/lib/queryClient";
 import "@whereby.com/browser-sdk/embed";
+import logoPng from "@/assets/images/logo.png";
 
 declare global {
   namespace JSX {
@@ -374,29 +375,43 @@ export function BookSidebar({
 
   return (
     <div className="w-full h-full bg-card border-r flex flex-col">
-      <div className="flex border-b">
-        <button
-          onClick={() => setActiveTab("book")}
-          className={`flex-1 py-3 text-sm font-heading transition-colors ${
-            activeTab === "book"
-              ? "bg-green-600 text-white"
-              : "bg-muted text-muted-foreground hover:bg-muted/80"
-          }`}
-          data-testid="button-tab-book"
+      <div className="flex border-b h-14 shrink-0">
+        {!isCollapsed && (
+          <>
+            <button
+              onClick={() => setActiveTab("book")}
+              className={`flex-1 flex items-center justify-center gap-2 text-sm font-heading transition-colors ${
+                activeTab === "book"
+                  ? "bg-green-600 text-white"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+              data-testid="button-tab-book"
+            >
+              <img src={logoPng} alt="" className="h-5 w-auto" />
+              Book Panel
+            </button>
+            <button
+              onClick={() => setActiveTab("video")}
+              className={`flex-1 py-3 text-sm font-heading transition-colors ${
+                activeTab === "video"
+                  ? "bg-green-600 text-white"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+              data-testid="button-tab-video"
+            >
+              Video Reading
+            </button>
+          </>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => handleCollapseToggle(!isCollapsed)}
+          className={cn("h-full px-3 shrink-0 rounded-none border-l", isCollapsed && "w-full border-l-0")}
+          data-testid="button-sidebar-collapse"
         >
-          Book Panel
-        </button>
-        <button
-          onClick={() => setActiveTab("video")}
-          className={`flex-1 py-3 text-sm font-heading transition-colors ${
-            activeTab === "video"
-              ? "bg-green-600 text-white"
-              : "bg-muted text-muted-foreground hover:bg-muted/80"
-          }`}
-          data-testid="button-tab-video"
-        >
-          Video Reading
-        </button>
+          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </Button>
       </div>
 
       {activeTab === "book" ? (
