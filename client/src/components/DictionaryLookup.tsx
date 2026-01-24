@@ -442,10 +442,11 @@ export function ClickableTextPopover({
     return (
       <div 
         className={cn(
-          "text-[14px] max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
+          "max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
           fontClass
         )}
         style={{ 
+          fontSize: dyslexicFont ? '16.1px' : '14px',
           letterSpacing: dyslexicFont ? '1.5px' : 'normal',
           lineHeight: dyslexicFont ? '1.5' : 'normal',
           fontWeight: dyslexicFont ? (activeFont === "lexend" ? lexendWeight : dyslexicWeight) : 'normal'
