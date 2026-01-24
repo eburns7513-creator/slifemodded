@@ -407,6 +407,7 @@ export function ClickableTextPopover({
   dyslexicFont = false,
 }: ClickableTextPopoverProps) {
   const [activeFont, setActiveFont] = useState<"opendyslexic" | "lexend">("opendyslexic");
+  const [lexendWeight, setLexendWeight] = useState<number>(400);
 
   if (!isOpen) return null;
 
@@ -443,7 +444,10 @@ export function ClickableTextPopover({
           "text-[14px] leading-relaxed max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
           fontClass
         )}
-        style={{ letterSpacing: dyslexicFont ? '1.5px' : 'normal' }}
+        style={{ 
+          letterSpacing: dyslexicFont ? '1.5px' : 'normal',
+          fontWeight: (dyslexicFont && activeFont === "lexend") ? lexendWeight : 'normal'
+        }}
       >
         {words.map((segment, idx) => {
           const cleanWord = segment.replace(/[.,!?;:'"()]/g, '').trim();
@@ -494,16 +498,34 @@ export function ClickableTextPopover({
           </h3>
           
           {dyslexicFont && (
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Font:</span>
-              <select 
-                value={activeFont}
-                onChange={(e) => setActiveFont(e.target.value as "opendyslexic" | "lexend")}
-                className="text-xs bg-transparent border rounded px-1 h-6 outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="opendyslexic">OpenDyslexic</option>
-                <option value="lexend">Lexend</option>
-              </select>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Font:</span>
+                <select 
+                  value={activeFont}
+                  onChange={(e) => setActiveFont(e.target.value as "opendyslexic" | "lexend")}
+                  className="text-xs bg-transparent border rounded px-1 h-6 outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="opendyslexic">OpenDyslexic</option>
+                  <option value="lexend">Lexend</option>
+                </select>
+              </div>
+
+              {activeFont === "lexend" && (
+                <div className="flex items-center gap-2 border-l pl-3 h-6">
+                  <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Weight:</span>
+                  <input
+                    type="range"
+                    min="100"
+                    max="900"
+                    step="50"
+                    value={lexendWeight}
+                    onChange={(e) => setLexendWeight(parseInt(e.target.value))}
+                    className="w-20 h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                  />
+                  <span className="text-[10px] font-mono text-muted-foreground w-6">{lexendWeight}</span>
+                </div>
+              )}
             </div>
           )}
         </div>
