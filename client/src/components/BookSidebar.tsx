@@ -219,12 +219,35 @@ export function BookSidebar({
     },
   });
 
+  const resetMeetingState = () => {
+    setRoomUrl(null);
+    setMeetingId(null);
+    setViewerRoomUrl(null);
+    setIsCreator(false);
+    // Clear URL parameters
+    const url = new URL(window.location.href);
+    url.searchParams.delete("roomUrl");
+    url.searchParams.delete("meetingId");
+    url.searchParams.delete("video");
+    window.history.replaceState({}, "", url.toString());
+  };
+
   useEffect(() => {
     if (!roomUrl || !meetingId) return;
 
     const handleMeetingEnd = () => {
-      if (meetingId) {
+      if (meetingId && isCreator) {
         deleteMeetingMutation.mutate(meetingId);
+      } else {
+        // For invitees, just reset state when meeting ends
+        resetMeetingState();
+      }
+    };
+
+    const handleLeave = () => {
+      // When user leaves (or is kicked), reset to create meeting screen
+      if (!isCreator) {
+        resetMeetingState();
       }
     };
 
@@ -236,20 +259,35 @@ export function BookSidebar({
     if (elm) {
       elm.addEventListener("ready", handleReady);
       elm.addEventListener("meeting_end", handleMeetingEnd);
-      // If we joined via invite, we might want to auto-join or set name
-      const searchParams = new URLSearchParams(window.location.search);
-      if (searchParams.get("roomUrl")) {
-        // Any specific whereby attribute for auto-joining if needed
-      }
+      elm.addEventListener("leave", handleLeave);
+    }
+
+    // For invitees, poll to check if meeting still exists
+    let pollInterval: NodeJS.Timeout | null = null;
+    if (!isCreator) {
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/meetings/${meetingId}/sync`);
+          if (res.status === 404 || res.status === 403) {
+            // Meeting no longer exists or access denied - reset to create screen
+            resetMeetingState();
+            if (pollInterval) clearInterval(pollInterval);
+          }
+        } catch (error) {
+          console.error("Meeting check error:", error);
+        }
+      }, 3000); // Check every 3 seconds
     }
 
     return () => {
       if (elm) {
         elm.removeEventListener("ready", handleReady);
         elm.removeEventListener("meeting_end", handleMeetingEnd);
+        elm.removeEventListener("leave", handleLeave);
       }
+      if (pollInterval) clearInterval(pollInterval);
     };
-  }, [roomUrl, meetingId]);
+  }, [roomUrl, meetingId, isCreator]);
 
   const handleCollapseToggle = (collapsed: boolean) => {
     setIsCollapsed(collapsed);
