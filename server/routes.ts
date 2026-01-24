@@ -621,11 +621,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/meetings/invite", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const { meetingId, roomUrl, inviteeIds } = req.body;
+      const { meetingId, roomUrl, inviteeIds, bookId } = req.body;
       const senderId = req.user!.id;
       
-      console.log("Processing meeting invite request:", { senderId, meetingId, inviteeIds });
-
+      const book = await storage.getBook(bookId);
+      const bookTitle = book?.title || "a book";
+      
+      // Use the roomUrl as provided (invitees should use roomUrl, hosts use hostRoomUrl)
+      const invitationLink = `${req.protocol}://${req.get('host')}/book/${bookId}?video=true&roomUrl=${encodeURIComponent(roomUrl)}&meetingId=${meetingId}`;
+      const message = `I've started a video reading session for "${bookTitle}"! Join me here: ${invitationLink}`;
+      
       if (!roomUrl || !inviteeIds || !Array.isArray(inviteeIds)) {
         return res.status(400).json({ error: "Missing required invitation data" });
       }
@@ -640,14 +645,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log(`Sending meeting invite message from ${senderId} to ${inviteeId} in conversation ${conversation.id}`);
         // Send the invitation message
-        const bookId = req.body.bookId || "";
-        const meetingPath = bookId ? `/book/${bookId}?video=true&meetingId=${meetingId}` : roomUrl;
-        const fullUrl = bookId ? `${req.protocol}://${req.get('host')}${meetingPath}` : roomUrl;
-
         await storage.sendMessage({
           conversationId: conversation.id,
           senderId,
-          content: `I've invited you to a video reading session! Join here: ${fullUrl}`,
+          content: message,
           metadata: { type: 'meeting_invite', meetingId, roomUrl, bookId }
         } as any);
       }

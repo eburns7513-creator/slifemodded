@@ -197,6 +197,10 @@ export function BookSidebar({
     if (elm) {
       elm.addEventListener("ready", handleReady);
       elm.addEventListener("meeting_end", handleMeetingEnd);
+      // If we joined via invite, we might want to auto-join or set name
+      if (params.get("roomUrl")) {
+        // Any specific whereby attribute for auto-joining if needed
+      }
     }
 
     return () => {
