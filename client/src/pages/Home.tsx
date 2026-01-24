@@ -202,6 +202,7 @@ const getTotalPages = (totalBooks: number) => {
 };
 
 export default function Home() {
+  // All hooks MUST be declared at the top, before any conditional returns
   const [location, setLocation] = useLocation();
   const { user, loading } = useAuth();
   const { toast } = useToast();
@@ -223,129 +224,47 @@ export default function Home() {
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [isMeetingCreator, setIsMeetingCreator] = useState(false);
 
-  // Redirect to login if not authenticated and not in a meeting
-  useEffect(() => {
-    if (!loading && !user && !meetingIdParam) {
-      setLocation("/login");
-    }
-  }, [loading, user, meetingIdParam, setLocation]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground animate-pulse">Loading Storylife...</p>
-        </div>
-      </div>
-    );
-  }
-
-  useEffect(() => {
-    const mId = params.get("meetingId");
-    if (mId) {
-      setMeetingId(mId);
-      // Check if current user is the creator (this would ideally come from the API)
-      // For now we'll assume if no creatorId in URL, we are the creator
-      const cId = params.get("creatorId");
-      if (cId) {
-        setIsMeetingCreator(user?.id === cId);
-      } else {
-        setIsMeetingCreator(true);
-      }
-    }
-  }, [user?.id, params]);
-
-  // Sync page if invitee
-  useEffect(() => {
-    if (!meetingId || isMeetingCreator) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch(`/api/meetings/${meetingId}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.currentPage !== currentPage) {
-            setCurrentPage(data.currentPage);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to sync meeting page", e);
-      }
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, [meetingId, isMeetingCreator, currentPage]);
-
-  // Broadcast page if creator
-  useEffect(() => {
-    if (!meetingId || !isMeetingCreator) return;
-
-    apiRequest("PATCH", `/api/meetings/${meetingId}`, { currentPage })
-      .catch((e: any) => console.error("Failed to broadcast page", e));
-  }, [currentPage, meetingId, isMeetingCreator]);
-
-  // Lock narration mode in video meeting
-  useEffect(() => {
-    if (params.get("video") === "true") {
-      setNarrationMode("reading-analysis");
-    }
-  }, [params]);
-
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const autoStartNarrationTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Timer for auto-starting narration after page turn
+  const autoStartNarrationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastAutoStartPageRef = useRef<number | null>(null);
-  const hasManuallyStartedRef = useRef(false); // Track if user has manually initiated playback
+  const hasManuallyStartedRef = useRef(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [highlightedDialogueImages, setHighlightedDialogueImages] = useState<Map<number, string[]>>(new Map());
-  const lastGeneratedPageRef = useRef<string | null>(null); // Track which page we've generated images for
-  
-  // Image preloading state
+  const lastGeneratedPageRef = useRef<string | null>(null);
   const [isPreloadingImages, setIsPreloadingImages] = useState(false);
   const [preloadProgress, setPreloadProgress] = useState({ loaded: 0, total: 0 });
   const [preloadError, setPreloadError] = useState<string | null>(null);
-  const allHighlightedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store all highlighted images for all pages
-  
-  // Translation state
+  const allHighlightedImagesRef = useRef<Map<string, string[]>>(new Map());
   const [translateFrom, setTranslateFrom] = useState("");
   const [translateTo, setTranslateTo] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
-  const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
-  const translatedTextRef = useRef<Map<string, string>>(new Map()); // Store translated text strings by key (pageNumber-index)
-  const translationKeyRef = useRef<string>(""); // Track current translation key to prevent duplicate calls
+  const translatedImagesRef = useRef<Map<string, string[]>>(new Map());
+  const translatedTextRef = useRef<Map<string, string>>(new Map());
+  const translationKeyRef = useRef<string>("");
   const [translationMode, setTranslationMode] = useState<TranslationMode>("both");
   const [isTranslationComplete, setIsTranslationComplete] = useState(false);
-  const translatedAudioRef = useRef<Map<string, string>>(new Map()); // Store translated audio URLs by key (pageNumber-index)
+  const translatedAudioRef = useRef<Map<string, string>>(new Map());
   const [translatedModalText, setTranslatedModalText] = useState<{
     title: string;
     progressText: string;
     subtitleText: string;
   } | null>(null);
-  
   const [bookRatings, setBookRatings] = useState<Record<string, { averageRating: number; count: number }>>({});
   const [bookCommentCounts, setBookCommentCounts] = useState<Record<string, number>>({});
   const [ratingsModalBook, setRatingsModalBook] = useState<Book | null>(null);
   const [readingListModalBook, setReadingListModalBook] = useState<string | null>(null);
-  
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
-  
-  // Access control state - true if navigation/play should be disabled
   const [isAccessRestricted, setIsAccessRestricted] = useState(false);
-  
-  // Narration download modal state
   const [showNarrationDownloadModal, setShowNarrationDownloadModal] = useState(false);
   const [pendingNarrationMode, setPendingNarrationMode] = useState<NarrationMode | null>(null);
-  
-  // Pagination state for book sections (5 books per page, max 25 books)
   const [popularPage, setPopularPage] = useState(0);
   const [recentPage, setRecentPage] = useState(0);
   const [recentlyViewedPage, setRecentlyViewedPage] = useState(0);
   const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
 
-  // Existing useQuery hooks...
-  const { data: books = [] } = useQuery<Book[]>({
+  const { data: booksData = [] } = useQuery<Book[]>({
     queryKey: ["/api/books"],
   });
 
@@ -378,7 +297,7 @@ export default function Home() {
     enabled: !!user,
   });
 
-  const recentlyViewedBooks = useMemo(() => {
+  const recentlyViewedBooksList = useMemo(() => {
     return recentlyViewed.map(rv => rv.book).filter((book): book is Book => book !== undefined);
   }, [recentlyViewed]);
 
@@ -387,7 +306,7 @@ export default function Home() {
     enabled: !!user,
   });
 
-  const purchasedBookIds = useMemo(() => {
+  const purchasedBookIdsSet = useMemo(() => {
     const ids = new Set<string>();
     userOrders.forEach(order => {
       order.items?.forEach(item => {
@@ -397,7 +316,7 @@ export default function Home() {
     return ids;
   }, [userOrders]);
 
-  const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({
+  const { data: pagesData = [], isLoading: pagesLoading } = useQuery<Page[]>({
     queryKey: ["/api/books", selectedBook?.id, "pages"],
     queryFn: async () => {
       if (!selectedBook) return [];
@@ -412,7 +331,7 @@ export default function Home() {
     enabled: !!selectedBook,
   });
 
-  const { data: readingProgress } = useQuery({
+  const { data: readingProgressData } = useQuery({
     queryKey: ["/api/reading-progress", selectedBook?.id],
     queryFn: async () => {
       if (!selectedBook) return null;
@@ -422,8 +341,73 @@ export default function Home() {
     enabled: !!selectedBook,
   });
 
-  // REST OF THE HOME COMPONENT IMPLEMENTATION...
-  // (Assuming standard Home.tsx content continues here)
+  // Redirect logic in useEffect
+  useEffect(() => {
+    if (!loading && !user && !meetingIdParam) {
+      setLocation("/login");
+    }
+  }, [loading, user, meetingIdParam, setLocation]);
+
+  // Meeting sync effect
+  useEffect(() => {
+    const mId = params.get("meetingId");
+    if (mId) {
+      setMeetingId(mId);
+      const cId = params.get("creatorId");
+      if (cId) {
+        setIsMeetingCreator(user?.id === cId);
+      } else {
+        setIsMeetingCreator(true);
+      }
+    }
+  }, [user?.id, params]);
+
+  useEffect(() => {
+    if (!meetingId || isMeetingCreator) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/meetings/${meetingId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.currentPage !== currentPage) {
+            setCurrentPage(data.currentPage);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to sync meeting page", e);
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [meetingId, isMeetingCreator, currentPage]);
+
+  useEffect(() => {
+    if (!meetingId || !isMeetingCreator) return;
+
+    apiRequest("PATCH", `/api/meetings/${meetingId}`, { currentPage })
+      .catch((e: any) => console.error("Failed to broadcast page", e));
+  }, [currentPage, meetingId, isMeetingCreator]);
+
+  useEffect(() => {
+    if (params.get("video") === "true") {
+      setNarrationMode("reading-analysis");
+    }
+  }, [params]);
+
+  // Loading state return
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-muted-foreground animate-pulse">Loading Storylife...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Final component render
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <TopBar />
@@ -432,7 +416,7 @@ export default function Home() {
           <div className="flex flex-col lg:flex-row gap-4 h-[calc(100vh-8rem)]">
             <BookSidebar 
               book={selectedBook}
-              pages={pages}
+              pages={pagesData}
               currentPage={currentPage}
               onPageSelect={setCurrentPage}
               narrationMode={narrationMode}
@@ -441,14 +425,13 @@ export default function Home() {
               isMeetingCreator={isMeetingCreator}
             />
             <div className="flex-1 bg-card rounded-lg border overflow-hidden relative">
-              {/* Reader UI */}
               {pagesLoading ? (
                 <div className="flex items-center justify-center h-full">
                   <Loader2 className="w-8 h-8 animate-spin text-primary" />
                 </div>
               ) : (
                 <PageTurner
-                  pages={pages}
+                  pages={pagesData}
                   currentPage={currentPage}
                   onPageChange={setCurrentPage}
                 />
@@ -457,10 +440,9 @@ export default function Home() {
           </div>
         ) : (
           <div className="space-y-8">
-            {/* Library Grid */}
             <h1 className="text-3xl font-bold font-quicksand">My Library</h1>
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {books.map((book) => (
+              {booksData.map((book) => (
                 <Button 
                   key={book.id}
                   variant="outline"
