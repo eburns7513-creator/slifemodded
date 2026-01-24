@@ -46,9 +46,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     if (ctx) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.fillRect(0, 0, 800, 200);
-      ctx.font = dyslexicFont ? 'bold 14px font-dyslexic' : 'bold 14px Arial';
+      ctx.font = dyslexicFont ? 'bold 48px font-dyslexic' : 'bold 48px Arial';
       ctx.fillStyle = 'black';
-      ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 40, 120);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 400, 100);
       setTestImage(canvas.toDataURL());
     }
   }, [dyslexicFont, page.pageNumber]);
