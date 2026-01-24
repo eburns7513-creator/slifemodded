@@ -56,6 +56,7 @@ interface PageTurnerProps {
   translateFrom?: string;
   translateTo?: string | null;
   translatedTextMap?: Map<string, string>;
+  dyslexicFont?: boolean;
   showQuiz?: boolean;
   quizData?: QuizData | null;
   quizResult?: QuizResult | null;
