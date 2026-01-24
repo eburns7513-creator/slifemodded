@@ -487,7 +487,13 @@ export function ClickableTextPopover({
       
       {/* Popover */}
       <div
-        className="relative z-[9999] bg-card border rounded-md shadow-lg w-full"
+        className={cn(
+          "absolute z-[9999] bg-card border rounded-md shadow-lg left-0 right-0 top-0",
+          dyslexicFont && (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
+        )}
+        style={{
+          letterSpacing: dyslexicFont ? '1.5px' : 'normal'
+        }}
         data-testid="popover-clickable-text"
       >
         <div className="p-2 border-b bg-muted/30 flex items-center justify-between">

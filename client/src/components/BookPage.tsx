@@ -433,10 +433,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
             text={clickableText}
             isOpen={clickableTextOpen}
             onClose={() => setClickableTextOpen(false)}
-            onWordClick={(word) => {
-              setDictionaryWord(word);
-              setDictionaryOpen(true);
-            }}
+            onWordClick={handleClickableTextWordClick}
             position={clickableTextPosition}
             dyslexicFont={dyslexicFont}
           />
