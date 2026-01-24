@@ -115,7 +115,7 @@ export function BookSidebar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           meetingId,
-          roomUrl: viewerRoomUrl,
+          roomUrl: roomUrl, // Use roomUrl instead of viewerRoomUrl
           inviteeIds: selectedInvitees,
           bookId: book?.id,
         }),
