@@ -466,6 +466,11 @@ export default function Home() {
       if (book) {
         setSelectedBook(book);
         setIsReading(true);
+        // Ensure meeting parameters are preserved or handled if needed
+        const meetingId = params.get("meetingId");
+        if (meetingId) {
+          // Additional meeting logic could go here if needed
+        }
       }
     }
   }, [books, window.location.pathname, window.location.search]);
