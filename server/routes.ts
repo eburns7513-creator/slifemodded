@@ -572,7 +572,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           roomMode: "normal",
           roomNamePrefix: "SL",
           roomNamePattern: "human-short",
-          fields: ["hostRoomUrl", "roomUrl"]
+          fields: ["hostRoomUrl", "roomUrl", "viewerRoomUrl"]
         })
       });
 
@@ -587,6 +587,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         meetingId: data.meetingId,
         roomUrl: data.roomUrl,
         hostRoomUrl: data.hostRoomUrl,
+        viewerRoomUrl: data.viewerRoomUrl,
         startDate: data.startDate,
         endDate: data.endDate
       });
