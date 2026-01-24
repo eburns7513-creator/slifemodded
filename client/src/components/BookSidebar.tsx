@@ -136,12 +136,16 @@ export function BookSidebar({
 
   const createMeetingMutation = useMutation({
     mutationFn: async () => {
+      const roomName = `storylife-${book.id}-${Date.now()}`;
       const res = await fetch("/api/meetings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ bookId: book.id }),
+        body: JSON.stringify({ 
+          bookId: book.id,
+          roomName 
+        }),
       });
       if (!res.ok) {
         const error = await res.json();

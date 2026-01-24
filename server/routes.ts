@@ -572,6 +572,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           roomMode: "normal",
           roomNamePrefix: "SL",
           roomNamePattern: "human-short",
+          roomName: req.body.roomName,
           fields: ["hostRoomUrl", "roomUrl", "viewerRoomUrl"]
         })
       });
