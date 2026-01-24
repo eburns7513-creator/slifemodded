@@ -869,6 +869,9 @@ export function BookSidebar({
                 </div>
               )}
               <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
+                <div className="absolute top-2 left-2 z-10 bg-white/80 p-1 text-[8px] rounded pointer-events-none">
+                  DEBUG: {getMinimalRoomUrl(roomUrl)}
+                </div>
                 <whereby-embed 
                   room={getMinimalRoomUrl(roomUrl)} 
                   style={{ width: "100%", height: "100%", border: "none" }}
