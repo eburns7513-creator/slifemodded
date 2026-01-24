@@ -21,7 +21,7 @@ interface BookPageProps {
   translatedTextMap?: Map<string, string>;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap, children }: BookPageProps & { children?: React.ReactNode }) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap, children, dyslexicFont = false }: BookPageProps & { children?: React.ReactNode, dyslexicFont?: boolean }) {
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [clickableTextOpen, setClickableTextOpen] = useState(false);
@@ -207,11 +207,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     const words = plainText.trim().split(/\s+/);
     
     if (!isCurrentlyPlaying || currentWordIndex === -1) {
-      return <span dangerouslySetInnerHTML={{ __html: text }} />;
+      return <span className={dyslexicFont ? "font-dyslexic" : ""} dangerouslySetInnerHTML={{ __html: text }} />;
     }
     
     return (
-      <span>
+      <span className={dyslexicFont ? "font-dyslexic" : ""}>
         {words.map((word, idx) => (
           <span
             key={idx}

@@ -299,6 +299,7 @@ export default function Home() {
   // Translation state
   const [translateFrom, setTranslateFrom] = useState("");
   const [translateTo, setTranslateTo] = useState<string | null>(null);
+  const [dyslexicFont, setDyslexicFont] = useState<boolean>(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState({ current: 0, total: 0 });
   const translatedImagesRef = useRef<Map<string, string[]>>(new Map()); // Store translated dialogue box images
