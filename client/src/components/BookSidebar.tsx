@@ -86,10 +86,13 @@ export function BookSidebar({
   currentReadsCount = 0,
   initialTab = "book",
   onMeetingStateChange,
+  dyslexicFont = false,
+  onDyslexicFontChange,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<"book" | "video">(initialTab);
   const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
+  const [isDyslexiaExpanded, setIsDyslexiaExpanded] = useState(false);
   const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
   const [selectedInvitees, setSelectedInvitees] = useState<string[]>([]);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);

@@ -98,6 +98,7 @@ export function PageTurner({
   translatedQuizStrings,
   onRegenerateQuiz,
   onReturnToBeginning,
+  dyslexicFont = false,
 }: PageTurnerProps) {
   const [, navigate] = useLocation();
   const [isAnimating, setIsAnimating] = useState(false);
