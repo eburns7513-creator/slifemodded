@@ -93,8 +93,6 @@ export function BookSidebar({
     return `${url}${separator}minimal=true`;
   };
 
-  const embeddedUrl = isCreator ? getMinimalRoomUrl(roomUrl) : getMinimalRoomUrl(roomUrl);
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlRoomUrl = params.get("roomUrl");
@@ -872,10 +870,10 @@ export function BookSidebar({
               )}
               <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
                 <div className="absolute top-2 left-2 z-10 bg-white/80 p-1 text-[8px] rounded pointer-events-none">
-                  DEBUG: {getMinimalRoomUrl(viewerRoomUrl || roomUrl)}
+                  DEBUG: {getMinimalRoomUrl(roomUrl)}
                 </div>
                 <whereby-embed 
-                  room={getMinimalRoomUrl(viewerRoomUrl || roomUrl)} 
+                  room={getMinimalRoomUrl(roomUrl)} 
                   style={{ width: "100%", height: "100%", border: "none" }}
                   audio="on"
                   video="on"
