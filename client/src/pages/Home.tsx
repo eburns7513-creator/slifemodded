@@ -460,23 +460,15 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const bookIdFromUrl = params.get("bookId") || window.location.pathname.split("/book/")[1]?.split("?")[0];
     const shouldStartVideo = params.get("video") === "true";
-    const meetingIdFromUrl = params.get("meetingId");
 
     if (bookIdFromUrl && books.length > 0) {
       const book = books.find((b) => b.id === bookIdFromUrl);
       if (book) {
         setSelectedBook(book);
         setIsReading(true);
-        if (shouldStartVideo) {
-          // We can't directly set the active tab in BookSidebar from here easily 
-          // without lifting state, but we can signal it via a ref or state
-          // For now, let's assume the component will handle it if we pass a prop
-          // or if we simply ensure the sidebar opens to that tab.
-          // Since Home.tsx controls which book is selected, the sidebar will render.
-        }
       }
     }
-  }, [books, window.location.search, window.location.pathname]);
+  }, [books, window.location.pathname, window.location.search]);
 
   const handleAddToCart = (book: Book) => {
     if (!user) {
