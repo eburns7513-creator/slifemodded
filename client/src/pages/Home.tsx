@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { useParams, useLocation } from "wouter";
 import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
@@ -6,7 +7,7 @@ import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check, List } from "lucide-react";
-import { useLocation } from "wouter";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check, List } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
 import { useToast } from "@/hooks/use-toast";
@@ -267,10 +268,20 @@ const getTotalPages = (totalBooks: number) => {
 };
 
 export default function Home() {
+  const { bookId } = useParams<{ bookId?: string }>();
   const [location, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  useEffect(() => {
+    if (bookId && books.length > 0) {
+      const book = books.find((b) => b.id === bookId);
+      if (book) {
+        setSelectedBook(book);
+        setIsReading(true);
+      }
+    }
+  }, [bookId, books]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);

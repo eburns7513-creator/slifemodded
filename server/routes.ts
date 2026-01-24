@@ -636,11 +636,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log(`Sending meeting invite message from ${senderId} to ${inviteeId} in conversation ${conversation.id}`);
         // Send the invitation message
+        const baseUrl = process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'http://localhost:5000';
+        const inviteLink = `${baseUrl}/book/${req.body.bookId || 'placeholder'}?roomUrl=${encodeURIComponent(roomUrl)}&meetingId=${meetingId}`;
         await storage.sendMessage({
           conversationId: conversation.id,
           senderId,
-          content: `I've invited you to a video reading session! Join here: ${roomUrl}`,
-          metadata: { type: 'meeting_invite', meetingId, roomUrl }
+          content: `I've invited you to a video reading session! Join here: ${inviteLink}`,
+          metadata: { type: 'meeting_invite', meetingId, roomUrl, inviteLink }
         } as any);
       }
 

@@ -82,6 +82,20 @@ export function BookSidebar({
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const queryParams = new URLSearchParams(window.location.search);
+    const urlRoomUrl = queryParams.get("roomUrl");
+    const urlMeetingId = queryParams.get("meetingId");
+    
+    if (urlRoomUrl) {
+      setRoomUrl(urlRoomUrl);
+      setActiveTab("video");
+    }
+    if (urlMeetingId) {
+      setMeetingId(urlMeetingId);
+    }
+  }, []);
+
   const { data: potentialInvitees = [] } = useQuery<any[]>({
     queryKey: ["/api/meetings/potential-invitees"],
     enabled: activeTab === "video",
@@ -99,6 +113,7 @@ export function BookSidebar({
           meetingId,
           roomUrl,
           inviteeIds: selectedInvitees,
+          bookId: book.id,
         }),
       });
       if (!res.ok) throw new Error("Failed to send invitations");
