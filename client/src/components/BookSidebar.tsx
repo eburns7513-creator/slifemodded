@@ -24,6 +24,12 @@ declare global {
 export type NarrationMode = "off" | "full-auto" | "manual-page-turn" | "reading-analysis";
 export type TranslationMode = "both" | "text-only" | "audio-only";
 
+export interface MeetingState {
+  meetingId: string | null;
+  isCreator: boolean;
+  isInMeeting: boolean;
+}
+
 interface BookSidebarProps {
   book: Book;
   pages: any[];
@@ -51,6 +57,7 @@ interface BookSidebarProps {
   isFavorited?: boolean;
   currentReadsCount?: number;
   initialTab?: "book" | "video";
+  onMeetingStateChange?: (state: MeetingState) => void;
 }
 
 export function BookSidebar({
@@ -76,6 +83,7 @@ export function BookSidebar({
   isFavorited = false,
   currentReadsCount = 0,
   initialTab = "book",
+  onMeetingStateChange,
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<"book" | "video">(initialTab);
@@ -87,6 +95,15 @@ export function BookSidebar({
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [isCreator, setIsCreator] = useState(false);
 
+  // Notify parent of meeting state changes
+  useEffect(() => {
+    onMeetingStateChange?.({
+      meetingId,
+      isCreator,
+      isInMeeting: !!roomUrl && !!meetingId,
+    });
+  }, [meetingId, isCreator, roomUrl, onMeetingStateChange]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlRoomUrl = params.get("roomUrl");
@@ -97,6 +114,12 @@ export function BookSidebar({
       setMeetingId(urlMeetingId);
       setActiveTab("video");
       setIsCreator(false);
+      
+      // Join meeting sync as invitee
+      fetch(`/api/meetings/${urlMeetingId}/sync/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }).catch(console.error);
     }
   }, []);
 

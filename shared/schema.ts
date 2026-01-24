@@ -762,3 +762,20 @@ export const templateAssets = pgTable("template_assets", {
 export const insertTemplateAssetSchema = createInsertSchema(templateAssets).omit({ id: true });
 export type InsertTemplateAsset = z.infer<typeof insertTemplateAssetSchema>;
 export type TemplateAsset = typeof templateAssets.$inferSelect;
+
+// Meeting sync state table - tracks synchronized reading state for video meetings
+export const meetingSyncState = pgTable("meeting_sync_state", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  meetingId: text("meeting_id").notNull().unique(),
+  bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  creatorId: varchar("creator_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  currentPage: integer("current_page").notNull().default(1),
+  inviteeIds: text("invitee_ids").array().default(sql`ARRAY[]::text[]`),
+  isActive: boolean("is_active").notNull().default(true),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertMeetingSyncStateSchema = createInsertSchema(meetingSyncState).omit({ id: true, updatedAt: true, createdAt: true });
+export type InsertMeetingSyncState = z.infer<typeof insertMeetingSyncStateSchema>;
+export type MeetingSyncState = typeof meetingSyncState.$inferSelect;

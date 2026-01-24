@@ -618,6 +618,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Create meeting sync state for synchronized reading
+      const { bookId } = req.body;
+      if (bookId) {
+        await storage.createMeetingSyncState({
+          meetingId: data.meetingId,
+          bookId,
+          creatorId: req.user.id,
+          currentPage: 1,
+          inviteeIds: [],
+          isActive: true,
+        });
+      }
+
       res.json({
         meetingId: data.meetingId,
         roomUrl: data.roomUrl,
@@ -629,6 +642,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Meeting creation error:", error);
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Meeting sync state endpoints
+  app.get("/api/meetings/:meetingId/sync", async (req, res) => {
+    try {
+      const { meetingId } = req.params;
+      const syncState = await storage.getMeetingSyncState(meetingId);
+      if (!syncState) {
+        return res.status(404).json({ error: "Meeting sync state not found" });
+      }
+      res.json(syncState);
+    } catch (error) {
+      console.error("Get meeting sync state error:", error);
+      res.status(500).json({ error: "Failed to get meeting sync state" });
+    }
+  });
+
+  app.patch("/api/meetings/:meetingId/sync/page", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { meetingId } = req.params;
+      const { currentPage } = req.body;
+      
+      const syncState = await storage.getMeetingSyncState(meetingId);
+      if (!syncState) {
+        return res.status(404).json({ error: "Meeting sync state not found" });
+      }
+      
+      // Only the creator can update the page
+      if (syncState.creatorId !== req.user?.id) {
+        return res.status(403).json({ error: "Only the meeting creator can change the page" });
+      }
+      
+      const updated = await storage.updateMeetingSyncStatePage(meetingId, currentPage);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update meeting page error:", error);
+      res.status(500).json({ error: "Failed to update meeting page" });
+    }
+  });
+
+  app.post("/api/meetings/:meetingId/sync/join", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { meetingId } = req.params;
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const syncState = await storage.getMeetingSyncState(meetingId);
+      if (!syncState) {
+        return res.status(404).json({ error: "Meeting sync state not found" });
+      }
+      
+      // Add invitee to the meeting
+      const updated = await storage.addInviteeToMeeting(meetingId, userId);
+      res.json(updated);
+    } catch (error) {
+      console.error("Join meeting sync error:", error);
+      res.status(500).json({ error: "Failed to join meeting sync" });
     }
   });
 
@@ -699,11 +773,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/meetings/:meetingId", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { meetingId } = req.params;
-      const { inviteeIds, bookTitle } = req.body;
+      let { inviteeIds, bookTitle } = req.body;
       const senderId = req.user!.id;
 
       if (!process.env.WHEREBY_API_KEY) {
         throw new Error("WHEREBY_API_KEY is not configured");
+      }
+
+      // Get sync state for invitee info if not provided
+      const syncState = await storage.getMeetingSyncState(meetingId);
+      if (syncState && !inviteeIds) {
+        inviteeIds = syncState.inviteeIds || [];
+        if (!bookTitle) {
+          const book = await storage.getBook(syncState.bookId);
+          bookTitle = book?.title;
+        }
       }
 
       const response = await fetch(`https://api.whereby.dev/v1/meetings/${meetingId}`, {
@@ -718,8 +802,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         throw new Error(error.message || "Failed to delete Whereby meeting");
       }
 
-      // If inviteeIds are provided, send "Meeting ended" notification
-      if (inviteeIds && Array.isArray(inviteeIds)) {
+      // Send "Meeting ended" notification to all invitees
+      if (inviteeIds && Array.isArray(inviteeIds) && inviteeIds.length > 0) {
         for (const inviteeId of inviteeIds) {
           const conversation = await storage.getConversationBetweenUsers(senderId, inviteeId);
           if (conversation) {
@@ -731,6 +815,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
       }
+
+      // Delete meeting sync state
+      await storage.deleteMeetingSyncState(meetingId);
 
       res.json({ message: "Meeting deleted successfully" });
     } catch (error: any) {

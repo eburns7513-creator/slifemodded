@@ -129,6 +129,9 @@ import {
   type InsertTemplateAsset,
   bookTemplates,
   templateAssets,
+  meetingSyncState,
+  type MeetingSyncState,
+  type InsertMeetingSyncState,
 } from "@shared/schema";
 import { getDb } from "../db";
 import { eq, and, or, avg, count, desc, asc, inArray, ne, isNull, sql } from "drizzle-orm";
@@ -365,6 +368,13 @@ export interface IStorage {
   createTemplateAsset(asset: InsertTemplateAsset): Promise<TemplateAsset>;
   deleteTemplateAsset(id: string): Promise<void>;
   deleteAllTemplateAssets(templateId: string): Promise<void>;
+
+  // Meeting Sync State
+  getMeetingSyncState(meetingId: string): Promise<MeetingSyncState | undefined>;
+  createMeetingSyncState(syncState: InsertMeetingSyncState): Promise<MeetingSyncState>;
+  updateMeetingSyncStatePage(meetingId: string, currentPage: number): Promise<MeetingSyncState | undefined>;
+  addInviteeToMeeting(meetingId: string, inviteeId: string): Promise<MeetingSyncState | undefined>;
+  deleteMeetingSyncState(meetingId: string): Promise<void>;
 }
 
 export class PgStorage implements IStorage {
@@ -2810,6 +2820,57 @@ export class PgStorage implements IStorage {
     await getDb()
       .delete(templateAssets)
       .where(eq(templateAssets.templateId, templateId));
+  }
+
+  // Meeting Sync State
+  async getMeetingSyncState(meetingId: string): Promise<MeetingSyncState | undefined> {
+    const [state] = await getDb()
+      .select()
+      .from(meetingSyncState)
+      .where(eq(meetingSyncState.meetingId, meetingId));
+    return state;
+  }
+
+  async createMeetingSyncState(syncState: InsertMeetingSyncState): Promise<MeetingSyncState> {
+    const [created] = await getDb()
+      .insert(meetingSyncState)
+      .values(syncState)
+      .returning();
+    return created;
+  }
+
+  async updateMeetingSyncStatePage(meetingId: string, currentPage: number): Promise<MeetingSyncState | undefined> {
+    const [updated] = await getDb()
+      .update(meetingSyncState)
+      .set({ currentPage, updatedAt: new Date() })
+      .where(eq(meetingSyncState.meetingId, meetingId))
+      .returning();
+    return updated;
+  }
+
+  async addInviteeToMeeting(meetingId: string, inviteeId: string): Promise<MeetingSyncState | undefined> {
+    const state = await this.getMeetingSyncState(meetingId);
+    if (!state) return undefined;
+    
+    const currentInvitees = state.inviteeIds || [];
+    if (!currentInvitees.includes(inviteeId)) {
+      const [updated] = await getDb()
+        .update(meetingSyncState)
+        .set({ 
+          inviteeIds: [...currentInvitees, inviteeId],
+          updatedAt: new Date() 
+        })
+        .where(eq(meetingSyncState.meetingId, meetingId))
+        .returning();
+      return updated;
+    }
+    return state;
+  }
+
+  async deleteMeetingSyncState(meetingId: string): Promise<void> {
+    await getDb()
+      .delete(meetingSyncState)
+      .where(eq(meetingSyncState.meetingId, meetingId));
   }
 
 }

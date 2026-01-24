@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
-import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
+import { BookSidebar, NarrationMode, TranslationMode, MeetingState } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check, List } from "lucide-react";
 import { useLocation } from "wouter";
@@ -322,6 +322,14 @@ export default function Home() {
   
   // Access control state - true if navigation/play should be disabled
   const [isAccessRestricted, setIsAccessRestricted] = useState(false);
+  
+  // Meeting sync state
+  const [meetingState, setMeetingState] = useState<MeetingState>({
+    meetingId: null,
+    isCreator: false,
+    isInMeeting: false,
+  });
+  const meetingSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   // Narration download modal state
   const [showNarrationDownloadModal, setShowNarrationDownloadModal] = useState(false);
@@ -1675,7 +1683,59 @@ export default function Home() {
         }
       }, 5000); // 5 seconds delay
     }
+    
+    // Sync page to server if creator in a meeting
+    if (meetingState.isInMeeting && meetingState.isCreator && meetingState.meetingId) {
+      fetch(`/api/meetings/${meetingState.meetingId}/sync/page`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPage: pageNumber }),
+      }).catch(console.error);
+    }
   };
+
+  // Meeting sync: lock narration to "off" when in meeting
+  useEffect(() => {
+    if (meetingState.isInMeeting) {
+      setNarrationMode("off");
+    }
+  }, [meetingState.isInMeeting]);
+
+  // Meeting sync: poll for page changes when invitee
+  useEffect(() => {
+    if (meetingState.isInMeeting && !meetingState.isCreator && meetingState.meetingId) {
+      const pollMeetingSync = async () => {
+        try {
+          const res = await fetch(`/api/meetings/${meetingState.meetingId}/sync`);
+          if (res.ok) {
+            const syncState = await res.json();
+            if (syncState.currentPage !== currentPage) {
+              setCurrentPage(syncState.currentPage);
+            }
+          } else if (res.status === 404) {
+            // Meeting ended, clear sync interval
+            if (meetingSyncIntervalRef.current) {
+              clearInterval(meetingSyncIntervalRef.current);
+              meetingSyncIntervalRef.current = null;
+            }
+          }
+        } catch (error) {
+          console.error("Meeting sync poll error:", error);
+        }
+      };
+
+      // Poll every 500ms for responsive sync
+      meetingSyncIntervalRef.current = setInterval(pollMeetingSync, 500);
+      pollMeetingSync(); // Initial fetch
+
+      return () => {
+        if (meetingSyncIntervalRef.current) {
+          clearInterval(meetingSyncIntervalRef.current);
+          meetingSyncIntervalRef.current = null;
+        }
+      };
+    }
+  }, [meetingState.isInMeeting, meetingState.isCreator, meetingState.meetingId, currentPage]);
 
   // Preload next page images in the background and wait for them to load
   useEffect(() => {
@@ -2926,6 +2986,7 @@ export default function Home() {
           isFavorited={userFavorites.some(fav => fav.bookId === selectedBook.id)}
           currentReadsCount={userBookAccess.find(access => access.bookId === selectedBook.id)?.readsCount || 0}
           initialTab={new URLSearchParams(window.location.search).get("video") === "true" ? "video" : "book"}
+          onMeetingStateChange={setMeetingState}
         />
       </div>
 
@@ -2942,7 +3003,7 @@ export default function Home() {
           currentWordIndex={currentWordIndex}
           onSoundButtonClick={handleSoundButtonClick}
           characters={characters}
-          isAccessRestricted={isAccessRestricted}
+          isAccessRestricted={isAccessRestricted || (meetingState.isInMeeting && !meetingState.isCreator)}
           narrationMode={narrationMode}
           onDialogueBoxClick={handleDialogueBoxClick}
           highlightedDialogueImages={highlightedDialogueImages}
