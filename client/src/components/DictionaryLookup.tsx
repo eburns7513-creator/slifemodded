@@ -408,6 +408,7 @@ export function ClickableTextPopover({
 }: ClickableTextPopoverProps) {
   const [activeFont, setActiveFont] = useState<"opendyslexic" | "lexend">("opendyslexic");
   const [lexendWeight, setLexendWeight] = useState<number>(400);
+  const [dyslexicWeight, setDyslexicWeight] = useState<number>(400);
 
   if (!isOpen) return null;
 
@@ -446,7 +447,7 @@ export function ClickableTextPopover({
         )}
         style={{ 
           letterSpacing: dyslexicFont ? '1.5px' : 'normal',
-          fontWeight: (dyslexicFont && activeFont === "lexend") ? lexendWeight : 'normal'
+          fontWeight: dyslexicFont ? (activeFont === "lexend" ? lexendWeight : dyslexicWeight) : 'normal'
         }}
       >
         {words.map((segment, idx) => {
@@ -511,21 +512,28 @@ export function ClickableTextPopover({
                 </select>
               </div>
 
-              {activeFont === "lexend" && (
-                <div className="flex items-center gap-2 border-l pl-3 h-6">
-                  <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Weight:</span>
-                  <input
-                    type="range"
-                    min="100"
-                    max="900"
-                    step="50"
-                    value={lexendWeight}
-                    onChange={(e) => setLexendWeight(parseInt(e.target.value))}
-                    className="w-20 h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-                  />
-                  <span className="text-[10px] font-mono text-muted-foreground w-6">{lexendWeight}</span>
-                </div>
-              )}
+              <div className="flex items-center gap-2 border-l pl-3 h-6">
+                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Weight:</span>
+                <input
+                  type="range"
+                  min="100"
+                  max="900"
+                  step="50"
+                  value={activeFont === "lexend" ? lexendWeight : dyslexicWeight}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value);
+                    if (activeFont === "lexend") {
+                      setLexendWeight(val);
+                    } else {
+                      setDyslexicWeight(val);
+                    }
+                  }}
+                  className="w-20 h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                />
+                <span className="text-[10px] font-mono text-muted-foreground w-6">
+                  {activeFont === "lexend" ? lexendWeight : dyslexicWeight}
+                </span>
+              </div>
             </div>
           )}
         </div>
