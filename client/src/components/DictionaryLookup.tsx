@@ -9,11 +9,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Volume2, Loader2, BookOpen } from "lucide-react";
+import { Volume2, Loader2, BookOpen, Settings2 } from "lucide-react";
 import { fetchWordDefinition, DictionaryEntry, WordWithTranslation } from "@/lib/dictionaryApi";
 import { FlagIcon } from "@/components/FlagIcon";
 import { languages } from "@/lib/languages";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface DictionaryLookupProps {
   word: string;
@@ -400,6 +406,8 @@ export function ClickableTextPopover({
   position,
   dyslexicFont = false,
 }: ClickableTextPopoverProps) {
+  const [activeFont, setActiveFont] = useState<"opendyslexic" | "lexend">("opendyslexic");
+
   if (!isOpen) return null;
 
   const handleTextClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -425,11 +433,15 @@ export function ClickableTextPopover({
     }
 
     const words = text.split(/(\s+)/);
+    const fontClass = dyslexicFont 
+      ? (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
+      : "";
+
     return (
       <div 
         className={cn(
           "text-[14px] leading-relaxed max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
-          dyslexicFont && "font-dyslexic"
+          fontClass
         )}
         style={{ letterSpacing: dyslexicFont ? '1.5px' : 'normal' }}
       >
@@ -469,17 +481,35 @@ export function ClickableTextPopover({
       <div
         className={cn(
           "absolute z-[9999] bg-card border rounded-md shadow-lg left-0 right-0 top-0",
-          dyslexicFont && "font-dyslexic"
+          dyslexicFont && (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
         )}
         style={{
           letterSpacing: dyslexicFont ? '1.5px' : 'normal'
         }}
         data-testid="popover-clickable-text"
       >
-        <div className="p-2 border-b bg-muted/30">
+        <div className="p-2 border-b bg-muted/30 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground" data-testid="text-clickable-text-title">
             Click on a word to look it up
           </h3>
+          
+          {dyslexicFont && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-6 w-6">
+                  <Settings2 className="h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setActiveFont("opendyslexic")}>
+                  OpenDyslexic
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setActiveFont("lexend")}>
+                  Lexend
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
         <div onClick={handleTextClick}>
           {renderClickableText()}

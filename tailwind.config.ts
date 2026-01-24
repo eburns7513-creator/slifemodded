@@ -86,6 +86,7 @@ export default {
         sans: ["var(--font-sans)"],
         reading: ["var(--font-reading)"],
         dyslexic: ["var(--font-dyslexic)"],
+        lexend: ["var(--font-lexend)"],
         heading: ["var(--font-heading)"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
