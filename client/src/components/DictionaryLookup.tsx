@@ -441,6 +441,7 @@ export function ClickableTextPopover({
 
     return (
       <div 
+        key={`${activeFont}-${lexendWeight}-${dyslexicWeight}`}
         className={cn(
           "max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
           fontClass
@@ -504,7 +505,7 @@ export function ClickableTextPopover({
           
           {dyslexicFont && (
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
                 <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Font:</span>
                 <select 
                   value={activeFont}
@@ -516,7 +517,7 @@ export function ClickableTextPopover({
                 </select>
               </div>
 
-              <div className="flex items-center gap-2 border-l pl-3 h-6">
+              <div className="flex items-center gap-2 border-l pl-3 h-6" onClick={e => e.stopPropagation()}>
                 <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">Weight:</span>
                 <input
                   type="range"
