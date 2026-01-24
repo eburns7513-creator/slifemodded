@@ -11,7 +11,6 @@ import { translateText } from "@/lib/translation";
 import { FlagIcon } from "@/components/FlagIcon";
 import { apiRequest } from "@/lib/queryClient";
 import "@whereby.com/browser-sdk/embed";
-import logoPng from "@/assets/images/logo.png";
 
 declare global {
   namespace JSX {
@@ -387,7 +386,7 @@ export function BookSidebar({
               }`}
               data-testid="button-tab-book"
             >
-              <img src={logoPng} alt="" className="h-5 w-auto" />
+              <img src="/logo.png" alt="" className="h-5 w-auto" />
               Book Panel
             </button>
             <button

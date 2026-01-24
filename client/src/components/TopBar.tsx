@@ -29,7 +29,6 @@ import { UserProfileModal } from "./UserProfileModal";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import logoPng from "@/assets/images/logo.png";
 
 const BOOK_CATEGORIES = [
   "Children's Books (Non-Readers Ages 1-5)",
@@ -202,7 +201,7 @@ export function TopBar() {
       <header className="border-b bg-background">
         <div className="flex items-center justify-between h-14 px-4 gap-4">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => setLocation("/")}>
-            <img src={logoPng} alt="Storylife Logo" className="h-8 w-auto object-contain" data-testid="img-storylife-logo" />
+            <img src="/logo.png" alt="Storylife Logo" className="h-8 w-auto object-contain" data-testid="img-storylife-logo" />
             <h1 className="font-heading text-xl font-bold" data-testid="text-storylife-logo">
               Storylife
             </h1>
