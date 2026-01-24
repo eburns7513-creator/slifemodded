@@ -24,29 +24,30 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
   const [commentText, setCommentText] = useState("");
 
   const { data: ratingsData } = useQuery({
-    queryKey: [`/api/books/${book.id}/ratings`],
-    enabled: open,
+    queryKey: [`/api/books/${book?.id}/ratings`],
+    enabled: open && !!book?.id,
   });
 
   const { data: myRating } = useQuery({
-    queryKey: [`/api/books/${book.id}/my-rating`],
-    enabled: open && !!user,
+    queryKey: [`/api/books/${book?.id}/my-rating`],
+    enabled: open && !!user && !!book?.id,
   });
 
   const { data: comments = [] } = useQuery<(BookComment & { username?: string })[]>({
-    queryKey: [`/api/books/${book.id}/comments`],
-    enabled: open,
+    queryKey: [`/api/books/${book?.id}/comments`],
+    enabled: open && !!book?.id,
   });
 
   const submitRatingMutation = useMutation({
     mutationFn: async (rating: number) => {
+      if (!book?.id) throw new Error("Book not found");
       return apiRequest("POST", `/api/books/${book.id}/ratings`, { rating });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/ratings`] });
-      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/ratings`], type: "all" });
-      queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/my-rating`] });
-      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/my-rating`], type: "all" });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${book?.id}/ratings`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book?.id}/ratings`], type: "all" });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${book?.id}/my-rating`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book?.id}/my-rating`], type: "all" });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Rating submitted successfully!" });
@@ -59,11 +60,12 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
 
   const submitCommentMutation = useMutation({
     mutationFn: async (comment: string) => {
+      if (!book?.id) throw new Error("Book not found");
       return apiRequest("POST", `/api/books/${book.id}/comments`, { comment });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/comments`] });
-      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/comments`], type: "all" });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${book?.id}/comments`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book?.id}/comments`], type: "all" });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Comment posted successfully!" });
@@ -79,8 +81,8 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
       return apiRequest("DELETE", `/api/comments/${commentId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/books/${book.id}/comments`] });
-      queryClient.refetchQueries({ queryKey: [`/api/books/${book.id}/comments`], type: "all" });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${book?.id}/comments`] });
+      queryClient.refetchQueries({ queryKey: [`/api/books/${book?.id}/comments`], type: "all" });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.refetchQueries({ queryKey: ["/api/books"], type: "all" });
       toast({ title: "Comment deleted successfully!" });
@@ -124,7 +126,7 @@ export function RatingsReviewsModal({ book, open, onOpenChange }: RatingsReviews
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">Ratings & Reviews</DialogTitle>
-          <p className="text-sm text-muted-foreground">{book.title}</p>
+          <p className="text-sm text-muted-foreground">{book?.title}</p>
         </DialogHeader>
 
         <div className="space-y-6">

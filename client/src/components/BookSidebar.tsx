@@ -203,8 +203,8 @@ export function BookSidebar({
   const [infoMessagesDismissed, setInfoMessagesDismissed] = useState(false);
 
   const { data: sections = [] } = useQuery<Section[]>({
-    queryKey: ["/api/books", book.id, "sections"],
-    enabled: !!book.id,
+    queryKey: ["/api/books", book?.id, "sections"],
+    enabled: !!book?.id,
   });
 
   const allSectionPages = pages.filter((p: any) => !p.isCoverPage && p.sectionId);
@@ -212,7 +212,7 @@ export function BookSidebar({
   useEffect(() => {
     if (allSectionPages.length > 0 && sections.length > 0) {
       const currentPageData = allSectionPages.find(p => p.pageNumber === currentPage);
-      if (currentPageData) {
+      if (currentPageData && currentPageData.sectionId) {
         setExpandedSections(new Set([currentPageData.sectionId]));
       }
     }
@@ -261,6 +261,7 @@ export function BookSidebar({
   };
 
   const handleExportPdf = async () => {
+    if (!book?.id) return;
     try {
       toast({ title: "Generating PDF...", description: "Your download will start shortly" });
       const response = await fetch(`/api/books/${book.id}/export/pdf`);
@@ -283,6 +284,7 @@ export function BookSidebar({
   };
 
   const handleExportEbook = async () => {
+    if (!book?.id) return;
     try {
       toast({ title: "Generating ebook...", description: "Your download will start shortly" });
       const response = await fetch(`/api/books/${book.id}/export/epub`);
@@ -305,6 +307,7 @@ export function BookSidebar({
   };
 
   const handleExportKindle = async () => {
+    if (!book?.id) return;
     try {
       toast({ title: "Generating Kindle format...", description: "Your download will start shortly" });
       const response = await fetch(`/api/books/${book.id}/export/kindle`);
@@ -375,9 +378,9 @@ export function BookSidebar({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="font-heading text-lg truncate" data-testid="text-sidebar-book-title">
-                    {book.title}
+                    {book?.title}
                   </h2>
-                  {onToggleFavorite && (
+                  {onToggleFavorite && book && (
                     <Button
                       variant="ghost"
                       size="icon"
@@ -399,12 +402,12 @@ export function BookSidebar({
                 <ChevronLeft className="w-5 h-5" />
               </Button>
             </div>
-            {book.category && (
+            {book?.category && (
               <p className="text-xs text-muted-foreground mb-1" data-testid="text-sidebar-category">
                 {book.category}
               </p>
             )}
-            {book.tags && book.tags.length > 0 && (
+            {book?.tags && book.tags.length > 0 && (
               <div className="flex flex-wrap gap-1" data-testid="div-sidebar-tags">
                 {book.tags.map((tag, idx) => (
                   <span 
@@ -419,22 +422,22 @@ export function BookSidebar({
             )}
             <div className="flex gap-2 mt-3">
               {(() => {
-                const numericPrice = typeof book.price === 'string' 
+                const numericPrice = typeof book?.price === 'string' 
                   ? parseFloat(book.price.replace(/[^0-9.]/g, '')) 
-                  : typeof book.price === 'number' 
+                  : typeof book?.price === 'number' 
                   ? book.price 
                   : 0;
-                return numericPrice > 0 && onAddToCart && !isPurchased;
+                return book && numericPrice > 0 && onAddToCart && !isPurchased;
               })() && (
                 <Button
                   variant="default"
                   size="sm"
                   className="flex-1 min-w-0"
-                  onClick={() => onAddToCart?.(book)}
+                  onClick={() => onAddToCart?.(book!)}
                   data-testid="button-sidebar-add-to-cart"
                 >
                   <ShoppingCart className="w-4 h-4 mr-2 shrink-0" />
-                  <span className="truncate">Add to Cart (${book.price})</span>
+                  <span className="truncate">Add to Cart (${book?.price})</span>
                 </Button>
               )}
               {isPurchased && (
@@ -456,12 +459,12 @@ export function BookSidebar({
             <div className="p-2 space-y-2">
               {!infoMessagesDismissed && (() => {
                 const hasNarrationMessage = !narrationInfo?.type || (narrationInfo?.type && !narrationInfo?.isConsistent);
-                const hasReadLimitMessage = !isPurchased && book.accessType !== 'unlimited' && (
-                  book.accessType === 'purchase_only' || 
-                  (book.readLimitType === 'reads' && book.maxReads) || 
-                  (book.readLimitType === 'pages' && book.maxPages)
+                const hasReadLimitMessage = !isPurchased && book?.accessType !== 'unlimited' && (
+                  book?.accessType === 'purchase_only' || 
+                  (book?.readLimitType === 'reads' && book?.maxReads) || 
+                  (book?.readLimitType === 'pages' && book?.maxPages)
                 );
-                const hasPublicationMessage = !book.isPublic;
+                const hasPublicationMessage = book && !book.isPublic;
                 const hasMessages = hasNarrationMessage || hasReadLimitMessage || hasPublicationMessage;
                 
                 return hasMessages && (
@@ -481,27 +484,27 @@ export function BookSidebar({
                         <p>Narration options are limited because narration is not consistent across all pages.</p>
                       )}
                       
-                      {!isPurchased && book.accessType === 'purchase_only' && (
+                      {!isPurchased && book?.accessType === 'purchase_only' && (
                         <p>
                           The author has required purchase to read this book.
                         </p>
                       )}
-                      {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'reads' && book.maxReads && (
+                      {!isPurchased && book?.accessType !== 'unlimited' && book?.accessType !== 'purchase_only' && book?.readLimitType === 'reads' && book?.maxReads && (
                         <p>
                           The author has limited this book to {book.maxReads} {book.maxReads === 1 ? 'reading' : 'readings'} without purchase. 
                           You have {Math.max(0, book.maxReads - currentReadsCount)} {Math.max(0, book.maxReads - currentReadsCount) === 1 ? 'reading' : 'readings'} remaining.
                         </p>
                       )}
-                      {!isPurchased && book.accessType !== 'unlimited' && book.accessType !== 'purchase_only' && book.readLimitType === 'pages' && book.maxPages && (
+                      {!isPurchased && book?.accessType !== 'unlimited' && book?.accessType !== 'purchase_only' && book?.readLimitType === 'pages' && book?.maxPages && (
                         <p>
                           The author has limited readings of this book to {book.maxPages} {book.maxPages === 1 ? 'page' : 'pages'} without purchase.
                         </p>
                       )}
                       
-                      {!book.isPublic && book.approvalStatus !== 'pending_approval' && (
+                      {book && !book.isPublic && book.approvalStatus !== 'pending_approval' && (
                         <p>You have not yet made this book public.</p>
                       )}
-                      {!book.isPublic && book.approvalStatus === 'pending_approval' && (
+                      {book && !book.isPublic && book.approvalStatus === 'pending_approval' && (
                         <p>This book is pending public approval by Storylife.</p>
                       )}
                     </div>
