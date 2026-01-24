@@ -1,5 +1,6 @@
+import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { Book, Page, Section, SectionPage } from "@shared/schema";
+import { Book, Page, Section, SectionPage, Meeting } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -77,6 +78,7 @@ export function BookSidebar({
   currentReadsCount = 0,
   initialTab = "book",
 }: BookSidebarProps) {
+  const { user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<"book" | "video">(initialTab);
   const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
@@ -235,6 +237,28 @@ export function BookSidebar({
   const handleCollapseToggle = (collapsed: boolean) => {
     setIsCollapsed(collapsed);
     onCollapseChange?.(collapsed);
+  };
+
+  const { data: meeting } = useQuery<Meeting>({
+    queryKey: ['/api/meetings', meetingId],
+    enabled: !!meetingId,
+    refetchInterval: 2000,
+  });
+
+  const isMeetingCreator = meeting?.creatorId === user?.id;
+
+  const updateMeetingMutation = useMutation({
+    mutationFn: (page: number) => 
+      apiRequest('PATCH', `/api/meetings/${meetingId}`, { currentPage: page }),
+  });
+
+  const onPageChange = (page: number) => {
+    if (meetingId && !isMeetingCreator) return;
+    
+    if (meetingId && isMeetingCreator) {
+      updateMeetingMutation.mutate(page);
+    }
+    onPageSelect(page);
   };
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const { toast } = useToast();
@@ -571,7 +595,7 @@ export function BookSidebar({
                 <button
                   onClick={() => {
                     const coverPage = pages.find((p: any) => p.isCoverPage);
-                    if (coverPage) onPageSelect(coverPage.pageNumber);
+                    if (coverPage) onPageChange(coverPage.pageNumber);
                   }}
                   className={`w-full flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold ${
                     pages.find((p: any) => p.isCoverPage)?.pageNumber === currentPage
@@ -618,7 +642,7 @@ export function BookSidebar({
                         <button
                           onClick={() => {
                             if ((section as any).displaySectionPage && sectionPages[0]) {
-                              onPageSelect(sectionPages[0].pageNumber);
+                              onPageChange(sectionPages[0].pageNumber);
                             }
                             toggleSection(section.id);
                           }}
@@ -636,7 +660,7 @@ export function BookSidebar({
                             return (
                               <button
                                 key={page.id}
-                                onClick={() => onPageSelect(page.pageNumber)}
+                                onClick={() => onPageChange(page.pageNumber)}
                                 className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
                                   !isOnCoverPage && currentPage === page.pageNumber
                                     ? "bg-green-500 text-white"

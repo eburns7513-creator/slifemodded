@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
+import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ const stripHTML = (html: string): string => {
  * Returns array of dialogue segments where each layered dialogue box is a single entry
  */
 const groupDialogueBoxImages = (images: any[]) => {
+  if (!images) return [];
   const dialogueBoxImages = images.filter((img: any) => img.isDialogueBox);
   
   // Group images by dialogueId
@@ -325,8 +327,8 @@ export default function Home() {
   useEffect(() => {
     if (!meetingId || !isMeetingCreator) return;
 
-    apiRequest("PATCH", `/api/meetings/${meetingId}/page`, { pageNumber: currentPage })
-      .catch(e => console.error("Failed to broadcast page", e));
+    apiRequest("PATCH", `/api/meetings/${meetingId}`, { currentPage })
+      .catch((e: any) => console.error("Failed to broadcast page", e));
   }, [currentPage, meetingId, isMeetingCreator]);
 
   // Lock narration mode in video meeting
@@ -461,13 +463,13 @@ export default function Home() {
   });
 
   // Fetch user book access (read counts)
-  const { data: userBookAccess = [] } = useQuery<Array<{ bookId: string; readsCount: number }>>({
+  const { data: userBookAccess = [] } = useQuery<any[]>({
     queryKey: ["/api/user/book-access"],
     enabled: !!user,
   });
 
   // Fetch user display preferences
-  const { data: displayPreferences } = useQuery<{ visibleCategories: string[] | null; preferredLanguageOnly: boolean | null; lockedByParent: boolean }>({
+  const { data: displayPreferences } = useQuery<any>({
     queryKey: ["/api/user/display-preferences"],
     enabled: !!user,
   });
@@ -549,7 +551,7 @@ export default function Home() {
   });
 
   // Fetch recently viewed books
-  const { data: recentlyViewed = [] } = useQuery<Array<{ book?: Book }>>({
+  const { data: recentlyViewed = [] } = useQuery<any[]>({
     queryKey: ["/api/recently-viewed"],
     queryFn: async () => {
       const res = await fetch("/api/recently-viewed");
