@@ -390,6 +390,13 @@ export default function Home() {
   });
 
   const { data: books = [], isLoading: booksLoading } = useQuery<Book[]>({
+    queryKey: ["/api/books"],
+    queryFn: async () => {
+      const res = await fetch("/api/books?includePublic=true");
+      return res.json();
+    },
+  });
+
   useEffect(() => {
     if (bookId && books.length > 0) {
       const book = books.find((b) => b.id === bookId);
@@ -399,12 +406,6 @@ export default function Home() {
       }
     }
   }, [bookId, books]);
-    queryKey: ["/api/books"],
-    queryFn: async () => {
-      const res = await fetch("/api/books?includePublic=true");
-      return res.json();
-    },
-  });
 
   // Fetch characters and sound effects (needed for pre-generating highlighted images)
   const { data: characters = [] } = useQuery<Character[]>({
