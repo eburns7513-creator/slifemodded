@@ -50,6 +50,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       ctx.fillStyle = 'black';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.letterSpacing = '1.5px';
       ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 400, 100);
       setTestImage(canvas.toDataURL());
     }
