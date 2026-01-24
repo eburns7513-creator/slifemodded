@@ -11,6 +11,7 @@ import bcrypt from "bcryptjs";
 import type { AuthRequest } from "./types";
 import PDFDocument from "pdfkit";
 import Epub from "epub-gen-memory";
+import FormData from "form-data";
 import { sql, and, eq, gte, lt, inArray } from "drizzle-orm";
 import AdmZip from "adm-zip";
 import { GoogleGenAI, Type } from "@google/genai";
@@ -584,6 +585,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const data = await response.json();
+
+      // If roomName was provided, upload the logo to the room theme
+      if (req.body.roomName && fs.existsSync("public/logo.png")) {
+        try {
+          const roomName = req.body.roomName;
+          const logoPath = "public/logo.png";
+          const logoBuffer = fs.readFileSync(logoPath);
+          
+          const form = new FormData();
+          form.append("image", logoBuffer, {
+            filename: "logo.png",
+            contentType: "image/png",
+          });
+
+          const themeResponse = await fetch(`https://api.whereby.dev/v1/rooms/${roomName}/theme/logo`, {
+            method: "PUT",
+            headers: {
+              "Authorization": `Bearer ${process.env.WHEREBY_API_KEY}`,
+              ...form.getHeaders(),
+            },
+            body: form.getBuffer(),
+          });
+
+          if (!themeResponse.ok) {
+            const themeError = await themeResponse.text();
+            console.error("Whereby theme logo upload error:", themeError);
+          } else {
+            console.log(`Successfully uploaded logo to Whereby room: ${roomName}`);
+          }
+        } catch (themeError) {
+          console.error("Failed to upload logo to Whereby theme:", themeError);
+        }
+      }
+
       res.json({
         meetingId: data.meetingId,
         roomUrl: data.roomUrl,
