@@ -200,12 +200,9 @@ export function TopBar() {
     <>
       <header className="border-b bg-background">
         <div className="flex items-center justify-between h-14 px-4 gap-4">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setLocation("/")}>
-            <img src="/logo.png" alt="Storylife Logo" className="h-8 w-auto object-contain" data-testid="img-storylife-logo" />
-            <h1 className="font-heading text-xl font-bold" data-testid="text-storylife-logo">
-              Storylife
-            </h1>
-          </div>
+          <h1 className="font-heading text-xl font-bold" data-testid="text-storylife-logo" onClick={() => setLocation("/")} style={{ cursor: 'pointer' }}>
+            Storylife
+          </h1>
 
           {/* Global Search */}
           <div ref={searchContainerRef} className="relative flex-1 max-w-md">

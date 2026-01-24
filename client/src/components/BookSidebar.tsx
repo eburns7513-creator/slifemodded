@@ -379,14 +379,13 @@ export function BookSidebar({
           <>
             <button
               onClick={() => setActiveTab("book")}
-              className={`flex-1 flex items-center justify-center gap-2 text-sm font-heading transition-colors ${
+              className={`flex-1 py-3 text-sm font-heading transition-colors ${
                 activeTab === "book"
                   ? "bg-green-600 text-white"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
               data-testid="button-tab-book"
             >
-              <img src="/logo.png" alt="" className="h-5 w-auto" />
               Book Panel
             </button>
             <button
