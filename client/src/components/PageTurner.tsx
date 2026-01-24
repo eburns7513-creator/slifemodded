@@ -503,7 +503,7 @@ export function PageTurner({
   }
 
   return (
-    <div className="relative w-full h-full">
+    <div className={cn("relative w-full h-full", dyslexicFont && "font-dyslexic")}>
       {/* Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-muted z-50">
         <div
