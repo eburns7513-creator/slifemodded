@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
