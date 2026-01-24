@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
 import { Page, SoundButton, Character, Book } from "@shared/schema";
 import { BookPage } from "./BookPage";
