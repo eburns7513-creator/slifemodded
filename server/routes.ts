@@ -646,13 +646,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Meeting sync state endpoints
-  app.get("/api/meetings/:meetingId/sync", async (req, res) => {
+  app.get("/api/meetings/:meetingId/sync", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const { meetingId } = req.params;
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
       const syncState = await storage.getMeetingSyncState(meetingId);
       if (!syncState) {
         return res.status(404).json({ error: "Meeting sync state not found" });
       }
+      
+      // Verify user is creator or invitee
+      const isParticipant = syncState.creatorId === userId || 
+        (syncState.inviteeIds && syncState.inviteeIds.includes(userId));
+      if (!isParticipant) {
+        return res.status(403).json({ error: "Not a participant of this meeting" });
+      }
+      
       res.json(syncState);
     } catch (error) {
       console.error("Get meeting sync state error:", error);

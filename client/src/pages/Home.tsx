@@ -1702,22 +1702,32 @@ export default function Home() {
   }, [meetingState.isInMeeting]);
 
   // Meeting sync: poll for page changes when invitee
+  // Use ref to track current page to avoid re-creating interval on every page change
+  const currentPageRef = useRef(currentPage);
+  useEffect(() => {
+    currentPageRef.current = currentPage;
+  }, [currentPage]);
+
   useEffect(() => {
     if (meetingState.isInMeeting && !meetingState.isCreator && meetingState.meetingId) {
+      const meetingId = meetingState.meetingId;
+      
       const pollMeetingSync = async () => {
         try {
-          const res = await fetch(`/api/meetings/${meetingState.meetingId}/sync`);
+          const res = await fetch(`/api/meetings/${meetingId}/sync`);
           if (res.ok) {
             const syncState = await res.json();
-            if (syncState.currentPage !== currentPage) {
-              setCurrentPage(syncState.currentPage);
+            // Only call handlePageChange if page actually changed to run proper cleanup
+            if (syncState.currentPage !== currentPageRef.current) {
+              handlePageChange(syncState.currentPage);
             }
           } else if (res.status === 404) {
-            // Meeting ended, clear sync interval
+            // Meeting ended, clear sync interval and reset meeting state
             if (meetingSyncIntervalRef.current) {
               clearInterval(meetingSyncIntervalRef.current);
               meetingSyncIntervalRef.current = null;
             }
+            setMeetingState({ meetingId: null, isCreator: false, isInMeeting: false });
           }
         } catch (error) {
           console.error("Meeting sync poll error:", error);
@@ -1735,7 +1745,7 @@ export default function Home() {
         }
       };
     }
-  }, [meetingState.isInMeeting, meetingState.isCreator, meetingState.meetingId, currentPage]);
+  }, [meetingState.isInMeeting, meetingState.isCreator, meetingState.meetingId]);
 
   // Preload next page images in the background and wait for them to load
   useEffect(() => {
