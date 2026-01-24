@@ -137,17 +137,13 @@ export function BookSidebar({
 
   const createMeetingMutation = useMutation({
     mutationFn: async () => {
-      // Use a very simple, alphanumeric room name to satisfy Whereby API requirements
-      const timestamp = Date.now().toString().slice(-6);
-      const roomName = `sl${timestamp}`;
       const res = await fetch("/api/meetings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ 
-          bookId: book.id,
-          roomName 
+          bookId: book.id
         }),
       });
       if (!res.ok) {

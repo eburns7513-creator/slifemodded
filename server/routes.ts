@@ -571,10 +571,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           endDate: endDate.toISOString(),
           isLocked: false,
           roomMode: "normal",
-          roomNamePrefix: "SL",
+          roomNamePrefix: "sl",
           roomNamePattern: "human-short",
-          roomName: req.body.roomName,
-          fields: ["hostRoomUrl", "roomUrl", "viewerRoomUrl"]
+          fields: ["hostRoomUrl", "roomUrl", "viewerRoomUrl", "roomName"]
         })
       });
 
@@ -586,10 +585,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const data = await response.json();
 
-      // If roomName was provided, upload the logo to the room theme
-      if (req.body.roomName && fs.existsSync("public/logo.png")) {
+      // If roomName was provided in the response, upload the logo to the room theme
+      if (data.roomName && fs.existsSync("public/logo.png")) {
         try {
-          const roomName = req.body.roomName;
+          const roomName = data.roomName;
           const logoPath = "public/logo.png";
           const logoBuffer = fs.readFileSync(logoPath);
           
