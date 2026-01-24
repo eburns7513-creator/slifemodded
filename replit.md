@@ -28,6 +28,7 @@ The application features a custom theme system differentiating between a child-f
 - **Family Messaging**: Implemented as a modal-based conversation system.
 - **Reward Redemption**: Allows children to redeem purchased rewards, sending notifications to parents.
 - **Reading Analysis**: Per-page reading analysis with Gemini API integration stores results (accuracy, WPM, mispronounced words) in the database.
+- **Synchronized Video Reading**: Real-time collaborative reading sessions via Whereby integration. Features include synchronized page turning controlled by the meeting creator, narration locking for all participants, and automatic invitation messaging.
 - **Parental Controls**: Toggles for purchases and messaging are available in parent settings.
 - **Shopping Cart**: Consolidated view for parents while maintaining individual child carts, with smart deletion logic.
 

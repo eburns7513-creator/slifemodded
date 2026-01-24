@@ -18,3 +18,10 @@
 ## Platform Enhancements
 - **Global Search & Discovery:** A more robust search bar and category filtering system to help users find specific stories or topics quickly.
 - **Offline Reading:** Capability to download favorite books for reading in the car or on a plane without an internet connection.
+
+## Newly Suggested Features
+- **AI-Powered Story Illustration:** Integration with a text-to-image API allowing creators to generate high-quality custom illustrations for their stories based on page text.
+- **Multilingual Narration Synthesis:** Expanded audio support to automatically translate and narrate stories in multiple languages for bilingual families.
+- **Reading Buddy Avatars:** Customizable animated 3D characters that "read along" with the child, providing encouragement and reacting to interactive elements.
+- **Parental Narrative Recording:** A feature allowing parents to record their own voice reading the story, which can then be played back for the child when the parent isn't available.
+- **Interactive Story Choices:** Branching narrative support where children can make choices that affect the direction and ending of the story.
