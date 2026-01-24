@@ -36,3 +36,18 @@
 - **Dyslexia-Friendly Modes:** Specialized fonts and background color overlays designed specifically to aid readers with dyslexia.
 - **Vocabulary Progress Dashboard:** A detailed parent dashboard tracking word mastery, frequency of reading, and phonetic progress over time.
 - **AI Word Breakdown:** Allow kids to "slice" long words into syllables with a tap to help with decoding.
+
+## Gamification & Engagement
+- **Interactive Reading Quests:** Multi-book journeys where children collect items or clues across different stories to solve a larger mystery.
+- **Reading Pets/Gardens:** A virtual space that grows and evolves based on the child's reading frequency and accuracy.
+- **Badge Collections:** Seasonal and themed badge sets (e.g., "Animal Expert," "Space Explorer") with unique visual effects.
+
+## Parent-Creator Collaboration
+- **Narrative Directing:** Allow parents to leave "director's notes" on specific pages for the child to see, like "Can you find the hidden blue bird?"
+- **Memory Scrapbooks:** Automatically generate a digital scrapbook of a child's reading journey, including their comments and achievements.
+- **Grandparent Co-Reading:** Specialized UI for long-distance reading sessions specifically optimized for elder-child interaction.
+
+## Creative Story Tools
+- **Sound Effect Recording:** Let children record their own sound effects to replace the default ones in a story.
+- **Character Name Customization:** Allow families to swap character names for their own names to put the child directly into the story.
+- **Augmented Reality (AR) Mode:** A mobile-exclusive feature that projects story characters into the child's real-world environment through the camera.
