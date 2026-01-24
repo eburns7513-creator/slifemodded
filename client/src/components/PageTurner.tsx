@@ -279,13 +279,6 @@ export function PageTurner({
   const handlePageTurn = async (direction: "forward" | "back") => {
     if (isAnimating || isAnalyzing) return;
 
-    // Video meeting restriction: Only creator can change pages
-    const isVideoMeeting = !!new URLSearchParams(window.location.search).get("video");
-    const isMeetingCreator = !!new URLSearchParams(window.location.search).get("creatorId");
-    if (isVideoMeeting && !isMeetingCreator) {
-      return;
-    }
-
     const newPage = direction === "forward" ? currentPage + 1 : currentPage - 1;
 
     // Analyze current page before turning if in reading analysis mode and going forward
