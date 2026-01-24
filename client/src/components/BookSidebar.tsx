@@ -82,7 +82,22 @@ export function BookSidebar({
   const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
   const [selectedInvitees, setSelectedInvitees] = useState<string[]>([]);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
+  const [viewerRoomUrl, setViewerRoomUrl] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [isCreator, setIsCreator] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlRoomUrl = params.get("roomUrl");
+    const urlMeetingId = params.get("meetingId");
+    
+    if (urlRoomUrl && urlMeetingId && !roomUrl) {
+      setRoomUrl(urlRoomUrl);
+      setMeetingId(urlMeetingId);
+      setActiveTab("video");
+      setIsCreator(false);
+    }
+  }, []);
 
   const { data: potentialInvitees = [] } = useQuery<any[]>({
     queryKey: ["/api/meetings/potential-invitees"],
@@ -91,7 +106,7 @@ export function BookSidebar({
 
   const inviteMutation = useMutation({
     mutationFn: async () => {
-      if (!roomUrl || !meetingId || selectedInvitees.length === 0) {
+      if (!viewerRoomUrl || !meetingId || selectedInvitees.length === 0) {
         throw new Error("Missing meeting info or selected invitees");
       }
       const res = await fetch("/api/meetings/invite", {
@@ -99,7 +114,7 @@ export function BookSidebar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           meetingId,
-          roomUrl,
+          roomUrl: viewerRoomUrl,
           inviteeIds: selectedInvitees,
           bookId: book?.id,
         }),
@@ -136,7 +151,9 @@ export function BookSidebar({
     },
     onSuccess: (data) => {
       setRoomUrl(data.hostRoomUrl);
+      setViewerRoomUrl(data.viewerRoomUrl);
       setMeetingId(data.meetingId);
+      setIsCreator(true);
     },
     onError: (error: any) => {
       toast({
@@ -159,26 +176,15 @@ export function BookSidebar({
     },
     onSuccess: () => {
       setRoomUrl(null);
+      setViewerRoomUrl(null);
       setMeetingId(null);
+      setIsCreator(false);
       toast({
         title: "Meeting ended",
         description: "The video call has been closed.",
       });
     },
   });
-
-  useEffect(() => {
-    // Check URL for meeting parameters if we don't have a roomUrl yet
-    const params = new URLSearchParams(window.location.search);
-    const urlRoomUrl = params.get("roomUrl");
-    const urlMeetingId = params.get("meetingId");
-    
-    if (urlRoomUrl && urlMeetingId && !roomUrl) {
-      setRoomUrl(urlRoomUrl);
-      setMeetingId(urlMeetingId);
-      setActiveTab("video");
-    }
-  }, []);
 
   useEffect(() => {
     if (!roomUrl || !meetingId) return;
@@ -811,33 +817,35 @@ export function BookSidebar({
 
           {roomUrl && (
             <div className="flex-1 flex flex-col space-y-4 overflow-hidden">
-              <div className="shrink-0 space-y-2 p-1 border rounded-md bg-muted/30">
-                <p className="text-xs font-semibold px-2 pt-1 text-muted-foreground">Invite Others</p>
-                <div className="flex flex-wrap gap-1 px-1">
-                  {potentialInvitees.map((user) => (
-                    <Button
-                      key={user.id}
-                      variant={selectedInvitees.includes(user.id) ? "default" : "outline"}
-                      size="sm"
-                      className="h-7 text-[10px] px-2"
-                      onClick={() => toggleInvitee(user.id)}
-                    >
-                      {user.firstName || user.email.split('@')[0]}
-                    </Button>
-                  ))}
-                </div>
-                {selectedInvitees.length > 0 && (
-                  <div className="px-1 pb-1">
-                    <Button
-                      className="w-full h-7 text-xs bg-green-600 hover:bg-green-700"
-                      onClick={() => inviteMutation.mutate()}
-                      disabled={inviteMutation.isPending}
-                    >
-                      {inviteMutation.isPending ? "Sending..." : `Send Invite (${selectedInvitees.length})`}
-                    </Button>
+              {isCreator && (
+                <div className="shrink-0 space-y-2 p-1 border rounded-md bg-muted/30">
+                  <p className="text-xs font-semibold px-2 pt-1 text-muted-foreground">Invite Others</p>
+                  <div className="flex flex-wrap gap-1 px-1">
+                    {potentialInvitees.map((user) => (
+                      <Button
+                        key={user.id}
+                        variant={selectedInvitees.includes(user.id) ? "default" : "outline"}
+                        size="sm"
+                        className="h-7 text-[10px] px-2"
+                        onClick={() => toggleInvitee(user.id)}
+                      >
+                        {user.firstName || user.email.split('@')[0]}
+                      </Button>
+                    ))}
                   </div>
-                )}
-              </div>
+                  {selectedInvitees.length > 0 && (
+                    <div className="px-1 pb-1">
+                      <Button
+                        className="w-full h-7 text-xs bg-green-600 hover:bg-green-700"
+                        onClick={() => inviteMutation.mutate()}
+                        disabled={inviteMutation.isPending}
+                      >
+                        {inviteMutation.isPending ? "Sending..." : `Send Invite (${selectedInvitees.length})`}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
                 <whereby-embed 
                   room={roomUrl} 
