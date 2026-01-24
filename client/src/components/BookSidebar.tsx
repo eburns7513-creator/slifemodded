@@ -865,6 +865,7 @@ export function BookSidebar({
               <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
                 <whereby-embed 
                   room={roomUrl} 
+                  minimal
                   style={{ width: "100%", height: "100%", border: "none" }}
                   audio="on"
                   video="on"
