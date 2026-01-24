@@ -41,8 +41,6 @@ const BOOK_CATEGORIES = [
   "Faith Based Books",
 ];
 
-import logoPng from "@/assets/images/logo.png";
-
 export function TopBar() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
