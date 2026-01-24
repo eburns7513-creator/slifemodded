@@ -2531,7 +2531,9 @@ export class PgStorage implements IStorage {
   async createConversation(participantIds: string[]): Promise<MessageConversation> {
     const [conversation] = await getDb()
       .insert(messageConversations)
-      .values({})
+      .values({
+        creatorId: participantIds[0] || "", // Use first participant as creator if not specified
+      })
       .returning();
 
     for (const userId of participantIds) {
