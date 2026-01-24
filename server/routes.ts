@@ -547,8 +547,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/meetings", async (req, res) => {
+  app.post("/api/meetings", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
       if (!process.env.WHEREBY_API_KEY) {
         return res.status(500).json({ message: "Whereby API key not configured" });
       }

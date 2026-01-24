@@ -126,6 +126,7 @@ export function BookSidebar({
         headers: {
           "Content-Type": "application/json",
         },
+        body: JSON.stringify({ bookId: book.id }),
       });
       if (!res.ok) {
         const error = await res.json();
