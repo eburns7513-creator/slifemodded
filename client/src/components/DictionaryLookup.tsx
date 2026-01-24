@@ -492,7 +492,8 @@ export function ClickableTextPopover({
           dyslexicFont && (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
         )}
         style={{
-          letterSpacing: dyslexicFont ? '1.5px' : 'normal'
+          letterSpacing: dyslexicFont ? '1.5px' : 'normal',
+          pointerEvents: 'auto'
         }}
         data-testid="popover-clickable-text"
       >
