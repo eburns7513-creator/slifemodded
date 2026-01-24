@@ -678,7 +678,18 @@ export const reportJoinSchema = z.object({
 
 export type ReportJoin = z.infer<typeof reportJoinSchema>;
 
-// Reward redemptions table - tracks when rewards are redeemed
+export const meetings = pgTable("meetings", {
+  id: varchar("id").primaryKey(), // Using Whereby meetingId
+  bookId: varchar("book_id").notNull(),
+  creatorId: varchar("creator_id").notNull(),
+  currentPage: integer("current_page").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertMeetingSchema = createInsertSchema(meetings);
+export type InsertMeeting = z.infer<typeof insertMeetingSchema>;
+export type Meeting = typeof meetings.$inferSelect;
 export const rewardRedemptions = pgTable("reward_redemptions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),

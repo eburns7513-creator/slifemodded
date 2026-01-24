@@ -585,6 +585,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const data = await response.json();
 
+      // Create local record of the meeting
+      await storage.createMeeting({
+        id: data.meetingId,
+        bookId: req.body.bookId,
+        creatorId: req.user!.id,
+        currentPage: 1,
+        isActive: true,
+      });
+
       // If roomName was provided in the response, upload the logo to the room theme
       if (data.roomName && fs.existsSync("public/logo.png")) {
         try {
@@ -664,7 +673,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookTitle = book?.title || "a book";
       
       // Use the roomUrl as provided (invitees should use roomUrl, hosts use hostRoomUrl)
-      const invitationLink = `${req.protocol}://${req.get('host')}/book/${bookId}?video=true&roomUrl=${encodeURIComponent(roomUrl)}&meetingId=${meetingId}`;
+      const invitationLink = `${req.protocol}://${req.get('host')}/book/${bookId}?video=true&roomUrl=${encodeURIComponent(roomUrl)}&meetingId=${meetingId}&creatorId=${senderId}`;
       const message = `I've started a video reading session for "${bookTitle}"! Join me here: ${invitationLink}`;
       
       if (!roomUrl || !inviteeIds || !Array.isArray(inviteeIds)) {
@@ -723,19 +732,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         for (const inviteeId of inviteeIds) {
           const conversation = await storage.getConversationBetweenUsers(senderId, inviteeId);
           if (conversation) {
-            await storage.sendMessage({
+            await storage.createMessage({
               conversationId: conversation.id,
               senderId,
               content: `The video reading session for "${bookTitle || 'a book'}" has ended.`,
-            } as any);
+            });
           }
         }
+      }
+
+      // Mark meeting as inactive locally
+      const meeting = await storage.getMeeting(meetingId);
+      if (meeting) {
+        await storage.updateMeeting(meetingId, { isActive: false });
       }
 
       res.json({ message: "Meeting deleted successfully" });
     } catch (error: any) {
       console.error("Whereby Delete Error:", error);
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/meetings/:meetingId/page", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { meetingId } = req.params;
+      const { pageNumber } = req.body;
+      const meeting = await storage.getMeeting(meetingId);
+      
+      if (!meeting) return res.status(404).json({ error: "Meeting not found" });
+      if (meeting.creatorId !== req.user!.id) return res.status(403).json({ error: "Only the creator can change pages" });
+
+      const updated = await storage.updateMeeting(meetingId, { currentPage: pageNumber });
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update page" });
+    }
+  });
+
+  app.get("/api/meetings/:meetingId", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const meeting = await storage.getMeeting(req.params.meetingId);
+      if (!meeting) return res.status(404).json({ error: "Meeting not found" });
+      res.json(meeting);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch meeting" });
     }
   });
 

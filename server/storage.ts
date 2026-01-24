@@ -2806,10 +2806,35 @@ export class PgStorage implements IStorage {
       .where(eq(templateAssets.id, id));
   }
 
-  async deleteAllTemplateAssets(templateId: string): Promise<void> {
-    await getDb()
-      .delete(templateAssets)
-      .where(eq(templateAssets.templateId, templateId));
+  // Meetings
+  async createMeeting(meeting: InsertMeeting): Promise<Meeting> {
+    const [result] = await getDb()
+      .insert(meetings)
+      .values(meeting)
+      .returning();
+    return result;
+  }
+
+  async getMeeting(id: string): Promise<Meeting | undefined> {
+    const [result] = await getDb()
+      .select()
+      .from(meetings)
+      .where(eq(meetings.id, id));
+    return result;
+  }
+
+  async updateMeeting(id: string, updates: Partial<Meeting>): Promise<Meeting> {
+    const [result] = await getDb()
+      .update(meetings)
+      .set(updates)
+      .where(eq(meetings.id, id))
+      .returning();
+    if (!result) throw new Error("Meeting not found");
+    return result;
+  }
+
+  async deleteMeeting(id: string): Promise<void> {
+    await getDb().delete(meetings).where(eq(meetings.id, id));
   }
 
 }

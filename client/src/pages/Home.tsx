@@ -281,6 +281,61 @@ export default function Home() {
   const sortedSegmentsRef = useRef<any[]>([]);
   const wordHighlightCleanupRef = useRef<(() => void) | null>(null);
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("off");
+  const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [isMeetingCreator, setIsMeetingCreator] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mId = params.get("meetingId");
+    if (mId) {
+      setMeetingId(mId);
+      // Check if current user is the creator (this would ideally come from the API)
+      // For now we'll assume if no creatorId in URL, we are the creator
+      const cId = params.get("creatorId");
+      if (cId) {
+        setIsMeetingCreator(user?.id === cId);
+      } else {
+        setIsMeetingCreator(true);
+      }
+    }
+  }, [user?.id]);
+
+  // Sync page if invitee
+  useEffect(() => {
+    if (!meetingId || isMeetingCreator) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/meetings/${meetingId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.currentPage !== currentPage) {
+            setCurrentPage(data.currentPage);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to sync meeting page", e);
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [meetingId, isMeetingCreator, currentPage]);
+
+  // Broadcast page if creator
+  useEffect(() => {
+    if (!meetingId || !isMeetingCreator) return;
+
+    apiRequest("PATCH", `/api/meetings/${meetingId}/page`, { pageNumber: currentPage })
+      .catch(e => console.error("Failed to broadcast page", e));
+  }, [currentPage, meetingId, isMeetingCreator]);
+
+  // Lock narration mode in video meeting
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("video") === "true") {
+      setNarrationMode("reading-analysis");
+    }
+  }, []);
   const pageChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoPageTurnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoStartNarrationTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Timer for auto-starting narration after page turn

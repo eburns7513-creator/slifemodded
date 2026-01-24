@@ -91,12 +91,16 @@ export function BookSidebar({
     const params = new URLSearchParams(window.location.search);
     const urlRoomUrl = params.get("roomUrl");
     const urlMeetingId = params.get("meetingId");
+    const urlCreatorId = params.get("creatorId");
     
     if (urlRoomUrl && urlMeetingId && !roomUrl) {
       setRoomUrl(urlRoomUrl);
       setMeetingId(urlMeetingId);
       setActiveTab("video");
       setIsCreator(false);
+      
+      // If we are an invitee, we should listen for page changes from the creator
+      // This would ideally be via WebSockets or polling meeting metadata
     }
   }, []);
 
