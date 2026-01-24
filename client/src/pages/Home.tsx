@@ -468,7 +468,12 @@ export default function Home() {
         setIsReading(true);
         // If it's a video meeting link, automatically open the video tab
         if (shouldStartVideo) {
-          // The BookSidebar component handles initialTab prop
+          const roomUrl = params.get("roomUrl");
+          const meetingId = params.get("meetingId");
+          if (roomUrl && meetingId) {
+            // These will be passed to BookSidebar via state or context if needed
+            // But for now we ensure they are available in the URL for BookSidebar to pick up
+          }
         }
       }
     }

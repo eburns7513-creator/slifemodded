@@ -168,6 +168,19 @@ export function BookSidebar({
   });
 
   useEffect(() => {
+    // Check URL for meeting parameters if we don't have a roomUrl yet
+    const params = new URLSearchParams(window.location.search);
+    const urlRoomUrl = params.get("roomUrl");
+    const urlMeetingId = params.get("meetingId");
+    
+    if (urlRoomUrl && urlMeetingId && !roomUrl) {
+      setRoomUrl(urlRoomUrl);
+      setMeetingId(urlMeetingId);
+      setActiveTab("video");
+    }
+  }, []);
+
+  useEffect(() => {
     if (!roomUrl || !meetingId) return;
 
     const handleMeetingEnd = () => {
