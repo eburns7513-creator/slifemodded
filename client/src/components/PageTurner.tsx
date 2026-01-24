@@ -721,7 +721,7 @@ export function PageTurner({
         {currentPageData ? (
           <div className="relative w-full h-full flex items-center justify-center">
             <BookPage
-              key={`page-${currentPage}`}
+              key={`page-${currentPage}-${dyslexicFont}`}
               page={currentPageData}
               onSoundButtonClick={onSoundButtonClick}
               characters={characters}

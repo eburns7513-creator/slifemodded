@@ -416,6 +416,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         dyslexicFont && "font-dyslexic",
         className
       )}
+      key={`book-page-${page.id}-${dyslexicFont}`}
       style={{ 
         aspectRatio: '4/3.45', 
         maxWidth: '700px', 
