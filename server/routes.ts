@@ -696,26 +696,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/meetings/:meetingId", async (req, res) => {
+  app.delete("/api/meetings/:meetingId", requireAuth as any, async (req: AuthRequest, res) => {
     try {
+      const { meetingId } = req.params;
+      const { inviteeIds, bookTitle } = req.body;
+      const senderId = req.user!.id;
+
       if (!process.env.WHEREBY_API_KEY) {
         throw new Error("WHEREBY_API_KEY is not configured");
       }
 
-      const response = await fetch(`https://api.whereby.dev/v1/meetings/${req.params.meetingId}`, {
+      const response = await fetch(`https://api.whereby.dev/v1/meetings/${meetingId}`, {
         method: "DELETE",
         headers: {
           "Authorization": `Bearer ${process.env.WHEREBY_API_KEY}`,
         },
       });
 
-      if (!response.ok) {
-        // If the meeting is already gone (404), we can treat it as success
-        if (response.status === 404) {
-          return res.json({ message: "Meeting already deleted" });
-        }
+      if (!response.ok && response.status !== 404) {
         const error = await response.json();
         throw new Error(error.message || "Failed to delete Whereby meeting");
+      }
+
+      // If inviteeIds are provided, send "Meeting ended" notification
+      if (inviteeIds && Array.isArray(inviteeIds)) {
+        for (const inviteeId of inviteeIds) {
+          const conversation = await storage.getConversationBetweenUsers(senderId, inviteeId);
+          if (conversation) {
+            await storage.sendMessage({
+              conversationId: conversation.id,
+              senderId,
+              content: `The video reading session for "${bookTitle || 'a book'}" has ended.`,
+            } as any);
+          }
+        }
       }
 
       res.json({ message: "Meeting deleted successfully" });

@@ -171,6 +171,13 @@ export function BookSidebar({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/meetings/${id}`, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          inviteeIds: selectedInvitees.length > 0 ? selectedInvitees : undefined,
+          bookTitle: book.title,
+        }),
       });
       if (!res.ok) {
         throw new Error("Failed to delete meeting");
