@@ -25,3 +25,14 @@
 - **Reading Buddy Avatars:** Customizable animated 3D characters that "read along" with the child, providing encouragement and reacting to interactive elements.
 - **Parental Narrative Recording:** A feature allowing parents to record their own voice reading the story, which can then be played back for the child when the parent isn't available.
 - **Interactive Story Choices:** Branching narrative support where children can make choices that affect the direction and ending of the story.
+
+## Community & Social Features
+- **Family Reading Clubs:** Allow different family groups to share reading lists and see each other's reading progress and favorites.
+- **Narrated Gift Cards:** Send books to other families with a custom recorded voice message that plays when the book is first opened.
+- **Collaborative Storytelling:** A mode where multiple children can contribute pages or elements to the same story in real-time.
+
+## Advanced Education & Accessibility
+- **Sign Language Integration:** Video overlays showing a narrator signing the story for deaf or hard-of-hearing children.
+- **Dyslexia-Friendly Modes:** Specialized fonts and background color overlays designed specifically to aid readers with dyslexia.
+- **Vocabulary Progress Dashboard:** A detailed parent dashboard tracking word mastery, frequency of reading, and phonetic progress over time.
+- **AI Word Breakdown:** Allow kids to "slice" long words into syllables with a tap to help with decoding.
