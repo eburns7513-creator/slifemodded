@@ -332,6 +332,36 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
       : child.email.split("@")[0];
   };
 
+  const renderMessageContent = (content: string) => {
+    if (isKudosMessage(content)) return null; // Handled separately in the component
+
+    // Regex to match URLs
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    const parts = content.split(urlRegex);
+
+    return (
+      <p className="text-sm whitespace-pre-wrap break-words">
+        {parts.map((part, i) => {
+          if (part.match(urlRegex)) {
+            return (
+              <a
+                key={i}
+                href={part}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-bold hover:opacity-80 break-all"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {part}
+              </a>
+            );
+          }
+          return part;
+        })}
+      </p>
+    );
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="flex flex-col max-h-[90vh] [&>button]:hidden" data-testid="dialog-family-messenger">
