@@ -2998,6 +2998,8 @@ export default function Home() {
           currentReadsCount={userBookAccess.find(access => access.bookId === selectedBook.id)?.readsCount || 0}
           initialTab={new URLSearchParams(window.location.search).get("video") === "true" ? "video" : "book"}
           onMeetingStateChange={setMeetingState}
+          dyslexicFont={dyslexicFont}
+          onDyslexicFontChange={setDyslexicFont}
         />
       </div>
 
@@ -3033,6 +3035,7 @@ export default function Home() {
           translatedQuizStrings={translatedQuizStrings}
           onRegenerateQuiz={handleRegenerateQuiz}
           onReturnToBeginning={handleReturnToBeginning}
+          dyslexicFont={dyslexicFont}
         />
       </div>
       
