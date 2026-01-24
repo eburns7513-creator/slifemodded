@@ -87,6 +87,12 @@ export function BookSidebar({
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [isCreator, setIsCreator] = useState(false);
 
+  const getMinimalRoomUrl = (url: string | null) => {
+    if (!url) return "";
+    const separator = url.includes("?") ? "&" : "?";
+    return `${url}${separator}minimal=true`;
+  };
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlRoomUrl = params.get("roomUrl");
@@ -864,8 +870,7 @@ export function BookSidebar({
               )}
               <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
                 <whereby-embed 
-                  room={roomUrl} 
-                  minimal
+                  room={getMinimalRoomUrl(roomUrl)} 
                   style={{ width: "100%", height: "100%", border: "none" }}
                   audio="on"
                   video="on"
