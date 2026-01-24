@@ -451,6 +451,7 @@ export function ClickableTextPopover({
           lineHeight: dyslexicFont ? '1.5' : 'normal',
           fontWeight: dyslexicFont ? (activeFont === "lexend" ? lexendWeight : dyslexicWeight) : 'normal'
         }}
+        onClick={handleTextClick}
       >
         {words.map((segment, idx) => {
           const cleanWord = segment.replace(/[.,!?;:'"()]/g, '').trim();
@@ -539,9 +540,7 @@ export function ClickableTextPopover({
             </div>
           )}
         </div>
-        <div onClick={handleTextClick}>
-          {renderClickableText()}
-        </div>
+        {renderClickableText()}
       </div>
     </>
   );
