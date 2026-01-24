@@ -5,6 +5,7 @@ import { NarrationMode } from "./BookSidebar";
 import { useState, useEffect, useRef } from "react";
 import { DictionaryLookup, ClickableTextPopover } from "./DictionaryLookup";
 import { assignDialogueBoxNumbers } from "@/lib/dialogueBoxNumbering";
+import { cn } from "@/lib/utils";
 
 interface BookPageProps {
   page: Page;
@@ -19,9 +20,10 @@ interface BookPageProps {
   translateFrom?: string;
   translateTo?: string | null;
   translatedTextMap?: Map<string, string>;
+  dyslexicFont?: boolean;
 }
 
-export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap, children, dyslexicFont = false }: BookPageProps & { children?: React.ReactNode, dyslexicFont?: boolean }) {
+export function BookPage({ page, onSoundButtonClick, characters = [], className = "", currentPlayingIndex = -1, currentWordIndex = -1, narrationMode, onDialogueBoxClick, highlightedDialogueImages, translateFrom, translateTo, translatedTextMap, children, dyslexicFont = false }: BookPageProps & { children?: React.ReactNode }) {
   const [dictionaryWord, setDictionaryWord] = useState<string>("");
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [clickableTextOpen, setClickableTextOpen] = useState(false);
@@ -409,7 +411,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   return (
     <div 
       ref={pageRef}
-      className={`relative w-full max-w-full max-h-full mx-auto rounded-lg overflow-hidden shadow-lg ${className}`}
+      className={cn(
+        "relative w-full max-w-full max-h-full mx-auto rounded-lg overflow-hidden shadow-lg",
+        dyslexicFont && "font-dyslexic",
+        className
+      )}
       style={{ 
         aspectRatio: '4/3.45', 
         maxWidth: '700px', 

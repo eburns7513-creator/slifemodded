@@ -733,6 +733,7 @@ export function PageTurner({
               translateFrom={translateFrom}
               translateTo={translateTo}
               translatedTextMap={translatedTextMap}
+              dyslexicFont={dyslexicFont}
             >
               {/* Analysis Modal Overlay */}
               {isAnalyzing && (
