@@ -40,15 +40,15 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   // Generate a test image on each page for debugging
   useEffect(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 400;
-    canvas.height = 100;
+    canvas.width = 800;
+    canvas.height = 200;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      ctx.fillRect(0, 0, 400, 100);
-      ctx.font = dyslexicFont ? '24px font-dyslexic' : '24px Arial';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillRect(0, 0, 800, 200);
+      ctx.font = dyslexicFont ? 'bold 14px font-dyslexic' : 'bold 14px Arial';
       ctx.fillStyle = 'black';
-      ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 20, 60);
+      ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 40, 120);
       setTestImage(canvas.toDataURL());
     }
   }, [dyslexicFont, page.pageNumber]);
@@ -465,8 +465,8 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       {/* Debug Test Image */}
       {testImage && (
         <div 
-          className="absolute top-4 left-4 z-50 pointer-events-none shadow-md border-2 border-red-500 rounded"
-          style={{ width: '200px', height: '50px' }}
+          className="absolute top-4 left-4 z-50 pointer-events-none shadow-xl border-4 border-red-500 rounded-lg overflow-hidden bg-white"
+          style={{ width: '400px', height: '100px' }}
         >
           <img src={testImage} alt="Debug font test" className="w-full h-full object-contain" />
         </div>
