@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema";
+import { Book, Page, SectionPage, SoundButton, Character, ReaderPage } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check, List } from "lucide-react";
+import { BookOpen, Star, MessageSquare, ChevronRight, ChevronLeft, ShoppingCart, Heart, Check, List, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { RatingsReviewsModal } from "@/components/RatingsReviewsModal";
@@ -270,8 +270,29 @@ const getTotalPages = (totalBooks: number) => {
 
 export default function Home() {
   const [location, setLocation] = useLocation();
-  const { user } = useAuth();
+  const params = new URLSearchParams(window.location.search);
+  const meetingIdParam = params.get("meetingId");
+  
+  const { user, loading } = useAuth();
   const { toast } = useToast();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-muted-foreground animate-pulse">Loading Storylife...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect to login if not authenticated and not in a meeting
+  if (!user && !meetingIdParam) {
+    setLocation("/login");
+    return null;
+  }
+
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isReading, setIsReading] = useState(false);
@@ -287,7 +308,6 @@ export default function Home() {
   const [isMeetingCreator, setIsMeetingCreator] = useState(false);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
     const mId = params.get("meetingId");
     if (mId) {
       setMeetingId(mId);
