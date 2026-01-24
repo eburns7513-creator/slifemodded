@@ -46,7 +46,6 @@ function Router() {
       <Route path="/notifications" component={Notifications} />
       <Route path="/family" component={FamilyManagement} />
       <Route path="/rewards" component={RewardsStore} />
-      <Route path="/book/:bookId" component={Home} />
       <Route path="/analysis-results/:bookId" component={ReadingAnalysisResults} />
       <Route component={NotFound} />
     </Switch>

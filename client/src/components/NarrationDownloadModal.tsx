@@ -3,12 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
-import type { Page } from "@shared/schema";
+import type { ReaderPage } from "@shared/schema";
 
 interface NarrationDownloadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  pages: Page[];
+  pages: ReaderPage[];
   bookId: string;
   onComplete: () => void;
   sourceLanguage?: string;
