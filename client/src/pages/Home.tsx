@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Page, SectionPage, SoundButton, Character, ReaderPage } from "@shared/schema";
+import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
@@ -270,11 +270,11 @@ const getTotalPages = (totalBooks: number) => {
 
 export default function Home() {
   const [location, setLocation] = useLocation();
-  const params = new URLSearchParams(window.location.search);
-  const meetingIdParam = params.get("meetingId");
-  
   const { user, loading } = useAuth();
   const { toast } = useToast();
+
+  const params = useMemo(() => new URLSearchParams(window.location.search), [window.location.search]);
+  const meetingIdParam = params.get("meetingId");
 
   if (loading) {
     return (
@@ -740,7 +740,7 @@ export default function Home() {
       });
   }, [filteredBooks]);
 
-  const { data: pages = [], isLoading: pagesLoading } = useQuery<ReaderPage[]>({
+  const { data: pages = [], isLoading: pagesLoading } = useQuery<Page[]>({
     queryKey: ["/api/books", selectedBook?.id, "pages"],
     queryFn: async () => {
       if (!selectedBook) return [];

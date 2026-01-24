@@ -266,6 +266,51 @@ export interface IStorage {
   getUploadedImages(userId: string): Promise<UploadedImage[]>;
   createUploadedImage(image: InsertUploadedImage): Promise<UploadedImage>;
   
+  async updateAccountInvitation(id: string, invitation: Partial<AccountInvitation>): Promise<AccountInvitation> {
+    const [updated] = await getDb().update(accountInvitations).set(invitation).where(eq(accountInvitations.id, id)).returning();
+    return updated;
+  }
+
+  async updateUserActiveParentContext(userId: string, parentType: string): Promise<void> {
+    await getDb().update(users).set({ activeParentContext: parentType }).where(eq(users.id, userId));
+  }
+
+  async updateUserProfile(userId: string, data: any): Promise<User | undefined> {
+    const [updated] = await getDb().update(users).set(data).where(eq(users.id, userId)).returning();
+    return updated;
+  }
+
+  async getChildAccounts(parentUserId: string): Promise<User[]> {
+    return getDb().select().from(users).where(eq(users.parentUserId, parentUserId));
+  }
+
+  async createMessage(message: InsertMessage): Promise<Message> {
+    const [newMessage] = await getDb().insert(messages).values(message).returning();
+    return newMessage;
+  }
+
+  async getFrequentTags(): Promise<string[]> {
+    return [];
+  }
+
+  async getFamilyBooksForParent(parentUserId: string): Promise<Book[]> {
+    return [];
+  }
+
+  async getSharesForUser(userId: string): Promise<any[]> {
+    return [];
+  }
+
+  async getPendingApprovalBooks(): Promise<Book[]> {
+    return [];
+  }
+
+  async addUploadedImage(userId: string, image: any): Promise<void> {}
+
+  async getBookShare(parentUserId: string, bookId: string, childUserId: string): Promise<any> {
+    return null;
+  }
+
   // Account Invitations
   getAccountInvitationByCode(inviteCode: string): Promise<AccountInvitation | undefined>;
   createAccountInvitation(invitation: InsertAccountInvitation): Promise<AccountInvitation>;
@@ -834,13 +879,15 @@ export class PgStorage implements IStorage {
     return newImage;
   }
 
-  // Account Invitations
   async getAccountInvitationByCode(inviteCode: string): Promise<AccountInvitation | undefined> {
     const [invitation] = await getDb().select().from(accountInvitations).where(eq(accountInvitations.inviteCode, inviteCode));
     return invitation;
   }
 
   async createAccountInvitation(invitation: InsertAccountInvitation): Promise<AccountInvitation> {
+    const [newInvitation] = await getDb().insert(accountInvitations).values(invitation).returning();
+    return newInvitation;
+  }
     const [newInvitation] = await getDb().insert(accountInvitations).values(invitation).returning();
     return newInvitation;
   }
