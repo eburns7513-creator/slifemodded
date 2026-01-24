@@ -622,7 +622,7 @@ export function FamilyMessenger({ isOpen, onOpenChange }: FamilyMessengerProps) 
                             }`}
                             data-testid={`text-message-${message.id}`}
                           >
-                            <p className="text-sm break-words">{message.content}</p>
+                            {renderMessageContent(message.content)}
                             <span className="text-xs opacity-70 block mt-1">
                               {new Date(message.createdAt).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                             </span>
