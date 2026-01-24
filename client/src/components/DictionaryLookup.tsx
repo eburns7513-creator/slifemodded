@@ -428,7 +428,7 @@ export function ClickableTextPopover({
     return (
       <div 
         className={cn(
-          "text-[14px] leading-relaxed", 
+          "text-[14px] leading-relaxed max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
           dyslexicFont && "font-dyslexic"
         )}
         style={{ letterSpacing: dyslexicFont ? '1.5px' : 'normal' }}
@@ -468,23 +468,20 @@ export function ClickableTextPopover({
       {/* Popover */}
       <div
         className={cn(
-          "fixed z-[9999] bg-card border rounded-md shadow-lg",
+          "absolute z-[9999] bg-card border rounded-md shadow-lg left-0 right-0 top-0",
           dyslexicFont && "font-dyslexic"
         )}
         style={{
-          left: `${position.x}px`,
-          top: `${position.y}px`,
-          maxWidth: '500px',
           letterSpacing: dyslexicFont ? '1.5px' : 'normal'
         }}
         data-testid="popover-clickable-text"
       >
-        <div className="p-2 border-b">
-          <h3 className="text-sm font-semibold" data-testid="text-clickable-text-title">
+        <div className="p-2 border-b bg-muted/30">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground" data-testid="text-clickable-text-title">
             Click on a word to look it up
           </h3>
         </div>
-        <div className="p-4 max-h-[400px] overflow-y-auto" onClick={handleTextClick}>
+        <div onClick={handleTextClick}>
           {renderClickableText()}
         </div>
       </div>

@@ -426,7 +426,22 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
-      {/* Positioned Images (non-dialogue) - using same coordinate system as editor */}
+      {/* Popover/Hover Text for Dyslexic Font and Dictionary */}
+      {clickableTextOpen && (
+        <div className="absolute top-0 left-0 right-0 z-[500] px-4 pt-4">
+          <ClickableTextPopover
+            text={clickableText}
+            isOpen={clickableTextOpen}
+            onClose={() => setClickableTextOpen(false)}
+            onWordClick={(word) => {
+              setDictionaryWord(word);
+              setDictionaryOpen(true);
+            }}
+            position={clickableTextPosition}
+            dyslexicFont={dyslexicFont}
+          />
+        </div>
+      )}
       {numberedImages.filter(img => !img.isDialogueBox).map((img, index) => (
         <div
           key={`img-${index}`}
