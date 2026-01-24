@@ -777,10 +777,16 @@ export function BookSidebar({
               </div>
               {isNarrationExpanded && (
                 <div className="grid grid-cols-2 gap-2">
+                  {roomUrl && meetingId && (
+                    <p className="col-span-2 text-xs text-muted-foreground text-center">
+                      Narration is locked to "Off" during video reading sessions
+                    </p>
+                  )}
                   <button
                     onClick={() => onNarrationModeChange("off")}
+                    disabled={!!(roomUrl && meetingId)}
                     className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                      narrationMode === "off"
+                      narrationMode === "off" || (roomUrl && meetingId)
                         ? "bg-primary text-primary-foreground border-primary"
                         : "hover-elevate active-elevate-2 border-border"
                     }`}
@@ -789,31 +795,34 @@ export function BookSidebar({
                   </button>
                   <button
                     onClick={() => onNarrationModeChange("full-auto")}
+                    disabled={!!(roomUrl && meetingId)}
                     className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                      narrationMode === "full-auto"
+                      narrationMode === "full-auto" && !(roomUrl && meetingId)
                         ? "bg-primary text-primary-foreground border-primary"
                         : "hover-elevate active-elevate-2 border-border"
-                    }`}
+                    } ${roomUrl && meetingId ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     Full Auto
                   </button>
                   <button
                     onClick={() => onNarrationModeChange("manual-page-turn")}
+                    disabled={!!(roomUrl && meetingId)}
                     className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                      narrationMode === "manual-page-turn"
+                      narrationMode === "manual-page-turn" && !(roomUrl && meetingId)
                         ? "bg-primary text-primary-foreground border-primary"
                         : "hover-elevate active-elevate-2 border-border"
-                    }`}
+                    } ${roomUrl && meetingId ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     Manual Turn
                   </button>
                   <button
                     onClick={() => onNarrationModeChange("reading-analysis")}
+                    disabled={!!(roomUrl && meetingId)}
                     className={`px-2 py-2 text-xs rounded-md border transition-colors ${
-                      narrationMode === "reading-analysis"
+                      narrationMode === "reading-analysis" && !(roomUrl && meetingId)
                         ? "bg-primary text-primary-foreground border-primary"
                         : "hover-elevate active-elevate-2 border-border"
-                    }`}
+                    } ${roomUrl && meetingId ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     Reading Analysis
                   </button>
