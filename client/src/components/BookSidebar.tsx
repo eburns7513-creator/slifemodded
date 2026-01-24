@@ -872,11 +872,6 @@ export function BookSidebar({
                 <whereby-embed 
                   room={roomUrl} 
                   minimal
-                  style={{ width: "100%", height: "100%", border: "none" }}
-                  audio="on"
-                  video="on"
-                  background="off"
-                  displayName={undefined}
                 />
               </div>
             </div>
