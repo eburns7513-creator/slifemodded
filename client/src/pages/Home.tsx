@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useLocation } from "wouter";
 import { flushSync } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Book, Page, SectionPage, ReaderPage, SoundButton, Character } from "@shared/schema";
+import { Book, Page, SectionPage, SoundButton, Character } from "@shared/schema";
 import { PageTurner } from "@/components/PageTurner";
 import { BookSidebar, NarrationMode, TranslationMode } from "@/components/BookSidebar";
 import { Button } from "@/components/ui/button";
@@ -429,3 +429,79 @@ export default function Home() {
   });
 
   // Update selected categories from user display preferences
+  useEffect(() => {
+    if (displayPreferences?.visibleCategories) {
+      setSelectedCategories(displayPreferences.visibleCategories);
+    }
+  }, [displayPreferences]);
+
+  const { data: allPages = [] } = useQuery<Page[]>({
+    queryKey: ["/api/books", selectedBook?.id, "pages"],
+    enabled: !!selectedBook?.id,
+  });
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      <TopBar />
+      <main className="flex-1 flex overflow-hidden">
+        <BookSidebar 
+          book={selectedBook!}
+          pages={allPages}
+          currentPage={currentPage}
+          onPageSelect={setCurrentPage}
+          onClose={() => setSelectedBook(null)}
+          narrationMode={narrationMode} 
+          onNarrationModeChange={setNarrationMode}
+          translationMode={translationMode}
+          onTranslationModeChange={setTranslationMode}
+        />
+        <div className="flex-1 overflow-auto p-6">
+          {selectedBook ? (
+            <PageTurner 
+              pages={allPages}
+              currentPage={currentPage} 
+              onPageChange={setCurrentPage}
+              narrationMode={narrationMode}
+              onReadPage={() => {}} // Placeholder
+              onStopNarration={() => {}} // Placeholder
+              isPlayingAudio={false} // Placeholder
+              currentPlayingIndex={-1} // Placeholder
+              onSoundButtonClick={() => {}} // Placeholder
+              book={selectedBook}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {books.map(book => (
+                <Button 
+                  key={book.id} 
+                  variant="outline" 
+                  className="h-auto p-4 flex flex-col items-start text-left"
+                  onClick={() => setSelectedBook(book)}
+                >
+                  <h3 className="font-bold text-lg mb-2">{book.title}</h3>
+                  <p className="text-sm text-muted-foreground">{book.description}</p>
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+      <RatingsReviewsModal 
+        book={ratingsModalBook!} 
+        open={!!ratingsModalBook}
+        onOpenChange={(open) => !open && setRatingsModalBook(null)} 
+      />
+      <ReadingListModal 
+        bookId={readingListModalBook || ""} 
+        onClose={() => setReadingListModalBook(null)} 
+      />
+      <NarrationDownloadModal 
+        open={showNarrationDownloadModal} 
+        onOpenChange={setShowNarrationDownloadModal}
+        pages={allPages}
+        bookId={selectedBook?.id || ""}
+        onComplete={() => setShowNarrationDownloadModal(false)}
+      />
+    </div>
+  );
+}
