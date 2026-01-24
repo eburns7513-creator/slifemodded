@@ -49,6 +49,7 @@ interface BookSidebarProps {
   onToggleFavorite?: (book: Book) => void;
   isFavorited?: boolean;
   currentReadsCount?: number;
+  initialTab?: "book" | "video";
 }
 
 export function BookSidebar({
@@ -73,9 +74,10 @@ export function BookSidebar({
   onToggleFavorite,
   isFavorited = false,
   currentReadsCount = 0,
+  initialTab = "book",
 }: BookSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState<"book" | "video">("book");
+  const [activeTab, setActiveTab] = useState<"book" | "video">(initialTab);
   const [isTranslationExpanded, setIsTranslationExpanded] = useState(true);
   const [isNarrationExpanded, setIsNarrationExpanded] = useState(true);
   const [selectedInvitees, setSelectedInvitees] = useState<string[]>([]);
@@ -99,6 +101,7 @@ export function BookSidebar({
           meetingId,
           roomUrl,
           inviteeIds: selectedInvitees,
+          bookId: book?.id,
         }),
       });
       if (!res.ok) throw new Error("Failed to send invitations");
