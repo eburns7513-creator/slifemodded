@@ -89,6 +89,9 @@ export function BookSidebar({
 
   const inviteMutation = useMutation({
     mutationFn: async () => {
+      if (!roomUrl || !meetingId || selectedInvitees.length === 0) {
+        throw new Error("Missing meeting info or selected invitees");
+      }
       const res = await fetch("/api/meetings/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

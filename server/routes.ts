@@ -620,7 +620,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { meetingId, roomUrl, inviteeIds } = req.body;
       const senderId = req.user!.id;
       
-      if (!meetingId || !roomUrl || !inviteeIds || !Array.isArray(inviteeIds)) {
+      console.log("Processing meeting invite request:", { senderId, meetingId, inviteeIds });
+
+      if (!roomUrl || !inviteeIds || !Array.isArray(inviteeIds)) {
         return res.status(400).json({ error: "Missing required invitation data" });
       }
 
@@ -628,11 +630,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Find existing conversation between these two users
         let conversation = await storage.getConversationBetweenUsers(senderId, inviteeId);
         if (!conversation) {
+          console.log(`Creating new conversation between ${senderId} and ${inviteeId}`);
           conversation = await storage.createConversation([senderId, inviteeId]);
         }
         
+        console.log(`Sending meeting invite message from ${senderId} to ${inviteeId} in conversation ${conversation.id}`);
         // Send the invitation message
-        await storage.createMessage({
+        await storage.sendMessage({
           conversationId: conversation.id,
           senderId,
           content: `I've invited you to a video reading session! Join here: ${roomUrl}`,
