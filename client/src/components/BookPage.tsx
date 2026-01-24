@@ -34,7 +34,24 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const [loadedImageIndices, setLoadedImageIndices] = useState<Record<number, boolean>>({});
   const [fontUpdating, setFontUpdating] = useState(false);
+  const [testImage, setTestImage] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
+
+  // Generate a test image on each page for debugging
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 100;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.fillRect(0, 0, 400, 100);
+      ctx.font = dyslexicFont ? '24px font-dyslexic' : '24px Arial';
+      ctx.fillStyle = 'black';
+      ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 20, 60);
+      setTestImage(canvas.toDataURL());
+    }
+  }, [dyslexicFont, page.pageNumber]);
 
   // Re-generate image-based text boxes when dyslexic font changes
   useEffect(() => {
@@ -445,6 +462,16 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         backgroundColor: page.backgroundColor || '#ffffff'
       }}
     >
+      {/* Debug Test Image */}
+      {testImage && (
+        <div 
+          className="absolute top-4 left-4 z-50 pointer-events-none shadow-md border-2 border-red-500 rounded"
+          style={{ width: '200px', height: '50px' }}
+        >
+          <img src={testImage} alt="Debug font test" className="w-full h-full object-contain" />
+        </div>
+      )}
+
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
       
