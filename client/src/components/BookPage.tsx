@@ -33,52 +33,12 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
   const [clickableTextDialogueKey, setClickableTextDialogueKey] = useState<string>("");
   const [gridSize, setGridSize] = useState(25); // Match editor GRID_SIZE_PX
   const [loadedImageIndices, setLoadedImageIndices] = useState<Record<number, boolean>>({});
-  const [fontUpdating, setFontUpdating] = useState(false);
-  const [testImage, setTestImage] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  // Generate a test image on each page for debugging
-  useEffect(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 800;
-    canvas.height = 200;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.fillRect(0, 0, 800, 200);
-      ctx.font = dyslexicFont ? 'bold 48px font-dyslexic' : 'bold 48px Arial';
-      ctx.fillStyle = 'black';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.letterSpacing = '1.5px';
-      ctx.fillText(`DEBUG: Font=${dyslexicFont ? 'Dyslexic' : 'Arial'}`, 400, 100);
-      setTestImage(canvas.toDataURL());
-    }
-  }, [dyslexicFont, page.pageNumber]);
-
-  // Re-generate image-based text boxes when dyslexic font changes
-  useEffect(() => {
-    if (!page.id) return;
-
-    const updateFontImages = async () => {
-      setFontUpdating(true);
-      try {
-        console.log(`[Dyslexia] Re-rendering text boxes for page ${page.pageNumber}, font: ${dyslexicFont}`);
-        await apiRequest("POST", `/api/pages/${page.id}/regenerate-font-images`, { dyslexicFont });
-      } catch (error) {
-        console.error("Failed to re-render font images:", error);
-      } finally {
-        setFontUpdating(false);
-      }
-    };
-
-    updateFontImages();
-  }, [dyslexicFont, page.id]);
-
-  // Reset loaded images when page changes or font updates
+  // Reset loaded images when page changes
   useEffect(() => {
     setLoadedImageIndices({});
-  }, [page.pageNumber, fontUpdating]);
+  }, [page.pageNumber]);
 
   // Calculate grid size to match editor - FIXED to 28 columns × 24 rows
   useEffect(() => {
@@ -180,8 +140,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       setDictionaryOpen(true);
     }
   };
-
-  // Handle click on image-based dialogue box - show word list
   const handleImageDialogueClick = (e: React.MouseEvent<HTMLDivElement>, text: string | undefined, dialogueIndex: number) => {
     e.stopPropagation(); // Prevent dialogue box click
     
@@ -250,11 +208,11 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
     const words = plainText.trim().split(/\s+/);
     
     if (!isCurrentlyPlaying || currentWordIndex === -1) {
-      return <span className={cn(dyslexicFont && "font-dyslexic")} dangerouslySetInnerHTML={{ __html: text }} />;
+      return <span dangerouslySetInnerHTML={{ __html: text }} />;
     }
     
     return (
-      <span className={cn(dyslexicFont && "font-dyslexic")}>
+      <span>
         {words.map((word, idx) => (
           <span
             key={idx}
@@ -454,10 +412,9 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
       ref={pageRef}
       className={cn(
         "relative w-full max-w-full max-h-full mx-auto rounded-lg overflow-hidden shadow-lg",
-        dyslexicFont && "font-dyslexic",
         className
       )}
-      key={`book-page-${page.id}-${dyslexicFont}`}
+      key={`book-page-${page.id}`}
       style={{ 
         aspectRatio: '4/3.45', 
         maxWidth: '700px', 
@@ -465,15 +422,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         backgroundColor: page.backgroundColor || '#ffffff'
       }}
     >
-      {/* Debug Test Image */}
-      {testImage && (
-        <div 
-          className="absolute top-4 left-4 z-50 pointer-events-none shadow-xl border-4 border-red-500 rounded-lg overflow-hidden bg-white"
-          style={{ width: '400px', height: '100px' }}
-        >
-          <img src={testImage} alt="Debug font test" className="w-full h-full object-contain" />
-        </div>
-      )}
 
       {/* Subtle Paper Texture Overlay */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuOSIgbnVtT2N0YXZlcz0iNCIgLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjbm9pc2UpIiBvcGFjaXR5PSIwLjA1IiAvPjwvc3ZnPg==')] opacity-50 pointer-events-none" />
@@ -674,7 +622,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               if (isClickToPlay) {
                 onDialogueBoxClick?.(idx);
               } else {
-                handleDialogueWordClick(e, dialogue.text);
+                handleImageDialogueClick(e, dialogue.text, idx);
               }
             }}
             className={cn(
@@ -682,8 +630,7 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
               isCurrentlyPlaying 
                 ? 'bg-green-100/95 dark:bg-green-900/95 border-green-500 ring-2 ring-green-400' 
                 : 'bg-white/90 dark:bg-gray-800/90 border-primary/50',
-              isClickToPlay && 'hover-elevate active-elevate-2',
-              dyslexicFont && "font-dyslexic"
+              isClickToPlay && 'hover-elevate active-elevate-2'
             )}
             style={{
               left: `${dialogue.x}%`,

@@ -426,7 +426,13 @@ export function ClickableTextPopover({
 
     const words = text.split(/(\s+)/);
     return (
-      <div className={cn("text-base leading-relaxed", dyslexicFont && "font-dyslexic")}>
+      <div 
+        className={cn(
+          "text-[14px] leading-relaxed", 
+          dyslexicFont && "font-dyslexic"
+        )}
+        style={{ letterSpacing: dyslexicFont ? '1.5px' : 'normal' }}
+      >
         {words.map((segment, idx) => {
           const cleanWord = segment.replace(/[.,!?;:'"()]/g, '').trim();
           if (/\s/.test(segment)) {
@@ -469,6 +475,7 @@ export function ClickableTextPopover({
           left: `${position.x}px`,
           top: `${position.y}px`,
           maxWidth: '500px',
+          letterSpacing: dyslexicFont ? '1.5px' : 'normal'
         }}
         data-testid="popover-clickable-text"
       >
