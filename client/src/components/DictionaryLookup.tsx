@@ -435,23 +435,10 @@ export function ClickableTextPopover({
     }
 
     const words = text.split(/(\s+)/);
-    const fontClass = dyslexicFont 
-      ? (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
-      : "";
 
     return (
       <div 
-        key={`${activeFont}-${lexendWeight}-${dyslexicWeight}`}
-        className={cn(
-          "max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4", 
-          fontClass
-        )}
-        style={{ 
-          fontSize: dyslexicFont ? '16.1px' : '14px',
-          letterSpacing: dyslexicFont ? '1.5px' : 'normal',
-          lineHeight: dyslexicFont ? '1.5' : 'normal',
-          fontWeight: dyslexicFont ? (activeFont === "lexend" ? lexendWeight : dyslexicWeight) : 'normal'
-        }}
+        className="max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 p-4"
         onClick={handleTextClick}
       >
         {words.map((segment, idx) => {
@@ -477,6 +464,11 @@ export function ClickableTextPopover({
     );
   };
 
+  // Determine font class - only apply to the content, not the wrapper
+  const fontClass = dyslexicFont 
+    ? (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
+    : "";
+
   return (
     <>
       {/* Backdrop to close menu when clicking outside */}
@@ -488,12 +480,8 @@ export function ClickableTextPopover({
       
       {/* Popover */}
       <div
-        className={cn(
-          "absolute z-[9999] bg-card border rounded-md shadow-lg left-0 right-0 top-0",
-          dyslexicFont && (activeFont === "opendyslexic" ? "font-dyslexic" : "font-lexend")
-        )}
+        className="absolute z-[9999] bg-card border rounded-md shadow-lg left-0 right-0 top-0"
         style={{
-          letterSpacing: dyslexicFont ? '1.5px' : 'normal',
           pointerEvents: 'auto'
         }}
         data-testid="popover-clickable-text"
@@ -542,7 +530,19 @@ export function ClickableTextPopover({
             </div>
           )}
         </div>
-        {renderClickableText()}
+        
+        {/* Text content with font styling */}
+        <div 
+          className={cn("text-content", fontClass)}
+          style={{ 
+            fontSize: dyslexicFont ? '16.1px' : '14px',
+            letterSpacing: dyslexicFont ? '1.5px' : 'normal',
+            lineHeight: dyslexicFont ? '1.5' : 'normal',
+            fontWeight: dyslexicFont ? (activeFont === "lexend" ? lexendWeight : dyslexicWeight) : 'normal'
+          }}
+        >
+          {renderClickableText()}
+        </div>
       </div>
     </>
   );
