@@ -3094,31 +3094,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Book not found" });
       }
 
-      // Track individual read event for analytics (simple insert, no complex checks)
+      // Track individual read event for analytics
+      let eventId = null;
       try {
-        await storage.createBookReadEvent(req.user.id, req.params.bookId);
+        const event = await storage.createBookReadEvent(req.user.id, req.params.bookId);
+        eventId = event.id;
       } catch (eventError) {
         console.error("Error creating book read event:", eventError);
-        // Don't fail the whole request if event logging fails
       }
       
-      // Track the read in userBookAccess (for read counts) - wrapped in try-catch to handle schema issues
+      // Track the read in userBookAccess
       let access = null;
       try {
         access = await storage.trackBookRead(req.user.id, req.params.bookId);
       } catch (accessError: any) {
         console.error("Error tracking book access:", accessError?.message || accessError);
-        // Return a minimal success response if access tracking fails
-        return res.json({ success: true, bookId: req.params.bookId });
+        return res.json({ success: true, bookId: req.params.bookId, eventId });
       }
       
-      res.json(access);
+      res.json({ ...access, eventId });
     } catch (error) {
       if (error instanceof Error && error.message.includes("Access denied")) {
         return res.status(403).json({ error: error.message });
-      }
-      if (error instanceof Error && error.message.includes("not found")) {
-        return res.status(404).json({ error: error.message });
       }
       console.error("Track read error:", error);
       res.status(500).json({ error: "Failed to track book read" });

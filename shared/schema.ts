@@ -255,6 +255,7 @@ export const userBookAccess = pgTable("user_book_access", {
   maxPageReached: integer("max_page_reached").notNull().default(0),
   lastAccessedAt: timestamp("last_accessed_at").notNull().defaultNow(),
   grantedAt: timestamp("granted_at").notNull().defaultNow(),
+  parentUserId: varchar("parent_user_id"),
 }, (table) => ({
   userBookUnique: unique().on(table.userId, table.bookId),
 }));
@@ -327,6 +328,7 @@ export const bookReadEvents = pgTable("book_read_events", {
   openedAt: timestamp("opened_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
   lastReadAt: timestamp("last_read_at").notNull().defaultNow(),
+  backgroundColor: text("background_color"),
 });
 
 export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, openedAt: true, lastReadAt: true });
