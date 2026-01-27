@@ -390,6 +390,16 @@ export function TopBar() {
                   <Settings className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
                 </Button>
 
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsCalendarOpen(true)}
+                  data-testid="button-reading-calendar"
+                  className="hidden md:flex"
+                >
+                  <CalendarDays className="text-muted-foreground" style={{ width: '24px', height: '24px' }} />
+                </Button>
+
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" data-testid="button-user-menu">
