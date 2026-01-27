@@ -250,13 +250,16 @@ export const userBookAccess = pgTable("user_book_access", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
-  accessType: text("access_type").notNull(), // "purchased" | "gifted" | "family_shared"
+  accessType: text("access_type").notNull().default("purchased"), // "purchased" | "gifted" | "family_shared" | "free"
+  readsCount: integer("reads_count").notNull().default(0),
+  maxPageReached: integer("max_page_reached").notNull().default(0),
+  lastAccessedAt: timestamp("last_accessed_at").notNull().defaultNow(),
   grantedAt: timestamp("granted_at").notNull().defaultNow(),
 }, (table) => ({
   userBookUnique: unique().on(table.userId, table.bookId),
 }));
 
-export const insertUserBookAccessSchema = createInsertSchema(userBookAccess).omit({ id: true, grantedAt: true });
+export const insertUserBookAccessSchema = createInsertSchema(userBookAccess).omit({ id: true, grantedAt: true, lastAccessedAt: true });
 export type InsertUserBookAccess = z.infer<typeof insertUserBookAccessSchema>;
 export type UserBookAccess = typeof userBookAccess.$inferSelect;
 
