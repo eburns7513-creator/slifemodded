@@ -1010,12 +1010,11 @@ export class PgStorage implements IStorage {
     const existing = await this.getUserBookAccess(userId, bookId);
     
     // Create a granular read event for analytics ALWAYS
-    await getDb()
-      .insert(bookReadEvents)
-      .values({
-        userId,
-        bookId,
-      });
+    try {
+      await this.createBookReadEvent(userId, bookId);
+    } catch (eventError) {
+      console.error("Error creating book read event in trackBookRead:", eventError);
+    }
 
     if (existing) {
       const updated = await getDb()
