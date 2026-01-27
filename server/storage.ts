@@ -1009,11 +1009,6 @@ export class PgStorage implements IStorage {
 
     const existing = await this.getUserBookAccess(userId, bookId);
     
-    // Create a granular read event for analytics ALWAYS
-    // We already do this in the route now, but keeping a fallback or avoiding duplicate logic is better.
-    // However, the user reported no read event was created, likely because of the column errors.
-    // By fixing the schema and ensuring createBookReadEvent is called correctly, it should work.
-    
     if (existing) {
       const updated = await getDb()
         .update(userBookAccess)
@@ -1031,8 +1026,11 @@ export class PgStorage implements IStorage {
         .values({
           userId,
           bookId,
+          accessType: "purchased",
           readsCount: 1,
           maxPageReached: 0,
+          grantedAt: new Date(),
+          lastAccessedAt: new Date(),
         })
         .returning();
 
@@ -1829,13 +1827,13 @@ export class PgStorage implements IStorage {
   }
 
   async getLatestReadEvent(userId: string, bookId: string): Promise<BookReadEvent | undefined> {
-    const [event] = await getDb()
+    const results = await getDb()
       .select()
       .from(bookReadEvents)
       .where(and(eq(bookReadEvents.userId, userId), eq(bookReadEvents.bookId, bookId)))
       .orderBy(desc(bookReadEvents.openedAt))
       .limit(1);
-    return event;
+    return results[0];
   }
 
   async getBookReadEvents(bookId: string): Promise<BookReadEvent[]> {

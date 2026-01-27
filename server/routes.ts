@@ -2938,15 +2938,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Reading Progress
   app.get("/api/reading-progress/:bookId", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Not authenticated" });
       }
       const event = await storage.getLatestReadEvent(req.user.id, req.params.bookId);
-      res.json(event || { bookId: req.params.bookId, currentPage: 1 });
+      // Ensure we return a structured object even if no event is found
+      if (!event) {
+        return res.json({ bookId: req.params.bookId, currentPage: 1 });
+      }
+      res.json(event);
     } catch (error) {
+      console.error("Fetch reading progress error:", error);
       res.status(500).json({ error: "Failed to fetch reading progress" });
     }
   });
