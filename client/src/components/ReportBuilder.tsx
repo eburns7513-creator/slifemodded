@@ -94,8 +94,7 @@ export function ReportBuilder() {
 
   const executeReportMutation = useMutation({
     mutationFn: async (config: any) => {
-      const res = await apiRequest("POST", "/api/reports/execute", config);
-      return await res.json();
+      return await apiRequest("POST", "/api/reports/execute", config);
     },
     onSuccess: (data: any) => {
       setReportResults(data.data || []);
@@ -116,8 +115,7 @@ export function ReportBuilder() {
 
   const saveReportMutation = useMutation({
     mutationFn: async (config: any) => {
-      const res = await apiRequest("POST", "/api/reports/save", config);
-      return await res.json();
+      return await apiRequest("POST", "/api/reports/save", config);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports/saved"] });
