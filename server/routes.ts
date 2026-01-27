@@ -6572,6 +6572,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!response.ok) {
         const errorText = await response.text();
         console.error('Gemini API error:', errorText);
+        
+        // Handle quota exhaustion specifically
+        if (response.status === 429) {
+          return res.status(429).json({ 
+            error: "Quiz generation is currently unavailable due to high demand. Please try again in a few minutes.",
+            retryAfter: 30
+          });
+        }
+        
         return res.status(response.status).json({ error: "Failed to generate quiz from Gemini API" });
       }
 
