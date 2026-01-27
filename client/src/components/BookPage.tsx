@@ -696,16 +696,6 @@ export function BookPage({ page, onSoundButtonClick, characters = [], className 
         </Button>
       ))}
 
-      {/* Clickable Text Popover for image-based dialogue boxes */}
-      <ClickableTextPopover
-        text={clickableText}
-        isOpen={clickableTextOpen}
-        onClose={() => setClickableTextOpen(false)}
-        onWordClick={handleClickableTextWordClick}
-        position={clickableTextPosition}
-        dyslexicFont={dyslexicFont}
-      />
-
       {/* Dictionary Lookup Modal */}
       <DictionaryLookup
         word={dictionaryWord}
