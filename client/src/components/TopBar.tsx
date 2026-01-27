@@ -55,6 +55,7 @@ export function TopBar() {
   const [isReceivedKudosOpen, setIsReceivedKudosOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarView, setCalendarView] = useState<"day" | "week" | "month">("day");
+  const [showProgress, setShowProgress] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [viewDate, setViewDate] = useState<Date>(new Date());
 
@@ -134,6 +135,11 @@ export function TopBar() {
   const { data: scheduledMeetings = [] } = useQuery<ScheduledMeeting[]>({
     queryKey: ["/api/meetings/scheduled"],
     enabled: !!user,
+  });
+
+  const { data: readingAnalysis = [] } = useQuery<any[]>({
+    queryKey: ["/api/reading-analysis"],
+    enabled: !!user && showProgress,
   });
 
   useEffect(() => {
@@ -560,31 +566,42 @@ export function TopBar() {
               <CalendarDays className="w-6 h-6 text-primary" />
               Reading Calendar
             </DialogTitle>
-            <div className="flex bg-muted rounded-lg p-1">
-              <Button
-                variant={calendarView === "day" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setCalendarView("day")}
-                className="h-8 text-xs"
-              >
-                Day
-              </Button>
-              <Button
-                variant={calendarView === "week" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setCalendarView("week")}
-                className="h-8 text-xs"
-              >
-                Week
-              </Button>
-              <Button
-                variant={calendarView === "month" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setCalendarView("month")}
-                className="h-8 text-xs"
-              >
-                Month
-              </Button>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 mr-2">
+                <Switch 
+                  id="show-progress" 
+                  checked={showProgress} 
+                  onCheckedChange={setShowProgress} 
+                  className="scale-75"
+                />
+                <Label htmlFor="show-progress" className="text-xs cursor-pointer">Show Progress</Label>
+              </div>
+              <div className="flex bg-muted rounded-lg p-1">
+                <Button
+                  variant={calendarView === "day" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setCalendarView("day")}
+                  className="h-8 text-xs"
+                >
+                  Day
+                </Button>
+                <Button
+                  variant={calendarView === "week" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setCalendarView("week")}
+                  className="h-8 text-xs"
+                >
+                  Week
+                </Button>
+                <Button
+                  variant={calendarView === "month" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setCalendarView("month")}
+                  className="h-8 text-xs"
+                >
+                  Month
+                </Button>
+              </div>
             </div>
           </DialogHeader>
           <div className="flex flex-col gap-6 py-4">
@@ -624,26 +641,50 @@ export function TopBar() {
                 {calendarView === "day" ? (
                   <ScrollArea className="h-[350px] pr-4">
                     <div className="space-y-3">
-                      {scheduledMeetings
-                        .filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'))
-                        .map((meeting) => (
-                          <div key={meeting.id} className="p-3 border rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
-                            <div className="flex justify-between items-start mb-2">
-                              <span className="font-medium">{meeting.title}</span>
-                              <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                                {format(new Date(meeting.startTime), "h:mm a")}
-                              </span>
+                      {showProgress ? (
+                        readingAnalysis
+                          .filter(a => selectedDate && format(new Date(a.timestamp), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'))
+                          .map((analysis, idx) => (
+                            <div key={idx} className="p-3 border rounded-xl bg-green-50/30 hover:bg-green-50/50 transition-colors border-green-100">
+                              <div className="flex justify-between items-start mb-2">
+                                <span className="font-medium text-green-900">Completed Reading Session</span>
+                                <span className="text-xs bg-green-600 text-white px-2 py-0.5 rounded-full">
+                                  {format(new Date(analysis.timestamp), "h:mm a")}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 mt-2">
+                                <div className="text-[10px] text-green-700">
+                                  <span className="font-semibold">Accuracy:</span> {analysis.accuracy}%
+                                </div>
+                                <div className="text-[10px] text-green-700">
+                                  <span className="font-semibold">WPM:</span> {analysis.wpm}
+                                </div>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              <Video className="w-3 h-3" />
-                              <span>Video Reading Session</span>
+                          ))
+                      ) : (
+                        scheduledMeetings
+                          .filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'))
+                          .map((meeting) => (
+                            <div key={meeting.id} className="p-3 border rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                              <div className="flex justify-between items-start mb-2">
+                                <span className="font-medium">{meeting.title}</span>
+                                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                                  {format(new Date(meeting.startTime), "h:mm a")}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Video className="w-3 h-3" />
+                                <span>Video Reading Session</span>
+                              </div>
                             </div>
-                          </div>
-                        ))}
-                      {scheduledMeetings.filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')).length === 0 && (
+                          ))
+                      )}
+                      {((!showProgress && scheduledMeetings.filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')).length === 0) || 
+                        (showProgress && readingAnalysis.filter(a => selectedDate && format(new Date(a.timestamp), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')).length === 0)) && (
                         <div className="text-center py-12 text-muted-foreground">
                           <CalendarDays className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                          <p>No reading sessions scheduled for this day</p>
+                          <p>{showProgress ? "No reading progress recorded for this day" : "No reading sessions scheduled for this day"}</p>
                         </div>
                       )}
                     </div>
@@ -656,9 +697,12 @@ export function TopBar() {
                     {Array.from({ length: 7 }).map((_, i) => {
                       const date = new Date(viewDate);
                       const day = new Date(date.setDate(date.getDate() - date.getDay() + i));
-                      const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
-                      const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
-                      const isSelected = selectedDate && format(day, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd');
+                      const dayStr = format(day, 'yyyy-MM-dd');
+                      const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === dayStr);
+                      const dayProgress = readingAnalysis.filter(a => format(new Date(a.timestamp), 'yyyy-MM-dd') === dayStr);
+                      const uniqueBooksRead = new Set(dayProgress.map(a => a.bookId)).size;
+                      const isToday = dayStr === format(new Date(), 'yyyy-MM-dd');
+                      const isSelected = selectedDate && dayStr === format(selectedDate, 'yyyy-MM-dd');
                       
                       return (
                         <button
@@ -671,12 +715,18 @@ export function TopBar() {
                           )}
                         >
                           <span className={cn("text-xs font-medium", isToday && "text-primary font-bold")}>{format(day, "d")}</span>
-                          <div className="flex flex-wrap justify-center gap-0.5">
-                            {dayMeetings.slice(0, 3).map(m => (
-                              <div key={m.id} className="w-1.5 h-1.5 rounded-full bg-primary" />
-                            ))}
-                            {dayMeetings.length > 3 && <div className="text-[8px] leading-none">+</div>}
-                          </div>
+                          {showProgress && uniqueBooksRead > 0 ? (
+                            <div className="text-[10px] font-bold text-green-600 bg-green-50 rounded-full w-5 h-5 flex items-center justify-center border border-green-200">
+                              {uniqueBooksRead}
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap justify-center gap-0.5">
+                              {dayMeetings.slice(0, 3).map(m => (
+                                <div key={m.id} className="w-1.5 h-1.5 rounded-full bg-primary" />
+                              ))}
+                              {dayMeetings.length > 3 && <div className="text-[8px] leading-none">+</div>}
+                            </div>
+                          )}
                         </button>
                       );
                     })}
@@ -691,11 +741,14 @@ export function TopBar() {
                       const firstDayOfMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
                       const startOffset = firstDayOfMonth.getDay();
                       const day = new Date(baseDate.getFullYear(), baseDate.getMonth(), i + 1 - startOffset);
+                      const dayStr = format(day, 'yyyy-MM-dd');
                       
-                      const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
+                      const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === dayStr);
+                      const dayProgress = readingAnalysis.filter(a => format(new Date(a.timestamp), 'yyyy-MM-dd') === dayStr);
+                      const uniqueBooksRead = new Set(dayProgress.map(a => a.bookId)).size;
                       const isCurrentMonth = day.getMonth() === baseDate.getMonth();
-                      const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
-                      const isSelected = selectedDate && format(day, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd');
+                      const isToday = dayStr === format(new Date(), 'yyyy-MM-dd');
+                      const isSelected = selectedDate && dayStr === format(selectedDate, 'yyyy-MM-dd');
                       
                       return (
                         <button
@@ -709,7 +762,11 @@ export function TopBar() {
                           )}
                         >
                           <span className={cn("text-[10px] font-medium", isToday && "text-primary font-bold")}>{format(day, "d")}</span>
-                          {dayMeetings.length > 0 && (
+                          {showProgress && uniqueBooksRead > 0 ? (
+                            <div className="mt-auto mb-0.5 text-[9px] font-bold text-green-600 bg-green-50 rounded px-1 border border-green-200">
+                              {uniqueBooksRead}
+                            </div>
+                          ) : dayMeetings.length > 0 && (
                             <div className="mt-auto mb-0.5 flex gap-0.5">
                               <div className="w-1 h-1 rounded-full bg-primary" />
                             </div>
