@@ -2725,7 +2725,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Book not found" });
       }
       
-      const userId = req.session.userId;
+      const userId = req.session.userId || (req as any).user?.id;
+      
+      // Track read event for URL-based access if we have a user
+      if (userId) {
+        try {
+          const latestEvent = await storage.getLatestReadEvent(userId, req.params.bookId);
+          if (!latestEvent) {
+            console.log(`[Routes] Creating initial read event from URL for user ${userId}, book ${req.params.bookId}`);
+            await storage.createBookReadEvent({
+              userId,
+              bookId: req.params.bookId,
+              currentPage: 1,
+              backgroundColor: book.backgroundColor || null
+            });
+          }
+        } catch (e) {
+          console.error("Error creating initial read event from URL:", e);
+        }
+      }
+
       const isOwner = userId && book.authorId === userId;
       const isAdmin = userId && (await storage.getUser(userId))?.isAdmin;
       
@@ -3112,7 +3131,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Track individual read event for analytics
       let eventId = null;
       try {
-        const event = await storage.createBookReadEvent(req.user.id, req.params.bookId);
+        // Updated to use the new object-based createBookReadEvent
+        const event = await storage.createBookReadEvent({
+          userId: req.user.id,
+          bookId: req.params.bookId,
+          currentPage: 1,
+          backgroundColor: book.backgroundColor || null
+        });
         eventId = event.id;
       } catch (eventError) {
         console.error("Error creating book read event:", eventError);
