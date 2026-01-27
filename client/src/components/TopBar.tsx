@@ -570,6 +570,10 @@ export function TopBar() {
               <Button className="w-full" onClick={() => {
                 setIsCalendarOpen(false);
                 setLocation("/");
+                toast({
+                  title: "Schedule a Session",
+                  description: "Select a book from the library to schedule a new reading session."
+                });
               }}>
                 Schedule New Session
               </Button>
