@@ -800,3 +800,17 @@ export const meetingSyncState = pgTable("meeting_sync_state", {
 export const insertMeetingSyncStateSchema = createInsertSchema(meetingSyncState).omit({ id: true, updatedAt: true, createdAt: true });
 export type InsertMeetingSyncState = z.infer<typeof insertMeetingSyncStateSchema>;
 export type MeetingSyncState = typeof meetingSyncState.$inferSelect;
+
+// API Usage tracking table
+export const apiUsage = pgTable("api_usage", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  integration: text("integration").notNull(),
+  callCount: integer("call_count").notNull().default(1),
+  requestSize: integer("request_size").notNull().default(0),
+  responseSize: integer("response_size").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertApiUsageSchema = createInsertSchema(apiUsage).omit({ id: true, createdAt: true });
+export type InsertApiUsage = z.infer<typeof insertApiUsageSchema>;
+export type ApiUsage = typeof apiUsage.$inferSelect;

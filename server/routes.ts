@@ -1044,6 +1044,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(books);
     } catch (error) {
+      console.error("Failed to fetch books:", error);
       res.status(500).json({ error: "Failed to fetch books" });
     }
   });
@@ -2282,6 +2283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const characters = await storage.getCharacters(req.user.id);
       res.json(characters);
     } catch (error) {
+      console.error("Failed to fetch characters:", error);
       res.status(500).json({ error: "Failed to fetch characters" });
     }
   });
