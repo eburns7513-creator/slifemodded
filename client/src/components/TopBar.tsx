@@ -550,7 +550,7 @@ export function TopBar() {
                         <div className="flex justify-between items-start mb-2">
                           <span className="font-medium">{meeting.title}</span>
                           <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                            {format(new Date(meeting.startTime), "p")}
+                            {format(new Date(meeting.startTime), "h:mm a")}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">

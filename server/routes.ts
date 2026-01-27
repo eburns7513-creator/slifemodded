@@ -655,7 +655,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             inviteeId,
             data.bookId,
             "meeting_invite",
-            `You've been invited to a video reading session for "${data.title || 'a book'}" on ${new Date(data.startTime).toLocaleString()}`
+            `You've been invited to a video reading session for "${data.title || 'a book'}" on ${new Date(data.startTime).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })} at ${new Date(data.startTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true })}`
           );
         }
       }
