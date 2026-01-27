@@ -1803,10 +1803,23 @@ export class PgStorage implements IStorage {
 
   async getBookReadCount(bookId: string): Promise<number> {
     const result = await getDb()
-      .select({ count: count() })
-      .from(bookReadEvents)
-      .where(eq(bookReadEvents.bookId, bookId));
-    return result[0]?.count || 0;
+      .select({ count: sql<number>`sum(${userBookAccess.readsCount})` })
+      .from(userBookAccess)
+      .where(eq(userBookAccess.bookId, bookId));
+    return Number(result[0]?.count || 0);
+  }
+
+  async getBookReadEvents(bookId: string): Promise<any[]> {
+    const results = await getDb()
+      .select({
+        id: userBookAccess.id,
+        userId: userBookAccess.userId,
+        bookId: userBookAccess.bookId,
+        openedAt: userBookAccess.lastAccessedAt,
+      })
+      .from(userBookAccess)
+      .where(and(eq(userBookAccess.bookId, bookId), gt(userBookAccess.readsCount, 0)));
+    return results;
   }
 
   // Notifications
