@@ -983,18 +983,11 @@ export class PgStorage implements IStorage {
   }
 
   async trackBookRead(userId: string, bookId: string): Promise<UserBookAccess> {
-    // Get book and user info to check access
     const book = await this.getBook(bookId);
-    if (!book) {
-      throw new Error("Book not found");
-    }
-
+    if (!book) throw new Error("Book not found");
     const user = await this.getUser(userId);
-    if (!user) {
-      throw new Error("User not found");
-    }
+    if (!user) throw new Error("User not found");
 
-    // Check access before incrementing
     const accessCheck = await this.checkBookAccess(
       userId,
       bookId,
@@ -1002,13 +995,9 @@ export class PgStorage implements IStorage {
       user.isAdmin,
       book.authorId || undefined
     );
-
-    if (!accessCheck.hasAccess) {
-      throw new Error(accessCheck.reason || "Access denied");
-    }
+    if (!accessCheck.hasAccess) throw new Error(accessCheck.reason || "Access denied");
 
     const existing = await this.getUserBookAccess(userId, bookId);
-    
     if (existing) {
       const updated = await getDb()
         .update(userBookAccess)
@@ -1018,7 +1007,6 @@ export class PgStorage implements IStorage {
         })
         .where(eq(userBookAccess.id, existing.id))
         .returning();
-
       return updated[0];
     } else {
       const created = await getDb()
@@ -1033,9 +1021,36 @@ export class PgStorage implements IStorage {
           lastAccessedAt: new Date(),
         })
         .returning();
-
       return created[0];
     }
+  }
+
+  async createBookReadEvent(event: InsertBookReadEvent): Promise<BookReadEvent> {
+    const [created] = await getDb()
+      .insert(bookReadEvents)
+      .values({
+        ...event,
+        openedAt: new Date(),
+        lastReadAt: new Date(),
+      })
+      .returning();
+    return created;
+  }
+
+  async updateBookReadProgress(id: string, currentPage: number, totalPages?: number, completedAt?: Date): Promise<BookReadEvent> {
+    const updateData: any = {
+      currentPage,
+      lastReadAt: new Date(),
+    };
+    if (totalPages !== undefined) updateData.totalPages = totalPages;
+    if (completedAt !== undefined) updateData.completedAt = completedAt;
+
+    const [updated] = await getDb()
+      .update(bookReadEvents)
+      .set(updateData)
+      .where(eq(bookReadEvents.id, id))
+      .returning();
+    return updated;
   }
 
   async trackPageProgress(userId: string, bookId: string, pageNumber: number): Promise<UserBookAccess> {
