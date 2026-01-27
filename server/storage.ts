@@ -1802,10 +1802,43 @@ export class PgStorage implements IStorage {
 
   // Analytics - Book Read Events
   async createBookReadEvent(userId: string, bookId: string): Promise<BookReadEvent> {
-    const [event] = await getDb()
-      .insert(bookReadEvents)
-      .values({ userId, bookId })
+    const pages = await this.getPages(bookId);
+    const totalPages = pages.length > 0 ? pages.length : 0;
+    
+    const [event] = await getDb().insert(bookReadEvents).values({
+      userId,
+      bookId,
+      currentPage: 1,
+      totalPages: totalPages || null,
+    }).returning();
+    return event;
+  }
+
+  async updateBookReadProgress(eventId: string, currentPage: number): Promise<BookReadEvent> {
+    const [event] = await getDb().select().from(bookReadEvents).where(eq(bookReadEvents.id, eventId));
+    if (!event) throw new Error("Read event not found");
+
+    const isCompleted = event.totalPages && currentPage >= event.totalPages;
+    
+    const [updated] = await getDb()
+      .update(bookReadEvents)
+      .set({
+        currentPage,
+        lastReadAt: new Date(),
+        completedAt: isCompleted ? new Date() : event.completedAt,
+      })
+      .where(eq(bookReadEvents.id, eventId))
       .returning();
+    return updated;
+  }
+
+  async getLatestReadEvent(userId: string, bookId: string): Promise<BookReadEvent | undefined> {
+    const [event] = await getDb()
+      .select()
+      .from(bookReadEvents)
+      .where(and(eq(bookReadEvents.userId, userId), eq(bookReadEvents.bookId, bookId)))
+      .orderBy(desc(bookReadEvents.openedAt))
+      .limit(1);
     return event;
   }
 
@@ -1825,7 +1858,7 @@ export class PgStorage implements IStorage {
     return Number(result[0]?.count || 0);
   }
 
-  async getBookReadEvents(bookId: string): Promise<any[]> {
+  async getBookAnalyticsEvents(bookId: string): Promise<any[]> {
     const results = await getDb()
       .select({
         id: userBookAccess.id,

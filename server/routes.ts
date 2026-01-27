@@ -2950,13 +2950,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/reading-progress", async (req, res) => {
     try {
-      const validatedData = insertReadingProgressSchema.parse(req.body);
-      const progress = await storage.upsertReadingProgress(validatedData);
-      res.json(progress);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: error.errors });
+      const { bookId, currentPage, userId } = req.body;
+      const effectiveUserId = userId || req.session.userId;
+      
+      if (!effectiveUserId) {
+        return res.status(401).json({ error: "Unauthorized" });
       }
+
+      const event = await storage.getLatestReadEvent(effectiveUserId, bookId);
+      if (event) {
+        await storage.updateBookReadProgress(event.id, currentPage);
+        res.json({ success: true });
+      } else {
+        const newEvent = await storage.createBookReadEvent(effectiveUserId, bookId);
+        await storage.updateBookReadProgress(newEvent.id, currentPage);
+        res.json({ success: true });
+      }
+    } catch (error) {
+      console.error("Reading progress error:", error);
       res.status(500).json({ error: "Failed to save reading progress" });
     }
   });

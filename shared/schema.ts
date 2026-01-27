@@ -317,15 +317,19 @@ export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: t
 export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type OrderItem = typeof orderItems.$inferSelect;
 
-// Book read events table - for analytics
+// Book read events table - for analytics and reading progress
 export const bookReadEvents = pgTable("book_read_events", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   bookId: varchar("book_id").notNull().references(() => books.id, { onDelete: 'cascade' }),
+  currentPage: integer("current_page").notNull().default(1),
+  totalPages: integer("total_pages"),
   openedAt: timestamp("opened_at").notNull().defaultNow(),
+  completedAt: timestamp("completed_at"),
+  lastReadAt: timestamp("last_read_at").notNull().defaultNow(),
 });
 
-export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, openedAt: true });
+export const insertBookReadEventSchema = createInsertSchema(bookReadEvents).omit({ id: true, openedAt: true, lastReadAt: true });
 export type InsertBookReadEvent = z.infer<typeof insertBookReadEventSchema>;
 export type BookReadEvent = typeof bookReadEvents.$inferSelect;
 
