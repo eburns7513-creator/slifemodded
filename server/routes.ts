@@ -991,10 +991,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (includePublic && userId) {
         books = await storage.getBooks(userId, true);
       }
-      // If not requesting public books AND user is logged in, show only owned + shared books
+      // If not requesting public books AND user is logged in, show only owned + shared + child books (for parent accounts)
       else if (userId && !includePublic) {
-        // Get user's own books (temporarily disabled family logic due to database sync issue)
-        books = await storage.getBooks(userId, false);
+        try {
+          // Try to get family books for parent accounts
+          const childAccounts = await storage.getChildAccounts(userId);
+          if (childAccounts.length > 0) {
+            // User is a parent, get all family books (own + children's)
+            books = await storage.getFamilyBooksForParent(userId);
+          } else {
+            // User has no children, just get their own books
+            books = await storage.getBooks(userId, false);
+          }
+        } catch (familyError: any) {
+          // If family logic fails (e.g., parent_user_id column missing), fall back to own books
+          console.warn('Family logic error, falling back to own books:', familyError?.message || familyError);
+          books = await storage.getBooks(userId, false);
+        }
         
         // Get books shared with the user
         try {
