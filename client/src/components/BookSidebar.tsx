@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Book, Page, Section, SectionPage } from "@shared/schema";
+import { Book, Page, Section, SectionPage, ScheduledMeeting } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -118,13 +118,17 @@ export function BookSidebar({
       const startTime = new Date(scheduleDate);
       startTime.setHours(hours, minutes, 0, 0);
 
+      if (startTime.getTime() <= Date.now()) {
+        throw new Error("Scheduled time must be in the future");
+      }
+
       const res = await apiRequest("POST", "/api/meetings/schedule", {
         bookId: book.id,
         startTime: startTime.toISOString(),
         inviteeIds: scheduleInvitees,
         title: `Video Reading: ${book.title}`
       });
-      return res.json();
+      return res;
     },
     onSuccess: () => {
       toast({ title: "Meeting scheduled!", description: "Invitation will be sent to participants." });

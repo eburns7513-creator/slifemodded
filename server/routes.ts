@@ -635,10 +635,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/meetings/schedule", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const data = insertScheduledMeetingSchema.parse({
-        ...req.body,
+      const { startTime, ...rest } = req.body;
+      
+      // Manually convert startTime to Date object before Zod validation
+      const meetingData = {
+        ...rest,
+        startTime: new Date(startTime),
         creatorId: req.user!.id,
-      });
+      };
+
+      const data = insertScheduledMeetingSchema.parse(meetingData);
       const meeting = await storage.createScheduledMeeting(data);
 
       // Create notifications for invitees
@@ -656,6 +662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(meeting);
     } catch (error) {
+      console.error("Schedule meeting error:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: error.errors });
       }

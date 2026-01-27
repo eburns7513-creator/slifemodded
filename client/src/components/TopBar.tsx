@@ -404,7 +404,7 @@ export function TopBar() {
                       <User className="w-4 h-4 mr-2" />
                       Profile
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="cursor-pointer" onClick={() => setIsCalendarOpen(true)}>
+                    <DropdownMenuItem className="cursor-pointer" onClick={() => setIsCalendarOpen(true)} data-testid="menu-item-calendar">
                       <CalendarDays className="mr-2 h-4 w-4" />
                       Reading Calendar
                     </DropdownMenuItem>
