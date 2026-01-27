@@ -1021,6 +1021,15 @@ export class PgStorage implements IStorage {
         })
         .where(eq(userBookAccess.id, existing.id))
         .returning();
+
+      // Also create a granular read event for analytics
+      await getDb()
+        .insert(bookReadEvents)
+        .values({
+          userId,
+          bookId,
+        });
+
       return updated[0];
     } else {
       const created = await getDb()
@@ -1032,6 +1041,15 @@ export class PgStorage implements IStorage {
           maxPageReached: 0,
         })
         .returning();
+
+      // Also create a granular read event for analytics
+      await getDb()
+        .insert(bookReadEvents)
+        .values({
+          userId,
+          bookId,
+        });
+
       return created[0];
     }
   }
