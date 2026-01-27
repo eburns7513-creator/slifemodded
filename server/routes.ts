@@ -602,7 +602,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               inviteeId,
               meeting.bookId,
               "meeting_reminder",
-              `Reminder: You have a video reading session for "${meeting.title}" today at ${startTime.toLocaleTimeString()}`
+              `Reminder: You have a video reading session for "${meeting.title}" today at ${startTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true })}`
             );
           }
           await storage.updateScheduledMeetingReminders(meeting.id, { morningReminderSent: true });
