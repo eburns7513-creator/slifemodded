@@ -38,6 +38,7 @@ import {
   messageParticipants,
   messageReadStatus,
   messages,
+  insertScheduledMeetingSchema,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -562,6 +563,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Font image regeneration error:", error);
       res.status(500).json({ error: "Failed to regenerate font images" });
+    }
+  });
+
+  // Scheduled meetings routes
+  app.get("/api/meetings/scheduled", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const meetings = await storage.getScheduledMeetings(req.user!.id);
+      res.json(meetings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch scheduled meetings" });
+    }
+  });
+
+  app.post("/api/meetings/schedule", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const data = insertScheduledMeetingSchema.parse({
+        ...req.body,
+        creatorId: req.user!.id,
+      });
+      const meeting = await storage.createScheduledMeeting(data);
+      res.json(meeting);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to schedule meeting" });
     }
   });
 

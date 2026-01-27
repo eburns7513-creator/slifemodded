@@ -3,15 +3,22 @@ import { Book, Page, Section, SectionPage } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check, X, Video, Loader2 } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronDown, ChevronRight, Download, FileText, BookMarked, Languages, ShoppingCart, Heart, Check, X, Video, Loader2, CalendarDays } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { languages } from "@/lib/languages";
 import { translateText } from "@/lib/translation";
 import { FlagIcon } from "@/components/FlagIcon";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import "@whereby.com/browser-sdk/embed";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 declare global {
   namespace JSX {
@@ -99,6 +106,36 @@ export function BookSidebar({
   const [viewerRoomUrl, setViewerRoomUrl] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [isCreator, setIsCreator] = useState(false);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState<Date | undefined>(new Date());
+  const [scheduleTime, setScheduleTime] = useState("10:00");
+  const [scheduleInvitees, setScheduleInvitees] = useState<string[]>([]);
+
+  const scheduleMeetingMutation = useMutation({
+    mutationFn: async () => {
+      if (!scheduleDate || !scheduleTime) throw new Error("Please select date and time");
+      const [hours, minutes] = scheduleTime.split(":").map(Number);
+      const startTime = new Date(scheduleDate);
+      startTime.setHours(hours, minutes, 0, 0);
+
+      const res = await apiRequest("POST", "/api/meetings/schedule", {
+        bookId: book.id,
+        startTime: startTime.toISOString(),
+        inviteeIds: scheduleInvitees,
+        title: `Video Reading: ${book.title}`
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Meeting scheduled!", description: "Invitation will be sent to participants." });
+      setIsScheduleModalOpen(false);
+      setScheduleInvitees([]);
+      queryClient.invalidateQueries({ queryKey: ["/api/meetings/scheduled"] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to schedule", description: error.message, variant: "destructive" });
+    }
+  });
 
   // Notify parent of meeting state changes
   useEffect(() => {
@@ -942,6 +979,113 @@ export function BookSidebar({
               >
                 Start Meeting
               </Button>
+
+              <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full py-6 text-lg font-heading rounded-xl border-2 hover:bg-muted transition-all"
+                    data-testid="button-schedule-meeting"
+                  >
+                    <CalendarDays className="w-5 h-5 mr-2" />
+                    Schedule Meeting
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle className="font-heading text-xl text-foreground">Schedule Video Reading</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-6 py-4">
+                    <div className="space-y-2">
+                      <Label className="text-foreground">Select Date</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full justify-start text-left font-normal",
+                              !scheduleDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarDays className="mr-2 h-4 w-4" />
+                            {scheduleDate ? format(scheduleDate, "PPP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <CalendarComponent
+                            mode="single"
+                            selected={scheduleDate}
+                            onSelect={setScheduleDate}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-foreground">Select Time</Label>
+                      <Input 
+                        type="time" 
+                        value={scheduleTime}
+                        className="text-foreground bg-background"
+                        onChange={(e) => setScheduleTime(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label className="text-foreground">Invite Participants</Label>
+                      <ScrollArea className="h-[150px] border rounded-md p-2 bg-background">
+                        <div className="space-y-2">
+                          {potentialInvitees.length > 0 ? (
+                            potentialInvitees.map((invitee) => (
+                              <div key={invitee.id} className="flex items-center space-x-2 p-1 hover:bg-muted rounded-md transition-colors">
+                                <Checkbox 
+                                  id={`schedule-${invitee.id}`}
+                                  checked={scheduleInvitees.includes(invitee.id)}
+                                  onCheckedChange={(checked) => {
+                                    setScheduleInvitees(prev => 
+                                      checked 
+                                        ? [...prev, invitee.id]
+                                        : prev.filter(id => id !== invitee.id)
+                                    );
+                                  }}
+                                />
+                                <label 
+                                  htmlFor={`schedule-${invitee.id}`}
+                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex-1 text-foreground"
+                                >
+                                  {invitee.firstName} {invitee.lastName} ({invitee.email})
+                                </label>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">No potential invitees found</p>
+                          )}
+                        </div>
+                      </ScrollArea>
+                    </div>
+                  </div>
+                  <DialogFooter className="gap-2">
+                    <Button 
+                      variant="ghost" 
+                      onClick={() => setIsScheduleModalOpen(false)}
+                      className="text-foreground"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      className="bg-[#00A3FF] hover:bg-[#0082CC] text-white"
+                      onClick={() => scheduleMeetingMutation.mutate()}
+                      disabled={scheduleMeetingMutation.isPending}
+                    >
+                      {scheduleMeetingMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      ) : null}
+                      Confirm Schedule
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           )}
 

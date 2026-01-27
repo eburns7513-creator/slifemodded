@@ -69,6 +69,8 @@ import {
   type InsertMessageReadStatus,
   type ReadingAnalysisResult,
   type InsertReadingAnalysisResult,
+  type ScheduledMeeting,
+  type InsertScheduledMeeting,
   books,
   characters,
   soundEffects,
@@ -109,6 +111,7 @@ import {
   messageParticipants,
   messageReadStatus,
   readingAnalysisResults,
+  scheduledMeetings,
   type RewardStoreItem,
   type InsertRewardStoreItem,
   type RewardsPurchase,
@@ -375,6 +378,10 @@ export interface IStorage {
   updateMeetingSyncStatePage(meetingId: string, currentPage: number): Promise<MeetingSyncState | undefined>;
   addInviteeToMeeting(meetingId: string, inviteeId: string): Promise<MeetingSyncState | undefined>;
   deleteMeetingSyncState(meetingId: string): Promise<void>;
+
+  // Scheduled Meetings
+  getScheduledMeetings(userId: string): Promise<ScheduledMeeting[]>;
+  createScheduledMeeting(meeting: InsertScheduledMeeting): Promise<ScheduledMeeting>;
 }
 
 export class PgStorage implements IStorage {
@@ -2873,6 +2880,24 @@ export class PgStorage implements IStorage {
       .where(eq(meetingSyncState.meetingId, meetingId));
   }
 
+  // Scheduled Meetings
+  async getScheduledMeetings(userId: string): Promise<ScheduledMeeting[]> {
+    return getDb()
+      .select()
+      .from(scheduledMeetings)
+      .where(
+        or(
+          eq(scheduledMeetings.creatorId, userId),
+          sql`${userId} = ANY(${scheduledMeetings.inviteeIds})`
+        )
+      )
+      .orderBy(asc(scheduledMeetings.startTime));
+  }
+
+  async createScheduledMeeting(insertMeeting: InsertScheduledMeeting): Promise<ScheduledMeeting> {
+    const [meeting] = await getDb().insert(scheduledMeetings).values(insertMeeting).returning();
+    return meeting;
+  }
 }
 
 export const storage = new PgStorage();
