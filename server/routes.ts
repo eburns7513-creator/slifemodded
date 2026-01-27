@@ -2957,22 +2957,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/reading-progress", async (req, res) => {
     try {
-      const { bookId, currentPage, userId } = req.body;
-      const effectiveUserId = userId || req.session.userId;
+      const { bookId, currentPage, userId, totalPages, backgroundColor } = req.body;
+      const effectiveUserId = (req as any).user?.id || userId || (req.session as any)?.userId;
       
-      if (!effectiveUserId) {
-        return res.status(401).json({ error: "Unauthorized" });
+      if (!effectiveUserId || !bookId) {
+        return res.status(400).json({ error: "Missing required fields" });
       }
 
-      const event = await storage.getLatestReadEvent(effectiveUserId, bookId);
-      if (event) {
-        await storage.updateBookReadProgress(event.id, currentPage);
-        res.json({ success: true });
+      console.log(`[ReadingProgress] Saving for user ${effectiveUserId}, book ${bookId}, page ${currentPage}`);
+
+      let event = await storage.getLatestReadEvent(effectiveUserId, bookId);
+      
+      if (!event) {
+        console.log("[ReadingProgress] Creating new read event");
+        event = await storage.createBookReadEvent({
+          userId: effectiveUserId,
+          bookId,
+          currentPage: currentPage || 1,
+          totalPages: totalPages || null,
+          backgroundColor: backgroundColor || null,
+        });
       } else {
-        const newEvent = await storage.createBookReadEvent(effectiveUserId, bookId);
-        await storage.updateBookReadProgress(newEvent.id, currentPage);
-        res.json({ success: true });
+        console.log(`[ReadingProgress] Updating existing event ${event.id}`);
+        const completedAt = (totalPages && currentPage >= totalPages) ? new Date() : undefined;
+        event = await storage.updateBookReadProgress(event.id, currentPage, totalPages, completedAt);
       }
+
+      res.json(event);
     } catch (error) {
       console.error("Reading progress error:", error);
       res.status(500).json({ error: "Failed to save reading progress" });
