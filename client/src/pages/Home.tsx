@@ -475,6 +475,14 @@ export default function Home() {
       if (book) {
         setSelectedBook(book);
         setIsReading(true);
+        
+        // Track book read for analytics when opening via URL
+        if (user) {
+          fetch(`/api/books/${book.id}/track-read`, {
+            method: "POST",
+            credentials: "include",
+          }).catch(err => console.error("Failed to track book read:", err));
+        }
         // If it's a video meeting link, automatically open the video tab
         if (shouldStartVideo) {
           const roomUrl = params.get("roomUrl");
