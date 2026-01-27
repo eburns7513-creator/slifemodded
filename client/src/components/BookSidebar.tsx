@@ -143,6 +143,7 @@ export function BookSidebar({
 
   const { data: scheduledMeetings = [] } = useQuery<ScheduledMeeting[]>({
     queryKey: ["/api/meetings/scheduled"],
+    select: (meetings) => meetings.filter(m => m.bookId === book.id)
   });
 
   const startScheduledMeetingMutation = useMutation({
