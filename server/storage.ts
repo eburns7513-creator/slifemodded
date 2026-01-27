@@ -602,11 +602,8 @@ export class PgStorage implements IStorage {
 
   // Family Books - Books accessible to parent/child accounts
   async getFamilyBooksForParent(parentUserId: string): Promise<Book[]> {
-    // Get all child user IDs for this parent
-    const children = await getDb()
-      .select()
-      .from(users)
-      .where(eq(users.parentUserId, parentUserId));
+    // Get all child user IDs for this parent using the error-safe getChildAccounts
+    const children = await this.getChildAccounts(parentUserId);
     
     const childIds = children.map(child => child.id);
     
@@ -1365,11 +1362,20 @@ export class PgStorage implements IStorage {
   }
 
   async getChildAccounts(parentUserId: string): Promise<User[]> {
-    const children = await getDb()
-      .select()
-      .from(users)
-      .where(eq(users.parentUserId, parentUserId));
-    return children;
+    try {
+      const children = await getDb()
+        .select()
+        .from(users)
+        .where(eq(users.parentUserId, parentUserId));
+      return children;
+    } catch (error: any) {
+      // Handle case where parent_user_id column doesn't exist in some database replicas
+      if (error?.code === '42703' || error?.message?.includes('parent_user_id')) {
+        console.warn('getChildAccounts: parent_user_id column not available, returning empty array');
+        return [];
+      }
+      throw error;
+    }
   }
 
   async getClassroomChildren(classroomAccountId: string): Promise<User[]> {
