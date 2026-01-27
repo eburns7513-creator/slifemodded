@@ -1806,7 +1806,6 @@ export class PgStorage implements IStorage {
       bookId,
       currentPage: 1,
       totalPages: totalPages || null,
-      backgroundColor: null,
     }).returning();
     return event;
   }
@@ -1823,7 +1822,6 @@ export class PgStorage implements IStorage {
         currentPage,
         lastReadAt: new Date(),
         completedAt: isCompleted ? new Date() : event.completedAt,
-        backgroundColor: event.backgroundColor,
       })
       .where(eq(bookReadEvents.id, eventId))
       .returning();
