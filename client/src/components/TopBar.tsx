@@ -694,7 +694,7 @@ export function TopBar() {
                       
                       const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
                       const isCurrentMonth = day.getMonth() === baseDate.getMonth();
-                      const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'new Date()');
+                      const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
                       const isSelected = selectedDate && format(day, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd');
                       
                       return (
