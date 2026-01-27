@@ -6143,7 +6143,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await db.execute(sql.raw(queryString));
       
       // With postgres library, result is an array directly
-      const rows = Array.isArray(result) ? result : [];
+      // However, db.execute might return the raw result object
+      const rows = Array.isArray(result) ? result : (result as any).rows || [];
       
       console.log("Query result:", { rowCount: rows.length, rows });
       
