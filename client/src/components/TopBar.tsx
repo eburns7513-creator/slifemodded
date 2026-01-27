@@ -54,6 +54,7 @@ export function TopBar() {
   const [isKudosGiverOpen, setIsKudosGiverOpen] = useState(false);
   const [isReceivedKudosOpen, setIsReceivedKudosOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [calendarView, setCalendarView] = useState<"day" | "week" | "month">("day");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
@@ -521,11 +522,37 @@ export function TopBar() {
 
       <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
         <DialogContent className="max-w-3xl">
-          <DialogHeader>
+          <DialogHeader className="flex flex-row items-center justify-between space-y-0">
             <DialogTitle className="font-heading text-2xl flex items-center gap-2">
               <CalendarDays className="w-6 h-6 text-primary" />
               Reading Calendar
             </DialogTitle>
+            <div className="flex bg-muted rounded-lg p-1">
+              <Button
+                variant={calendarView === "day" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setCalendarView("day")}
+                className="h-8 text-xs"
+              >
+                Day
+              </Button>
+              <Button
+                variant={calendarView === "week" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setCalendarView("week")}
+                className="h-8 text-xs"
+              >
+                Week
+              </Button>
+              <Button
+                variant={calendarView === "month" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setCalendarView("month")}
+                className="h-8 text-xs"
+              >
+                Month
+              </Button>
+            </div>
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
             <div>
@@ -539,27 +566,89 @@ export function TopBar() {
             <div className="space-y-4">
               <h3 className="font-semibold text-lg flex items-center gap-2">
                 <Clock className="w-4 h-4" />
-                {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+                {calendarView === "day" ? (
+                  selectedDate ? format(selectedDate, "PPP") : "Select a date"
+                ) : calendarView === "week" ? (
+                  "Weekly View"
+                ) : (
+                  "Monthly View"
+                )}
               </h3>
               <ScrollArea className="h-[300px] pr-4">
                 <div className="space-y-3">
-                  {scheduledMeetings
-                    .filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'))
-                    .map((meeting) => (
-                      <div key={meeting.id} className="p-3 border rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
-                        <div className="flex justify-between items-start mb-2">
-                          <span className="font-medium">{meeting.title}</span>
-                          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                            {format(new Date(meeting.startTime), "h:mm a")}
-                          </span>
+                  {calendarView === "day" ? (
+                    scheduledMeetings
+                      .filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'))
+                      .map((meeting) => (
+                        <div key={meeting.id} className="p-3 border rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                          <div className="flex justify-between items-start mb-2">
+                            <span className="font-medium">{meeting.title}</span>
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                              {format(new Date(meeting.startTime), "h:mm a")}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Video className="w-3 h-3" />
+                            <span>Video Reading Session</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Video className="w-3 h-3" />
-                          <span>Video Reading Session</span>
+                      ))
+                  ) : calendarView === "week" ? (
+                    Array.from({ length: 7 }).map((_, i) => {
+                      const date = new Date(selectedDate || new Date());
+                      const day = new Date(date.setDate(date.getDate() - date.getDay() + i));
+                      const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
+                      
+                      return (
+                        <div key={i} className="space-y-2 mb-4">
+                          <div className="text-sm font-bold border-b pb-1 flex justify-between">
+                            <span>{format(day, "EEEE, MMM d")}</span>
+                            {dayMeetings.length > 0 && <span className="text-primary text-xs">{dayMeetings.length} sessions</span>}
+                          </div>
+                          {dayMeetings.length === 0 ? (
+                            <p className="text-xs text-muted-foreground py-1">No sessions scheduled</p>
+                          ) : (
+                            <div className="grid gap-2">
+                              {dayMeetings.map(meeting => (
+                                <div key={meeting.id} className="p-2 border rounded-lg bg-muted/20 text-xs">
+                                  <div className="flex justify-between">
+                                    <span className="font-medium truncate max-w-[150px]">{meeting.title}</span>
+                                    <span>{format(new Date(meeting.startTime), "h:mm a")}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
-                  {scheduledMeetings.filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')).length === 0 && (
+                      );
+                    })
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4">
+                      {Array.from({ length: 31 }).map((_, i) => {
+                        const date = new Date(selectedDate || new Date());
+                        const day = new Date(date.getFullYear(), date.getMonth(), i + 1);
+                        if (day.getMonth() !== (selectedDate || new Date()).getMonth()) return null;
+                        
+                        const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
+                        if (dayMeetings.length === 0) return null;
+                        
+                        return (
+                          <div key={i} className="p-3 border rounded-xl bg-muted/30">
+                            <div className="text-sm font-bold mb-2">{format(day, "MMMM d, yyyy")}</div>
+                            <div className="space-y-2">
+                              {dayMeetings.map(meeting => (
+                                <div key={meeting.id} className="flex justify-between text-xs items-center">
+                                  <span className="truncate max-w-[200px]">{meeting.title}</span>
+                                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full">{format(new Date(meeting.startTime), "h:mm a")}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {calendarView === "day" && scheduledMeetings.filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')).length === 0 && (
                     <div className="text-center py-8 text-muted-foreground">
                       <CalendarDays className="w-8 h-8 mx-auto mb-2 opacity-20" />
                       <p className="text-sm">No meetings scheduled for this day</p>
