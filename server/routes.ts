@@ -991,44 +991,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (includePublic && userId) {
         books = await storage.getBooks(userId, true);
       }
-      // If not requesting public books AND user is logged in, show only owned + shared + child books (for parent accounts)
+      // If not requesting public books AND user is logged in, show only owned + shared books
       else if (userId && !includePublic) {
-        // Get the current user to check their type
-        const currentUser = await storage.getUser(userId);
-        
-        // Only check for child accounts if user is a Parent or Classroom Account type
-        const isParentType = currentUser?.userType === "Parent" || currentUser?.userType === "Classroom Account";
-        
-        if (isParentType) {
-          // Get user's own books and child books (if user is a parent)
-          const childAccounts = await storage.getChildAccounts(userId);
-          if (childAccounts.length > 0) {
-            // User is a parent, get all family books (own + children's)
-            books = await storage.getFamilyBooksForParent(userId);
-          } else {
-            // User is not a parent, just get their own books
-            books = await storage.getBooks(userId, false);
-          }
-        } else {
-          // User is not a parent type (admin, content creator, etc.), just get their own books
-          books = await storage.getBooks(userId, false);
-        }
+        // Get user's own books (temporarily disabled family logic due to database sync issue)
+        books = await storage.getBooks(userId, false);
         
         // Get books shared with the user
-        const sharedBooks = await storage.getSharesForUser(userId);
-        const sharedBookIds = new Set(sharedBooks.map(share => share.bookId));
-        
-        // Fetch all shared books and add them to the list (avoiding duplicates)
-        const ownBookIds = new Set(books.map(b => b.id));
-        if (sharedBookIds.size > 0) {
-          for (const bookId of sharedBookIds) {
-            if (!ownBookIds.has(bookId)) {
-              const sharedBook = await storage.getBook(bookId);
-              if (sharedBook) {
-                books.push(sharedBook);
+        try {
+          const sharedBooks = await storage.getSharesForUser(userId);
+          const sharedBookIds = new Set(sharedBooks.map(share => share.bookId));
+          
+          // Fetch all shared books and add them to the list (avoiding duplicates)
+          const ownBookIds = new Set(books.map(b => b.id));
+          if (sharedBookIds.size > 0) {
+            for (const bookId of sharedBookIds) {
+              if (!ownBookIds.has(bookId)) {
+                const sharedBook = await storage.getBook(bookId);
+                if (sharedBook) {
+                  books.push(sharedBook);
+                }
               }
             }
           }
+        } catch (shareError) {
+          console.warn('Could not fetch shared books:', shareError);
         }
       } else if (!userId && includePublic) {
         // Not logged in but requesting public books (Home page unauthenticated)
