@@ -1029,7 +1029,11 @@ export class PgStorage implements IStorage {
     const [created] = await getDb()
       .insert(bookReadEvents)
       .values({
-        ...event,
+        userId: event.userId,
+        bookId: event.bookId,
+        currentPage: event.currentPage || 1,
+        totalPages: event.totalPages || null,
+        backgroundColor: event.backgroundColor || null,
         openedAt: new Date(),
         lastReadAt: new Date(),
       })
@@ -1037,7 +1041,7 @@ export class PgStorage implements IStorage {
     return created;
   }
 
-  async updateBookReadProgress(id: string, currentPage: number, totalPages?: number, completedAt?: Date): Promise<BookReadEvent> {
+  async updateBookReadProgress(id: string, currentPage: number, totalPages?: number | null, completedAt?: Date): Promise<BookReadEvent> {
     const updateData: any = {
       currentPage,
       lastReadAt: new Date(),
@@ -1050,7 +1054,23 @@ export class PgStorage implements IStorage {
       .set(updateData)
       .where(eq(bookReadEvents.id, id))
       .returning();
+    if (!updated) throw new Error("Read event not found");
     return updated;
+  }
+
+  async getLatestReadEvent(userId: string, bookId: string): Promise<BookReadEvent | undefined> {
+    const [event] = await getDb()
+      .select()
+      .from(bookReadEvents)
+      .where(
+        and(
+          eq(bookReadEvents.userId, userId),
+          eq(bookReadEvents.bookId, bookId)
+        )
+      )
+      .orderBy(desc(bookReadEvents.lastReadAt))
+      .limit(1);
+    return event;
   }
 
   async trackPageProgress(userId: string, bookId: string, pageNumber: number): Promise<UserBookAccess> {
