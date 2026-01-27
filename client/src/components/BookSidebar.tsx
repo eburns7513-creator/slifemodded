@@ -1125,9 +1125,18 @@ export function BookSidebar({
                           variant="secondary" 
                           size="sm" 
                           className="w-full h-8 text-xs text-foreground"
-                          onClick={() => startScheduledMeetingMutation.mutate(meeting)}
-                          disabled={createMeetingMutation.isPending}
+                          onClick={() => {
+                            if (isCreator) {
+                              startScheduledMeetingMutation.mutate(meeting);
+                            } else {
+                              createMeetingMutation.mutate();
+                            }
+                          }}
+                          disabled={createMeetingMutation.isPending || startScheduledMeetingMutation.isPending}
                         >
+                          {createMeetingMutation.isPending || startScheduledMeetingMutation.isPending ? (
+                            <Loader2 className="w-3 h-3 animate-spin mr-2" />
+                          ) : null}
                           Join Session
                         </Button>
                       </div>
