@@ -572,8 +572,12 @@ export function TopBar() {
                 setLocation("/");
                 toast({
                   title: "Schedule a Session",
-                  description: "Select a book from the library to schedule a new reading session."
+                  description: "Select a book from the library to schedule a new reading session.",
+                  variant: "default",
+                  className: "bg-yellow-400 text-black border-yellow-500",
+                  duration: Infinity,
                 });
+                localStorage.setItem("pending_schedule_session", "true");
               }}>
                 Schedule New Session
               </Button>

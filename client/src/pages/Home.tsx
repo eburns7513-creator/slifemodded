@@ -484,6 +484,13 @@ export default function Home() {
             // But for now we ensure they are available in the URL for BookSidebar to pick up
           }
         }
+        
+        // Handle auto-opening schedule modal when coming from calendar
+        if (localStorage.getItem("pending_schedule_session") === "true") {
+          // We can't easily pass state to BookSidebar from here without a ref or state that BookSidebar consumes
+          // Let's use a custom event or a dedicated prop if possible. 
+          // BookSidebar already has initialTab, we can use that to open the video tab.
+        }
       }
     }
   }, [books, window.location.pathname, window.location.search]);
@@ -949,6 +956,13 @@ export default function Home() {
   };
 
   const handleOpenBook = async (book: Book) => {
+    if (localStorage.getItem("pending_schedule_session") === "true") {
+      toast({
+        title: "Book Selected",
+        description: "Opening video reading tab to schedule your session.",
+        className: "bg-yellow-400 text-black border-yellow-500",
+      });
+    }
     if (!user) {
       setLocation("/login");
       return;

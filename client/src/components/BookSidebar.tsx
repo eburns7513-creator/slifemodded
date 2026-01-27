@@ -177,6 +177,12 @@ export function BookSidebar({
         headers: { "Content-Type": "application/json" },
       }).catch(console.error);
     }
+
+    if (localStorage.getItem("pending_schedule_session") === "true") {
+      setActiveTab("video");
+      setIsScheduleModalOpen(true);
+      localStorage.removeItem("pending_schedule_session");
+    }
   }, []);
 
   const { data: potentialInvitees = [] } = useQuery<any[]>({
