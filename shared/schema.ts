@@ -772,6 +772,8 @@ export const scheduledMeetings = pgTable("scheduled_meetings", {
   title: text("title"),
   inviteeIds: text("invitee_ids").array().notNull().default(sql`ARRAY[]::text[]`),
   status: text("status").notNull().default("scheduled"), // scheduled | cancelled | completed
+  morningReminderSent: boolean("morning_reminder_sent").notNull().default(false),
+  oneHourReminderSent: boolean("one_hour_reminder_sent").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

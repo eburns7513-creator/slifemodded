@@ -1,13 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare } from "lucide-react";
+import { Settings, User, Users, BookOpen, Search, ShoppingCart, Heart, Package, BarChart3, Check, Bell, FileText, Star, List, MessageSquare, CalendarDays, Clock, Video, CheckCircle, History, LayoutDashboard, LogOut } from "lucide-react";
 import { FamilyMessenger } from "./FamilyMessenger";
 import { KudosGiver } from "./KudosGiver";
 import { ReceivedKudos } from "./ReceivedKudos";
 import { Input } from "@/components/ui/input";
-import { Book } from "@shared/schema";
+import { Book, ScheduledMeeting } from "@shared/schema";
+import { format } from "date-fns";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +53,8 @@ export function TopBar() {
   const [isMessengerOpen, setIsMessengerOpen] = useState(false);
   const [isKudosGiverOpen, setIsKudosGiverOpen] = useState(false);
   const [isReceivedKudosOpen, setIsReceivedKudosOpen] = useState(false);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
   const { toast } = useToast();
@@ -88,6 +95,11 @@ export function TopBar() {
     queryKey: ["/api/kudos/unread-count"],
     enabled: !!user && !!user?.parentUserId,
     refetchInterval: 5000,
+  });
+
+  const { data: scheduledMeetings = [] } = useQuery<ScheduledMeeting[]>({
+    queryKey: ["/api/meetings/scheduled"],
+    enabled: !!user,
   });
 
   useEffect(() => {
@@ -392,6 +404,10 @@ export function TopBar() {
                       <User className="w-4 h-4 mr-2" />
                       Profile
                     </DropdownMenuItem>
+                    <DropdownMenuItem className="cursor-pointer" onClick={() => setIsCalendarOpen(true)}>
+                      <CalendarDays className="mr-2 h-4 w-4" />
+                      Reading Calendar
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setLocation("/favorites")}
                       data-testid="menu-item-favorites"
@@ -492,6 +508,65 @@ export function TopBar() {
           onOpenChange={setIsProfileModalOpen}
         />
       )}
+
+      <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-2xl flex items-center gap-2">
+              <CalendarDays className="w-6 h-6 text-primary" />
+              Reading Calendar
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+            <div>
+              <CalendarComponent
+                mode="single"
+                selected={selectedDate}
+                onSelect={setSelectedDate}
+                className="rounded-md border shadow-sm"
+              />
+            </div>
+            <div className="space-y-4">
+              <h3 className="font-semibold text-lg flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+              </h3>
+              <ScrollArea className="h-[300px] pr-4">
+                <div className="space-y-3">
+                  {scheduledMeetings
+                    .filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'))
+                    .map((meeting) => (
+                      <div key={meeting.id} className="p-3 border rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="font-medium">{meeting.title}</span>
+                          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                            {format(new Date(meeting.startTime), "p")}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Video className="w-3 h-3" />
+                          <span>Video Reading Session</span>
+                        </div>
+                      </div>
+                    ))}
+                  {scheduledMeetings.filter(m => selectedDate && format(new Date(m.startTime), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')).length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <CalendarDays className="w-8 h-8 mx-auto mb-2 opacity-20" />
+                      <p className="text-sm">No meetings scheduled for this day</p>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+              <Button className="w-full" onClick={() => {
+                setIsCalendarOpen(false);
+                setLocation("/");
+              }}>
+                Schedule New Session
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
         <DialogContent data-testid="modal-display-settings">

@@ -137,6 +137,16 @@ export function BookSidebar({
     }
   });
 
+  const { data: scheduledMeetings = [] } = useQuery<ScheduledMeeting[]>({
+    queryKey: ["/api/meetings/scheduled"],
+  });
+
+  const startScheduledMeetingMutation = useMutation({
+    mutationFn: async (meeting: ScheduledMeeting) => {
+      return createMeetingMutation.mutateAsync();
+    },
+  });
+
   // Notify parent of meeting state changes
   useEffect(() => {
     onMeetingStateChange?.({
@@ -967,7 +977,7 @@ export function BookSidebar({
                 <Video className="w-8 h-8 text-primary" />
               </div>
               <div className="space-y-2">
-                <h3 className="font-heading text-xl">Video Reading</h3>
+                <h3 className="font-heading text-xl text-foreground">Video Reading</h3>
                 <p className="text-sm text-muted-foreground">
                   Start a video call to read this book together with a friend or family member.
                 </p>
@@ -1086,6 +1096,34 @@ export function BookSidebar({
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+
+              {scheduledMeetings && scheduledMeetings.length > 0 && (
+                <div className="space-y-3 pt-4 border-t w-full">
+                  <h4 className="font-heading text-sm text-muted-foreground px-1">Upcoming Sessions</h4>
+                  <div className="space-y-2">
+                    {scheduledMeetings.filter(m => m.status === 'scheduled').map((meeting) => (
+                      <div key={meeting.id} className="p-3 border rounded-xl bg-muted/20 space-y-2">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-medium text-sm text-foreground">{format(new Date(meeting.startTime), "PPP")}</p>
+                            <p className="text-xs text-muted-foreground">{format(new Date(meeting.startTime), "p")}</p>
+                          </div>
+                          <Video className="w-4 h-4 text-primary" />
+                        </div>
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="w-full h-8 text-xs text-foreground"
+                          onClick={() => startScheduledMeetingMutation.mutate(meeting)}
+                          disabled={createMeetingMutation.isPending}
+                        >
+                          Join Session
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1093,50 +1131,6 @@ export function BookSidebar({
             <div className="flex-1 flex flex-col items-center justify-center space-y-4">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
               <p className="font-heading text-lg">Creating room...</p>
-            </div>
-          )}
-
-          {roomUrl && (
-            <div className="flex-1 flex flex-col space-y-4 overflow-hidden">
-              {isCreator && (
-                <div className="shrink-0 space-y-2 p-1 border rounded-md bg-muted/30">
-                  <p className="text-xs font-semibold px-2 pt-1 text-muted-foreground">Invite Others</p>
-                  <div className="flex flex-wrap gap-1 px-1">
-                    {potentialInvitees.map((user) => (
-                      <Button
-                        key={user.id}
-                        variant={selectedInvitees.includes(user.id) ? "default" : "outline"}
-                        size="sm"
-                        className="h-7 text-[10px] px-2"
-                        onClick={() => toggleInvitee(user.id)}
-                      >
-                        {user.firstName || user.email.split('@')[0]}
-                      </Button>
-                    ))}
-                  </div>
-                  {selectedInvitees.length > 0 && (
-                    <div className="px-1 pb-1">
-                      <Button
-                        className="w-full h-7 text-xs bg-green-600 hover:bg-green-700"
-                        onClick={() => inviteMutation.mutate()}
-                        disabled={inviteMutation.isPending}
-                      >
-                        {inviteMutation.isPending ? "Sending..." : `Send Invite (${selectedInvitees.length})`}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-              <div className="flex-1 bg-black rounded-lg overflow-hidden relative">
-                <whereby-embed 
-                  room={roomUrl} 
-                  style={{ width: "100%", height: "100%", border: "none" }}
-                  audio="on"
-                  video="on"
-                  background="off"
-                  displayName={undefined}
-                />
-              </div>
             </div>
           )}
         </div>

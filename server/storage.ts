@@ -382,6 +382,8 @@ export interface IStorage {
   // Scheduled Meetings
   getScheduledMeetings(userId: string): Promise<ScheduledMeeting[]>;
   createScheduledMeeting(meeting: InsertScheduledMeeting): Promise<ScheduledMeeting>;
+  getAllScheduledMeetings(): Promise<ScheduledMeeting[]>;
+  updateScheduledMeetingStatus(id: string, status: string): Promise<ScheduledMeeting>;
 }
 
 export class PgStorage implements IStorage {
@@ -2896,6 +2898,30 @@ export class PgStorage implements IStorage {
 
   async createScheduledMeeting(insertMeeting: InsertScheduledMeeting): Promise<ScheduledMeeting> {
     const [meeting] = await getDb().insert(scheduledMeetings).values(insertMeeting).returning();
+    return meeting;
+  }
+
+  async getAllScheduledMeetings(): Promise<ScheduledMeeting[]> {
+    return getDb().select().from(scheduledMeetings);
+  }
+
+  async updateScheduledMeetingStatus(id: string, status: string): Promise<ScheduledMeeting> {
+    const [meeting] = await getDb()
+      .update(scheduledMeetings)
+      .set({ status })
+      .where(eq(scheduledMeetings.id, id))
+      .returning();
+    if (!meeting) throw new Error("Meeting not found");
+    return meeting;
+  }
+
+  async updateScheduledMeetingReminders(id: string, reminders: { morningReminderSent?: boolean, oneHourReminderSent?: boolean }): Promise<ScheduledMeeting> {
+    const [meeting] = await getDb()
+      .update(scheduledMeetings)
+      .set({ ...reminders })
+      .where(eq(scheduledMeetings.id, id))
+      .returning();
+    if (!meeting) throw new Error("Meeting not found");
     return meeting;
   }
 }

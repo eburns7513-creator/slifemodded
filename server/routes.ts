@@ -576,6 +576,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Background job for meeting reminders (simplified for this context)
+  const processReminders = async () => {
+    try {
+      const allMeetings = await storage.getAllScheduledMeetings();
+      const now = new Date();
+      
+      for (const meeting of allMeetings) {
+        if (meeting.status !== 'scheduled') continue;
+        
+        const startTime = new Date(meeting.startTime);
+        const timeDiffHours = (startTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+        
+        // Morning of reminder (12 am on meeting day)
+        const meetingDay = new Date(startTime);
+        meetingDay.setHours(0, 0, 0, 0);
+        const isSameDay = now.getFullYear() === meetingDay.getFullYear() && 
+                         now.getMonth() === meetingDay.getMonth() && 
+                         now.getDate() === meetingDay.getDate();
+        
+        if (isSameDay && !meeting.morningReminderSent && timeDiffHours > 0) {
+          // Send notification
+          for (const inviteeId of meeting.inviteeIds) {
+            await storage.createNotification(
+              inviteeId,
+              meeting.bookId,
+              "meeting_reminder",
+              `Reminder: You have a video reading session for "${meeting.title}" today at ${startTime.toLocaleTimeString()}`
+            );
+          }
+          await storage.updateScheduledMeetingReminders(meeting.id, { morningReminderSent: true });
+        }
+        
+        // 1 hour before reminder (Message)
+        if (timeDiffHours > 0 && timeDiffHours < 1 && !meeting.oneHourReminderSent) {
+          for (const inviteeId of meeting.inviteeIds) {
+            let conversation = await storage.getConversationBetweenUsers(meeting.creatorId, inviteeId);
+            if (!conversation) {
+              conversation = await storage.createConversation([meeting.creatorId, inviteeId]);
+            }
+            
+            await storage.sendMessage({
+              conversationId: conversation.id,
+              senderId: meeting.creatorId,
+              content: `Reminder: Our video reading session for "${meeting.title}" starts in about an hour!`,
+            });
+          }
+          await storage.updateScheduledMeetingReminders(meeting.id, { oneHourReminderSent: true });
+        }
+      }
+    } catch (error) {
+      console.error("Error processing reminders:", error);
+    }
+  };
+
+  // Run reminders check every 15 minutes
+  setInterval(processReminders, 15 * 60 * 1000);
+
   app.post("/api/meetings/schedule", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       const data = insertScheduledMeetingSchema.parse({
@@ -583,6 +640,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         creatorId: req.user!.id,
       });
       const meeting = await storage.createScheduledMeeting(data);
+
+      // Create notifications for invitees
+      if (data.inviteeIds && data.inviteeIds.length > 0) {
+        for (const inviteeId of data.inviteeIds) {
+          // Invite notification (Immediate)
+          await storage.createNotification(
+            inviteeId,
+            data.bookId,
+            "meeting_invite",
+            `You've been invited to a video reading session for "${data.title || 'a book'}" on ${new Date(data.startTime).toLocaleString()}`
+          );
+        }
+      }
+
       res.json(meeting);
     } catch (error) {
       if (error instanceof z.ZodError) {
