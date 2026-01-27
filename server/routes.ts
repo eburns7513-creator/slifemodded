@@ -5569,8 +5569,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .from(bookReadEvents)
           .where(and(
             eq(bookReadEvents.bookId, book.id),
-            gte(bookReadEvents.readAt, startDate),
-            lt(bookReadEvents.readAt, endDate)
+            gte(bookReadEvents.openedAt, startDate),
+            lt(bookReadEvents.openedAt, endDate)
           ));
         const reads = Number(readEvents[0]?.count || 0);
 
@@ -5654,8 +5654,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               .from(bookReadEvents)
               .where(and(
                 eq(bookReadEvents.bookId, book.id),
-                gte(bookReadEvents.readAt, startDate),
-                lt(bookReadEvents.readAt, endDate)
+                gte(bookReadEvents.openedAt, startDate),
+                lt(bookReadEvents.openedAt, endDate)
               ));
             const reads = Number(readEvents[0]?.count || 0);
 

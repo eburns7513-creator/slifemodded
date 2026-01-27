@@ -1012,23 +1012,23 @@ export class PgStorage implements IStorage {
 
     const existing = await this.getUserBookAccess(userId, bookId);
     
+    // Create a granular read event for analytics ALWAYS
+    await getDb()
+      .insert(bookReadEvents)
+      .values({
+        userId,
+        bookId,
+      });
+
     if (existing) {
       const updated = await getDb()
         .update(userBookAccess)
         .set({
-          readsCount: existing.readsCount + 1,
+          readsCount: (existing.readsCount || 0) + 1,
           lastAccessedAt: new Date(),
         })
         .where(eq(userBookAccess.id, existing.id))
         .returning();
-
-      // Also create a granular read event for analytics
-      await getDb()
-        .insert(bookReadEvents)
-        .values({
-          userId,
-          bookId,
-        });
 
       return updated[0];
     } else {
@@ -1041,14 +1041,6 @@ export class PgStorage implements IStorage {
           maxPageReached: 0,
         })
         .returning();
-
-      // Also create a granular read event for analytics
-      await getDb()
-        .insert(bookReadEvents)
-        .values({
-          userId,
-          bookId,
-        });
 
       return created[0];
     }
