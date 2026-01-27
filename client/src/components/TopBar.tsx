@@ -56,6 +56,39 @@ export function TopBar() {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarView, setCalendarView] = useState<"day" | "week" | "month">("day");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [viewDate, setViewDate] = useState<Date>(new Date());
+
+  useEffect(() => {
+    if (selectedDate) {
+      setViewDate(selectedDate);
+    }
+  }, [selectedDate]);
+
+  const handlePrev = () => {
+    const newDate = new Date(viewDate);
+    if (calendarView === "week") {
+      newDate.setDate(newDate.getDate() - 7);
+    } else if (calendarView === "month") {
+      newDate.setMonth(newDate.getMonth() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() - 1);
+    }
+    setViewDate(newDate);
+    setSelectedDate(newDate);
+  };
+
+  const handleNext = () => {
+    const newDate = new Date(viewDate);
+    if (calendarView === "week") {
+      newDate.setDate(newDate.getDate() + 7);
+    } else if (calendarView === "month") {
+      newDate.setMonth(newDate.getMonth() + 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
+    }
+    setViewDate(newDate);
+    setSelectedDate(newDate);
+  };
   const [selectedCategories, setSelectedCategories] = useState<string[]>(BOOK_CATEGORIES);
   const [preferredLanguageOnly, setPreferredLanguageOnly] = useState(false);
   const { toast } = useToast();
@@ -561,20 +594,32 @@ export function TopBar() {
                   mode="single"
                   selected={selectedDate}
                   onSelect={setSelectedDate}
+                  month={viewDate}
+                  onMonthChange={setViewDate}
                   className="rounded-md border shadow-sm"
                 />
               </div>
               <div className="flex-1 space-y-4">
-                <h3 className="font-semibold text-lg flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  {calendarView === "day" ? (
-                    selectedDate ? format(selectedDate, "PPP") : "Select a date"
-                  ) : calendarView === "week" ? (
-                    "Weekly View"
-                  ) : (
-                    "Monthly View"
-                  )}
-                </h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    {calendarView === "day" ? (
+                      selectedDate ? format(selectedDate, "PPP") : "Select a date"
+                    ) : calendarView === "week" ? (
+                      `Week of ${format(new Date(viewDate).setDate(viewDate.getDate() - viewDate.getDay()), "MMM d")}`
+                    ) : (
+                      format(viewDate, "MMMM yyyy")
+                    )}
+                  </h3>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrev}>
+                      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4"><path d="M8.84182 3.13514C9.04327 3.32401 9.05348 3.64042 8.86462 3.84188L5.43521 7.49991L8.86462 11.1579C9.05348 11.3594 9.04327 11.6758 8.84182 11.8647C8.64036 12.0535 8.32394 12.0433 8.13508 11.8419L4.38508 7.84188C4.20477 7.64955 4.20477 7.35027 4.38508 7.15794L8.13508 3.15794C8.32394 2.95648 8.64036 2.94627 8.84182 3.13514Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd"></path></svg>
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNext}>
+                      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4"><path d="M6.15833 3.13514C5.95687 3.32401 5.94667 3.64042 6.13553 3.84188L9.56494 7.49991L6.13553 11.1579C5.94667 11.3594 5.95687 11.6758 6.15833 11.8647C6.35979 12.0535 6.67621 12.0433 6.86507 11.8419L10.6151 7.84188C10.7954 7.64955 10.7954 7.35027 10.6151 7.15794L6.86507 3.15794C6.67621 2.95648 6.35979 2.94627 6.15833 3.13514Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd"></path></svg>
+                    </Button>
+                  </div>
+                </div>
                 
                 {calendarView === "day" ? (
                   <ScrollArea className="h-[350px] pr-4">
@@ -609,7 +654,7 @@ export function TopBar() {
                       <div key={day} className="text-center text-[10px] font-bold text-muted-foreground uppercase">{day}</div>
                     ))}
                     {Array.from({ length: 7 }).map((_, i) => {
-                      const date = new Date(selectedDate || new Date());
+                      const date = new Date(viewDate);
                       const day = new Date(date.setDate(date.getDate() - date.getDay() + i));
                       const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
                       const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
@@ -642,14 +687,14 @@ export function TopBar() {
                       <div key={i} className="text-center text-[10px] font-bold text-muted-foreground uppercase py-1">{day}</div>
                     ))}
                     {Array.from({ length: 42 }).map((_, i) => {
-                      const baseDate = selectedDate || new Date();
+                      const baseDate = viewDate;
                       const firstDayOfMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
                       const startOffset = firstDayOfMonth.getDay();
                       const day = new Date(baseDate.getFullYear(), baseDate.getMonth(), i + 1 - startOffset);
                       
                       const dayMeetings = scheduledMeetings.filter(m => format(new Date(m.startTime), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
                       const isCurrentMonth = day.getMonth() === baseDate.getMonth();
-                      const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+                      const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'new Date()');
                       const isSelected = selectedDate && format(day, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd');
                       
                       return (
