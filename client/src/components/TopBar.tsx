@@ -491,13 +491,6 @@ export function TopBar() {
                     {user.email === "jburnsep@gmail.com" && (
                       <>
                         <DropdownMenuItem
-                          onClick={() => window.open('/external/svn-project', '_blank')}
-                          data-testid="menu-item-svn-project"
-                        >
-                          <FileText className="w-4 h-4 mr-2" />
-                          SVN Project
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
                           onClick={() => setLocation("/admin-analytics")}
                           data-testid="menu-item-admin-analytics"
                         >

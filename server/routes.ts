@@ -1,5 +1,4 @@
 import type { Express, Request, Response, NextFunction } from "express";
-import express from "express";
 import { createServer, type Server } from "http";
 import passport from "./passport";
 import { storage } from "./storage";
@@ -101,19 +100,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/uploads", (req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
     next();
-  });
-
-  // Serve SVN project as static files
-  const svnPath = path.join(process.cwd(), "external/svn-project/pypet-code");
-  app.use("/external/svn-project", (req, res, next) => {
-    // Basic auth check for SVN project access if needed
-    // For now just serving it statically
-    next();
-  }, express.static(svnPath));
-
-  // Serve pyvirtualpet.py directly if requested
-  app.get("/external/svn-project/run", (req, res) => {
-    res.sendFile(path.join(svnPath, "pyvirtualpet.py"));
   });
 
   // Authentication routes
