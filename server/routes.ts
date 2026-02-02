@@ -1,4 +1,5 @@
 import type { Express, Request, Response, NextFunction } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import passport from "./passport";
 import { storage } from "./storage";
@@ -101,6 +102,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.header("Access-Control-Allow-Origin", "*");
     next();
   });
+
+  // Serve SVN project as static files
+  const svnPath = path.join(process.cwd(), "external/svn-project/pypet-code");
+  app.use("/external/svn-project", (req, res, next) => {
+    // Basic auth check for SVN project access if needed
+    // For now just serving it statically
+    next();
+  }, express.static(svnPath));
 
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
