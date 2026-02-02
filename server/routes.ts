@@ -111,6 +111,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   }, express.static(svnPath));
 
+  // Serve pyvirtualpet.py directly if requested
+  app.get("/external/svn-project/run", (req, res) => {
+    res.sendFile(path.join(svnPath, "pyvirtualpet.py"));
+  });
+
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
