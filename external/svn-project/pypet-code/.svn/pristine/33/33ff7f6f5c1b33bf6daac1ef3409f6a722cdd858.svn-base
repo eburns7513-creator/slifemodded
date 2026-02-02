@@ -1,0 +1,16 @@
+Add sleeping
+Add local chat (telnet) support via server.py
+Add games
+Add graphics changing logic
+Add poop tracking, sickness, death from sickness
+Add peer discovery code via server.py client.py
+Add jabber bot support via bot.py, tie in to local chat api
+
+Add pygame interface
+
+Add "slow" statistics (intelligence, strength, beauty)
+Add reproduction/genetics code
+
+Add AI memory/database thing
+???
+Profit!!

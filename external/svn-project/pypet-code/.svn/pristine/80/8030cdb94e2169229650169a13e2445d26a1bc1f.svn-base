@@ -1,0 +1,11 @@
+######################################################################
+# English Version
+######################################################################
+
+#Refreshes every .1 seconds
+karamba x=400 y=689 w=32 h=32 interval=100 ontop=true
+#defaultfont font="Sans serif" fontsize=11 color=255,255,255
+
+#image x=0 y=0 path="./images/bg.png" name="background"
+
+image x=0 y=0 path="./images/pets/neko/yawn2.png" name="pet"

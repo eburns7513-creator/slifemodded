@@ -1,0 +1,5095 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+                      "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html  xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<meta http-equiv="Content-Style-Type" content="text/css" />
+<meta http-equiv="Content-type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" href="./python_api.css" type="text/css" />
+<title>./python_api</title>
+<!-- Source: ./.apiHeaders/ -->
+<!-- Generated with ROBODoc Version 4.99.28 (Nov 20 2006) -->
+</head>
+<body>
+<div id="logo">
+<a name="robo_top_of_doc"></a>
+</div> <!-- logo -->
+<h3>TABLE OF CONTENTS</h3>
+<ul>
+<li><a href="#robo0">Bar/createBar</a></li>
+<li><a href="#robo1">Bar/deleteBar</a></li>
+<li><a href="#robo2">Bar/getBarImage</a></li>
+<li><a href="#robo3">Bar/getBarMinMax</a></li>
+<li><a href="#robo4">Bar/getBarPos</a></li>
+<li><a href="#robo5">Bar/getBarSensor</a></li>
+<li><a href="#robo6">Bar/getBarSize</a></li>
+<li><a href="#robo7">Bar/getBarValue</a></li>
+<li><a href="#robo8">Bar/getBarVertical</a></li>
+<li><a href="#robo9">Bar/getThemeBar</a></li>
+<li><a href="#robo10">Bar/hideBar</a></li>
+<li><a href="#robo11">Bar/moveBar</a></li>
+<li><a href="#robo12">Bar/resizeBar</a></li>
+<li><a href="#robo13">Bar/setBarImage</a></li>
+<li><a href="#robo14">Bar/setBarMinMax</a></li>
+<li><a href="#robo15">Bar/setBarSensor</a></li>
+<li><a href="#robo16">Bar/setBarValue</a></li>
+<li><a href="#robo17">Bar/setBarVertical</a></li>
+<li><a href="#robo18">Bar/showBar</a></li>
+<li><a href="#robo19">Config/addMenuConfigOption</a></li>
+<li><a href="#robo20">Config/readConfigEntry</a></li>
+<li><a href="#robo21">Config/readMenuConfigOption</a></li>
+<li><a href="#robo22">Config/setMenuConfigOption</a></li>
+<li><a href="#robo23">Config/writeConfigEntry</a></li>
+<li><a href="#robo24">Graph/createGraph</a></li>
+<li><a href="#robo25">Graph/deleteGraph</a></li>
+<li><a href="#robo26">Graph/getGraphColor</a></li>
+<li><a href="#robo27">Graph/getGraphMinMax</a></li>
+<li><a href="#robo28">Graph/getGraphPos</a></li>
+<li><a href="#robo29">Graph/getGraphSensor</a></li>
+<li><a href="#robo30">Graph/getGraphSize</a></li>
+<li><a href="#robo31">Graph/getGraphValue</a></li>
+<li><a href="#robo32">Graph/getThemeGraph</a></li>
+<li><a href="#robo33">Graph/hideGraph</a></li>
+<li><a href="#robo34">Graph/moveGraph</a></li>
+<li><a href="#robo35">Graph/resizeGraph</a></li>
+<li><a href="#robo36">Graph/setGraphColor</a></li>
+<li><a href="#robo37">Graph/setGraphMinMax</a></li>
+<li><a href="#robo38">Graph/setGraphSensor</a></li>
+<li><a href="#robo39">Graph/setGraphValue</a></li>
+<li><a href="#robo40">Graph/showGraph</a></li>
+<li><a href="#robo41">Image/addImageTooltip</a></li>
+<li><a href="#robo42">Image/changeImageChannelIntensity</a></li>
+<li><a href="#robo43">Image/changeImageIntensity</a></li>
+<li><a href="#robo44">Image/changeImageToGray</a></li>
+<li><a href="#robo45">Image/createBackgroundImage</a></li>
+<li><a href="#robo46">Image/createImage</a></li>
+<li><a href="#robo47">Image/createTaskIcon</a></li>
+<li><a href="#robo48">Image/deleteImage</a></li>
+<li><a href="#robo49">Image/getImageHeight</a></li>
+<li><a href="#robo50">Image/getImagePath</a></li>
+<li><a href="#robo51">Image/getImagePos</a></li>
+<li><a href="#robo52">Image/getImageSensor</a></li>
+<li><a href="#robo53">Image/getImageSize</a></li>
+<li><a href="#robo54">Image/getImageWidth</a></li>
+<li><a href="#robo55">Image/getThemeImage</a></li>
+<li><a href="#robo56">Image/hideImage</a></li>
+<li><a href="#robo57">Image/moveImage</a></li>
+<li><a href="#robo58">Image/removeImageEffects</a></li>
+<li><a href="#robo59">Image/removeImageTransformations</a></li>
+<li><a href="#robo60">Image/resizeImage</a></li>
+<li><a href="#robo61">Image/resizeImageSmooth</a></li>
+<li><a href="#robo62">Image/rotateImage</a></li>
+<li><a href="#robo63">Image/setImagePath</a></li>
+<li><a href="#robo64">Image/setImageSensor</a></li>
+<li><a href="#robo65">Image/showImage</a></li>
+<li><a href="#robo66">InputBox/changeInputBox</a></li>
+<li><a href="#robo67">InputBox/changeInputBoxBackgroundColor</a></li>
+<li><a href="#robo68">InputBox/changeInputBoxFont</a></li>
+<li><a href="#robo69">InputBox/changeInputBoxFontColor</a></li>
+<li><a href="#robo70">InputBox/changeInputBoxFontSize</a></li>
+<li><a href="#robo71">InputBox/changeInputBoxFrameColor</a></li>
+<li><a href="#robo72">InputBox/changeInputBoxSelectedTextColor</a></li>
+<li><a href="#robo73">InputBox/changeInputBoxSelectionColor</a></li>
+<li><a href="#robo74">InputBox/clearInputFocus</a></li>
+<li><a href="#robo75">InputBox/createInputBox</a></li>
+<li><a href="#robo76">InputBox/deleteInputBox</a></li>
+<li><a href="#robo77">InputBox/getInputBoxBackgroundColor</a></li>
+<li><a href="#robo78">InputBox/getInputBoxFont</a></li>
+<li><a href="#robo79">InputBox/getInputBoxFontColor</a></li>
+<li><a href="#robo80">InputBox/getInputBoxFontSize</a></li>
+<li><a href="#robo81">InputBox/getInputBoxFrameColor</a></li>
+<li><a href="#robo82">InputBox/getInputBoxPos</a></li>
+<li><a href="#robo83">InputBox/getInputBoxSelectedTextColor</a></li>
+<li><a href="#robo84">InputBox/getInputBoxSelectionColor</a></li>
+<li><a href="#robo85">InputBox/getInputBoxSize</a></li>
+<li><a href="#robo86">InputBox/getInputBoxValue</a></li>
+<li><a href="#robo87">InputBox/getInputFocus</a></li>
+<li><a href="#robo88">InputBox/getThemeInputBox</a></li>
+<li><a href="#robo89">InputBox/hideInputBox</a></li>
+<li><a href="#robo90">InputBox/moveInputBox</a></li>
+<li><a href="#robo91">InputBox/resizeInputBox</a></li>
+<li><a href="#robo92">InputBox/setInputFocus</a></li>
+<li><a href="#robo93">InputBox/showInputBox</a></li>
+<li><a href="#robo94">Menu/addMenuItem</a></li>
+<li><a href="#robo95">Menu/addMenuSeparator</a></li>
+<li><a href="#robo96">Menu/createMenu</a></li>
+<li><a href="#robo97">Menu/deleteMenu</a></li>
+<li><a href="#robo98">Menu/popupMenu</a></li>
+<li><a href="#robo99">Menu/removeMenuItem</a></li>
+<li><a href="#robo100">Misc/acceptDrops</a></li>
+<li><a href="#robo101">Misc/attachClickArea</a></li>
+<li><a href="#robo102">Misc/callTheme</a></li>
+<li><a href="#robo103">Misc/changeInterval</a></li>
+<li><a href="#robo104">Misc/createClickArea</a></li>
+<li><a href="#robo105">Misc/createServiceClickArea</a></li>
+<li><a href="#robo106">Misc/execute</a></li>
+<li><a href="#robo107">Misc/executeInteractive</a></li>
+<li><a href="#robo108">Misc/getIncomingData</a></li>
+<li><a href="#robo109">Misc/getIp</a></li>
+<li><a href="#robo110">Misc/getNumberOfDesktop</a></li>
+<li><a href="#robo111">Misc/getPrettyThemeName</a></li>
+<li><a href="#robo112">Misc/getServiceGroups</a></li>
+<li><a href="#robo113">Misc/getThemePath</a></li>
+<li><a href="#robo114">Misc/getUpdateTime</a></li>
+<li><a href="#robo115">Misc/hide</a></li>
+<li><a href="#robo116">Misc/language</a></li>
+<li><a href="#robo117">Misc/managementPopup</a></li>
+<li><a href="#robo118">Misc/openNamedTheme</a></li>
+<li><a href="#robo119">Misc/openTheme</a></li>
+<li><a href="#robo120">Misc/readThemeFile</a></li>
+<li><a href="#robo121">Misc/reloadTheme</a></li>
+<li><a href="#robo122">Misc/removeClickArea</a></li>
+<li><a href="#robo123">Misc/run</a></li>
+<li><a href="#robo124">Misc/setIncomingData</a></li>
+<li><a href="#robo125">Misc/setUpdateTime</a></li>
+<li><a href="#robo126">Misc/show</a></li>
+<li><a href="#robo127">Misc/toggleShowDesktop</a></li>
+<li><a href="#robo128">Misc/translateAll</a></li>
+<li><a href="#robo129">Misc/userLanguage</a></li>
+<li><a href="#robo130">Misc/wantRightButton</a></li>
+<li><a href="#robo131">RichText/changeRichText</a></li>
+<li><a href="#robo132">RichText/changeRichTextFont</a></li>
+<li><a href="#robo133">RichText/changeRichTextSize</a></li>
+<li><a href="#robo134">RichText/createRichText</a></li>
+<li><a href="#robo135">RichText/deleteRichText</a></li>
+<li><a href="#robo136">RichText/getRichTextFont</a></li>
+<li><a href="#robo137">RichText/getRichTextFontSize</a></li>
+<li><a href="#robo138">RichText/getRichTextPos</a></li>
+<li><a href="#robo139">RichText/getRichTextSensor</a></li>
+<li><a href="#robo140">RichText/getRichTextSize</a></li>
+<li><a href="#robo141">RichText/getRichTextValue</a></li>
+<li><a href="#robo142">RichText/getThemeRichText</a></li>
+<li><a href="#robo143">RichText/hideRichText</a></li>
+<li><a href="#robo144">RichText/moveRichText</a></li>
+<li><a href="#robo145">RichText/resizeRichText</a></li>
+<li><a href="#robo146">RichText/setRichTextSensor</a></li>
+<li><a href="#robo147">RichText/setRichTextWidth</a></li>
+<li><a href="#robo148">RichText/showRichText</a></li>
+<li><a href="#robo149">Systray/createSystray</a></li>
+<li><a href="#robo150">Systray/getCurrentWindowCount</a></li>
+<li><a href="#robo151">Systray/hideSystray</a></li>
+<li><a href="#robo152">Systray/moveSystray</a></li>
+<li><a href="#robo153">Systray/showSystray</a></li>
+<li><a href="#robo154">Systray/updateSystrayLayout</a></li>
+<li><a href="#robo155">Task/getStartupInfo</a></li>
+<li><a href="#robo156">Task/getStartupList</a></li>
+<li><a href="#robo157">Task/getTaskInfo</a></li>
+<li><a href="#robo158">Task/getTaskList</a></li>
+<li><a href="#robo159">Task/getTaskNames</a></li>
+<li><a href="#robo160">Task/performTaskAction</a></li>
+<li><a href="#robo161">Text/changeText</a></li>
+<li><a href="#robo162">Text/changeTextColor</a></li>
+<li><a href="#robo163">Text/changeTextFont</a></li>
+<li><a href="#robo164">Text/changeTextShadow</a></li>
+<li><a href="#robo165">Text/changeTextSize</a></li>
+<li><a href="#robo166">Text/createText</a></li>
+<li><a href="#robo167">Text/deleteText</a></li>
+<li><a href="#robo168">Text/getTextAlign</a></li>
+<li><a href="#robo169">Text/getTextColor</a></li>
+<li><a href="#robo170">Text/getTextFont</a></li>
+<li><a href="#robo171">Text/getTextFontSize</a></li>
+<li><a href="#robo172">Text/getTextPos</a></li>
+<li><a href="#robo173">Text/getTextSensor</a></li>
+<li><a href="#robo174">Text/getTextShadow</a></li>
+<li><a href="#robo175">Text/getTextSize</a></li>
+<li><a href="#robo176">Text/getTextValue</a></li>
+<li><a href="#robo177">Text/getThemeText</a></li>
+<li><a href="#robo178">Text/hideText</a></li>
+<li><a href="#robo179">Text/moveText</a></li>
+<li><a href="#robo180">Text/resizeText</a></li>
+<li><a href="#robo181">Text/setTextAlign</a></li>
+<li><a href="#robo182">Text/setTextSensor</a></li>
+<li><a href="#robo183">Text/showText</a></li>
+<li><a href="#robo184">Widget/createWidgetMask</a></li>
+<li><a href="#robo185">Widget/getWidgetPosition</a></li>
+<li><a href="#robo186">Widget/moveWidget</a></li>
+<li><a href="#robo187">Widget/redrawWidget</a></li>
+<li><a href="#robo188">Widget/redrawWidgetBackground</a></li>
+<li><a href="#robo189">Widget/resizeWidget</a></li>
+<li><a href="#robo190">Widget/toggleWidgetRedraw</a></li>
+</ul>
+<hr />
+<a name="Widget2fcreateWidgetMask">
+</a><a name="robo184"></a><h2>Widget/createWidgetMask [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createWidgetMask</strong>(widget, mask)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This function doesn&apos;t work currently due to a bug in KDE. Please use
+   MASK= in your .theme file for the time being.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string mask --  The name of the widget mask file.
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Widget2fgetWidgetPosition">
+</a><a name="robo185"></a><h2>Widget/getWidgetPosition [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getWidgetPosition</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns a Python Tuple containing the x and y position of you widget.
+   widget is a reference to the current widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   position of the widget
+</p>
+
+<hr />
+<a name="Widget2fmoveWidget">
+</a><a name="robo186"></a><h2>Widget/moveWidget [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveWidget</strong>(widget, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Moves your karamba widget to a new screen location
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Widget2fredrawWidget">
+</a><a name="robo187"></a><h2>Widget/redrawWidget [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>redrawWidget</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This is THE most important function. After you do a bunch of other calls
+   (moving images, adding images or text, etc), you call this to update the
+   widget display area. You will not see your changes until you call this.
+   Redraws widget background.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Widget2fredrawWidgetBackground">
+</a><a name="robo188"></a><h2>Widget/redrawWidgetBackground [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>redrawWidgetBackground</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Redraws widget background.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Widget2fresizeWidget">
+</a><a name="robo189"></a><h2>Widget/resizeWidget [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeWidget</strong>(widget, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Resizes your karamba widget to width=w, height=h
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Widget2ftoggleWidgetRedraw">
+</a><a name="robo190"></a><h2>Widget/toggleWidgetRedraw [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>toggleWidgetRedraw</strong>(widget, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Toggles widget redraw.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long b -- 1 = widget is drawn
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fchangeText">
+</a><a name="robo161"></a><h2>Text/changeText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeText</strong>(widget, text, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the contents of a text widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   long value -- new value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fchangeTextColor">
+</a><a name="robo162"></a><h2>Text/changeTextColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeTextColor</strong>(widget, text, r, g, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the color of a text widget (only ones you created
+   through python currently). textToChange is the reference to the text
+   object to change that you saved from the <a href="#robo166">createText</a>() call. r, g, b are
+   ints from 0 to 255 that represent red, green, and blue.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fchangeTextFont">
+</a><a name="robo163"></a><h2>Text/changeTextFont [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeTextFont</strong>(widget, text, font)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the font of a text widget (only ones you created
+   through python currently). Text is the reference to the text
+   object to change that you saved from the <a href="#robo166">createText</a>() call. Font is a
+   string the the name of the font to use.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   string font -- font name
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fchangeTextShadow">
+</a><a name="robo164"></a><h2>Text/changeTextShadow [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeTextShadow</strong>(widget, text, shadow)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    This will change the shadow size of a text widget (only ones you
+    created through python currently). textToChange is the reference to the
+    text object to change that you saved from the <a href="#robo166">createText</a>() call. size
+    is the offset of the shadow in pixels. 1 or 2 is a good value in most
+    cases. Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   long shadow -- shadow offset
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fchangeTextSize">
+</a><a name="robo165"></a><h2>Text/changeTextSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeTextSize</strong>(widget, text, size)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the font size of a text widget (only ones you created
+   through python currently). textToChange is the reference to the text
+   object to change that you saved from the <a href="#robo166">createText</a>() call. size is the
+   new font point size.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   long size -- new size for text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fcreateText">
+</a><a name="robo166"></a><h2>Text/createText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createText</strong>(widget, x, y, w, h, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates a text at x,y with width and height w,h. You need to save
+   the return value of this function to call other functions on your text
+   field, such as <a href="#robo161">changeText</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+<li>   string text -- text for the textlabel
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new text meter
+</p>
+
+<hr />
+<a name="Text2fdeleteText">
+</a><a name="robo167"></a><h2>Text/deleteText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteText</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This removes a text object from memory. Please do not call functions on
+   &quot;text&quot; after calling <strong>deleteText</strong>, as it does not exist anymore and that
+   could cause crashes in some cases.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long widget -- text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fgetTextAlign">
+</a><a name="robo168"></a><h2>Text/getTextAlign [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getTextAlign</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current text align.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   LEFT, CENTER or RIGHT
+</p>
+
+<hr />
+<a name="Text2fgetTextColor">
+</a><a name="robo169"></a><h2>Text/getTextColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getTextColor</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current text color
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="Text2fgetTextFont">
+</a><a name="robo170"></a><h2>Text/getTextFont [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getTextFont</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current text font name
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   font name
+</p>
+
+<hr />
+<a name="Text2fgetTextFontSize">
+</a><a name="robo171"></a><h2>Text/getTextFontSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getTextFontSize</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current text font size
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   text font size
+</p>
+
+<hr />
+<a name="Text2fgetTextPos">
+</a><a name="robo172"></a><h2>Text/getTextPos [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getTextPos</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a text object, this will return a tuple
+   containing the x and y coordinate of a text object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pos
+</p>
+
+<hr />
+<a name="Text2fgetTextSensor">
+</a><a name="robo173"></a><h2>Text/getTextSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getTextSensor</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   sensor string
+</p>
+
+<hr />
+<a name="Text2fgetTextShadow">
+</a><a name="robo174"></a><h2>Text/getTextShadow [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getTextShadow</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current shadow offset
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   shadow offset
+</p>
+
+<hr />
+<a name="Text2fgetTextSize">
+</a><a name="robo175"></a><h2>Text/getTextSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getTextSize</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a text object, this will return a tuple
+   containing the height and width of a text object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   size
+</p>
+
+<hr />
+<a name="Text2fgetTextValue">
+</a><a name="robo176"></a><h2>Text/getTextValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getTextValue</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current text value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   value
+</p>
+
+<hr />
+<a name="Text2fgetThemeText">
+</a><a name="robo177"></a><h2>Text/getThemeText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getThemeText</strong>(widget, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   You can reference text in your python code that was created in the
+   theme file. Basically, you just add a NAME= value to the TEXT line in
+   the .theme file. Then if you want to use that object, instead of calling
+   <a href="#robo166">createText</a>, you can call this function.
+</p>
+
+<p>   The name you pass to the function is the same one that you gave it for
+   the NAME= parameter in the .theme file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string name -- name of the text to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to text
+</p>
+
+<hr />
+<a name="Text2fhideText">
+</a><a name="robo178"></a><h2>Text/hideText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideText</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Hides text that is visible. You need to call <a href="#robo187">redrawWidget</a>() afterwords
+   to actually <a href="#robo115">hide</a> the text on screen.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fmoveText">
+</a><a name="robo179"></a><h2>Text/moveText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveText</strong>(widget, text, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This moves a text object to a new x, y relative to your widget. In other
+   words, (0,0) is the top corner of your widget, not the screen.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fresizeText">
+</a><a name="robo180"></a><h2>Text/resizeText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeText</strong>(widget, text, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will resize text to new height and width.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   long w -- new width
+</li>
+<li>   long h -- new height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fsetTextAlign">
+</a><a name="robo181"></a><h2>Text/setTextAlign [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setTextAlign</strong>(widget, text, align)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Sets text label align.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   string align -- LEFT, CENTER or RIGHT
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fsetTextSensor">
+</a><a name="robo182"></a><h2>Text/setTextSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setTextSensor</strong>(widget, text, sensor)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+<li>   string sensor -- new sensor as in theme files
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Text2fshowText">
+</a><a name="robo183"></a><h2>Text/showText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showText</strong>(widget, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Shows text that has been hidden with <a href="#robo178">hideText</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Task2fgetStartupInfo">
+</a><a name="robo155"></a><h2>Task/getStartupInfo [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   list <strong>getStartupInfo</strong>(widget, task)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns all of the info about a certain starting task in the form of
+   a Python List. widget is a reference to the current widget. task is a
+   reference to the window you want info about which you obtain by calling
+   <a href="#robo156">getStartupList</a>().
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long task -- pointer to task
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Here is the format of the returned list by index value:
+</p>
+<ul><li>   0 = Task name (The full name of the window)
+</li>
+<li>   1 = Icon name
+</li>
+<li>   2 = Executable name
+</li>
+<li>   3 = A reference back to the task you got info on
+</li>
+</ul>
+<p></p>
+
+<hr />
+<a name="Task2fgetStartupList">
+</a><a name="robo156"></a><h2>Task/getStartupList [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   list <a href="#robo158">getTaskList</a>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns a Python List object with references to all the current
+   windows that are in the process of loading on this system. You can then
+   call <a href="#robo155">getStartupInfo</a>() on any of the entries in the list.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   startup list
+</p>
+
+<hr />
+<a name="Task2fgetTaskInfo">
+</a><a name="robo157"></a><h2>Task/getTaskInfo [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   list <strong>getTaskInfo</strong>(widget, task)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns all of the info about a certain task in the form of a Python
+   List. widget is a reference to the current widget. task is a reference to
+   the window you want info about which you obtain by calling <a href="#robo158">getTaskList</a>().
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long task -- pointer to task
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Here is the format of the returned list by index value:
+</p>
+<ul><li>   0 = Task name (The full name of the window)
+</li>
+<li>   1 = Icon name
+</li>
+<li>   2 = Class name - This is for grouping tasks. All tasks with the same
+         name can be grouped together because they are instances of the same
+         program.
+</li>
+<li>   3 = Desktop number - The desktop number this window is on
+</li>
+<li>   4 = Is this window maximized? 0=no, 1=yes
+</li>
+<li>   5 = Is this window iconified (minimized)? 0=no, 1=yes
+</li>
+<li>   6 = Is this window shaded (rolled up)? 0=no, 1=yes
+</li>
+<li>   7 = Is this window focused? 0=no, 1=yes
+</li>
+<li>   8 = A reference back to the task you got info on
+</li>
+</ul>
+<p></p>
+
+<hr />
+<a name="Task2fgetTaskList">
+</a><a name="robo158"></a><h2>Task/getTaskList [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   list <strong>getTaskList</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns a Python List object with references to all the current
+   windows open on this system. You can then call <a href="#robo160">performTaskAction</a>() or
+   <a href="#robo157">getTaskInfo</a>() on any of the entries in the list.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Task list
+</p>
+
+<hr />
+<a name="Task2fgetTaskNames">
+</a><a name="robo159"></a><h2>Task/getTaskNames [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   list <strong>getTaskNames</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns a Python List containing the String names of all open
+   windows on the system. This is for convience if you want to list open
+   windows or see if a window by a certain name exists. Anything else
+   requires the reference to the window you would obtain from <a href="#robo158">getTaskList</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Task list
+</p>
+
+<hr />
+<a name="Task2fperformTaskAction">
+</a><a name="robo160"></a><h2>Task/performTaskAction [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>performTaskAction</strong>(widget, task, action)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This peforms the given action on a task object. widget is a reference to
+   the current widget. task is a reference to a task object you got from
+   <a href="#robo158">getTaskList</a>(). Action is a number from 1 to 10. See the list below.
+</p>
+
+<p>   Possible actions:
+</p>
+<ul><li>   1 = Maximize the window
+</li>
+<li>   2 = Restore the window (use on iconified windows)
+</li>
+<li>   3 = Iconify the window (minimize it)
+</li>
+<li>   4 = Close the window
+</li>
+<li>   5 = Activate (give focus to) the window
+</li>
+<li>   6 = Raise the window
+</li>
+<li>   7 = Lower the window
+</li>
+<li>   8 = Smart Focus/Minimize - This will what the KDE taskbar does when you
+         click on a window. If it is iconified, raise it. If it has focus,
+         iconify it.
+</li>
+<li>   9 = Toggle whether this window is always on top
+</li>
+<li>   10 = Toggle wheter this window is shaded (rolled up)
+</li>
+</ul>
+<p></p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long task -- pointer to task
+</li>
+<li>   long action -- action number
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Systray2fcreateSystray">
+</a><a name="robo149"></a><h2>Systray/createSystray [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createSystray</strong>(widget, x, y, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   ??
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Systray2fgetCurrentWindowCount">
+</a><a name="robo150"></a><h2>Systray/getCurrentWindowCount [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getCurrentWindowCount</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   ??
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   window count
+</p>
+
+<hr />
+<a name="Systray2fhideSystray">
+</a><a name="robo151"></a><h2>Systray/hideSystray [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideSystray</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   ??
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Systray2fmoveSystray">
+</a><a name="robo152"></a><h2>Systray/moveSystray [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveSystray</strong>(widget, x, y, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   ??
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Systray2fshowSystray">
+</a><a name="robo153"></a><h2>Systray/showSystray [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showSystray</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   ??
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Systray2fupdateSystrayLayout">
+</a><a name="robo154"></a><h2>Systray/updateSystrayLayout [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <a href="#robo150">getCurrentWindowCount</a>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   ??
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2fgetServiceGroups">
+</a><a name="robo112"></a><h2>Misc/getServiceGroups [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   list <strong>getServiceGroups</strong>(widget, path)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>  This function returns a list of services and service groups
+  that are in the user&apos;s KDE Menu.  It is not a recursive
+  function, so if there are submenus (service groups) in the
+  returned results, you must call <strong>getServiceGroups</strong> with the
+  path of the submenu in order to obtain the information in
+  that submenu.
+  The return result is complex: it&apos;s a list of tuples.
+  The tuple contains two elements - a 1 if the second element
+  is a service, and a 0 if it&apos;s a service group.
+  The second element is a dictionary, with keys (if they exist)
+  of caption, comment, icon, and relpath if it&apos;s a service group,
+  and keys (if they exist) of exec, menuid, name, path, icon,
+  library, comment, type and genericname.
+  To fully understand the return results of this function,
+  it is thoroughly recommended //  that you look up the
+  KDE documentation on KServiceGroup and KService.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string path -- path to the Service Group you wish to retrieve
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   List of Dictionaries of services and service groups
+</p>
+
+<hr />
+<a name="RichText2fchangeRichText">
+</a><a name="robo131"></a><h2>RichText/changeRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeRichText</strong>(widget, richtext, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the contents of a rich text widget. richText is the
+   reference to the text object to change that you saved from the
+   <a href="#robo134">createRichText</a>() call. text is a string containing the new value for the
+   rich text object.
+</p>
+
+<p>   The differance between Rich Text and a regular text field is that rich
+   text fields can display HTML code embedded in your text.
+</p>
+
+<p>   In a &lt;a href=&quot;command&quot;&gt; ... &lt;/a&gt; tag command is executed if the link is
+   click with the left mouse button.
+</p>
+
+<p>   Except if command starts with an &apos;#&apos; (ie: href=&quot;#value&quot; ) the callback
+   meterClicked is called with value (without the #) as the meter argument.
+</p>
+
+<p>   Also inline images work. Unfortunatly currently only when using absolute
+   paths.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   string value -- new text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fchangeRichTextFont">
+</a><a name="robo132"></a><h2>RichText/changeRichTextFont [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeRichTextFont</strong>(widget, richtext, font)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the font of a richtext widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   string font -- name of the new font
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fchangeRichTextSize">
+</a><a name="robo133"></a><h2>RichText/changeRichTextSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeRichTextSize</strong>(widget, richtext, size)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the font size of a richtext widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   long size -- new font point size
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fcreateRichText">
+</a><a name="robo134"></a><h2>RichText/createRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createRichText</strong>(widget, text, underlineLinks)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates creates a rich text string. underlineLinks is a boolean that
+   determines if html links will be automatically underlined so that the
+   user knows that the links can be clicked on. You need to save the return
+   value of this function to call other functions on your rich text field,
+   such as <a href="#robo131">changeRichText</a>().
+</p>
+
+<p>   The differance between Rich Text and a regular text field is that rich
+   text fields can display HTML code embedded in your text.
+</p>
+
+<p>   In a &lt;a href=&quot;command&quot;&gt; ... &lt;/a&gt; tag command is executed if the link is
+   click with the left mouse button.
+</p>
+
+<p>   Except if command starts with an &apos;#&apos; (ie: href=&quot;#value&quot; ) the callback
+   meterClicked is called with value (without the #) as the meter argument.
+</p>
+
+<p>   Also inline images work. Unfortunatly currently only when using absolute
+   paths.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string text -- text for richtext
+</li>
+<li>   long underlineLinks -- should the links be underlined
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new richtext meter
+</p>
+
+<hr />
+<a name="RichText2fdeleteRichText">
+</a><a name="robo135"></a><h2>RichText/deleteRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteRichText</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This removes a richt text object from memory. Please do not call
+   functions on &quot;text&quot; after calling <strong>deleteRichText</strong>, as it does not exist
+   anymore and that could cause crashes in some cases.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long widget -- richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fgetRichTextFont">
+</a><a name="robo136"></a><h2>RichText/getRichTextFont [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getRichTextFont</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will get the font of a richtext widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   font name
+</p>
+
+<hr />
+<a name="RichText2fgetRichTextFontSize">
+</a><a name="robo137"></a><h2>RichText/getRichTextFontSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getRichTextFontSize</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will get the font size of a richtext widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   font point size
+</p>
+
+<hr />
+<a name="RichText2fgetRichTextPos">
+</a><a name="robo138"></a><h2>RichText/getRichTextPos [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getRichTextPos</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a richtext object, this will return a tuple
+   containing the x and y coordinate of a richtext object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pos
+</p>
+
+<hr />
+<a name="RichText2fgetRichTextSensor">
+</a><a name="robo139"></a><h2>RichText/getRichTextSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getRichTextSensor</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   sensor string
+</p>
+
+<hr />
+<a name="RichText2fgetRichTextSize">
+</a><a name="robo140"></a><h2>RichText/getRichTextSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getRichTextSize</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a richtext object, this will return a tuple
+   containing the height and width of a richtext object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   size
+</p>
+
+<hr />
+<a name="RichText2fgetRichTextValue">
+</a><a name="robo141"></a><h2>RichText/getRichTextValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getRichTextValue</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current richtext value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   value
+</p>
+
+<hr />
+<a name="RichText2fgetThemeRichText">
+</a><a name="robo142"></a><h2>RichText/getThemeRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getThemeRichText</strong>(widget, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   You can reference richtext in your python code that was created in the
+   theme file. Basically, you just add a NAME= value to the GRAPH line in
+   the .theme file. Then if you want to use that object, instead of calling
+   <a href="#robo134">createRichText</a>, you can call this function.
+</p>
+
+<p>   The name you pass to the function is the same one that you gave it for
+   the NAME= parameter in the .theme file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string name -- name of the richtext to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to richtext
+</p>
+
+<hr />
+<a name="RichText2fhideRichText">
+</a><a name="robo143"></a><h2>RichText/hideRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideRichText</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This hides an richtext. In other words, during subsequent calls to
+   widgetUpdate(), this richtext will not be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fmoveRichText">
+</a><a name="robo144"></a><h2>RichText/moveRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveRichText</strong>(widget, richtext, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This moves a text object to a new x, y relative to your widget. In other
+   words, (0,0) is the top corner of your widget, not the screen.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fresizeRichText">
+</a><a name="robo145"></a><h2>RichText/resizeRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeRichText</strong>(widget, richtext, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will resize richtext to new height and width.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   long w -- new width
+</li>
+<li>   long h -- new height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fsetRichTextSensor">
+</a><a name="robo146"></a><h2>RichText/setRichTextSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setRichTextSensor</strong>(widget, richtext, sensor)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   string sensor -- new sensor as in theme files
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fsetRichTextWidth">
+</a><a name="robo147"></a><h2>RichText/setRichTextWidth [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setRichTextWidth</strong>(widget, richtext, width)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a rich text object, this function changes it&apos;s width
+   to the specified value in pixels.
+</p>
+
+<p>   The height adjusts automatically as the contents are changed with
+   <a href="#robo131">changeRichText</a>.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+<li>   long width -- new width in pixels
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="RichText2fshowRichText">
+</a><a name="robo148"></a><h2>RichText/showRichText [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showRichText</strong>(widget, richtext)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This shows an richtext. In other words, during subsequent calls to
+   widgetUpdate(), this richtext will be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long richtext -- pointer to richtext
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2facceptDrops">
+</a><a name="robo100"></a><h2>Misc/acceptDrops [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>acceptDrops</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Calling this enables your widget to receive Drop events. In other words,
+   the user will be able to drag icons from her desktop and drop them on
+   your widget. The &quot;itemDropped&quot; callback is called as a result with the
+   data about the icon that was dropped on your widget. This allows, for
+   example, icon bars where items are added to the icon bar by Drag and
+   Drop.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2fattachClickArea">
+</a><a name="robo101"></a><h2>Misc/attachClickArea [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>     long <strong>attachClickArea</strong>(widget, meter, lB, mB, rB)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>     It is possible to attach a clickarea to a meter (image or text field),
+     which is moved and resized correctly if the meter is moved or resized.
+</p>
+
+<p>     There is also a callback meterClicked(widget, meter, button) which is
+     called whenever a meter is clicked (if something is attached to it).
+     Given an Image or a TextLabel, this call makes it clickable. When a mouse
+     click is detected, the callback meterClicked is called.
+</p>
+
+<p>     lB, mB, and rB are strings that specify what command is executed when
+     this meter is clicked with the left mouse button, middle mouse button,
+     and right mouse button respectively. If given, the appropriate command is
+     executed when the mouse click is received.
+</p>
+
+<p>     The keyword arguments are all optional. If command is an empty string
+     nothing is executed.
+</p>
+
+<p>     For now the command given to RightButton has obviosly no effect (because
+     that brings up the SuperKaramba menu).
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>     long widget -- karamba
+</li>
+<li>     long meter -- pointer to meter
+</li>
+<li>     string lB -- command to left mouse button
+</li>
+<li>     string mB -- command to middle mouse button
+</li>
+<li>     string rB -- command to right mouse button
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>     1 if successful
+</p>
+
+<hr />
+<a name="Misc2fcallTheme">
+</a><a name="robo102"></a><h2>Misc/callTheme [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>callTheme</strong>(widget, theme, info)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>  Sends a string to the theme identified by the pretty name.
+  If you need to pass complex arguments (dictionaries, lists), use python
+  &quot;repr&quot; and &quot;eval&quot; functions to marshall and unmarshall the data structure.
+  (themeNotify Will be called in the target theme when message is received)
+</p>
+
+<p>  Note: As a bug/feature of SuperKaramba version 0.40, multiple instances of
+  the same theme share global variables. If you want to communicate to other
+  instances of the same theme, just communicate through global variables.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    string theme -- pretty name of the theme to be called
+</li>
+<li>    string info -- a string containing the info to be passed to the theme
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2fchangeInterval">
+</a><a name="robo103"></a><h2>Misc/changeInterval [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>changeInterval</strong>(widget, interval)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    Calling this changes your widget&apos;s refresh rate (ms)
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    int interval -- interval, in ms
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2fcreateClickArea">
+</a><a name="robo104"></a><h2>Misc/createClickArea [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createClickArea</strong>(widget, x, y, w, h, cmd_to_run)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    This creates a clickable area at x,y with width and height w,h. When
+    this area is clicked, cmd_to_run will be executed. The mouse will change
+    to the clickable icon while hovering over this area.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+<li>   string cmd_to_run -- command to be <a href="#robo123">run</a>
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   a handle to the click area
+</p>
+
+<hr />
+<a name="Misc2fcreateServiceClickArea">
+</a><a name="robo105"></a><h2>Misc/createServiceClickArea [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>createServiceClickArea</strong>(widget, x, y, w, h, name_of_command, cmd_to_run, icon_to_display)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>     This creates a clickable area at x,y with width and height w,h. When
+     this area is clicked, cmd_to_run will be executed. The mouse will change
+     to the clickable icon when over this area.  For more information on
+     the difference between <a href="#robo104">createClickArea</a> and <strong>createServiceClickArea</strong>,
+     see the KDE documentation about KService, and the difference
+     between KRun::<a href="#robo123">run</a> and KRun::runCommand.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    long x -- x coordinate
+</li>
+<li>    long y -- y coordinate
+</li>
+<li>    long w -- width
+</li>
+<li>    long h -- height
+</li>
+<li>    string name_of_command -- name to be displayed
+</li>
+<li>    string cmd_to_run -- command to be <a href="#robo123">run</a>
+</li>
+<li>    string icon_to_display -- name of icon to be displayed
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    a handle to the click area
+</p>
+
+<hr />
+<a name="Misc2fexecute">
+</a><a name="robo106"></a><h2>Misc/execute [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>execute</strong>(command)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This command simply executes a program or command on the system. This is
+   just for convience (IE you could accomplish this directly through python,
+   but sometimes threading problems crop up that way). The only option is a
+   string containing the command to <strong>execute</strong>.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   string command -- command to <strong>execute</strong>
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2fexecuteInteractive">
+</a><a name="robo107"></a><h2>Misc/executeInteractive [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>executeInteractive</strong>(widget, command)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This command executes a program or command on the system. But it allows
+   you to get any text that the program outputs. Futhermore, it won&apos;t freeze
+   up your widget while the command executes.
+</p>
+
+<p>   To use it, call <strong>executeInteractive</strong> with the reference to your widget and
+   an array of command options. The array is simply a list that contains the
+   command as the first entry, and each option as a seperate list entry.
+   Make sure to catch the returning value from <strong>executeInteractive</strong>(); it will
+   be the identifier (process number) for the command.
+</p>
+
+<p>   Output from the command triggers commandOutput callback. Among other items
+   commandOutput gives the process number of the command that gave the output.
+   This allows you to identify the output when running more than one command
+   at a time.
+</p>
+
+<p>   Example: 
+   To <a href="#robo123">run</a> the command &quot;ls -la *.zip&quot;
+</p>
+
+<pre>      myCommand = [&quot;ls&quot;, &quot;-la&quot;, &quot;*.zip&quot;]
+      procID = karamba.<strong>executeInteractive</strong>(widget, myCommand)
+</pre>
+<p>
+   To catch the output, screen commandOutput output for procID.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   list command -- command to <a href="#robo106">execute</a>
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   identification number of the executed command process
+</p>
+
+<hr />
+<a name="Misc2fgetIncomingData">
+</a><a name="robo108"></a><h2>Misc/getIncomingData [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>getIncomingData</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>  Obtains the last data received by any other theme that set the
+  &quot;incoming data&quot; of this theme.  This isn&apos;t particularly sophisticated
+  and could benefit from the data being placed in an FIFO queue instead.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    string containing last information received from <a href="#robo124">setIncomingData</a>
+</p>
+
+<hr />
+<a name="Misc2fgetIp">
+</a><a name="robo109"></a><h2>Misc/getIp [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getIp</strong>(widget, interface_name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   get current IP address of the interface_name interface.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string interface_name -- name of the interface to get ip
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   ip address
+</p>
+
+<hr />
+<a name="Misc2fgetNumberOfDesktop">
+</a><a name="robo110"></a><h2>Misc/getNumberOfDesktop [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getNumberOfDesktop</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns number fo desktops
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   number of desktops
+</p>
+
+<hr />
+<a name="Misc2fgetPrettyThemeName">
+</a><a name="robo111"></a><h2>Misc/getPrettyThemeName [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    string <strong>getPrettyThemeName</strong>(theme)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    When a theme is created with <a href="#robo118">openNamedTheme</a>, there is an
+    option to give the theme an alternative name.
+    This is useful if you open several widgets from the same theme:
+    you need to give them unique names in order to contact them
+    (for example, with <a href="#robo102">callTheme</a> or with <a href="#robo124">setIncomingData</a>)
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    string theme -- path to the theme
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    the pretty name of the theme
+</p>
+
+<hr />
+<a name="Misc2fgetThemePath">
+</a><a name="robo113"></a><h2>Misc/getThemePath [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getThemePath</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns a string containing the directory where your theme was loaded
+   from. If you are running the theme from (compressed) skz (zip) file, the
+   return value will be the path of that file, including the file name.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   path to theme
+</p>
+
+<hr />
+<a name="Misc2fgetUpdateTime">
+</a><a name="robo114"></a><h2>Misc/getUpdateTime [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>getUpdateTime</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    returns the last stored update time. Intended for use 
+    so that the next refresh interval can work out how long ago
+    the mouse was last moved over the widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    last stored update time (from <a href="#robo125">setUpdateTime</a>)
+</p>
+
+<hr />
+<a name="Misc2fhide">
+</a><a name="robo115"></a><h2>Misc/hide [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>hide</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   <strong>hide</strong> theme
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2flanguage">
+</a><a name="robo116"></a><h2>Misc/language [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>language</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns a string containing default <strong>language</strong> of a translation file.
+   Please, see <a href="#robo129">userLanguage</a> to obtain the preferred KDE interface <strong>language</strong>.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   default <strong>language</strong> or empty string if no translation files found.
+</p>
+
+<hr />
+<a name="Misc2fmanagementPopup">
+</a><a name="robo117"></a><h2>Misc/managementPopup [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>managementPopup</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    There&apos;s a management menu for SuperKaramba themes which
+    allows themes to be loaded, closed, moved to other
+    screens.  If you want this popup menu to appear, call
+    this function.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2fopenNamedTheme">
+</a><a name="robo118"></a><h2>Misc/openNamedTheme [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>openNamedTheme</strong>(theme, pretty_name, is_sub_theme)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    Opens a new theme, giving it a pretty (alternative and by your
+    own choice _unique_) name.
+    If you do not want the theme to be loaded when superkaramba is
+    first started up (but instead want it to only be opened by
+    this function call) then set is_sub_theme to 1.
+    Themes opened with <strong>openNamedTheme</strong> will be unique.  If a theme
+    with the same pretty name already exists, <strong>openNamedTheme</strong> will
+    have no effect.  If you want duplicate themes (and a bit of a
+    mess), use <a href="#robo119">openTheme</a>, instead.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    string theme -- path to new theme
+</li>
+<li>    string pretty_name -- the name to be associated with the new widget
+</li>
+<li>    long is_sub_theme -- sets persistence (save state) of the theme
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    a handle to the widget created
+</p>
+
+<hr />
+<a name="Misc2fopenTheme">
+</a><a name="robo119"></a><h2>Misc/openTheme [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>openTheme</strong>(theme)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Opens new theme.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   string theme -- path to new theme
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2freadThemeFile">
+</a><a name="robo120"></a><h2>Misc/readThemeFile [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>readThemeFile</strong>(widget, file)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns a string containing the contents of the file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string file -- name of the file to read
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   file contents
+</p>
+
+<hr />
+<a name="Misc2freloadTheme">
+</a><a name="robo121"></a><h2>Misc/reloadTheme [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>reloadTheme</strong>(theme)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Reloads current theme.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   string theme -- path to new theme
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2fremoveClickArea">
+</a><a name="robo122"></a><h2>Misc/removeClickArea [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>removeClickArea</strong>(widget, clickarea)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>     This function deletes a clickable area.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    long clickarea -- handle to the click area
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2frun">
+</a><a name="robo123"></a><h2>Misc/run [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>run</strong>(name, command, icon, list_of_args)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    This command simply executes a program or command on the system.
+    The difference between <strong>run</strong> and <a href="#robo106">execute</a> is that <strong>run</strong> takes arguments,
+    and the name of the icon to be displayed.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    string name -- name to be displayed
+</li>
+<li>    string command -- command to <a href="#robo106">execute</a>
+</li>
+<li>    string icon -- name of icon to be displayed
+</li>
+<li>    string list_of_args -- arguments to be passed to the command
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2fsetIncomingData">
+</a><a name="robo124"></a><h2>Misc/setIncomingData [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>setIncomingData</strong>(widget, theme, info)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>  Contacts a theme - identified by the pretty name - and stores a string
+  to be associated with the remote theme.  The difference between
+  <strong>setIncomingData</strong> and <a href="#robo102">callTheme</a> is that the theme is not notified
+  by <strong>setIncomingData</strong> that the data has arrived.  Previous information,
+  if any, is overwritten.  Use <a href="#robo108">getIncomingData</a> to retrieve the last
+  stored information.
+  <strong>setIncomingData</strong> is not very sophisticated, and could benefit from
+  having info passed to it put into a queue, instead of being overwritten.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    string theme -- pretty name of theme the information is passed to.
+</li>
+<li>    string info -- a string containing the info to be passed to the theme
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2fsetUpdateTime">
+</a><a name="robo125"></a><h2>Misc/setUpdateTime [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <a href="#robo114">getUpdateTime</a>(widget, updated_time)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    returns the last stored update time.  intended for use 
+    so that the next refresh interval can work out how long ago
+    the mouse was last moved over the widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    long updated_time -- the update time to be associated with the widget
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Misc2fshow">
+</a><a name="robo126"></a><h2>Misc/show [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>show</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   <strong>show</strong> theme
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2ftoggleShowDesktop">
+</a><a name="robo127"></a><h2>Misc/toggleShowDesktop [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>toggleShowDesktop</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This shows/hides the current desktop just like the Show Desktop button on
+   kicker. Basically, it minimizes all the windows on the current desktop.
+   Call it once to <a href="#robo126">show</a> the desktop and again to <a href="#robo115">hide</a> it.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2ftranslateAll">
+</a><a name="robo128"></a><h2>Misc/translateAll [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>translateAll</strong>(widget, relative_x, relative_y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Moves all widgets within a theme in a particular direction relative to
+   the previous spot without moving the parent theme widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long translate_x -- move horizontally
+</li>
+<li>   long translate_y -- move vertically
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Misc2fuserLanguage">
+</a><a name="robo129"></a><h2>Misc/userLanguage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>userLanguage</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns a string containing the <a href="#robo116">language</a> name abbreviation for the
+   <a href="#robo116">language</a> user chose for the KDE session in Region &amp; Language settings.
+   Implemented in version 0.40. Parse ~/.kde/share/config/kdeglobals
+   for &apos;Language&apos; directly for earlier clients.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   user <a href="#robo116">language</a> or empty string.
+</p>
+
+<hr />
+<a name="Misc2fwantRightButton">
+</a><a name="robo130"></a><h2>Misc/wantRightButton [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>    long <strong>wantRightButton</strong>(widget, want_receive_right_button)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    There&apos;s a management menu for SuperKaramba themes which
+    allows themes to be loaded, closed, moved to other
+    screens.  Not all themes will want this management
+    interface.  call karamba.<strong>wantRightButton</strong>(widget, 1)
+    if you want to receive MouseUpdate button notifications.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>    long widget -- karamba
+</li>
+<li>    long want_receive_right_button -- whether the widget will receive right clicks
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>    1 if successful
+</p>
+
+<hr />
+<a name="Menu2faddMenuItem">
+</a><a name="robo94"></a><h2>Menu/addMenuItem [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>addMenuItem</strong>(widget, menu, text, icon)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This adds an entry to the given menu with label text and with given icon.
+   icon can be just an application name in which case the user&apos;s current
+   icon set is used, or can be a path to a 16x16 png file.
+</p>
+
+<p>   The function returns the id of the menu item, which identifies that popup
+   menu item uniquely among popupmenu items application-wide or returns 0
+   if the given menu doesn&apos;t exist.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long menu -- pointer to menu
+</li>
+<li>   string text -- text for menu item
+</li>
+<li>   string icon -- icon
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   menu item id
+</p>
+
+<hr />
+<a name="Menu2faddMenuSeparator">
+</a><a name="robo95"></a><h2>Menu/addMenuSeparator [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>addMenuSeparator</strong>(widget, menu)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This adds an menu separator to the given menu.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long menu -- pointer to menu
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   menu item id
+</p>
+
+<hr />
+<a name="Menu2fcreateMenu">
+</a><a name="robo96"></a><h2>Menu/createMenu [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createMenu</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates an empty popup menu and returns a pointer to the menu.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pointer to menu
+</p>
+
+<hr />
+<a name="Menu2fdeleteMenu">
+</a><a name="robo97"></a><h2>Menu/deleteMenu [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteMenu</strong>(widget, menu)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This deletes the referenced menu if that menu exists.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long menu -- pointer to menu
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if menu existed and was deleted, returns 0 otherwise.
+</p>
+
+<hr />
+<a name="Menu2fpopupMenu">
+</a><a name="robo98"></a><h2>Menu/popupMenu [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>popupMenu</strong>(widget, menu, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This pops up the given menu at the given co-ordinates. The co-ordinates
+   are relative to the widget, not the screen. You can use negative
+   co-ordinates to make a menu appear to the right of or above your theme.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long menu -- pointer to menu
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if the menu existed and was popped up, returns 0 otherwise.
+</p>
+
+<hr />
+<a name="Menu2fremoveMenuItem">
+</a><a name="robo99"></a><h2>Menu/removeMenuItem [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>removeMenuItem</strong>(widget, menu, id)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This removes the item with given id from given menu if that menu exists.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long menu -- pointer to menu
+</li>
+<li>   long id -- menu item id
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if the menu item existed and was removed or returns zero otherwise.
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBox">
+</a><a name="robo66"></a><h2>InputBox/changeInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBox</strong>(widget, inputBox, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the contents of a input box widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long text -- pointer to Input Box
+</li>
+<li>   long value -- new value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxBackgroundColor">
+</a><a name="robo67"></a><h2>InputBox/changeInputBoxBackgroundColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxBackgroundColor</strong>(widget, inputBox, r, g, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the background color of a Input Box widget.
+   InputBox is the reference to the text object to change
+   r, g, b are ints from 0 to 255 that represent red, green, and blue.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxFont">
+</a><a name="robo68"></a><h2>InputBox/changeInputBoxFont [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxFont</strong>(widget, inputBox, font)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the font of a Input Box widget. InputBox is the reference to the
+   Input Box object to change. Font is a string the the name of the font to use.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to inputBox
+</li>
+<li>   string font -- font name
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxFontColor">
+</a><a name="robo69"></a><h2>InputBox/changeInputBoxFontColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxFontColor</strong>(widget, inputBox, r, g, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the color of a text of a Input Box widget.
+   InputBox is the reference to the text object to change
+   r, g, b are ints from 0 to 255 that represent red, green, and blue.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxFontSize">
+</a><a name="robo70"></a><h2>InputBox/changeInputBoxFontSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxFontSize</strong>(widget, text, size)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the font size of a Input Box widget.
+   InputBox is the reference to the text object to change.
+   Size is the new font point size.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long size -- new size for text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxFrameColor">
+</a><a name="robo71"></a><h2>InputBox/changeInputBoxFrameColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxFrameColor</strong>(widget, inputBox, r, g, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the frame color of a Input Box widget.
+   InputBox is the reference to the text object to change
+   r, g, b are ints from 0 to 255 that represent red, green, and blue.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxSelectedTextColor">
+</a><a name="robo72"></a><h2>InputBox/changeInputBoxSelectedTextColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxSelectedTextColor</strong>(widget, inputBox, r, g, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the selected text color of a Input Box widget.
+   InputBox is the reference to the text object to change
+   r, g, b are ints from 0 to 255 that represent red, green, and blue.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fchangeInputBoxSelectionColor">
+</a><a name="robo73"></a><h2>InputBox/changeInputBoxSelectionColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeInputBoxSelectionColor</strong>(widget, inputBox, r, g, b)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change the color of the selection of a Input Box widget.
+   InputBox is the reference to the text object to change
+   r, g, b are ints from 0 to 255 that represent red, green, and blue.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fclearInputFocus">
+</a><a name="robo74"></a><h2>InputBox/clearInputFocus [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>clearInputFocus</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   releases the Input Focus from the Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fcreateInputBox">
+</a><a name="robo75"></a><h2>InputBox/createInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createInputBox</strong>(widget, x, y, w, h, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates a Input Box at x, y with width and height w, h. You need to save
+   the return value of this function to call other functions on your Input Box
+   field, such as <a href="#robo66">changeInputBox</a>().
+   The karamba widget is automatically set active, to allow user interactions.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+<li>   string text -- text for the Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new Input Box
+</p>
+
+<hr />
+<a name="InputBox2fdeleteInputBox">
+</a><a name="robo76"></a><h2>InputBox/deleteInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteInputBox</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This removes a Input Box object from memory. Please do not call functions of
+   the Input Box after calling <strong>deleteInputBox</strong>, as it does not exist anymore and that
+   could cause crashes in some cases.
+   The karamba widget ist automatically set passive, when no more Input Boxes are on
+   the karamba widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long widget -- inputBox
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxBackgroundColor">
+</a><a name="robo77"></a><h2>InputBox/getInputBoxBackgroundColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxBackgroundColor</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current background color of a Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxFont">
+</a><a name="robo78"></a><h2>InputBox/getInputBoxFont [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getInputBoxFont</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current Input Box font name
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   font name
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxFontColor">
+</a><a name="robo79"></a><h2>InputBox/getInputBoxFontColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxFontColor</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current text color of a Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxFontSize">
+</a><a name="robo80"></a><h2>InputBox/getInputBoxFontSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getInputBoxFontSize</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current text font size
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   text font size
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxFrameColor">
+</a><a name="robo81"></a><h2>InputBox/getInputBoxFrameColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxFrameColor</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current frame color of a Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxPos">
+</a><a name="robo82"></a><h2>InputBox/getInputBoxPos [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxPos</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a Input Box object, this will return a tuple
+   containing the x and y coordinate of a Input Box object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pos
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxSelectedTextColor">
+</a><a name="robo83"></a><h2>InputBox/getInputBoxSelectedTextColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxSelectedTextColor</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current selected text color of a Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxSelectionColor">
+</a><a name="robo84"></a><h2>InputBox/getInputBoxSelectionColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxSelectionColor</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current selection color of a Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxSize">
+</a><a name="robo85"></a><h2>InputBox/getInputBoxSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getInputBoxSize</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a Input Box object, this will return a tuple
+   containing the height and width of a Input Box object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   size
+</p>
+
+<hr />
+<a name="InputBox2fgetInputBoxValue">
+</a><a name="robo86"></a><h2>InputBox/getInputBoxValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getInputBoxValue</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current Input Box text.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   value
+</p>
+
+<hr />
+<a name="InputBox2fgetInputFocus">
+</a><a name="robo87"></a><h2>InputBox/getInputFocus [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getInputFocus</strong>(widget)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get the Input Box currently focused
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   the input box or 0
+</p>
+
+<hr />
+<a name="InputBox2fgetThemeInputBox">
+</a><a name="robo88"></a><h2>InputBox/getThemeInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getThemeInputBox</strong>(widget, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   You can reference text in your python code that was created in the
+   theme file. Basically, you just add a NAME= value to the INPUT line in
+   the .theme file. Then if you want to use that object, instead of calling
+   <a href="#robo75">createInputBox</a>, you can call this function.
+</p>
+
+<p>   The name you pass to the function is the same one that you gave it for
+   the NAME= parameter in the .theme file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string name -- name of the Input Box to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to Input Box
+</p>
+
+<hr />
+<a name="InputBox2fhideInputBox">
+</a><a name="robo89"></a><h2>InputBox/hideInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideInputBox</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Hides a Input Box that is visible.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fmoveInputBox">
+</a><a name="robo90"></a><h2>InputBox/moveInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveInputBox</strong>(widget, inputBox, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This moves a Input Box object to a new x, y relative to your widget. In other
+   words, (0,0) is the top corner of your widget, not the screen.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fresizeInputBox">
+</a><a name="robo91"></a><h2>InputBox/resizeInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeInputBox</strong>(widget, inputBox, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will resize Input Box to new height and width.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+<li>   long w -- new width
+</li>
+<li>   long h -- new height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fsetInputFocus">
+</a><a name="robo92"></a><h2>InputBox/setInputFocus [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setInputFocus</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Sets the Input Focus to the Input Box
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="InputBox2fshowInputBox">
+</a><a name="robo93"></a><h2>InputBox/showInputBox [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showInputBox</strong>(widget, inputBox)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Shows Input Box that has been hidden with <a href="#robo89">hideInputBox</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long inputBox -- pointer to Input Box
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2faddImageTooltip">
+</a><a name="robo41"></a><h2>Image/addImageTooltip [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>addImageTooltip</strong>(widget, image, text)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creats a tooltip for image with tooltip_text.
+</p>
+
+<p>   Note:
+</p>
+<ul><li>   If you move the image, the tooltip does not move! It stays! Do not
+     create a tooltip if the image is off-screen because you will not be
+     able to ever see it.
+</li>
+</ul>
+<p></p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   string text -- tooltip text
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fchangeImageChannelIntensity">
+</a><a name="robo42"></a><h2>Image/changeImageChannelIntensity [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeImageChannelIntensity</strong>(widget, image, ratio, channel, millisec)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Changes the &quot;intensity&quot; of the image color channel, which is similar to
+   it&apos;s brightness.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   float ratio -- -1.0 to 1.0 (dark to bright)
+</li>
+<li>   string channel -- color channel (red|green|blue)
+</li>
+<li>   long millisec -- milliseconds before the image is restored
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fchangeImageIntensity">
+</a><a name="robo43"></a><h2>Image/changeImageIntensity [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeImageIntensity</strong>(widget, image, ratio, millisec)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Changes the &quot;intensity&quot; of the image, which is similar to it&apos;s
+   brightness. ratio is a floating point number from -1.0 to 1.0 that
+   determines how much to brighten or darken the image. Millisec specifies
+   how long in milliseconds before the image is restored to it&apos;s original
+   form. This is useful for &quot;mouse over&quot; type animations. Using 0 for
+   millisec disables this feature and leaves the image permanently
+   affected.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   float ratio -- -1.0 to 1.0 (dark to bright)
+</li>
+<li>   long millisec -- milliseconds before the image is restored
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fchangeImageToGray">
+</a><a name="robo44"></a><h2>Image/changeImageToGray [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>changeImageToGray</strong>(widget, image, millisec)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Turns the given image into a grayscale image. Millisec specifies how
+   long in milliseconds before the image is restored to it&apos;s original form.
+   This is useful for &quot;mouse over&quot; type animations. Using 0 for millisec
+   disables this feature and leaves the image permanently affected.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   long millisec -- milliseconds before the image is restored
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fcreateBackgroundImage">
+</a><a name="robo45"></a><h2>Image/createBackgroundImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createBackgroundImage</strong>(widget, x, y, w, h, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates an background image on your widget at x, y. The filename
+   should be given as the path parameter. In theory the image could be
+   local or could be a url. It works just like adding an image in your
+   theme file. You will need to save the return value to be able to call
+   other functions on your image, such as <a href="#robo57">moveImage</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   string image -- image for the imagelabel
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new image meter
+</p>
+
+<hr />
+<a name="Image2fcreateImage">
+</a><a name="robo46"></a><h2>Image/createImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createImage</strong>(widget, x, y, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates an image on your widget at x, y. The filename should be
+   given as the path parameter. In theory the image could be local or could
+   be a url. It works just like adding an image in your theme file. You
+   will need to save the return value to be able to call other functions on
+   your image, such as <a href="#robo57">moveImage</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   string image -- image for the imagelabel
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new image meter
+</p>
+
+<hr />
+<a name="Image2fcreateTaskIcon">
+</a><a name="robo47"></a><h2>Image/createTaskIcon [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createTaskIcon</strong>(widget, x, y, ctask)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates a task image at x,y.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long task -- task
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new image meter
+</p>
+
+<hr />
+<a name="Image2fdeleteImage">
+</a><a name="robo48"></a><h2>Image/deleteImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteImage</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This removes image from memory. Please do not call functions on &quot;image&quot;
+   after calling <strong>deleteImage</strong>, as it does not exist anymore and that could
+   cause crashes in some cases.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long widget -- image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fgetImageHeight">
+</a><a name="robo49"></a><h2>Image/getImageHeight [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <a href="#robo53">getImageSize</a>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns the height of an image. This is useful if you have rotated
+   an image and its size changed, so you do not know how big it is anymore.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   height
+</p>
+
+<hr />
+<a name="Image2fgetImagePath">
+</a><a name="robo50"></a><h2>Image/getImagePath [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getImagePath</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current image path.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   path
+</p>
+
+<hr />
+<a name="Image2fgetImagePos">
+</a><a name="robo51"></a><h2>Image/getImagePos [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getImagePos</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a image object, this will return a tuple
+   containing the x and y coordinate of a image object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pos
+</p>
+
+<hr />
+<a name="Image2fgetImageSensor">
+</a><a name="robo52"></a><h2>Image/getImageSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getImageSensor</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   sensor string
+</p>
+
+<hr />
+<a name="Image2fgetImageSize">
+</a><a name="robo53"></a><h2>Image/getImageSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getImageSize</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a image object, this will return a tuple
+   containing the height and width of a image object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   size
+</p>
+
+<hr />
+<a name="Image2fgetImageWidth">
+</a><a name="robo54"></a><h2>Image/getImageWidth [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <a href="#robo53">getImageSize</a>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns the width of an image. This is useful if you have rotated
+   an image and its size changed, so you do not know how big it is anymore. // ARGUMENTS
+   * long widget -- karamba
+   * long image -- pointer to image
+</p>
+<p class="item_name">RETURN VALUE</p>
+<p>   width
+</p>
+
+<hr />
+<a name="Image2fgetThemeImage">
+</a><a name="robo55"></a><h2>Image/getThemeImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getThemeImage</strong>(widget, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   You can reference an image in your python code that was created in the
+   .theme file. Basically, you just add a NAME= value to the IMAGE line in
+   the .theme file. Then if you want to use that object, instead of calling
+   <a href="#robo46">createImage</a>, you can call this function.
+</p>
+
+<p>   The name you pass to the function is the same one that you gave it for
+   the NAME= parameter in the .theme file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string name -- name of the image to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to image
+</p>
+
+<hr />
+<a name="Image2fhideImage">
+</a><a name="robo56"></a><h2>Image/hideImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideImage</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This hides an image. In other words, during subsequent calls to
+   widgetUpdate(), this image will not be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fmoveImage">
+</a><a name="robo57"></a><h2>Image/moveImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveImage</strong>(widget, image, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This moves an image to a new x, y relative to your widget. In other
+   words, (0,0) is the top corner of your widget, not the screen. The
+   imageToMove parameter is a reference to the image to move that you saved
+   as the return value from <a href="#robo46">createImage</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fremoveImageEffects">
+</a><a name="robo58"></a><h2>Image/removeImageEffects [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>removeImageEffects</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   If you have called image effect commands on your image (ex:
+   <a href="#robo43">changeImageIntensity</a>), you can call this to restore your image to it&apos;s
+   original form.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fremoveImageTransformations">
+</a><a name="robo59"></a><h2>Image/removeImageTransformations [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>removeImageTransformations</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   If you have rotated or resized your image, you can call this to restore
+   your image to it&apos;s original form.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fresizeImage">
+</a><a name="robo60"></a><h2>Image/resizeImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeImage</strong>(widget, image, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This resizes your image to width, height. The imageToResize parameter is
+   a reference to an image that you saved as the return value from
+   <a href="#robo46">createImage</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fresizeImageSmooth">
+</a><a name="robo61"></a><h2>Image/resizeImageSmooth [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeImageSmooth</strong>(widget, image, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>    DEPRECATED: <a href="#robo60">resizeImage</a> now allows the user to pick whether to use fast
+    or smooth resizing from the SuperKaramba menu - This resizes your image
+    to width, height. The imageToResize parameter is a reference to an
+    image that you saved as the return value from <a href="#robo46">createImage</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2frotateImage">
+</a><a name="robo62"></a><h2>Image/rotateImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>rotateImage</strong>(widget, image, deg)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This rotates your image to by the specified amount of degrees. The
+   imageToRotate parameter is a reference to an image that you saved as the
+   return value from <a href="#robo46">createImage</a>()
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   long deg -- degrees to rotate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fsetImagePath">
+</a><a name="robo63"></a><h2>Image/setImagePath [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setImagePath</strong>(widget, image, path)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will change image of a image widget.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   long path -- new path
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fsetImageSensor">
+</a><a name="robo64"></a><h2>Image/setImageSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setImageSensor</strong>(widget, image, sensor)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+<li>   string sensor -- new sensor as in theme files
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Image2fshowImage">
+</a><a name="robo65"></a><h2>Image/showImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showImage</strong>(widget, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This shows a previously hidden image. It does not actually refresh the
+   image on screen. That is what <a href="#robo187">redrawWidget</a>() does.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long image -- pointer to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fcreateGraph">
+</a><a name="robo24"></a><h2>Graph/createGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createGraph</strong>(widget, x, y, w, h, points)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates a graph at x,y with width and height w,h.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+<li>   long points -- Number of points in graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new graph meter
+</p>
+
+<hr />
+<a name="Graph2fdeleteGraph">
+</a><a name="robo25"></a><h2>Graph/deleteGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteGraph</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This deletes graph.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long widget -- graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fgetGraphColor">
+</a><a name="robo26"></a><h2>Graph/getGraphColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getGraphColor</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current graph color
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   (red, green, blue)
+</p>
+
+<hr />
+<a name="Graph2fgetGraphMinMax">
+</a><a name="robo27"></a><h2>Graph/getGraphMinMax [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getGraphMinMax</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current graph value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   min &amp; max
+</p>
+
+<hr />
+<a name="Graph2fgetGraphPos">
+</a><a name="robo28"></a><h2>Graph/getGraphPos [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getGraphPos</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a graph object, this will return a tuple
+   containing the x and y coordinate of a graph object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pos
+</p>
+
+<hr />
+<a name="Graph2fgetGraphSensor">
+</a><a name="robo29"></a><h2>Graph/getGraphSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getGraphSensor</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   sensor string
+</p>
+
+<hr />
+<a name="Graph2fgetGraphSize">
+</a><a name="robo30"></a><h2>Graph/getGraphSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getGraphSize</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a graph object, this will return a tuple
+   containing the height and width of a graph object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   size
+</p>
+
+<hr />
+<a name="Graph2fgetGraphValue">
+</a><a name="robo31"></a><h2>Graph/getGraphValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getGraphValue</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current graph value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   value
+</p>
+
+<hr />
+<a name="Graph2fgetThemeGraph">
+</a><a name="robo32"></a><h2>Graph/getThemeGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getThemeGraph</strong>(widget, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   You can reference graph in your python code that was created in the
+   theme file. Basically, you just add a NAME= value to the GRAPH line in
+   the .theme file. Then if you want to use that object, instead of calling
+   <a href="#robo24">createGraph</a>, you can call this function.
+</p>
+
+<p>   The name you pass to the function is the same one that you gave it for
+   the NAME= parameter in the .theme file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string name -- name of the graph to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to graph
+</p>
+
+<hr />
+<a name="Graph2fhideGraph">
+</a><a name="robo33"></a><h2>Graph/hideGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideGraph</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This hides an graph. In other words, during subsequent calls to
+   widgetUpdate(), this graph will not be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fmoveGraph">
+</a><a name="robo34"></a><h2>Graph/moveGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveGraph</strong>(widget, graph, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will move graph to new x and y coordinates.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fresizeGraph">
+</a><a name="robo35"></a><h2>Graph/resizeGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeGraph</strong>(widget, graph, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will resize graph to new height and width.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+<li>   long w -- new width
+</li>
+<li>   long h -- new height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fsetGraphColor">
+</a><a name="robo36"></a><h2>Graph/setGraphColor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>setGraphColor</strong>(widget, graph, red, green, blue)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Set current graph color
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+<li>   long red -- red component of color
+</li>
+<li>   long green -- green component of color
+</li>
+<li>   long blue -- blue component of color
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fsetGraphMinMax">
+</a><a name="robo37"></a><h2>Graph/setGraphMinMax [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setGraphMinMax</strong>(widget, graph, min, max)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current graph value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+<li>   long min -- min value
+</li>
+<li>   long max -- max value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fsetGraphSensor">
+</a><a name="robo38"></a><h2>Graph/setGraphSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setGraphSensor</strong>(widget, graph, sensor)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+<li>   string sensor -- new sensor as in theme files
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fsetGraphValue">
+</a><a name="robo39"></a><h2>Graph/setGraphValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setGraphValue</strong>(widget, graph, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Sets current graph value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+<li>   long value -- new value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Graph2fshowGraph">
+</a><a name="robo40"></a><h2>Graph/showGraph [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showGraph</strong>(widget, graph)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This shows an graph. In other words, during subsequent calls to
+   widgetUpdate(), this graph will be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long graph -- pointer to graph
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Config2faddMenuConfigOption">
+</a><a name="robo19"></a><h2>Config/addMenuConfigOption [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>addMenuConfigOption</strong>(widget, key, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   SuperKaramba supports a simplistic configuration pop-up menu. This menu
+   appears when you right-click on a widget and choose Configure Theme.
+   Basically, it allows you to have check-able entrys in the menu to allow
+   the user to enable or disable features in your theme.
+</p>
+
+<p>   Before you use any configuration menu stuff, you NEED to add a new
+   callback to your script:
+</p>
+
+<p>   def menuOptionChanged(widget, key, value):
+</p>
+
+<p>   This will get called whenever a config menu option is changed. Now you
+   can add items to the config menu:
+</p>
+
+<p>   <strong>addMenuConfigOption</strong>(widget, String key, String name)
+</p>
+
+<p>   Key is the name of a key value where the value will be saved
+   automatically into the widget&apos;s config file. Name is the actual text that
+   will <a href="#robo126">show</a> up in the config menu.
+</p>
+
+<p>   For example, I could allow the user to enable or disable a clock showing
+   up in my theme:
+</p>
+
+<p>   karamba.<strong>addMenuConfigOption</strong>(widget, &quot;showclock&quot;, &quot;Display a clock&quot;)
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string key -- key for menu item
+</li>
+<li>   string name -- name of the graph to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Config2freadConfigEntry">
+</a><a name="robo20"></a><h2>Config/readConfigEntry [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string|long <strong>readConfigEntry</strong>(widget, key, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This function reads an entry from the config file with the given key.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string key -- key for config item
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   config value for key
+</p>
+
+<hr />
+<a name="Config2freadMenuConfigOption">
+</a><a name="robo21"></a><h2>Config/readMenuConfigOption [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>readMenuConfigOption</strong>(widget, key)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This returns whether or not the given option is checked in the theme&apos;s
+   Configure Theme menu.
+</p>
+
+<p>   See <a href="#robo19">addMenuConfigOption</a> for a more detailed explanation.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string key -- key for menu item
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   0 is returned if it is not checked and 1 is returned if it is.
+</p>
+
+<hr />
+<a name="Config2fsetMenuConfigOption">
+</a><a name="robo22"></a><h2>Config/setMenuConfigOption [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setMenuConfigOption</strong>(widget, key, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This sets whether or not the given option is checked in the theme&apos;s
+   Configure Theme menu. Value should be 0 if key should not be checked and
+   1 if key should be checked.
+</p>
+
+<p>   See <a href="#robo19">addMenuConfigOption</a> for a more detailed explanation.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string key -- key for menu item
+</li>
+<li>   int value -- 1 if checked
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Config2fwriteConfigEntry">
+</a><a name="robo23"></a><h2>Config/writeConfigEntry [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>writeConfigEntry</strong>(widget, key, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   SuperKaramba automatically supports configuration files for each theme.
+   These files will be saved in /your/home/dir/.superkaramba/ and will be
+   named themenamerc where themename is the name of the theme.
+</p>
+
+<p>   This function writes an entry into the config file with the given key and
+   value.
+</p>
+
+<p>   For example, to save my favorite color, I would do
+   karamba.<strong>writeConfigEntry</strong>(widget, &quot;FavColor&quot;, &quot;Red&quot;)
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string key -- key for config item
+</li>
+<li>   string value -- config value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fcreateBar">
+</a><a name="robo0"></a><h2>Bar/createBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>createBar</strong>(widget, x, y, w, h, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This creates a bar at x,y with width and height w,h.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+<li>   long w -- width
+</li>
+<li>   long h -- height
+</li>
+<li>   string image -- Path to image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to new bar meter
+</p>
+
+<hr />
+<a name="Bar2fdeleteBar">
+</a><a name="robo1"></a><h2>Bar/deleteBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>deleteBar</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This deletes bar.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long widget -- bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fgetBarImage">
+</a><a name="robo2"></a><h2>Bar/getBarImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getBarImage</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get bar image
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   path to bar image
+</p>
+
+<hr />
+<a name="Bar2fgetBarMinMax">
+</a><a name="robo3"></a><h2>Bar/getBarMinMax [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getBarMinMax</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current bar value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   min &amp; max
+</p>
+
+<hr />
+<a name="Bar2fgetBarPos">
+</a><a name="robo4"></a><h2>Bar/getBarPos [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getBarPos</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a bar object, this will return a tuple
+   containing the x and y coordinate of a bar object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   pos
+</p>
+
+<hr />
+<a name="Bar2fgetBarSensor">
+</a><a name="robo5"></a><h2>Bar/getBarSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getBarSensor</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   sensor string
+</p>
+
+<hr />
+<a name="Bar2fgetBarSize">
+</a><a name="robo6"></a><h2>Bar/getBarSize [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   tuple <strong>getBarSize</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Given a reference to a bar object, this will return a tuple
+   containing the height and width of a bar object.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   size
+</p>
+
+<hr />
+<a name="Bar2fgetBarValue">
+</a><a name="robo7"></a><h2>Bar/getBarValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getBarValue</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current bar value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   value
+</p>
+
+<hr />
+<a name="Bar2fgetBarVertical">
+</a><a name="robo8"></a><h2>Bar/getBarVertical [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   string <strong>getBarVertical</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Check if bar is vertical bar
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if vertical
+</p>
+
+<hr />
+<a name="Bar2fgetThemeBar">
+</a><a name="robo9"></a><h2>Bar/getThemeBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>getThemeBar</strong>(widget, name)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   You can reference bar in your python code that was created in the
+   theme file. Basically, you just add a NAME= value to the BAR line in
+   the .theme file. Then if you want to use that object, instead of calling
+   <a href="#robo0">createBar</a>, you can call this function.
+</p>
+
+<p>   The name you pass to the function is the same one that you gave it for
+   the NAME= parameter in the .theme file.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   string name -- name of the bar to get
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   Pointer to bar
+</p>
+
+<hr />
+<a name="Bar2fhideBar">
+</a><a name="robo10"></a><h2>Bar/hideBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>hideBar</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This hides an bar. In other words, during subsequent calls to
+   widgetUpdate(), this bar will not be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fmoveBar">
+</a><a name="robo11"></a><h2>Bar/moveBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>moveBar</strong>(widget, bar, x, y)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will move bar to new x and y coordinates.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   long x -- x coordinate
+</li>
+<li>   long y -- y coordinate
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fresizeBar">
+</a><a name="robo12"></a><h2>Bar/resizeBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>resizeBar</strong>(widget, bar, w, h)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This will resize bar to new height and width.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   long w -- new width
+</li>
+<li>   long h -- new height
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fsetBarImage">
+</a><a name="robo13"></a><h2>Bar/setBarImage [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setBarImage</strong>(widget, bar, image)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get bar image
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   string image -- new image
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fsetBarMinMax">
+</a><a name="robo14"></a><h2>Bar/setBarMinMax [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setBarMinMax</strong>(widget, bar, min, max)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Returns current bar value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   long min -- min value
+</li>
+<li>   long max -- max value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fsetBarSensor">
+</a><a name="robo15"></a><h2>Bar/setBarSensor [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setBarSensor</strong>(widget, bar, sensor)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Get current sensor string
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   string sensor -- new sensor as in theme files
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fsetBarValue">
+</a><a name="robo16"></a><h2>Bar/setBarValue [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setBarValue</strong>(widget, bar, value)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Sets current bar value.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   long value -- new value
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fsetBarVertical">
+</a><a name="robo17"></a><h2>Bar/setBarVertical [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>setBarVertical</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   Set bar vertical
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+<li>   long vertical -- 1 if vertical
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<hr />
+<a name="Bar2fshowBar">
+</a><a name="robo18"></a><h2>Bar/showBar [ Python API ]</h2>
+
+<p>[ <a href="#robo_top_of_doc">Top</a> ] [ Python API ]</p>
+<p class="item_name">SYNOPSIS</p>
+<p>   long <strong>showBar</strong>(widget, bar)
+</p>
+<p class="item_name">DESCRIPTION</p>
+<p>   This shows an bar. In other words, during subsequent calls to
+   widgetUpdate(), this bar will be drawn.
+</p>
+<p class="item_name">ARGUMENTS</p>
+<ul><li>   long widget -- karamba
+</li>
+<li>   long bar -- pointer to bar
+</li>
+</ul>
+<p></p>
+<p class="item_name">RETURN VALUE</p>
+<p>   1 if successful
+</p>
+
+<div id="footer">
+<p>Generated from ./.apiHeaders/ with <a href="http://www.xs4all.nl/~rfsber/Robo/robodoc.html">ROBODoc</a> V4.99.28 on Mon Nov 20 2006 16:36:29
+</p>
+</div> <!-- footer -->
+</body>
+</html>

@@ -1,0 +1,32 @@
+######################################################################
+# English Version
+######################################################################
+
+#Refreshes every .1 seconds
+karamba x=800 y=700 w=200 h=110 interval=100 ontop=true right=true
+
+defaultfont font="DejaVu Serif" fontsize=11 color=255,255,255 align=center
+
+image x=0 y=0 w=200 h=110 path="./images/bg.png" name="background"
+
+graph name=energygraph x=0 y=0 w=200 h=38 points=100 min=-10 max=100 color=255,0,0 #red
+graph name=hungrygraph x=0 y=0 w=200 h=38 points=100 min=-10 max=100 color=255,0,255 #magenta
+graph name=bladdergraph x=0 y=0 w=200 h=38 points=100 min=-10 max=100 color=0,0,255 #blue
+graph name=happinessgraph x=0 y=0 w=200 h=38 points=100 min=-10 max=100 color=0,255,255 #cyan
+graph name=socialgraph x=0 y=0 w=200 h=38 points=100 min=-10 max=100 color=0,255,0 #green
+graph name=circadianrhythmgraph x=0 y=0 w=200 h=19 points=100 min=-100 max=100 color=255,255,255 #white
+
+text x=19 y=55 value="Energy" fontsize=9 color=255,0,0
+text x=57 y=55 value="Hunger" fontsize=9 color=255,0,255
+text x=100 y=55 value="Bladder" fontsize=9 color=0,0,255
+text x=143 y=55 value="Happy" fontsize=9 color=0,255,255
+text x=180 y=55 value="Social" fontsize=9 color=0,255,0
+
+clickarea name=feed x=6 y=78 w=50 h=25 preview=true
+clickarea name=light x=62 y=78 w=25 h=25 preview=true
+#clickarea name=clean x=62 y=78 w=58 h=25 preview=true
+text x=31 y=80 value="Feed" name="feedtext" fontsize=18 shadow=2 bgcolor=0,0,0
+#text x=91 y=80 value="Clean" name="cleantext" fontsize=18 shadow=2 bgcolor=0,0,0
+#text x=91 y=80 value="Light" name="lighttext" fontsize=18 shadow=2 bgcolor=0,0,0
+image x=62 y=78 w=25 h=25 path="./images/lightbulb_on_mini.png" name="lightbulb"
+
