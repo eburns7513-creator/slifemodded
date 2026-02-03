@@ -31,6 +31,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { UserProfileModal } from "./UserProfileModal";
+import { VirtualPetViewer } from "./VirtualPetViewer";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -54,6 +55,7 @@ export function TopBar() {
   const [isKudosGiverOpen, setIsKudosGiverOpen] = useState(false);
   const [isReceivedKudosOpen, setIsReceivedKudosOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isVirtualPetOpen, setIsVirtualPetOpen] = useState(false);
   const [calendarView, setCalendarView] = useState<"day" | "week" | "month">("day");
   const [showProgress, setShowProgress] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
@@ -424,6 +426,24 @@ export function TopBar() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  onClick={() => setIsVirtualPetOpen(true)}
+                  data-testid="button-virtual-pet"
+                  title="Virtual Pet"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground" style={{ width: '24px', height: '24px' }}>
+                    <circle cx="12" cy="9" r="6" />
+                    <ellipse cx="12" cy="20" rx="8" ry="4" />
+                    <circle cx="10" cy="8" r="1" fill="currentColor" />
+                    <circle cx="14" cy="8" r="1" fill="currentColor" />
+                    <path d="M10 11 C10 12, 14 12, 14 11" />
+                    <path d="M6 5 L4 2" />
+                    <path d="M18 5 L20 2" />
+                  </svg>
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setIsSettingsOpen(true)}
                   data-testid="button-display-settings"
                 >
@@ -558,6 +578,11 @@ export function TopBar() {
           onOpenChange={setIsProfileModalOpen}
         />
       )}
+
+      <VirtualPetViewer
+        open={isVirtualPetOpen}
+        onOpenChange={setIsVirtualPetOpen}
+      />
 
       <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
         <DialogContent className="max-w-3xl">
