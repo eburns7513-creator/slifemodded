@@ -3182,18 +3182,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const allBooks = await storage.getBooks();
+      // Get user's book access records (purchased books)
       const userBookAccess = await storage.getAllUserBookAccess(req.user.id);
-      const accessedBookIds = new Set(userBookAccess.map(a => a.bookId));
-
-      // Get books that user has created and made public, or has purchased (in book access)
-      const bookshelfBooks = allBooks.filter(book => {
-        // Books created by user that are public
-        const isOwnPublicBook = book.authorId === req.user!.id && book.isPublic;
-        // Books user has purchased (in their book access)
-        const hasPurchased = accessedBookIds.has(book.id);
-        return isOwnPublicBook || hasPurchased;
-      });
+      const accessedBookIds = userBookAccess.map(a => a.bookId);
+      
+      // Fetch the actual book data for each accessed book
+      const bookshelfBooks: any[] = [];
+      
+      for (const bookId of accessedBookIds) {
+        const book = await storage.getBook(bookId);
+        if (book) {
+          bookshelfBooks.push(book);
+        }
+      }
+      
+      // Also add books created by this user that are public
+      const userCreatedBooks = await storage.getBooks(req.user.id, true);
+      const ownPublicBooks = userCreatedBooks.filter(
+        book => book.authorId === req.user!.id && book.isPublic && !accessedBookIds.includes(book.id)
+      );
+      
+      bookshelfBooks.push(...ownPublicBooks);
 
       res.json(bookshelfBooks);
     } catch (error) {
