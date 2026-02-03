@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -162,6 +163,9 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             </svg>
             Virtual Pet - Leminha
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Interactive 3D view of your virtual pet. Drag to rotate, scroll to zoom.
+          </DialogDescription>
         </DialogHeader>
         <div 
           ref={containerRef}
