@@ -52,14 +52,18 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
     setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1));
   };
 
-  const renderBook = (book: Book) => {
+  const renderBook = (book: Book, shelfIndex: number) => {
     const coverUrl = book.coverImages?.[0]?.url;
+    const isShelf1 = shelfIndex === 0;
+    const width = isShelf1 ? "16.2%" : "12%";
+    const height = isShelf1 ? "114.75%" : "85%";
+    
     return (
       <Tooltip key={book.id}>
         <TooltipTrigger asChild>
           <div
             className="relative cursor-pointer transition-transform hover:scale-105 hover:-translate-y-1"
-            style={{ width: "12%", height: "85%" }}
+            style={{ width, height }}
             data-testid={`book-cover-${book.id}`}
           >
             {coverUrl ? (
@@ -114,7 +118,7 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
         style={positions[shelfIndex]}
       >
         <div className="flex justify-center items-end gap-[4%] w-full h-full pb-[1%]">
-          {books.map((book) => renderBook(book))}
+          {books.map((book) => renderBook(book, shelfIndex))}
         </div>
       </div>
     );
