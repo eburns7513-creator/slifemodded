@@ -16,7 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import shelfImage from "@assets/18082900_1770085843038.jpg";
+import shelfImage from "/bookshelf_new.png";
 
 interface VirtualBookshelfProps {
   open: boolean;
