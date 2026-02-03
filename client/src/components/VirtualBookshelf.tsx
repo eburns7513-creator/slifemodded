@@ -107,7 +107,7 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
     const positions = [
       { height: "23.5%", marginBottom: "4.5%", transform: "translateY(25px)" }, // Top shelf
       { height: "23.5%", marginBottom: "5.5%", transform: "translateY(62px)" }, // Middle shelf (57px + 5px)
-      { height: "23.5%", marginBottom: "0.5%", transform: "translateY(90px)" }  // Bottom shelf (85px + 5px)
+      { height: "23.5%", marginBottom: "0.5%", transform: "translateY(93px)" }  // Bottom shelf (90px + 3px)
     ];
     
     return (
