@@ -55,8 +55,8 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
   const renderBook = (book: Book, shelfIndex: number) => {
     const coverUrl = book.coverImages?.[0]?.url;
     const isShelf1 = shelfIndex === 0;
-    const width = isShelf1 ? "16.2%" : "12%";
-    const height = isShelf1 ? "114.75%" : "85%";
+    const width = isShelf1 ? "18.63%" : "12%";
+    const height = isShelf1 ? "131.96%" : "85%";
     
     return (
       <Tooltip key={book.id}>
