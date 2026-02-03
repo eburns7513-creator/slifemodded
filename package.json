@@ -66,6 +66,7 @@
     "express-session": "^1.18.1",
     "form-data": "^4.0.5",
     "framer-motion": "^11.13.1",
+    "gltf-validator": "^2.0.0-dev.3.10",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.453.0",
     "memorystore": "^1.6.7",
