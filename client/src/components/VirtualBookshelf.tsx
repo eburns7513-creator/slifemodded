@@ -105,9 +105,9 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
   const renderShelf = (books: Book[], shelfIndex: number) => {
     // Positioning based on the red lines in reference image
     const positions = [
-      { height: "23.5%", marginBottom: "4.5%" }, // Top shelf
-      { height: "23.5%", marginBottom: "5.5%", transform: "translateY(27px)" }, // Middle shelf (30px - 3px)
-      { height: "23.5%", marginBottom: "0.5%", transform: "translateY(50px)" }  // Bottom shelf
+      { height: "23.5%", marginBottom: "4.5%", transform: "translateY(10px)" }, // Top shelf
+      { height: "23.5%", marginBottom: "5.5%", transform: "translateY(42px)" }, // Middle shelf (27px + 15px)
+      { height: "23.5%", marginBottom: "0.5%", transform: "translateY(70px)" }  // Bottom shelf (50px + 20px)
     ];
     
     return (
