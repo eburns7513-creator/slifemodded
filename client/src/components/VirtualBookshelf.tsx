@@ -131,11 +131,18 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
       >
         <div className="relative w-full max-w-[680px] mx-auto flex flex-col items-center">
           {/* External Header */}
-          <div className="absolute -top-12 left-0 right-0 z-20 flex items-center justify-between px-4">
+          <div className="absolute -top-10 left-0 right-0 z-20 flex items-center justify-center px-4">
             <div className="flex items-center gap-2 text-white font-bold text-2xl drop-shadow-lg">
               <Library className="w-6 h-6" />
               <span>My Bookshelf</span>
             </div>
+            <button
+              onClick={() => onOpenChange(false)}
+              className="absolute right-4 text-white hover:text-white/80 transition-colors"
+              aria-label="Close bookshelf"
+            >
+              <span className="text-3xl font-light">×</span>
+            </button>
           </div>
 
           <div className="relative w-full aspect-[1.28] flex flex-col items-center">
