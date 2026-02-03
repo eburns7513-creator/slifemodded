@@ -125,67 +125,73 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl p-0 overflow-hidden bg-transparent border-none shadow-none" data-testid="dialog-virtual-bookshelf">
-        <div className="relative w-full max-w-[680px] mx-auto aspect-[1.28] flex flex-col items-center">
-          <div className="absolute top-2 left-0 right-0 z-10 text-center px-4 pointer-events-none">
-            <DialogHeader>
-              <DialogTitle className="flex items-center justify-center gap-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] text-xl font-bold">
-                <Library className="w-5 h-5" />
-                My Bookshelf
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                Your collection of digital books
-              </DialogDescription>
-            </DialogHeader>
+      <DialogContent 
+        className="max-w-4xl p-0 overflow-visible bg-transparent border-none shadow-none" 
+        data-testid="dialog-virtual-bookshelf"
+      >
+        <div className="relative w-full max-w-[680px] mx-auto flex flex-col items-center">
+          {/* External Header */}
+          <div className="absolute -top-12 left-0 right-0 z-20 flex items-center justify-between px-4">
+            <div className="flex items-center gap-2 text-white font-bold text-2xl drop-shadow-lg">
+              <Library className="w-6 h-6" />
+              <span>My Bookshelf</span>
+            </div>
           </div>
 
-          <div 
-            className="w-full h-full relative flex flex-col pt-[11.5%] pb-[9%]"
-            style={{
-              backgroundImage: `url(${shelfImage})`,
-              backgroundSize: "contain",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "center",
-            }}
-          >
-            {isLoading ? (
-              <div className="flex-1 flex items-center justify-center">
-                <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : (
-              <div className="flex-1 flex flex-col justify-start px-[12%]">
-                {renderShelf(shelf1Books, 0)}
-                {renderShelf(shelf2Books, 1)}
-                {renderShelf(shelf3Books, 2)}
+          <div className="relative w-full aspect-[1.28] flex flex-col items-center">
+            <div 
+              className="w-full h-full relative flex flex-col pt-[11.5%] pb-[9%]"
+              style={{
+                backgroundImage: `url(${shelfImage})`,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center",
+              }}
+            >
+              {isLoading ? (
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col justify-start px-[12%]">
+                  {renderShelf(shelf1Books, 0)}
+                  {renderShelf(shelf2Books, 1)}
+                  {renderShelf(shelf3Books, 2)}
+                </div>
+              )}
+            </div>
+
+            {/* Navigation Overlay */}
+            {totalPages > 1 && (
+              <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-6 z-30">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-10 w-10 bg-white/90 hover:bg-white text-black rounded-full shadow-xl border-2 border-primary/20 transition-all hover:scale-110 active:scale-95"
+                  onClick={handlePrevPage}
+                  disabled={currentPage === 0}
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </Button>
+                
+                <div className="bg-white/90 backdrop-blur-md px-4 py-1.5 rounded-full shadow-xl border-2 border-primary/20">
+                  <span className="text-sm font-black text-primary flex items-center gap-1">
+                    PAGE <span className="text-lg">{currentPage + 1}</span> / {totalPages}
+                  </span>
+                </div>
+
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-10 w-10 bg-white/90 hover:bg-white text-black rounded-full shadow-xl border-2 border-primary/20 transition-all hover:scale-110 active:scale-95"
+                  onClick={handleNextPage}
+                  disabled={currentPage === totalPages - 1}
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </Button>
               </div>
             )}
           </div>
-
-          {totalPages > 1 && (
-            <div className="absolute bottom-2 left-0 right-0 flex items-center justify-center gap-4 z-10">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 bg-black/40 border-white/20 hover:bg-black/60 text-white rounded-full backdrop-blur-sm"
-                onClick={handlePrevPage}
-                disabled={currentPage === 0}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              <span className="text-sm font-bold text-white drop-shadow-md bg-black/40 px-3 py-0.5 rounded-full backdrop-blur-sm">
-                {currentPage + 1} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 bg-black/40 border-white/20 hover:bg-black/60 text-white rounded-full backdrop-blur-sm"
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages - 1}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          )}
         </div>
       </DialogContent>
     </Dialog>
