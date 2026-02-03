@@ -32,6 +32,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { UserProfileModal } from "./UserProfileModal";
 import { VirtualPetViewer } from "./VirtualPetViewer";
+import { VirtualBookshelf } from "./VirtualBookshelf";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -56,6 +57,7 @@ export function TopBar() {
   const [isReceivedKudosOpen, setIsReceivedKudosOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isVirtualPetOpen, setIsVirtualPetOpen] = useState(false);
+  const [isBookshelfOpen, setIsBookshelfOpen] = useState(false);
   const [calendarView, setCalendarView] = useState<"day" | "week" | "month">("day");
   const [showProgress, setShowProgress] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
@@ -444,6 +446,20 @@ export function TopBar() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  onClick={() => setIsBookshelfOpen(true)}
+                  data-testid="button-bookshelf"
+                  title="My Bookshelf"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground" style={{ width: '24px', height: '24px' }}>
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                    <path d="M8 7h6" />
+                    <path d="M8 11h8" />
+                  </svg>
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setIsSettingsOpen(true)}
                   data-testid="button-display-settings"
                 >
@@ -582,6 +598,11 @@ export function TopBar() {
       <VirtualPetViewer
         open={isVirtualPetOpen}
         onOpenChange={setIsVirtualPetOpen}
+      />
+
+      <VirtualBookshelf
+        open={isBookshelfOpen}
+        onOpenChange={setIsBookshelfOpen}
       />
 
       <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>

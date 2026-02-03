@@ -3175,6 +3175,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Virtual Bookshelf - returns books created by user (public) or purchased
+  app.get("/api/user/bookshelf", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const allBooks = await storage.getBooks();
+      const userBookAccess = await storage.getAllUserBookAccess(req.user.id);
+      const accessedBookIds = new Set(userBookAccess.map(a => a.bookId));
+
+      // Get books that user has created and made public, or has purchased (in book access)
+      const bookshelfBooks = allBooks.filter(book => {
+        // Books created by user that are public
+        const isOwnPublicBook = book.authorId === req.user!.id && book.isPublic;
+        // Books user has purchased (in their book access)
+        const hasPurchased = accessedBookIds.has(book.id);
+        return isOwnPublicBook || hasPurchased;
+      });
+
+      res.json(bookshelfBooks);
+    } catch (error) {
+      console.error("Bookshelf error:", error);
+      res.status(500).json({ error: "Failed to fetch bookshelf" });
+    }
+  });
+
   app.post("/api/books/:bookId/track-page", requireAuth as any, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
