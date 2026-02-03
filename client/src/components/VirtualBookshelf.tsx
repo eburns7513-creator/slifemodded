@@ -54,8 +54,8 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
 
   const renderBook = (book: Book, shelfIndex: number) => {
     const coverUrl = book.coverImages?.[0]?.url;
-    const width = "18.63%";
-    const height = "131.96%";
+    const width = "15.84%";
+    const height = "112.17%";
     
     return (
       <Tooltip key={book.id}>
@@ -126,7 +126,7 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl p-0 overflow-hidden bg-transparent border-none shadow-none" data-testid="dialog-virtual-bookshelf">
-        <div className="relative w-full max-w-[800px] mx-auto aspect-[1.28] flex flex-col items-center">
+        <div className="relative w-full max-w-[680px] mx-auto aspect-[1.28] flex flex-col items-center">
           <div className="absolute top-2 left-0 right-0 z-10 text-center px-4 pointer-events-none">
             <DialogHeader>
               <DialogTitle className="flex items-center justify-center gap-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] text-xl font-bold">
