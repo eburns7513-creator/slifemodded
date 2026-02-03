@@ -1,7 +1,7 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader, GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   Dialog,
   DialogContent,
@@ -19,21 +19,21 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const sceneRef = useRef<{
-    scene: THREE.Scene;
-    camera: THREE.PerspectiveCamera;
-    renderer: THREE.WebGLRenderer;
-    controls: OrbitControls;
-    mixer: THREE.AnimationMixer | null;
-    animationId: number;
-  } | null>(null);
+  const sceneInitialized = useRef(false);
+  const cleanupRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    if (!open || !containerRef.current) return;
-
-    const container = containerRef.current;
+  const initScene = useCallback((container: HTMLDivElement) => {
+    if (sceneInitialized.current) return;
+    
     const width = container.clientWidth;
     const height = container.clientHeight;
+    
+    // Wait for container to have dimensions
+    if (width === 0 || height === 0) {
+      return;
+    }
+    
+    sceneInitialized.current = true;
 
     // Scene
     const scene = new THREE.Scene();
@@ -84,7 +84,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     const loader = new GLTFLoader();
     loader.load(
       "/leminha_pet.glb",
-      (gltf) => {
+      (gltf: GLTF) => {
         gltf.scene.scale.set(2, 2, 2);
         gltf.scene.position.set(0, -1, 0);
         scene.add(gltf.scene);
@@ -98,7 +98,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         setIsLoading(false);
       },
       undefined,
-      (err) => {
+      (err: unknown) => {
         console.error("Error loading model:", err);
         setError("Failed to load 3D model");
         setIsLoading(false);
@@ -122,25 +122,65 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     const handleResize = () => {
       const newWidth = container.clientWidth;
       const newHeight = container.clientHeight;
-      camera.aspect = newWidth / newHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(newWidth, newHeight);
+      if (newWidth > 0 && newHeight > 0) {
+        camera.aspect = newWidth / newHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(newWidth, newHeight);
+      }
     };
-    window.addEventListener("resize", handleResize);
+    
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
-    sceneRef.current = { scene, camera, renderer, controls, mixer, animationId };
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
+    cleanupRef.current = () => {
+      resizeObserver.disconnect();
       cancelAnimationFrame(animationId);
       renderer.dispose();
       controls.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
-      sceneRef.current = null;
     };
-  }, [open]);
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      // Reset state when closing
+      if (cleanupRef.current) {
+        cleanupRef.current();
+        cleanupRef.current = null;
+      }
+      sceneInitialized.current = false;
+      setIsLoading(true);
+      setError(null);
+      return;
+    }
+
+    const container = containerRef.current;
+    if (!container) return;
+
+    // Use requestAnimationFrame to ensure container has dimensions after dialog renders
+    const initWithDelay = () => {
+      requestAnimationFrame(() => {
+        if (container.clientWidth > 0 && container.clientHeight > 0) {
+          initScene(container);
+        } else {
+          // Try again if still no dimensions
+          setTimeout(initWithDelay, 50);
+        }
+      });
+    };
+    
+    initWithDelay();
+
+    return () => {
+      if (cleanupRef.current) {
+        cleanupRef.current();
+        cleanupRef.current = null;
+      }
+      sceneInitialized.current = false;
+    };
+  }, [open, initScene]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -169,7 +209,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         </DialogHeader>
         <div 
           ref={containerRef}
-          className="flex-1 rounded-lg overflow-hidden relative"
+          className="flex-1 rounded-lg overflow-hidden relative min-h-[300px]"
           data-testid="container-virtual-pet"
         >
           {isLoading && (
