@@ -59,7 +59,7 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
         <TooltipTrigger asChild>
           <div
             className="relative cursor-pointer transition-transform hover:scale-105 hover:-translate-y-1"
-            style={{ width: "11%", height: "85%" }}
+            style={{ width: "12%", height: "85%" }}
             data-testid={`book-cover-${book.id}`}
           >
             {coverUrl ? (
@@ -99,20 +99,26 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
     );
   };
 
-  const renderShelf = (books: Book[], shelfIndex: number) => (
-    <div
-      key={shelfIndex}
-      className="relative flex items-end justify-center"
-      style={{ 
-        height: "21.5%", 
-        marginBottom: shelfIndex === 0 ? "4.5%" : shelfIndex === 1 ? "5.5%" : "0"
-      }}
-    >
-      <div className="flex justify-center items-end gap-[4%] w-full h-full pb-[1%]">
-        {books.map((book) => renderBook(book))}
+  const renderShelf = (books: Book[], shelfIndex: number) => {
+    // Positioning based on the red lines in reference image
+    const positions = [
+      { height: "23.5%", marginBottom: "4.5%" }, // Top shelf
+      { height: "23.5%", marginBottom: "5.5%" }, // Middle shelf
+      { height: "23.5%", marginBottom: "0.5%" }  // Bottom shelf
+    ];
+    
+    return (
+      <div
+        key={shelfIndex}
+        className="relative flex items-end justify-center"
+        style={positions[shelfIndex]}
+      >
+        <div className="flex justify-center items-end gap-[4%] w-full h-full pb-[1%]">
+          {books.map((book) => renderBook(book))}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -131,7 +137,7 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
           </div>
 
           <div 
-            className="w-full h-full relative flex flex-col pt-[11%] pb-[9%]"
+            className="w-full h-full relative flex flex-col pt-[11.5%] pb-[9%]"
             style={{
               backgroundImage: `url(${shelfImage})`,
               backgroundSize: "contain",
