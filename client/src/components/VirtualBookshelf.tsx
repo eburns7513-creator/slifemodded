@@ -106,9 +106,9 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
     <div
       key={shelfIndex}
       className="relative flex items-end justify-center px-10"
-      style={{ height: "140px", marginBottom: shelfIndex === 2 ? "10px" : "0" }}
+      style={{ height: "23.5%", marginBottom: "2.5%" }}
     >
-      <div className="flex justify-center items-end gap-5 pb-4 w-full h-full">
+      <div className="flex justify-center items-end gap-5 pb-2 w-full h-full">
         {books.map((book, index) => renderBook(book, index))}
       </div>
     </div>
@@ -117,21 +117,21 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl p-0 overflow-hidden bg-transparent border-none shadow-none" data-testid="dialog-virtual-bookshelf">
-        <div className="relative w-full max-w-[800px] mx-auto aspect-[4/3] flex flex-col items-center">
+        <div className="relative w-full max-w-[800px] mx-auto aspect-[1.28] flex flex-col items-center">
           <div className="absolute top-4 left-0 right-0 z-10 text-center px-4 pointer-events-none">
             <DialogHeader>
-              <DialogTitle className="flex items-center justify-center gap-2 text-white drop-shadow-md text-2xl font-bold">
+              <DialogTitle className="flex items-center justify-center gap-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] text-2xl font-bold">
                 <Library className="w-6 h-6" />
                 My Bookshelf
               </DialogTitle>
-              <DialogDescription className="text-white/90 drop-shadow-sm font-medium">
+              <DialogDescription className="text-white/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] font-medium">
                 Your collection of created and purchased books
               </DialogDescription>
             </DialogHeader>
           </div>
 
           <div 
-            className="w-full h-full relative flex flex-col pt-24 pb-12"
+            className="w-full h-full relative flex flex-col pt-[18%] pb-[8%]"
             style={{
               backgroundImage: `url(${shelfImage})`,
               backgroundSize: "contain",
@@ -150,7 +150,7 @@ export function VirtualBookshelf({ open, onOpenChange }: VirtualBookshelfProps) 
                 <p className="text-sm">Create or purchase books to add them here</p>
               </div>
             ) : (
-              <div className="flex-1 flex flex-col justify-around py-4">
+              <div className="flex-1 flex flex-col justify-between py-2 px-[8%]">
                 {renderShelf(shelf1Books, 0)}
                 {renderShelf(shelf2Books, 1)}
                 {renderShelf(shelf3Books, 2)}
