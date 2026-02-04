@@ -199,35 +199,35 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             />
           </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute -left-6 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md z-10"
-            onClick={handlePrevious}
-            data-testid="button-prev-pet"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute -right-6 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md z-10"
-            onClick={handleNext}
-            data-testid="button-next-pet"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </Button>
-
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {PETS.map((_, index) => (
-              <div
-                key={index}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  index === currentIndex ? "w-6 bg-primary" : "w-1.5 bg-primary/20"
-                }`}
-              />
-            ))}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md"
+              onClick={handlePrevious}
+              data-testid="button-prev-pet"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <div className="flex gap-1.5 px-2">
+              {PETS.map((_, index) => (
+                <div
+                  key={index}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    index === currentIndex ? "w-6 bg-primary" : "w-1.5 bg-primary/20"
+                  }`}
+                />
+              ))}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md"
+              onClick={handleNext}
+              data-testid="button-next-pet"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
           </div>
         </div>
         
@@ -263,7 +263,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             data-testid="button-adopt-pet"
           >
             <Heart className={`w-5 h-5 ${isAdopting ? 'animate-pulse' : 'fill-current'}`} />
-            {isSelected ? "Update Name" : "Adopt Me!"}
+            {isSelected ? "Update Name" : (user?.selectedPetId ? "Switch Pet" : "Adopt Me!")}
           </Button>
         </div>
       </DialogContent>
