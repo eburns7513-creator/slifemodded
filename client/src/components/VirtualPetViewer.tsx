@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, Heart, Settings2, Utensils, Smile } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Settings2, Utensils, Smile, Package } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +19,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+interface InventoryItem {
+  id: string;
+  itemId: string;
+  quantity: number;
+  name: string;
+  description: string | null;
+  itemType: string;
+  effectType: string | null;
+  effectValue: number | null;
+}
 
 interface PetData {
   pet: {
@@ -31,8 +42,10 @@ interface PetData {
     happiness: number;
     health: number;
     age: number;
+    lastFedAt: string | null;
+    lastWashedAt: string | null;
   };
-  inventory: any[];
+  inventory: InventoryItem[];
   skills: any[];
   activities: any[];
 }
@@ -177,6 +190,8 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [isAdopting, setIsAdopting] = useState(false);
   const [petName, setPetName] = useState("");
   const [isRenaming, setIsRenaming] = useState(false);
+  const [showInventory, setShowInventory] = useState(false);
+  const [applyingItem, setApplyingItem] = useState<string | null>(null);
 
   const hasAdopted = !!user?.selectedPetId;
 
@@ -244,6 +259,26 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     }
   };
 
+  const handleApplyItem = async (itemId: string, itemName: string) => {
+    try {
+      setApplyingItem(itemId);
+      await apiRequest("POST", "/api/pet/apply-item", { itemId });
+      await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+      toast({
+        title: "Item Applied!",
+        description: `${itemName} has been used on your pet.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to apply item",
+        description: "Please try again later.",
+      });
+    } finally {
+      setApplyingItem(null);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md h-auto flex flex-col p-6 overflow-visible">
@@ -254,18 +289,29 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               {hasAdopted ? `Virtual Pet - ${user.selectedPetName || currentPet.name}` : "Adopt a Pet"}
             </DialogTitle>
             {hasAdopted && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Settings2 className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setIsRenaming(true)}>
-                    Rename Pet
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex items-center gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8"
+                  onClick={() => setShowInventory(!showInventory)}
+                  data-testid="button-pet-inventory"
+                >
+                  <Package className="h-4 w-4" />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Settings2 className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setIsRenaming(true)}>
+                      Rename Pet
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             )}
           </div>
           <DialogDescription className="sr-only">
@@ -342,6 +388,54 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               icon={<Smile className="w-4 h-4" />}
               color="text-yellow-500"
             />
+          </div>
+        )}
+
+        {hasAdopted && showInventory && (
+          <div className="mt-4 border rounded-lg p-3 bg-muted/30">
+            <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+              <Package className="w-4 h-4" />
+              Inventory
+            </h4>
+            {petData?.inventory && petData.inventory.length > 0 ? (
+              <div className="space-y-2">
+                {petData.inventory.map((item) => (
+                  <div 
+                    key={item.id} 
+                    className="flex items-center justify-between bg-background rounded-md p-2 border"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-center w-8 h-8 rounded bg-primary/10">
+                        {item.itemType === 'Food' ? (
+                          <Utensils className="w-4 h-4 text-orange-500" />
+                        ) : (
+                          <Smile className="w-4 h-4 text-blue-500" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.itemType} • Qty: {item.quantity}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleApplyItem(item.itemId, item.name)}
+                      disabled={applyingItem === item.itemId}
+                      data-testid={`button-apply-item-${item.itemId}`}
+                    >
+                      {applyingItem === item.itemId ? "Using..." : "Use"}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-2">
+                No items in inventory
+              </p>
+            )}
           </div>
         )}
         

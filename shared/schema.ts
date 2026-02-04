@@ -842,6 +842,8 @@ export const petManagement = pgTable("pet_management", {
   happiness: integer("happiness").notNull().default(50), // 0-50 scale (50 = fully happy)
   health: integer("health").notNull().default(100), // 0-100 scale (combined hunger + happiness)
   age: integer("age").notNull().default(0), // Age in days
+  lastFedAt: timestamp("last_fed_at"), // Last time pet was fed
+  lastWashedAt: timestamp("last_washed_at"), // Last time pet was washed
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

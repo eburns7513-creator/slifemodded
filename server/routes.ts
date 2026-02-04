@@ -482,7 +482,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Create new pet management entry
         // Hunger and happiness are 0-50 scale (50 = full)
         // Health is the combined score (hunger + happiness = max 100)
-        await getDb().insert(petManagement).values({
+        const now = new Date();
+        const [newPet] = await getDb().insert(petManagement).values({
           childUserId: userId,
           petId,
           petName: petName || null,
@@ -490,8 +491,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           hunger: 50,
           happiness: 50,
           health: 100,
-          age: 0
-        });
+          age: 0,
+          lastFedAt: now,
+          lastWashedAt: now
+        }).returning();
+
+        // Give starter items: 2 Pellet Packs and 2 Pet Shampoo
+        await getDb().insert(petItemAssociation).values([
+          { petId: newPet.id, itemId: 'pellet-packs', quantity: 2 },
+          { petId: newPet.id, itemId: 'pet-shampoo', quantity: 2 }
+        ]).onConflictDoNothing();
       }
 
       res.json({ success: true });
@@ -516,7 +525,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "No pet found for this user" });
       }
 
-      const pet = petData[0];
+      let pet = petData[0];
+
+      // Check for stat decay based on 24-hour feeding/washing requirement
+      const now = new Date();
+      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+      let needsUpdate = false;
+      const updateData: Record<string, any> = {};
+
+      // Calculate hunger decay (not fed in 24 hours = -10 per 24-hour period)
+      if (pet.lastFedAt) {
+        const hoursSinceLastFed = (now.getTime() - new Date(pet.lastFedAt).getTime()) / TWENTY_FOUR_HOURS;
+        const decayPeriods = Math.floor(hoursSinceLastFed);
+        if (decayPeriods > 0) {
+          const hungerDecay = decayPeriods * 10;
+          const newHunger = Math.max(0, pet.hunger - hungerDecay);
+          if (newHunger !== pet.hunger) {
+            updateData.hunger = newHunger;
+            updateData.lastFedAt = new Date(new Date(pet.lastFedAt).getTime() + decayPeriods * TWENTY_FOUR_HOURS);
+            needsUpdate = true;
+          }
+        }
+      }
+
+      // Calculate happiness decay (not washed in 24 hours = -10 per 24-hour period)
+      if (pet.lastWashedAt) {
+        const hoursSinceLastWashed = (now.getTime() - new Date(pet.lastWashedAt).getTime()) / TWENTY_FOUR_HOURS;
+        const decayPeriods = Math.floor(hoursSinceLastWashed);
+        if (decayPeriods > 0) {
+          const happinessDecay = decayPeriods * 10;
+          const newHappiness = Math.max(0, pet.happiness - happinessDecay);
+          if (newHappiness !== pet.happiness) {
+            updateData.happiness = newHappiness;
+            updateData.lastWashedAt = new Date(new Date(pet.lastWashedAt).getTime() + decayPeriods * TWENTY_FOUR_HOURS);
+            needsUpdate = true;
+          }
+        }
+      }
+
+      // Apply decay updates if needed
+      if (needsUpdate) {
+        updateData.updatedAt = now;
+        await getDb().update(petManagement)
+          .set(updateData)
+          .where(eq(petManagement.id, pet.id));
+        
+        // Refetch updated pet data
+        const updatedPetData = await getDb().select()
+          .from(petManagement)
+          .where(eq(petManagement.id, pet.id))
+          .limit(1);
+        pet = updatedPetData[0];
+      }
 
       // Get pet's item inventory
       const inventory = await getDb().select({
@@ -688,19 +748,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         itemId
       });
 
-      // Apply item effect to pet stats
-      const updateData: Record<string, number> = {};
+      // Apply item effect to pet stats (max 50 for hunger/happiness)
+      const now = new Date();
+      const updateData: Record<string, any> = { updatedAt: now };
+      
       if (itemDetails.effectType && itemDetails.effectValue) {
+        const maxValue = itemDetails.effectType === 'health' ? 100 : 50;
         const currentValue = pet[itemDetails.effectType as keyof typeof pet] as number || 0;
-        const newValue = Math.min(100, currentValue + itemDetails.effectValue);
+        const newValue = Math.min(maxValue, currentValue + itemDetails.effectValue);
         updateData[itemDetails.effectType] = newValue;
+        
+        // Update last fed/washed time based on item type
+        if (itemDetails.itemType === 'Food') {
+          updateData.lastFedAt = now;
+        } else if (itemDetails.itemType === 'Washing') {
+          updateData.lastWashedAt = now;
+        }
       }
 
-      if (Object.keys(updateData).length > 0) {
-        await getDb().update(petManagement)
-          .set({ ...updateData, updatedAt: new Date() })
-          .where(eq(petManagement.id, pet.id));
-      }
+      await getDb().update(petManagement)
+        .set(updateData)
+        .where(eq(petManagement.id, pet.id));
 
       res.json({ success: true, remainingQuantity: newQuantity, appliedEffect: itemDetails.effectType });
     } catch (error) {
