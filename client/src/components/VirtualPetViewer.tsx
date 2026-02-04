@@ -391,7 +391,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300"
             />
             {showShowerAnimation && (
-              <div className="absolute top-4 right-4 pointer-events-none z-30">
+              <div className="absolute top-[9px] right-[9px] pointer-events-none z-30">
                 <img 
                   src="/shower.gif" 
                   alt="Shower" 
