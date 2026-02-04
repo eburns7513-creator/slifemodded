@@ -395,7 +395,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 <img 
                   src="/shower.gif" 
                   alt="Shower" 
-                  className="w-20 h-20 object-contain"
+                  className="w-48 h-48 object-contain"
                 />
               </div>
             )}
