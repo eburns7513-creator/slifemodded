@@ -82,7 +82,7 @@ import monkeyGif from "/monkey_pet.gif";
 import rabbitGif from "/rabbit_pet.gif";
 import owlGif from "/owl_pet.gif";
 import leminhaDirty from "/leminha_dirty.png";
-import monkeyDirty from "/monkey_dirty.png";
+import monkeyDirty from "/monkey_dirty.gif";
 import rabbitDirty from "/rabbit_dirty.png";
 import owlDirty from "/owl_dirty.png";
 
