@@ -193,6 +193,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [showInventory, setShowInventory] = useState(false);
   const [applyingItem, setApplyingItem] = useState<string | null>(null);
   const [showShowerAnimation, setShowShowerAnimation] = useState(false);
+  const [showEatingAnimation, setShowEatingAnimation] = useState(false);
 
   const hasAdopted = !!user?.selectedPetId;
 
@@ -269,6 +270,9 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
       if (itemType === 'Washing') {
         setShowShowerAnimation(true);
         setTimeout(() => setShowShowerAnimation(false), 5000);
+      } else if (itemType === 'Food') {
+        setShowEatingAnimation(true);
+        setTimeout(() => setShowEatingAnimation(false), 5000);
       }
 
       toast({
@@ -396,6 +400,15 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                   src="/shower.gif" 
                   alt="Shower" 
                   className="w-48 h-48 object-contain"
+                />
+              </div>
+            )}
+            {showEatingAnimation && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+                <img 
+                  src="/eating.gif" 
+                  alt="Eating" 
+                  className="w-40 h-40 object-contain mt-20"
                 />
               </div>
             )}
