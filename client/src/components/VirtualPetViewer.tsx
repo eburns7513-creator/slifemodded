@@ -290,15 +290,69 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             </DialogTitle>
             {hasAdopted && (
               <div className="flex items-center gap-1">
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8"
-                  onClick={() => setShowInventory(!showInventory)}
-                  data-testid="button-pet-inventory"
-                >
-                  <Package className="h-4 w-4" />
-                </Button>
+                <DropdownMenu open={showInventory} onOpenChange={setShowInventory}>
+                  <DropdownMenuTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8"
+                      data-testid="button-pet-inventory"
+                    >
+                      <Package className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64">
+                    <div className="p-2">
+                      <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        <Package className="w-4 h-4" />
+                        Inventory
+                      </h4>
+                      {petData?.inventory && petData.inventory.length > 0 ? (
+                        <div className="space-y-2">
+                          {petData.inventory.map((item) => (
+                            <div 
+                              key={item.id} 
+                              className="flex items-center justify-between bg-muted/50 rounded-md p-2"
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center justify-center w-6 h-6 rounded bg-primary/10">
+                                  {item.itemType === 'Food' ? (
+                                    <Utensils className="w-3 h-3 text-orange-500" />
+                                  ) : (
+                                    <Smile className="w-3 h-3 text-blue-500" />
+                                  )}
+                                </div>
+                                <div>
+                                  <p className="text-xs font-medium">{item.name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    Qty: {item.quantity}
+                                  </p>
+                                </div>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-6 text-xs px-2"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  handleApplyItem(item.itemId, item.name);
+                                }}
+                                disabled={applyingItem === item.itemId}
+                                data-testid={`button-apply-item-${item.itemId}`}
+                              >
+                                {applyingItem === item.itemId ? "..." : "Use"}
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground text-center py-2">
+                          No items in inventory
+                        </p>
+                      )}
+                    </div>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -391,53 +445,6 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           </div>
         )}
 
-        {hasAdopted && showInventory && (
-          <div className="mt-4 border rounded-lg p-3 bg-muted/30">
-            <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
-              <Package className="w-4 h-4" />
-              Inventory
-            </h4>
-            {petData?.inventory && petData.inventory.length > 0 ? (
-              <div className="space-y-2">
-                {petData.inventory.map((item) => (
-                  <div 
-                    key={item.id} 
-                    className="flex items-center justify-between bg-background rounded-md p-2 border"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center justify-center w-8 h-8 rounded bg-primary/10">
-                        {item.itemType === 'Food' ? (
-                          <Utensils className="w-4 h-4 text-orange-500" />
-                        ) : (
-                          <Smile className="w-4 h-4 text-blue-500" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.itemType} • Qty: {item.quantity}
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleApplyItem(item.itemId, item.name)}
-                      disabled={applyingItem === item.itemId}
-                      data-testid={`button-apply-item-${item.itemId}`}
-                    >
-                      {applyingItem === item.itemId ? "Using..." : "Use"}
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground text-center py-2">
-                No items in inventory
-              </p>
-            )}
-          </div>
-        )}
         
         <div className="mt-1 text-center space-y-4">
           <div className="space-y-1">
