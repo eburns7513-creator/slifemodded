@@ -425,30 +425,32 @@ export function TopBar() {
                   </Button>
                 )}
 
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsVirtualPetOpen(true)}
-                  data-testid="button-virtual-pet"
-                  title={user?.selectedPetId ? "Virtual Pet" : "Adopt a Pet"}
-                  className="relative group"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cn("text-muted-foreground transition-colors", !user?.selectedPetId && "text-primary animate-pulse")} style={{ width: '24px', height: '24px' }}>
-                    <circle cx="12" cy="9" r="6" />
-                    <ellipse cx="12" cy="20" rx="8" ry="4" />
-                    <circle cx="10" cy="8" r="1" fill="currentColor" />
-                    <circle cx="14" cy="8" r="1" fill="currentColor" />
-                    <path d="M10 11 C10 12, 14 12, 14 11" />
-                    <path d="M6 5 L4 2" />
-                    <path d="M18 5 L20 2" />
-                  </svg>
-                  {!user?.selectedPetId && (
-                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
-                    </span>
-                  )}
-                </Button>
+                {user?.parentUserId && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsVirtualPetOpen(true)}
+                    data-testid="button-virtual-pet"
+                    title={user?.selectedPetId ? "Virtual Pet" : "Adopt a Pet"}
+                    className="relative group"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cn("text-muted-foreground transition-colors", !user?.selectedPetId && "text-primary animate-pulse")} style={{ width: '24px', height: '24px' }}>
+                      <circle cx="12" cy="9" r="6" />
+                      <ellipse cx="12" cy="20" rx="8" ry="4" />
+                      <circle cx="10" cy="8" r="1" fill="currentColor" />
+                      <circle cx="14" cy="8" r="1" fill="currentColor" />
+                      <path d="M10 11 C10 12, 14 12, 14 11" />
+                      <path d="M6 5 L4 2" />
+                      <path d="M18 5 L20 2" />
+                    </svg>
+                    {!user?.selectedPetId && (
+                      <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+                      </span>
+                    )}
+                  </Button>
+                )}
 
                 <Button
                   variant="ghost"

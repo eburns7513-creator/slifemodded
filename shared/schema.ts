@@ -16,6 +16,7 @@ export const users = pgTable("users", {
   messagingEnabled: boolean("messaging_enabled").notNull().default(true), // Global messaging toggle for parents, default enabled
   purchasesEnabled: boolean("purchases_enabled").notNull().default(true), // Global purchases toggle for parents, default enabled
   selectedPetId: text("selected_pet_id"), // ID of the pet the user has adopted
+  selectedPetName: text("selected_pet_name"), // Name given to the adopted pet
   parentUserId: varchar("parent_user_id"),
   classroomAccountId: varchar("classroom_account_id"), // Links child to a classroom account (separate from family/team account)
   activeParentContext: text("active_parent_context"), // "family" | "classroom" - which parent context the child is currently using

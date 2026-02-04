@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,10 +7,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import leminhaGif from "/leminha_pet.gif";
 import monkeyGif from "/monkey_pet.gif";
-
 import rabbitGif from "/rabbit_pet.gif";
 import owlGif from "/owl_pet.gif";
 
@@ -116,8 +119,27 @@ const PETS = [
 ];
 
 export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isAdopting, setIsAdopting] = useState(false);
+  const [petName, setPetName] = useState("");
+  
+  // Set initial pet and name based on user's selection
+  useEffect(() => {
+    if (open) {
+      if (user?.selectedPetId) {
+        const index = PETS.findIndex(p => p.id === user.selectedPetId);
+        if (index !== -1) {
+          setCurrentIndex(index);
+        }
+      }
+      setPetName(user?.selectedPetName || "");
+    }
+  }, [open, user?.selectedPetId, user?.selectedPetName]);
+
   const currentPet = PETS[currentIndex];
+  const isSelected = user?.selectedPetId === currentPet.id;
 
   const handlePrevious = () => {
     setCurrentIndex((prev) => (prev === 0 ? PETS.length - 1 : prev - 1));
@@ -127,16 +149,43 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     setCurrentIndex((prev) => (prev === PETS.length - 1 ? 0 : prev + 1));
   };
 
+  const handleAdopt = async () => {
+    try {
+      setIsAdopting(true);
+      await apiRequest("POST", "/api/user/pet", { 
+        petId: currentPet.id,
+        petName: petName.trim() || null
+      });
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      toast({
+        title: user?.selectedPetId === currentPet.id ? "Pet Updated!" : "Pet Adopted!",
+        description: petName.trim() 
+          ? `You have named your pet ${petName.trim()}.` 
+          : `You have successfully adopted ${currentPet.name}.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to adopt pet",
+        description: "Please try again later.",
+      });
+    } finally {
+      setIsAdopting(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md h-auto flex flex-col p-6 overflow-visible">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {currentPet.icon}
-            Virtual Pet - {currentPet.name}
+            {user?.selectedPetId ? `Virtual Pet - ${user.selectedPetName || currentPet.name}` : "Adopt a Pet"}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Interactive view of your virtual pet {currentPet.name}.
+            {user?.selectedPetId 
+              ? `Interactive view of your virtual pet ${user.selectedPetName || currentPet.name}.`
+              : "Choose a friendly pet to join you on your reading adventure."}
           </DialogDescription>
         </DialogHeader>
         
@@ -182,11 +231,40 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           </div>
         </div>
         
-        <div className="mt-6 text-center space-y-2">
-          <p className="text-lg font-bold text-primary">{currentPet.status}</p>
-          <p className="text-sm text-muted-foreground">
-            {currentPet.description}
-          </p>
+        <div className="mt-6 text-center space-y-4">
+          <div className="space-y-2">
+            <p className="text-lg font-bold text-primary">
+              {isSelected 
+                ? (user?.selectedPetName ? `${user.selectedPetName} is happy to see you!` : currentPet.status)
+                : `Meet ${currentPet.name}!`}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {currentPet.description}
+            </p>
+          </div>
+
+          <div className="space-y-2 text-left">
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">
+              Give your pet a name
+            </label>
+            <Input
+              placeholder={`Enter a name for your ${currentPet.name.toLowerCase()}...`}
+              value={petName}
+              onChange={(e) => setPetName(e.target.value)}
+              className="text-center font-bold text-lg"
+              data-testid="input-pet-name"
+            />
+          </div>
+
+          <Button 
+            className="w-full gap-2 py-6 text-lg font-bold"
+            onClick={handleAdopt}
+            disabled={isAdopting}
+            data-testid="button-adopt-pet"
+          >
+            <Heart className={`w-5 h-5 ${isAdopting ? 'animate-pulse' : 'fill-current'}`} />
+            {isSelected ? "Update Name" : (user?.selectedPetId ? "Switch Pet" : "Adopt Me!")}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

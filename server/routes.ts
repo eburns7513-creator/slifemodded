@@ -414,6 +414,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       bookCreatorEnabled: user.bookCreatorEnabled,
       purchasesEnabled: user.purchasesEnabled,
       selectedPetId: user.selectedPetId,
+      selectedPetName: user.selectedPetName,
       parentUserId: user.parentUserId,
       classroomAccountId: user.classroomAccountId,
       activeParentContext: user.activeParentContext,
@@ -427,13 +428,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/user/pet", requireAuth as any, async (req: AuthRequest, res) => {
     try {
-      const { petId } = req.body;
+      const { petId, petName } = req.body;
       if (!petId) {
         return res.status(400).json({ error: "Pet ID is required" });
       }
 
       await getDb().update(users)
-        .set({ selectedPetId: petId })
+        .set({ 
+          selectedPetId: petId,
+          selectedPetName: petName || null
+        })
         .where(eq(users.id, req.user!.id));
 
       res.json({ success: true });
