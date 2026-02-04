@@ -40,6 +40,7 @@ import {
   messageReadStatus,
   messages,
   insertScheduledMeetingSchema,
+  petManagement,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -434,12 +435,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Pet ID is required" });
       }
 
+      const userId = req.user!.id;
+      
+      // Map pet IDs to pet types
+      const petTypeMap: Record<string, string> = {
+        leminha: "porcupine",
+        momo: "monkey",
+        bunbun: "bunny",
+        oliver: "owl"
+      };
+      const petType = petTypeMap[petId] || petId;
+
+      // Update user's selected pet
       await getDb().update(users)
         .set({ 
           selectedPetId: petId,
           selectedPetName: petName || null
         })
-        .where(eq(users.id, req.user!.id));
+        .where(eq(users.id, userId));
+
+      // Check if pet management entry exists for this child
+      const existingPet = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (existingPet.length > 0) {
+        // Update existing pet management entry
+        await getDb().update(petManagement)
+          .set({
+            petId,
+            petName: petName || null,
+            petType,
+            updatedAt: new Date()
+          })
+          .where(eq(petManagement.childUserId, userId));
+      } else {
+        // Create new pet management entry
+        await getDb().insert(petManagement).values({
+          childUserId: userId,
+          petId,
+          petName: petName || null,
+          petType,
+          hunger: 100,
+          happiness: 100,
+          health: 100,
+          age: 0
+        });
+      }
 
       res.json({ success: true });
     } catch (error) {
