@@ -69,7 +69,7 @@ function StatMeter({ label, value, maxValue, icon, color }: {
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div 
             className={`h-full rounded-full transition-all duration-300 ${color.replace('text-', 'bg-')}`}
-            style={{ width: `${percentage}%` }}
+            style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
           />
         </div>
       </div>
