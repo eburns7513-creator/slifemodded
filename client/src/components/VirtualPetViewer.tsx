@@ -81,6 +81,10 @@ import leminhaGif from "/leminha_pet.gif";
 import monkeyGif from "/monkey_pet.gif";
 import rabbitGif from "/rabbit_pet.gif";
 import owlGif from "/owl_pet.gif";
+import leminhaDirty from "/leminha_dirty.png";
+import monkeyDirty from "/monkey_dirty.png";
+import rabbitDirty from "/rabbit_dirty.png";
+import owlDirty from "/owl_dirty.png";
 
 interface VirtualPetViewerProps {
   open: boolean;
@@ -94,6 +98,7 @@ const PETS = [
     description: "A friendly porcupine who loves stories.",
     status: "Leminha is happy to see you!",
     image: leminhaGif,
+    dirtyImage: leminhaDirty,
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -117,6 +122,7 @@ const PETS = [
     description: "A playful monkey who swings through the trees.",
     status: "Momo is ready for an adventure!",
     image: monkeyGif,
+    dirtyImage: monkeyDirty,
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -140,6 +146,7 @@ const PETS = [
     description: "A gentle rabbit with very long ears.",
     status: "Bunbun is listening closely!",
     image: rabbitGif,
+    dirtyImage: rabbitDirty,
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -163,6 +170,7 @@ const PETS = [
     description: "A wise owl who knows many forest secrets.",
     status: "Oliver is watching over the forest!",
     image: owlGif,
+    dirtyImage: owlDirty,
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -392,7 +400,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           <div className="rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner min-h-[300px] relative">
             <img 
               key={currentPet.id}
-              src={currentPet.image} 
+              src={hasAdopted && happiness < 50 ? (currentPet as any).dirtyImage : currentPet.image} 
               alt={`${currentPet.name} the Pet`} 
               className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300"
             />
