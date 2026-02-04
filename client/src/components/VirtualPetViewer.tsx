@@ -202,7 +202,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           <Button
             variant="ghost"
             size="icon"
-            className="absolute left-2 top-1/2 -translate-y-1/2 bg-background/50 backdrop-blur-sm hover:bg-background/80 rounded-full shadow-md z-10"
+            className="absolute -left-6 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md z-10"
             onClick={handlePrevious}
             data-testid="button-prev-pet"
           >
@@ -212,7 +212,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           <Button
             variant="ghost"
             size="icon"
-            className="absolute right-2 top-1/2 -translate-y-1/2 bg-background/50 backdrop-blur-sm hover:bg-background/80 rounded-full shadow-md z-10"
+            className="absolute -right-6 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md z-10"
             onClick={handleNext}
             data-testid="button-next-pet"
           >
@@ -263,7 +263,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             data-testid="button-adopt-pet"
           >
             <Heart className={`w-5 h-5 ${isAdopting ? 'animate-pulse' : 'fill-current'}`} />
-            {isSelected ? "Update Name" : (user?.selectedPetId ? "Switch Pet" : "Adopt Me!")}
+            {isSelected ? "Update Name" : "Adopt Me!"}
           </Button>
         </div>
       </DialogContent>
