@@ -433,7 +433,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         <div className="relative mt-4 group">
           <div className="rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner min-h-[300px] relative">
             {currentPet.id === 'momo' && hunger < 50 && (
-              <div className="absolute top-[-34px] right-[15px] pointer-events-none z-0">
+              <div className="absolute top-[-30px] right-[20px] pointer-events-none z-0">
                 <img 
                   src="/thinking_banana.png" 
                   alt="Hungry for banana" 
