@@ -822,3 +822,150 @@ export const apiUsage = pgTable("api_usage", {
 export const insertApiUsageSchema = createInsertSchema(apiUsage).omit({ id: true, createdAt: true });
 export type InsertApiUsage = z.infer<typeof insertApiUsageSchema>;
 export type ApiUsage = typeof apiUsage.$inferSelect;
+
+// ============================================
+// PET CARETAKING SYSTEM TABLES
+// ============================================
+
+// Pet type enum for validation
+export const petTypes = ["owl", "porcupine", "monkey", "bunny"] as const;
+export type PetType = typeof petTypes[number];
+
+// Pet Management table - parent table created when child adopts a pet
+export const petManagement = pgTable("pet_management", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  childUserId: varchar("child_user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  petId: varchar("pet_id").notNull(), // ID of the pet type (leminha, momo, bunbun, oliver)
+  petName: text("pet_name"),
+  petType: text("pet_type").notNull(), // owl | porcupine | monkey | bunny
+  hunger: integer("hunger").notNull().default(100), // 0-100 scale
+  happiness: integer("happiness").notNull().default(100), // 0-100 scale
+  health: integer("health").notNull().default(100), // 0-100 scale
+  age: integer("age").notNull().default(0), // Age in days
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertPetManagementSchema = createInsertSchema(petManagement).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertPetManagement = z.infer<typeof insertPetManagementSchema>;
+export type PetManagement = typeof petManagement.$inferSelect;
+
+// Pet Items table - general inventory of available items
+export const petItems = pgTable("pet_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  imageUrl: text("image_url"),
+  itemType: text("item_type").notNull(), // food | toy | medicine | etc
+  effectType: text("effect_type"), // hunger | happiness | health
+  effectValue: integer("effect_value"), // How much it affects the stat
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertPetItemSchema = createInsertSchema(petItems).omit({ id: true, createdAt: true });
+export type InsertPetItem = z.infer<typeof insertPetItemSchema>;
+export type PetItem = typeof petItems.$inferSelect;
+
+// Pet Skills table - general skills that can be associated to pets
+export const petSkills = pgTable("pet_skills", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  imageUrl: text("image_url"),
+  skillCategory: text("skill_category"), // trick | ability | etc
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertPetSkillSchema = createInsertSchema(petSkills).omit({ id: true, createdAt: true });
+export type InsertPetSkill = z.infer<typeof insertPetSkillSchema>;
+export type PetSkill = typeof petSkills.$inferSelect;
+
+// Pet Activities table - general activities that can be associated to pets
+export const petActivities = pgTable("pet_activities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  imageUrl: text("image_url"),
+  activityType: text("activity_type"), // play | exercise | rest | etc
+  duration: integer("duration"), // Duration in minutes
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertPetActivitySchema = createInsertSchema(petActivities).omit({ id: true, createdAt: true });
+export type InsertPetActivity = z.infer<typeof insertPetActivitySchema>;
+export type PetActivity = typeof petActivities.$inferSelect;
+
+// Pet Accessories table - general accessories for pets
+export const petAccessories = pgTable("pet_accessories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  imageUrl: text("image_url"),
+  accessoryType: text("accessory_type"), // hat | collar | outfit | etc
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertPetAccessorySchema = createInsertSchema(petAccessories).omit({ id: true, createdAt: true });
+export type InsertPetAccessory = z.infer<typeof insertPetAccessorySchema>;
+export type PetAccessory = typeof petAccessories.$inferSelect;
+
+// Pet Item Association table - links pets to their inventory of items
+export const petItemAssociation = pgTable("pet_item_association", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  petId: varchar("pet_id").notNull().references(() => petManagement.id, { onDelete: 'cascade' }),
+  itemId: varchar("item_id").notNull().references(() => petItems.id, { onDelete: 'cascade' }),
+  quantity: integer("quantity").notNull().default(1),
+  acquiredAt: timestamp("acquired_at").notNull().defaultNow(),
+}, (table) => ({
+  petItemUnique: unique().on(table.petId, table.itemId),
+}));
+
+export const insertPetItemAssociationSchema = createInsertSchema(petItemAssociation).omit({ id: true, acquiredAt: true });
+export type InsertPetItemAssociation = z.infer<typeof insertPetItemAssociationSchema>;
+export type PetItemAssociation = typeof petItemAssociation.$inferSelect;
+
+// Pet Skill Association table - links pets to their learned skills
+export const petSkillAssociation = pgTable("pet_skill_association", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  petId: varchar("pet_id").notNull().references(() => petManagement.id, { onDelete: 'cascade' }),
+  skillId: varchar("skill_id").notNull().references(() => petSkills.id, { onDelete: 'cascade' }),
+  proficiency: integer("proficiency").notNull().default(0), // 0-100 skill level
+  learnedAt: timestamp("learned_at").notNull().defaultNow(),
+}, (table) => ({
+  petSkillUnique: unique().on(table.petId, table.skillId),
+}));
+
+export const insertPetSkillAssociationSchema = createInsertSchema(petSkillAssociation).omit({ id: true, learnedAt: true });
+export type InsertPetSkillAssociation = z.infer<typeof insertPetSkillAssociationSchema>;
+export type PetSkillAssociation = typeof petSkillAssociation.$inferSelect;
+
+// Pet Activity Association table - links pets to their available activities
+export const petActivityAssociation = pgTable("pet_activity_association", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  petId: varchar("pet_id").notNull().references(() => petManagement.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").notNull().references(() => petActivities.id, { onDelete: 'cascade' }),
+  timesCompleted: integer("times_completed").notNull().default(0),
+  lastCompletedAt: timestamp("last_completed_at"),
+  unlockedAt: timestamp("unlocked_at").notNull().defaultNow(),
+}, (table) => ({
+  petActivityUnique: unique().on(table.petId, table.activityId),
+}));
+
+export const insertPetActivityAssociationSchema = createInsertSchema(petActivityAssociation).omit({ id: true, unlockedAt: true });
+export type InsertPetActivityAssociation = z.infer<typeof insertPetActivityAssociationSchema>;
+export type PetActivityAssociation = typeof petActivityAssociation.$inferSelect;
+
+// Pet Applied Items table - items currently applied/equipped to pet
+export const petAppliedItems = pgTable("pet_applied_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  petId: varchar("pet_id").notNull().references(() => petManagement.id, { onDelete: 'cascade' }),
+  accessoryId: varchar("accessory_id").notNull().references(() => petAccessories.id, { onDelete: 'cascade' }),
+  slot: text("slot"), // hat | collar | outfit | etc - to prevent multiple items in same slot
+  appliedAt: timestamp("applied_at").notNull().defaultNow(),
+}, (table) => ({
+  petSlotUnique: unique().on(table.petId, table.slot),
+}));
+
+export const insertPetAppliedItemSchema = createInsertSchema(petAppliedItems).omit({ id: true, appliedAt: true });
+export type InsertPetAppliedItem = z.infer<typeof insertPetAppliedItemSchema>;
+export type PetAppliedItem = typeof petAppliedItems.$inferSelect;

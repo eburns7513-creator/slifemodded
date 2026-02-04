@@ -31,6 +31,16 @@ The application features a custom theme system differentiating between a child-f
 - **Synchronized Video Reading**: Real-time collaborative reading sessions via Whereby integration. Features include synchronized page turning controlled by the meeting creator, narration locking for all participants, and automatic invitation messaging.
 - **Parental Controls**: Toggles for purchases and messaging are available in parent settings.
 - **Shopping Cart**: Consolidated view for parents while maintaining individual child carts, with smart deletion logic.
+- **Virtual Pet System**: Complete pet caretaking system for child accounts with adoption, naming, and management features. Database structure includes:
+  - `pet_management`: Parent table storing pet instance data (child_user_id, pet_id, pet_name, pet_type, hunger, happiness, health, age)
+  - `pet_items`: General inventory of available items (food, toys, medicine)
+  - `pet_skills`: General skills that pets can learn
+  - `pet_activities`: General activities pets can perform
+  - `pet_accessories`: Accessories/cosmetics for pets
+  - `pet_item_association`: Links pets to their owned items
+  - `pet_skill_association`: Links pets to their learned skills
+  - `pet_activity_association`: Links pets to their available activities
+  - `pet_applied_items`: Tracks currently equipped accessories on pets
 
 ## External Dependencies
 
