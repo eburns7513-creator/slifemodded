@@ -50,12 +50,13 @@ interface PetData {
   activities: any[];
 }
 
-function StatMeter({ label, value, maxValue, icon, color }: { 
+function StatMeter({ label, value, maxValue, icon, color, onAdjust }: { 
   label: string; 
   value: number; 
   maxValue: number; 
   icon: React.ReactNode;
   color: string;
+  onAdjust?: (amount: number) => void;
 }) {
   const percentage = (value / maxValue) * 100;
   return (
@@ -63,7 +64,27 @@ function StatMeter({ label, value, maxValue, icon, color }: {
       <div className={`${color}`}>{icon}</div>
       <div className="flex-1">
         <div className="flex justify-between text-xs mb-1">
-          <span className="font-medium">{label}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{label}</span>
+            {onAdjust && (
+              <div className="flex items-center gap-1">
+                <button 
+                  onClick={() => onAdjust(-5)}
+                  className="hover:text-primary transition-colors px-1"
+                  title="Decrease"
+                >
+                  -
+                </button>
+                <button 
+                  onClick={() => onAdjust(5)}
+                  className="hover:text-primary transition-colors px-1"
+                  title="Increase"
+                >
+                  +
+                </button>
+              </div>
+            )}
+          </div>
           <span className="text-muted-foreground">{value}/{maxValue}</span>
         </div>
         <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -300,6 +321,19 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     }
   };
 
+  const handleAdjustStat = async (stat: 'hunger' | 'happiness', amount: number) => {
+    try {
+      await apiRequest("PATCH", "/api/pet/stats", { stat, amount });
+      await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to adjust stat",
+        description: "Please try again later.",
+      });
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md h-auto flex flex-col p-6 overflow-visible">
@@ -473,6 +507,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               maxValue={50} 
               icon={<Utensils className="w-4 h-4" />}
               color="text-orange-500"
+              onAdjust={(amount) => handleAdjustStat('hunger', amount)}
             />
             <StatMeter 
               label="Happiness" 
@@ -480,6 +515,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               maxValue={50} 
               icon={<Smile className="w-4 h-4" />}
               color="text-yellow-500"
+              onAdjust={(amount) => handleAdjustStat('happiness', amount)}
             />
           </div>
         )}

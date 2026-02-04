@@ -649,6 +649,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test route to adjust pet stats
+  app.patch("/api/pet/stats", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { stat, amount } = req.body;
+
+      if (!['hunger', 'happiness'].includes(stat)) {
+        return res.status(400).json({ error: "Invalid stat" });
+      }
+
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found" });
+      }
+
+      const pet = petData[0];
+      const currentValue = pet[stat as 'hunger' | 'happiness'];
+      const newValue = Math.min(50, Math.max(0, currentValue + amount));
+
+      await getDb().update(petManagement)
+        .set({ [stat]: newValue, updatedAt: new Date() })
+        .where(eq(petManagement.id, pet.id));
+
+      res.json({ success: true, newValue });
+    } catch (error) {
+      console.error("Failed to adjust pet stat:", error);
+      res.status(500).json({ error: "Failed to adjust pet stat" });
+    }
+  });
+
   // Get available skills
   app.get("/api/pet/skills", async (req, res) => {
     try {
