@@ -231,8 +231,8 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           </div>
         </div>
         
-        <div className="mt-6 text-center space-y-4">
-          <div className="space-y-2">
+        <div className="mt-1 text-center space-y-4">
+          <div className="space-y-1">
             <p className="text-lg font-bold text-primary">
               {isSelected 
                 ? (user?.selectedPetName ? `${user.selectedPetName} is happy to see you!` : currentPet.status)
@@ -243,7 +243,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             </p>
           </div>
 
-          <div className="space-y-2 text-left">
+          <div className="space-y-1 text-left">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">
               Give your pet a name
             </label>
@@ -251,13 +251,13 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               placeholder={`Enter a name for your ${currentPet.name.toLowerCase()}...`}
               value={petName}
               onChange={(e) => setPetName(e.target.value)}
-              className="text-center font-bold text-lg"
+              className="text-center font-bold text-lg h-10"
               data-testid="input-pet-name"
             />
           </div>
 
           <Button 
-            className="w-full gap-2 py-6 text-lg font-bold"
+            className="w-full gap-2 py-4 h-12 text-lg font-bold"
             onClick={handleAdopt}
             disabled={isAdopting}
             data-testid="button-adopt-pet"

@@ -16,6 +16,7 @@ import { sql, and, eq, gte, lt, inArray } from "drizzle-orm";
 import AdmZip from "adm-zip";
 import { GoogleGenAI, Type } from "@google/genai";
 import {
+  users,
   insertBookSchema,
   insertSectionSchema,
   insertSectionPageSchema,
