@@ -8,10 +8,17 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Settings2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 import leminhaGif from "/leminha_pet.gif";
 import monkeyGif from "/monkey_pet.gif";
 import rabbitGif from "/rabbit_pet.gif";
@@ -124,6 +131,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAdopting, setIsAdopting] = useState(false);
   const [petName, setPetName] = useState("");
+  const [isRenaming, setIsRenaming] = useState(false);
   
   // Set initial pet and name based on user's selection
   useEffect(() => {
@@ -135,17 +143,20 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         }
       }
       setPetName(user?.selectedPetName || "");
+      setIsRenaming(false);
     }
   }, [open, user?.selectedPetId, user?.selectedPetName]);
 
   const currentPet = PETS[currentIndex];
-  const isSelected = user?.selectedPetId === currentPet.id;
+  const hasAdopted = !!user?.selectedPetId;
 
   const handlePrevious = () => {
+    if (hasAdopted) return;
     setCurrentIndex((prev) => (prev === 0 ? PETS.length - 1 : prev - 1));
   };
 
   const handleNext = () => {
+    if (hasAdopted) return;
     setCurrentIndex((prev) => (prev === PETS.length - 1 ? 0 : prev + 1));
   };
 
@@ -163,6 +174,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
           ? `You have named your pet ${petName.trim()}.` 
           : `You have successfully adopted ${currentPet.name}.`,
       });
+      setIsRenaming(false);
     } catch (error) {
       toast({
         variant: "destructive",
@@ -178,12 +190,28 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md h-auto flex flex-col p-6 overflow-visible">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {currentPet.icon}
-            {user?.selectedPetId ? `Virtual Pet - ${user.selectedPetName || currentPet.name}` : "Adopt a Pet"}
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="flex items-center gap-2">
+              {currentPet.icon}
+              {hasAdopted ? `Virtual Pet - ${user.selectedPetName || currentPet.name}` : "Adopt a Pet"}
+            </DialogTitle>
+            {hasAdopted && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Settings2 className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setIsRenaming(true)}>
+                    Rename Pet
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
           <DialogDescription className="sr-only">
-            {user?.selectedPetId 
+            {hasAdopted 
               ? `Interactive view of your virtual pet ${user.selectedPetName || currentPet.name}.`
               : "Choose a friendly pet to join you on your reading adventure."}
           </DialogDescription>
@@ -199,42 +227,44 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             />
           </div>
 
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md"
-              onClick={handlePrevious}
-              data-testid="button-prev-pet"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <div className="flex gap-1.5 px-2">
-              {PETS.map((_, index) => (
-                <div
-                  key={index}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    index === currentIndex ? "w-6 bg-primary" : "w-1.5 bg-primary/20"
-                  }`}
-                />
-              ))}
+          {!hasAdopted && (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md"
+                onClick={handlePrevious}
+                data-testid="button-prev-pet"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <div className="flex gap-1.5 px-2">
+                {PETS.map((_, index) => (
+                  <div
+                    key={index}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      index === currentIndex ? "w-6 bg-primary" : "w-1.5 bg-primary/20"
+                    }`}
+                  />
+                ))}
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md"
+                onClick={handleNext}
+                data-testid="button-next-pet"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background rounded-full shadow-md"
-              onClick={handleNext}
-              data-testid="button-next-pet"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
+          )}
         </div>
         
         <div className="mt-1 text-center space-y-4">
           <div className="space-y-1">
             <p className="text-lg font-bold text-primary">
-              {isSelected 
+              {hasAdopted 
                 ? (user?.selectedPetName ? `${user.selectedPetName} is happy to see you!` : currentPet.status)
                 : `Meet ${currentPet.name}!`}
             </p>
@@ -243,28 +273,32 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             </p>
           </div>
 
-          <div className="space-y-1 text-left">
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">
-              Give your pet a name
-            </label>
-            <Input
-              placeholder={`Enter a name for your ${currentPet.name.toLowerCase()}...`}
-              value={petName}
-              onChange={(e) => setPetName(e.target.value)}
-              className="text-center font-bold text-lg h-10"
-              data-testid="input-pet-name"
-            />
-          </div>
+          {(isRenaming || !hasAdopted) && (
+            <div className="space-y-1 text-left">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">
+                Give your pet a name
+              </label>
+              <Input
+                placeholder={`Enter a name for your ${currentPet.name.toLowerCase()}...`}
+                value={petName}
+                onChange={(e) => setPetName(e.target.value)}
+                className="text-center font-bold text-lg h-10"
+                data-testid="input-pet-name"
+              />
+            </div>
+          )}
 
-          <Button 
-            className="w-full gap-2 py-4 h-12 text-lg font-bold"
-            onClick={handleAdopt}
-            disabled={isAdopting}
-            data-testid="button-adopt-pet"
-          >
-            <Heart className={`w-5 h-5 ${isAdopting ? 'animate-pulse' : 'fill-current'}`} />
-            {isSelected ? "Update Name" : (user?.selectedPetId ? "Switch Pet" : "Adopt Me!")}
-          </Button>
+          {(isRenaming || !hasAdopted) && (
+            <Button 
+              className="w-full gap-2 py-4 h-12 text-lg font-bold"
+              onClick={handleAdopt}
+              disabled={isAdopting}
+              data-testid="button-adopt-pet"
+            >
+              <Heart className={`w-5 h-5 ${isAdopting ? 'animate-pulse' : 'fill-current'}`} />
+              {hasAdopted ? "Update Name" : "Adopt Me!"}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>
