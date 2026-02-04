@@ -413,6 +413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       userType: user.userType,
       bookCreatorEnabled: user.bookCreatorEnabled,
       purchasesEnabled: user.purchasesEnabled,
+      selectedPetId: user.selectedPetId,
       parentUserId: user.parentUserId,
       classroomAccountId: user.classroomAccountId,
       activeParentContext: user.activeParentContext,
@@ -422,6 +423,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       copyrightInfo: user.copyrightInfo,
       preferredLanguage: user.preferredLanguage
     });
+  });
+
+  app.post("/api/user/pet", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { petId } = req.body;
+      if (!petId) {
+        return res.status(400).json({ error: "Pet ID is required" });
+      }
+
+      await getDb().update(users)
+        .set({ selectedPetId: petId })
+        .where(eq(users.id, req.user!.id));
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to update pet selection:", error);
+      res.status(500).json({ error: "Failed to update pet selection" });
+    }
   });
 
   app.patch("/api/auth/profile", async (req, res) => {

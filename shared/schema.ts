@@ -15,6 +15,7 @@ export const users = pgTable("users", {
   bookCreatorEnabled: boolean("book_creator_enabled").notNull().default(false), // Controls access to book creator features
   messagingEnabled: boolean("messaging_enabled").notNull().default(true), // Global messaging toggle for parents, default enabled
   purchasesEnabled: boolean("purchases_enabled").notNull().default(true), // Global purchases toggle for parents, default enabled
+  selectedPetId: text("selected_pet_id"), // ID of the pet the user has adopted
   parentUserId: varchar("parent_user_id"),
   classroomAccountId: varchar("classroom_account_id"), // Links child to a classroom account (separate from family/team account)
   activeParentContext: text("active_parent_context"), // "family" | "classroom" - which parent context the child is currently using
