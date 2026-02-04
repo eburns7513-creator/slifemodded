@@ -457,7 +457,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               </div>
             )}
             {currentPet.id === 'momo' && hunger < 50 && (
-              <div className="absolute top-[0px] right-[20px] pointer-events-none z-20">
+              <div className="absolute top-[-10px] right-[15px] pointer-events-none z-20">
                 <img 
                   src="/thinking_banana.png" 
                   alt="Hungry for banana" 
