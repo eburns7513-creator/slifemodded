@@ -432,11 +432,20 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         
         <div className="relative mt-4 group">
           <div className="rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner min-h-[300px] relative">
+            {currentPet.id === 'momo' && hunger < 50 && (
+              <div className="absolute top-[-24px] right-[15px] pointer-events-none z-0">
+                <img 
+                  src="/thinking_banana.png" 
+                  alt="Hungry for banana" 
+                  className="w-40 h-40 scale-x-[-1]"
+                />
+              </div>
+            )}
             <img 
               key={currentPet.id}
               src={hasAdopted && happiness < 50 ? (currentPet as any).dirtyImage : currentPet.image} 
               alt={`${currentPet.name} the Pet`} 
-              className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300"
+              className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300 relative z-10"
             />
             {showShowerAnimation && (
               <div className="absolute top-[9px] right-[9px] pointer-events-none z-30">
@@ -453,15 +462,6 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                   src="/eating.gif" 
                   alt="Eating" 
                   className="w-40 h-40 object-contain mt-20"
-                />
-              </div>
-            )}
-            {currentPet.id === 'momo' && hunger < 50 && (
-              <div className="absolute top-[-10px] right-[15px] pointer-events-none z-20">
-                <img 
-                  src="/thinking_banana.png" 
-                  alt="Hungry for banana" 
-                  className="w-40 h-40 scale-x-[-1]"
                 />
               </div>
             )}
