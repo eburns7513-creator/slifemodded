@@ -275,6 +275,8 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         setTimeout(() => setShowEatingAnimation(false), 5000);
       }
 
+      setShowInventory(false);
+
       toast({
         title: "Item Applied!",
         description: `${itemName} has been used on your pet.`,
