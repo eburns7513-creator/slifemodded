@@ -41,6 +41,14 @@ import {
   messages,
   insertScheduledMeetingSchema,
   petManagement,
+  petItems,
+  petSkills,
+  petActivities,
+  petAccessories,
+  petItemAssociation,
+  petSkillAssociation,
+  petActivityAssociation,
+  petAppliedItems,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -488,6 +496,341 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to update pet selection:", error);
       res.status(500).json({ error: "Failed to update pet selection" });
+    }
+  });
+
+  // Get pet data including inventory, skills, activities
+  app.get("/api/pet/data", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      
+      // Get pet management entry
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found for this user" });
+      }
+
+      const pet = petData[0];
+
+      // Get pet's item inventory
+      const inventory = await getDb().select({
+        id: petItemAssociation.id,
+        itemId: petItemAssociation.itemId,
+        quantity: petItemAssociation.quantity,
+        acquiredAt: petItemAssociation.acquiredAt,
+        name: petItems.name,
+        description: petItems.description,
+        imageUrl: petItems.imageUrl,
+        cost: petItems.cost,
+        itemType: petItems.itemType,
+        effectType: petItems.effectType,
+        effectValue: petItems.effectValue,
+      })
+        .from(petItemAssociation)
+        .innerJoin(petItems, eq(petItemAssociation.itemId, petItems.id))
+        .where(eq(petItemAssociation.petId, pet.id));
+
+      // Get pet's skills
+      const skills = await getDb().select({
+        id: petSkillAssociation.id,
+        skillId: petSkillAssociation.skillId,
+        proficiency: petSkillAssociation.proficiency,
+        learnedAt: petSkillAssociation.learnedAt,
+        name: petSkills.name,
+        description: petSkills.description,
+        imageUrl: petSkills.imageUrl,
+        petLevelRequired: petSkills.petLevelRequired,
+      })
+        .from(petSkillAssociation)
+        .innerJoin(petSkills, eq(petSkillAssociation.skillId, petSkills.id))
+        .where(eq(petSkillAssociation.petId, pet.id));
+
+      // Get pet's activity history
+      const activities = await getDb().select({
+        id: petActivityAssociation.id,
+        activityId: petActivityAssociation.activityId,
+        timesCompleted: petActivityAssociation.timesCompleted,
+        dateApplied: petActivityAssociation.dateApplied,
+        name: petActivities.name,
+        description: petActivities.description,
+        imageUrl: petActivities.imageUrl,
+        activityType: petActivities.activityType,
+      })
+        .from(petActivityAssociation)
+        .innerJoin(petActivities, eq(petActivityAssociation.activityId, petActivities.id))
+        .where(eq(petActivityAssociation.petId, pet.id));
+
+      res.json({
+        pet,
+        inventory,
+        skills,
+        activities
+      });
+    } catch (error) {
+      console.error("Failed to fetch pet data:", error);
+      res.status(500).json({ error: "Failed to fetch pet data" });
+    }
+  });
+
+  // Get available items for purchase
+  app.get("/api/pet/items", async (req, res) => {
+    try {
+      const items = await getDb().select().from(petItems);
+      res.json(items);
+    } catch (error) {
+      console.error("Failed to fetch pet items:", error);
+      res.status(500).json({ error: "Failed to fetch pet items" });
+    }
+  });
+
+  // Get available skills
+  app.get("/api/pet/skills", async (req, res) => {
+    try {
+      const skills = await getDb().select().from(petSkills);
+      res.json(skills);
+    } catch (error) {
+      console.error("Failed to fetch pet skills:", error);
+      res.status(500).json({ error: "Failed to fetch pet skills" });
+    }
+  });
+
+  // Get available activities
+  app.get("/api/pet/activities", async (req, res) => {
+    try {
+      const activities = await getDb().select().from(petActivities);
+      res.json(activities);
+    } catch (error) {
+      console.error("Failed to fetch pet activities:", error);
+      res.status(500).json({ error: "Failed to fetch pet activities" });
+    }
+  });
+
+  // Get available accessories
+  app.get("/api/pet/accessories", async (req, res) => {
+    try {
+      const accessories = await getDb().select().from(petAccessories);
+      res.json(accessories);
+    } catch (error) {
+      console.error("Failed to fetch pet accessories:", error);
+      res.status(500).json({ error: "Failed to fetch pet accessories" });
+    }
+  });
+
+  // Apply an item from inventory (reduces count)
+  app.post("/api/pet/apply-item", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { itemId } = req.body;
+      if (!itemId) {
+        return res.status(400).json({ error: "Item ID is required" });
+      }
+
+      const userId = req.user!.id;
+
+      // Get pet management entry
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found for this user" });
+      }
+
+      const pet = petData[0];
+
+      // Check if pet has this item in inventory
+      const inventoryItem = await getDb().select()
+        .from(petItemAssociation)
+        .where(and(
+          eq(petItemAssociation.petId, pet.id),
+          eq(petItemAssociation.itemId, itemId)
+        ))
+        .limit(1);
+
+      if (inventoryItem.length === 0 || inventoryItem[0].quantity <= 0) {
+        return res.status(400).json({ error: "Item not in inventory or out of stock" });
+      }
+
+      // Get item details for effect application
+      const item = await getDb().select()
+        .from(petItems)
+        .where(eq(petItems.id, itemId))
+        .limit(1);
+
+      if (item.length === 0) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+
+      const itemDetails = item[0];
+
+      // Reduce item count in inventory
+      const newQuantity = inventoryItem[0].quantity - 1;
+      if (newQuantity <= 0) {
+        // Remove the association if quantity becomes 0
+        await getDb().delete(petItemAssociation)
+          .where(eq(petItemAssociation.id, inventoryItem[0].id));
+      } else {
+        // Update quantity
+        await getDb().update(petItemAssociation)
+          .set({ quantity: newQuantity })
+          .where(eq(petItemAssociation.id, inventoryItem[0].id));
+      }
+
+      // Record the item application
+      await getDb().insert(petAppliedItems).values({
+        petId: pet.id,
+        itemId
+      });
+
+      // Apply item effect to pet stats
+      const updateData: Record<string, number> = {};
+      if (itemDetails.effectType && itemDetails.effectValue) {
+        const currentValue = pet[itemDetails.effectType as keyof typeof pet] as number || 0;
+        const newValue = Math.min(100, currentValue + itemDetails.effectValue);
+        updateData[itemDetails.effectType] = newValue;
+      }
+
+      if (Object.keys(updateData).length > 0) {
+        await getDb().update(petManagement)
+          .set({ ...updateData, updatedAt: new Date() })
+          .where(eq(petManagement.id, pet.id));
+      }
+
+      res.json({ success: true, remainingQuantity: newQuantity, appliedEffect: itemDetails.effectType });
+    } catch (error) {
+      console.error("Failed to apply item:", error);
+      res.status(500).json({ error: "Failed to apply item" });
+    }
+  });
+
+  // Perform an activity
+  app.post("/api/pet/perform-activity", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { activityId } = req.body;
+      if (!activityId) {
+        return res.status(400).json({ error: "Activity ID is required" });
+      }
+
+      const userId = req.user!.id;
+
+      // Get pet management entry
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found for this user" });
+      }
+
+      const pet = petData[0];
+
+      // Check if activity exists
+      const activity = await getDb().select()
+        .from(petActivities)
+        .where(eq(petActivities.id, activityId))
+        .limit(1);
+
+      if (activity.length === 0) {
+        return res.status(404).json({ error: "Activity not found" });
+      }
+
+      // Check if pet has existing activity association
+      const existingAssoc = await getDb().select()
+        .from(petActivityAssociation)
+        .where(and(
+          eq(petActivityAssociation.petId, pet.id),
+          eq(petActivityAssociation.activityId, activityId)
+        ))
+        .limit(1);
+
+      if (existingAssoc.length > 0) {
+        // Update times completed
+        await getDb().update(petActivityAssociation)
+          .set({
+            timesCompleted: existingAssoc[0].timesCompleted + 1,
+            dateApplied: new Date()
+          })
+          .where(eq(petActivityAssociation.id, existingAssoc[0].id));
+      } else {
+        // Create new activity association
+        await getDb().insert(petActivityAssociation).values({
+          petId: pet.id,
+          activityId,
+          timesCompleted: 1
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to perform activity:", error);
+      res.status(500).json({ error: "Failed to perform activity" });
+    }
+  });
+
+  // Add item to pet inventory (for purchases/rewards)
+  app.post("/api/pet/add-item", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const { itemId, quantity = 1 } = req.body;
+      if (!itemId) {
+        return res.status(400).json({ error: "Item ID is required" });
+      }
+
+      const userId = req.user!.id;
+
+      // Get pet management entry
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found for this user" });
+      }
+
+      const pet = petData[0];
+
+      // Check if item exists
+      const item = await getDb().select()
+        .from(petItems)
+        .where(eq(petItems.id, itemId))
+        .limit(1);
+
+      if (item.length === 0) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+
+      // Check if pet already has this item
+      const existingItem = await getDb().select()
+        .from(petItemAssociation)
+        .where(and(
+          eq(petItemAssociation.petId, pet.id),
+          eq(petItemAssociation.itemId, itemId)
+        ))
+        .limit(1);
+
+      if (existingItem.length > 0) {
+        // Update quantity
+        await getDb().update(petItemAssociation)
+          .set({ quantity: existingItem[0].quantity + quantity })
+          .where(eq(petItemAssociation.id, existingItem[0].id));
+      } else {
+        // Create new item association
+        await getDb().insert(petItemAssociation).values({
+          petId: pet.id,
+          itemId,
+          quantity
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to add item:", error);
+      res.status(500).json({ error: "Failed to add item" });
     }
   });
 
