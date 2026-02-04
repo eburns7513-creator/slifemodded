@@ -68,7 +68,7 @@ function StatMeter({ label, value, maxValue, icon, color }: {
         </div>
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div 
-            className={`h-full rounded-full transition-all duration-300 ${color.replace('text-', 'bg-')}`}
+            className={`h-full rounded-full transition-all duration-300 bg-yellow-500`}
             style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
           />
         </div>
@@ -391,11 +391,11 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300"
             />
             {showShowerAnimation && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+              <div className="absolute top-4 right-4 pointer-events-none z-30">
                 <img 
                   src="/shower.gif" 
                   alt="Shower" 
-                  className="w-full h-full object-contain scale-125"
+                  className="w-20 h-20 object-contain"
                 />
               </div>
             )}
