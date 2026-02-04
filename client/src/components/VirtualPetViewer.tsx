@@ -456,6 +456,15 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 />
               </div>
             )}
+            {currentPet.id === 'momo' && hunger < 50 && (
+              <div className="absolute top-[20px] right-[40px] pointer-events-none z-20">
+                <img 
+                  src="/thinking_banana.png" 
+                  alt="Hungry for banana" 
+                  className="w-16 h-16 scale-x-[-1]"
+                />
+              </div>
+            )}
           </div>
 
           {!hasAdopted && (
