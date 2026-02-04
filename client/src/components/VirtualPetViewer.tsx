@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -5,52 +6,161 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import petGif from "/leminha_pet.gif";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import leminhaGif from "/leminha_pet.gif";
+import monkeyGif from "/monkey_pet.gif";
+
+import rabbitGif from "/rabbit_pet.gif";
 
 interface VirtualPetViewerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+const PETS = [
+  {
+    id: "leminha",
+    name: "Leminha",
+    description: "A friendly porcupine who loves stories.",
+    status: "Leminha is happy to see you!",
+    image: leminhaGif,
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="w-5 h-5"
+      >
+        <circle cx="12" cy="9" r="6" />
+        <ellipse cx="12" cy="20" rx="8" ry="4" />
+        <circle cx="10" cy="8" r="1" fill="currentColor" />
+        <circle cx="14" cy="8" r="1" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    id: "momo",
+    name: "Momo",
+    description: "A playful monkey who swings through the trees.",
+    status: "Momo is ready for an adventure!",
+    image: monkeyGif,
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="w-5 h-5"
+      >
+        <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+        <path d="M8 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
+        <path d="M16 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
+        <path d="M9 15c.5 1 1.5 1.5 3 1.5s2.5-.5 3-1.5" />
+      </svg>
+    ),
+  },
+  {
+    id: "bunbun",
+    name: "Bunbun",
+    description: "A gentle rabbit with very long ears.",
+    status: "Bunbun is listening closely!",
+    image: rabbitGif,
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="w-5 h-5"
+      >
+        <path d="M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0" />
+        <path d="M11 8V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v5" />
+        <path d="M13 8V3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v5" />
+        <path d="M7 15c0 3 2 5 5 5s5-2 5-5" />
+      </svg>
+    ),
+  },
+];
+
 export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const currentPet = PETS[currentIndex];
+
+  const handlePrevious = () => {
+    setCurrentIndex((prev) => (prev === 0 ? PETS.length - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev === PETS.length - 1 ? 0 : prev + 1));
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md h-auto flex flex-col p-6">
+      <DialogContent className="max-w-md h-auto flex flex-col p-6 overflow-visible">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-5 h-5"
-            >
-              <circle cx="12" cy="9" r="6" />
-              <ellipse cx="12" cy="20" rx="8" ry="4" />
-              <circle cx="10" cy="8" r="1" fill="currentColor" />
-              <circle cx="14" cy="8" r="1" fill="currentColor" />
-            </svg>
-            Virtual Pet - Leminha
+            {currentPet.icon}
+            Virtual Pet - {currentPet.name}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Interactive view of your virtual pet porcupine.
+            Interactive view of your virtual pet {currentPet.name}.
           </DialogDescription>
         </DialogHeader>
         
-        <div className="mt-4 rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner">
-          <img 
-            src={petGif} 
-            alt="Leminha the Porcupine" 
-            className="w-full h-auto max-w-[250px] pixelated drop-shadow-2xl"
-          />
+        <div className="relative mt-4 group">
+          <div className="rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner min-h-[300px]">
+            <img 
+              key={currentPet.id}
+              src={currentPet.image} 
+              alt={`${currentPet.name} the Pet`} 
+              className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300"
+            />
+          </div>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute left-2 top-1/2 -translate-y-1/2 bg-background/50 backdrop-blur-sm hover:bg-background/80 rounded-full shadow-md z-10"
+            onClick={handlePrevious}
+            data-testid="button-prev-pet"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-2 top-1/2 -translate-y-1/2 bg-background/50 backdrop-blur-sm hover:bg-background/80 rounded-full shadow-md z-10"
+            onClick={handleNext}
+            data-testid="button-next-pet"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </Button>
+
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+            {PETS.map((_, index) => (
+              <div
+                key={index}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  index === currentIndex ? "w-6 bg-primary" : "w-1.5 bg-primary/20"
+                }`}
+              />
+            ))}
+          </div>
         </div>
         
         <div className="mt-6 text-center space-y-2">
-          <p className="text-lg font-bold text-primary">Leminha is happy to see you!</p>
+          <p className="text-lg font-bold text-primary">{currentPet.status}</p>
           <p className="text-sm text-muted-foreground">
-            A friendly porcupine who loves stories.
+            {currentPet.description}
           </p>
         </div>
       </DialogContent>
