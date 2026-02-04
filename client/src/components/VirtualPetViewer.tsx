@@ -58,14 +58,14 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     controls.update();
 
     // Lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
     scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
     directionalLight.position.set(5, 5, 5);
     scene.add(directionalLight);
 
-    const pointLight = new THREE.PointLight(0xffffff, 0.5);
+    const pointLight = new THREE.PointLight(0xffffff, 0.8);
     pointLight.position.set(-5, 5, -5);
     scene.add(pointLight);
 
@@ -82,14 +82,32 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
 
     // Load model
     const loader = new GLTFLoader();
+    const modelUrl = "/leminha_pet.glb";
+    console.log("Starting model load from:", modelUrl);
     loader.load(
-      "/leminha_pet.glb",
+      modelUrl,
       (gltf: GLTF) => {
-        gltf.scene.scale.set(2, 2, 2);
-        gltf.scene.position.set(0, -1, 0);
+        console.log("Model loaded successfully", gltf);
+        
+        // Compute bounding box to center and scale model
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        
+        // Reset position
+        gltf.scene.position.x += (gltf.scene.position.x - center.x);
+        gltf.scene.position.y += (gltf.scene.position.y - center.y);
+        gltf.scene.position.z += (gltf.scene.position.z - center.z);
+        
+        // Scale to fit
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2 / maxDim;
+        gltf.scene.scale.set(scale, scale, scale);
+        
         scene.add(gltf.scene);
 
         if (gltf.animations && gltf.animations.length > 0) {
+          console.log("Found animations:", gltf.animations.length);
           mixer = new THREE.AnimationMixer(gltf.scene);
           const action = mixer.clipAction(gltf.animations[0]);
           action.play();
@@ -97,10 +115,16 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
 
         setIsLoading(false);
       },
-      undefined,
-      (err: unknown) => {
+      (xhr) => {
+        if (xhr.total > 0) {
+          console.log(`Loading progress: ${(xhr.loaded / xhr.total * 100).toFixed(2)}%`);
+        } else {
+          console.log(`Loading progress: ${xhr.loaded} bytes`);
+        }
+      },
+      (err: any) => {
         console.error("Error loading model:", err);
-        setError("Failed to load 3D model");
+        setError(`Failed to load 3D model: ${err?.message || "Unknown error"}`);
         setIsLoading(false);
       }
     );
