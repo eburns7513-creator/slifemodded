@@ -8,16 +8,61 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, Heart, Settings2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Settings2, Utensils, Smile } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+interface PetData {
+  pet: {
+    id: string;
+    childUserId: string;
+    petId: string;
+    petName: string | null;
+    petType: string;
+    hunger: number;
+    happiness: number;
+    health: number;
+    age: number;
+  };
+  inventory: any[];
+  skills: any[];
+  activities: any[];
+}
+
+function StatMeter({ label, value, maxValue, icon, color }: { 
+  label: string; 
+  value: number; 
+  maxValue: number; 
+  icon: React.ReactNode;
+  color: string;
+}) {
+  const percentage = (value / maxValue) * 100;
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`${color}`}>{icon}</div>
+      <div className="flex-1">
+        <div className="flex justify-between text-xs mb-1">
+          <span className="font-medium">{label}</span>
+          <span className="text-muted-foreground">{value}/{maxValue}</span>
+        </div>
+        <div className="h-2 bg-muted rounded-full overflow-hidden">
+          <div 
+            className={`h-full rounded-full transition-all duration-300 ${color.replace('text-', 'bg-')}`}
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 import leminhaGif from "/leminha_pet.gif";
 import monkeyGif from "/monkey_pet.gif";
@@ -132,6 +177,14 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [isAdopting, setIsAdopting] = useState(false);
   const [petName, setPetName] = useState("");
   const [isRenaming, setIsRenaming] = useState(false);
+
+  const hasAdopted = !!user?.selectedPetId;
+
+  // Fetch pet data when modal is open and pet is adopted
+  const { data: petData } = useQuery<PetData>({
+    queryKey: ["/api/pet/data"],
+    enabled: open && hasAdopted,
+  });
   
   // Set initial pet and name based on user's selection
   useEffect(() => {
@@ -148,7 +201,11 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   }, [open, user?.selectedPetId, user?.selectedPetName]);
 
   const currentPet = PETS[currentIndex];
-  const hasAdopted = !!user?.selectedPetId;
+  
+  // Calculate health as combined hunger + happiness
+  const hunger = petData?.pet?.hunger ?? 50;
+  const happiness = petData?.pet?.happiness ?? 50;
+  const health = hunger + happiness; // Combined score, max 100
 
   const handlePrevious = () => {
     if (hasAdopted) return;
@@ -168,6 +225,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         petName: petName.trim() || null
       });
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
       toast({
         title: user?.selectedPetId === currentPet.id ? "Pet Updated!" : "Pet Adopted!",
         description: petName.trim() 
@@ -260,6 +318,32 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
             </div>
           )}
         </div>
+
+        {hasAdopted && (
+          <div className="mt-4 space-y-2 px-2">
+            <StatMeter 
+              label="Health" 
+              value={health} 
+              maxValue={100} 
+              icon={<Heart className="w-4 h-4" />}
+              color="text-red-500"
+            />
+            <StatMeter 
+              label="Hunger" 
+              value={hunger} 
+              maxValue={50} 
+              icon={<Utensils className="w-4 h-4" />}
+              color="text-orange-500"
+            />
+            <StatMeter 
+              label="Happiness" 
+              value={happiness} 
+              maxValue={50} 
+              icon={<Smile className="w-4 h-4" />}
+              color="text-yellow-500"
+            />
+          </div>
+        )}
         
         <div className="mt-1 text-center space-y-4">
           <div className="space-y-1">

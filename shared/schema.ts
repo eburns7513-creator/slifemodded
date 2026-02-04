@@ -838,9 +838,9 @@ export const petManagement = pgTable("pet_management", {
   petId: varchar("pet_id").notNull(), // ID of the pet type (leminha, momo, bunbun, oliver)
   petName: text("pet_name"),
   petType: text("pet_type").notNull(), // owl | porcupine | monkey | bunny
-  hunger: integer("hunger").notNull().default(100), // 0-100 scale
-  happiness: integer("happiness").notNull().default(100), // 0-100 scale
-  health: integer("health").notNull().default(100), // 0-100 scale
+  hunger: integer("hunger").notNull().default(50), // 0-50 scale (50 = fully fed)
+  happiness: integer("happiness").notNull().default(50), // 0-50 scale (50 = fully happy)
+  health: integer("health").notNull().default(100), // 0-100 scale (combined hunger + happiness)
   age: integer("age").notNull().default(0), // Age in days
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

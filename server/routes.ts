@@ -480,13 +480,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .where(eq(petManagement.childUserId, userId));
       } else {
         // Create new pet management entry
+        // Hunger and happiness are 0-50 scale (50 = full)
+        // Health is the combined score (hunger + happiness = max 100)
         await getDb().insert(petManagement).values({
           childUserId: userId,
           petId,
           petName: petName || null,
           petType,
-          hunger: 100,
-          happiness: 100,
+          hunger: 50,
+          happiness: 50,
           health: 100,
           age: 0
         });
