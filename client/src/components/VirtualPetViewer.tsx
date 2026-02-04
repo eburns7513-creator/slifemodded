@@ -12,6 +12,7 @@ import leminhaGif from "/leminha_pet.gif";
 import monkeyGif from "/monkey_pet.gif";
 
 import rabbitGif from "/rabbit_pet.gif";
+import owlGif from "/owl_pet.gif";
 
 interface VirtualPetViewerProps {
   open: boolean;
@@ -85,6 +86,30 @@ const PETS = [
         <path d="M11 8V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v5" />
         <path d="M13 8V3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v5" />
         <path d="M7 15c0 3 2 5 5 5s5-2 5-5" />
+      </svg>
+    ),
+  },
+  {
+    id: "oliver",
+    name: "Oliver",
+    description: "A wise owl who knows many forest secrets.",
+    status: "Oliver is watching over the forest!",
+    image: owlGif,
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="w-5 h-5"
+      >
+        <path d="M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+        <path d="M7 11c0 2 1.5 4 5 4s5-2 5-4" />
+        <path d="M8 5.5 5 3" />
+        <path d="M16 5.5 19 3" />
+        <path d="M12 21c-5 0-9-4-9-9s4-9 9-9 9 4 9 9-4 9-9 9Z" />
       </svg>
     ),
   },
