@@ -192,6 +192,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [isRenaming, setIsRenaming] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
   const [applyingItem, setApplyingItem] = useState<string | null>(null);
+  const [showShowerAnimation, setShowShowerAnimation] = useState(false);
 
   const hasAdopted = !!user?.selectedPetId;
 
@@ -259,11 +260,17 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     }
   };
 
-  const handleApplyItem = async (itemId: string, itemName: string) => {
+  const handleApplyItem = async (itemId: string, itemName: string, itemType: string) => {
     try {
       setApplyingItem(itemId);
       await apiRequest("POST", "/api/pet/apply-item", { itemId });
       await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+      
+      if (itemType === 'Washing') {
+        setShowShowerAnimation(true);
+        setTimeout(() => setShowShowerAnimation(false), 5000);
+      }
+
       toast({
         title: "Item Applied!",
         description: `${itemName} has been used on your pet.`,
@@ -335,7 +342,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                                 className="h-6 text-xs px-2"
                                 onClick={(e) => {
                                   e.preventDefault();
-                                  handleApplyItem(item.itemId, item.name);
+                                  handleApplyItem(item.itemId, item.name, item.itemType);
                                 }}
                                 disabled={applyingItem === item.itemId}
                                 data-testid={`button-apply-item-${item.itemId}`}
@@ -376,13 +383,22 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         </DialogHeader>
         
         <div className="relative mt-4 group">
-          <div className="rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner min-h-[300px]">
+          <div className="rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-green-100 dark:from-sky-900/30 dark:to-green-900/30 p-8 flex items-center justify-center border-2 border-primary/10 shadow-inner min-h-[300px] relative">
             <img 
               key={currentPet.id}
               src={currentPet.image} 
               alt={`${currentPet.name} the Pet`} 
               className="w-full h-auto max-w-[200px] pixelated drop-shadow-2xl animate-in fade-in zoom-in duration-300"
             />
+            {showShowerAnimation && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+                <img 
+                  src="/shower.gif" 
+                  alt="Shower" 
+                  className="w-full h-full object-contain scale-125"
+                />
+              </div>
+            )}
           </div>
 
           {!hasAdopted && (
