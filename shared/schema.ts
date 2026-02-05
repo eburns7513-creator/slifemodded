@@ -840,10 +840,12 @@ export const petManagement = pgTable("pet_management", {
   petType: text("pet_type").notNull(), // owl | porcupine | monkey | bunny
   hunger: integer("hunger").notNull().default(50), // 0-50 scale (50 = fully fed)
   happiness: integer("happiness").notNull().default(50), // 0-50 scale (50 = fully happy)
+  entertainment: integer("entertainment").notNull().default(50), // 0-50 scale (50 = fully entertained)
   health: integer("health").notNull().default(100), // 0-100 scale (combined hunger + happiness)
   age: integer("age").notNull().default(0), // Age in days
   lastFedAt: timestamp("last_fed_at"), // Last time pet was fed
   lastWashedAt: timestamp("last_washed_at"), // Last time pet was washed
+  lastWalkedAt: timestamp("last_walked_at"), // Last time pet was walked
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -890,8 +892,9 @@ export const petActivities = pgTable("pet_activities", {
   name: text("name").notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
-  activityType: text("activity_type").notNull(), // General | Play
+  activityType: text("activity_type").notNull(), // General | Play | Walk
   duration: integer("duration"), // Duration in minutes
+  entertainmentPoints: integer("entertainment_points").default(0), // Points awarded for entertainment
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

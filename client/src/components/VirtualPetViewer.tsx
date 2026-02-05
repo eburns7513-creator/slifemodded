@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, Heart, Settings2, Utensils, Smile, Package } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Settings2, Utensils, Smile, Package, Footprints } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -40,10 +40,12 @@ interface PetData {
     petType: string;
     hunger: number;
     happiness: number;
+    entertainment: number;
     health: number;
     age: number;
     lastFedAt: string | null;
     lastWashedAt: string | null;
+    lastWalkedAt: string | null;
   };
   inventory: InventoryItem[];
   skills: any[];
@@ -251,6 +253,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   // Calculate health as combined hunger + happiness
   const hunger = petData?.pet?.hunger ?? 50;
   const happiness = petData?.pet?.happiness ?? 50;
+  const entertainment = petData?.pet?.entertainment ?? 50;
   const health = hunger + happiness; // Combined score, max 100
 
   const handlePrevious = () => {
@@ -321,7 +324,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     }
   };
 
-  const handleAdjustStat = async (stat: 'hunger' | 'happiness', amount: number) => {
+  const handleAdjustStat = async (stat: 'hunger' | 'happiness' | 'entertainment', amount: number) => {
     try {
       await apiRequest("PATCH", "/api/pet/stats", { stat, amount });
       await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
@@ -331,6 +334,29 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         title: "Failed to adjust stat",
         description: "Please try again later.",
       });
+    }
+  };
+
+  const [isWalking, setIsWalking] = useState(false);
+
+  const handleWalk = async () => {
+    try {
+      setIsWalking(true);
+      await apiRequest("POST", "/api/pet/walk", {});
+      await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+      setShowInventory(false);
+      toast({
+        title: "Walk Complete!",
+        description: `${user?.selectedPetName || currentPet.name} enjoyed the walk!`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to walk pet",
+        description: "Please try again later.",
+      });
+    } finally {
+      setIsWalking(false);
     }
   };
 
@@ -405,6 +431,34 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                           No items in inventory
                         </p>
                       )}
+                      <div className="border-t mt-2 pt-2">
+                        <div className="flex items-center justify-between bg-muted/50 rounded-md p-2">
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center justify-center w-6 h-6 rounded bg-primary/10">
+                              <Footprints className="w-3 h-3 text-green-500" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-medium">Take Walk</p>
+                              <p className="text-xs text-muted-foreground">
+                                +5 Entertainment
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 text-xs px-2"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleWalk();
+                            }}
+                            disabled={isWalking}
+                            data-testid="button-take-walk"
+                          >
+                            {isWalking ? "..." : "Go"}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -525,6 +579,14 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               icon={<Smile className="w-4 h-4" />}
               color="text-yellow-500"
               onAdjust={(amount) => handleAdjustStat('happiness', amount)}
+            />
+            <StatMeter 
+              label="Entertainment" 
+              value={entertainment} 
+              maxValue={50} 
+              icon={<Footprints className="w-4 h-4" />}
+              color="text-green-500"
+              onAdjust={(amount) => handleAdjustStat('entertainment', amount)}
             />
           </div>
         )}

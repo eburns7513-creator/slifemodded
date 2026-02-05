@@ -563,6 +563,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Calculate entertainment decay (not walked in 24 hours = -5 per 24-hour period)
+      if (pet.lastWalkedAt) {
+        const hoursSinceLastWalked = (now.getTime() - new Date(pet.lastWalkedAt).getTime()) / TWENTY_FOUR_HOURS;
+        const decayPeriods = Math.floor(hoursSinceLastWalked);
+        if (decayPeriods > 0) {
+          const entertainmentDecay = decayPeriods * 5;
+          const newEntertainment = Math.max(0, pet.entertainment - entertainmentDecay);
+          if (newEntertainment !== pet.entertainment) {
+            updateData.entertainment = newEntertainment;
+            updateData.lastWalkedAt = new Date(new Date(pet.lastWalkedAt).getTime() + decayPeriods * TWENTY_FOUR_HOURS);
+            needsUpdate = true;
+          }
+        }
+      }
+
       // Apply decay updates if needed
       if (needsUpdate) {
         updateData.updatedAt = now;
@@ -655,7 +670,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user!.id;
       const { stat, amount } = req.body;
 
-      if (!['hunger', 'happiness'].includes(stat)) {
+      if (!['hunger', 'happiness', 'entertainment'].includes(stat)) {
         return res.status(400).json({ error: "Invalid stat" });
       }
 
@@ -680,6 +695,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to adjust pet stat:", error);
       res.status(500).json({ error: "Failed to adjust pet stat" });
+    }
+  });
+
+  // Walk pet endpoint
+  app.post("/api/pet/walk", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found" });
+      }
+
+      const pet = petData[0];
+      const newEntertainment = Math.min(50, pet.entertainment + 5);
+
+      await getDb().update(petManagement)
+        .set({ 
+          entertainment: newEntertainment, 
+          lastWalkedAt: new Date(),
+          updatedAt: new Date() 
+        })
+        .where(eq(petManagement.id, pet.id));
+
+      res.json({ success: true, entertainment: newEntertainment });
+    } catch (error) {
+      console.error("Failed to walk pet:", error);
+      res.status(500).json({ error: "Failed to walk pet" });
     }
   });
 
