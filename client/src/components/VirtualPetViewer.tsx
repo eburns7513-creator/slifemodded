@@ -82,195 +82,54 @@ interface StoreData {
   points: number;
 }
 
-function PetStoreModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { toast } = useToast();
-  const [showMyItems, setShowMyItems] = useState(false);
+interface PetStoreModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  petData?: PetData;
+  handleApplyItem: (itemId: string, itemName: string, itemType: string) => Promise<void>;
+  applyingItem: string | null;
+  handleWalk: () => Promise<void>;
+  isWalking: boolean;
+  storeData: StoreData | undefined;
+  isLoading: boolean;
+  getFilteredFoodItems: () => StoreItem[];
+  getFilteredSpaItems: () => StoreItem[];
+  getFilteredPlayAccessories: () => StoreAccessory[];
+  getFilteredStyleAccessories: () => StoreAccessory[];
+  renderItemCard: (item: StoreItem) => JSX.Element;
+  renderAccessoryCard: (accessory: StoreAccessory) => JSX.Element;
+  renderEmptyState: (label: string) => JSX.Element;
+  pinnedItems: any[];
+  pinItemMutation: any;
+  showMyItems: boolean;
+  setShowMyItems: (val: boolean) => void;
+}
 
-  const { data: storeData, isLoading } = useQuery<StoreData>({
-    queryKey: ["/api/pet/store"],
-    enabled: open,
-  });
-
-  const pinItemMutation = useMutation({
-    mutationFn: async ({ id, type, isPinned }: { id: string; type: 'item' | 'accessory' | 'action'; isPinned: boolean }) => {
-      await apiRequest("POST", "/api/pet/pin-item", { id, type, isPinned });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
-    },
-  });
-
-  const purchaseItemMutation = useMutation({
-    mutationFn: async (itemId: string) => {
-      await apiRequest("POST", "/api/pet/store/purchase-item", { itemId });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pet/store"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user/points"] });
-      toast({ title: "Purchased!", description: "Item added to your pet's inventory." });
-    },
-    onError: (error: any) => {
-      const message = error?.message?.includes("Not enough points") ? "You don't have enough points for this item." : "Purchase failed. Please try again.";
-      toast({ variant: "destructive", title: "Purchase Failed", description: message });
-    },
-  });
-
-  const purchaseAccessoryMutation = useMutation({
-    mutationFn: async (accessoryId: string) => {
-      await apiRequest("POST", "/api/pet/store/purchase-accessory", { accessoryId });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pet/store"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user/points"] });
-      toast({ title: "Purchased!", description: "Accessory added to your collection." });
-    },
-    onError: (error: any) => {
-      const message = error?.message?.includes("Not enough points") ? "You don't have enough points for this item." : error?.message?.includes("Already owned") ? "You already own this item." : "Purchase failed. Please try again.";
-      toast({ variant: "destructive", title: "Purchase Failed", description: message });
-    },
-  });
-
-  const foodItems = storeData?.items.filter(i => i.itemType === 'Food') || [];
-  const spaItems = storeData?.items.filter(i => i.itemType === 'Washing') || [];
-  const playAccessories = storeData?.accessories.filter(a => a.accessoryType === 'toy') || [];
-  const styleAccessories = storeData?.accessories.filter(a => a.accessoryType !== 'toy') || [];
-
-  const ownedItemMap = new Map(storeData?.ownedItems.map(i => [i.itemId, i.quantity]) || []);
-  const ownedAccessorySet = new Set(storeData?.ownedAccessories || []);
-
-  const getFilteredFoodItems = () => showMyItems ? foodItems.filter(i => ownedItemMap.has(i.id)) : foodItems;
-  const getFilteredSpaItems = () => showMyItems ? spaItems.filter(i => ownedItemMap.has(i.id)) : spaItems;
-  const getFilteredPlayAccessories = () => showMyItems ? playAccessories.filter(a => ownedAccessorySet.has(a.id)) : playAccessories;
-  const getFilteredStyleAccessories = () => showMyItems ? styleAccessories.filter(a => ownedAccessorySet.has(a.id)) : styleAccessories;
-
-  const renderItemCard = (item: StoreItem) => {
-    const ownedQty = ownedItemMap.get(item.id) || 0;
-    return (
-      <div key={item.id} className="flex items-center gap-3 bg-muted/50 rounded-md p-3" data-testid={`store-item-${item.id}`}>
-        <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
-          {item.imageUrl ? (
-            <img src={item.imageUrl} alt={item.name} className="w-10 h-10 object-contain" />
-          ) : item.itemType === 'Food' ? (
-            <Utensils className="w-6 h-6 text-orange-500" />
-          ) : (
-            <Bath className="w-6 h-6 text-blue-500" />
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{item.name}</p>
-          <p className="text-xs text-muted-foreground truncate">{item.description}</p>
-          {ownedQty > 0 && (
-            <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1 mt-0.5">
-              <Check className="w-3 h-3" /> Owned: {ownedQty}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          <div className="flex items-center gap-1">
-            <span className="text-xs font-bold flex items-center gap-1">
-              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {item.cost}
-            </span>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-6 w-6"
-              onClick={() => pinItemMutation.mutate({ id: item.id, type: 'item', isPinned: !pinnedItems.includes(item.id) })}
-            >
-              <Star className={`w-3 h-3 ${pinnedItems.includes(item.id) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
-            </Button>
-          </div>
-          <div className="flex items-center gap-1">
-            {ownedQty > 0 && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => handleApplyItem(item.id, item.name, item.itemType)}
-                disabled={applyingItem === item.id}
-              >
-                Use
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant={ownedQty > 0 ? "outline" : "default"}
-              onClick={() => purchaseItemMutation.mutate(item.id)}
-              disabled={purchaseItemMutation.isPending || (storeData?.points || 0) < item.cost}
-              data-testid={`button-buy-item-${item.id}`}
-            >
-              {purchaseItemMutation.isPending ? "..." : "Buy"}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const renderAccessoryCard = (accessory: StoreAccessory) => {
-    const owned = ownedAccessorySet.has(accessory.id);
-    return (
-      <div key={accessory.id} className="flex items-center gap-3 bg-muted/50 rounded-md p-3" data-testid={`store-accessory-${accessory.id}`}>
-        <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
-          {accessory.imageUrl ? (
-            <img src={accessory.imageUrl} alt={accessory.name} className="w-10 h-10 object-contain" />
-          ) : (
-            <Sparkles className="w-6 h-6 text-purple-500" />
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{accessory.name}</p>
-          <p className="text-xs text-muted-foreground truncate">{accessory.description}</p>
-          {owned && (
-            <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1 mt-0.5">
-              <Check className="w-3 h-3" /> Purchased
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          <div className="flex items-center gap-1">
-            <span className="text-xs font-bold flex items-center gap-1">
-              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {accessory.cost}
-            </span>
-            {accessory.accessoryType === 'toy' && (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-6 w-6"
-                onClick={() => pinItemMutation.mutate({ id: accessory.id, type: 'accessory', isPinned: !pinnedItems.includes(accessory.id) })}
-              >
-                <Star className={`w-3 h-3 ${pinnedItems.includes(accessory.id) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
-              </Button>
-            )}
-          </div>
-          {owned ? (
-            <Button size="sm" variant="outline" disabled data-testid={`button-owned-${accessory.id}`}>
-              Owned
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              onClick={() => purchaseAccessoryMutation.mutate(accessory.id)}
-              disabled={purchaseAccessoryMutation.isPending || (storeData?.points || 0) < accessory.cost}
-              data-testid={`button-buy-accessory-${accessory.id}`}
-            >
-              {purchaseAccessoryMutation.isPending ? "..." : "Buy"}
-            </Button>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderEmptyState = (label: string) => (
-    <p className="text-xs text-muted-foreground text-center py-4">
-      {showMyItems ? `No ${label} items owned yet.` : `No ${label} items available.`}
-    </p>
-  );
-
+function PetStoreModal({
+  open,
+  onOpenChange,
+  petData,
+  handleApplyItem,
+  applyingItem,
+  handleWalk,
+  isWalking,
+  storeData,
+  isLoading,
+  getFilteredFoodItems,
+  getFilteredSpaItems,
+  getFilteredPlayAccessories,
+  getFilteredStyleAccessories,
+  renderItemCard,
+  renderAccessoryCard,
+  renderEmptyState,
+  pinnedItems,
+  pinItemMutation,
+  showMyItems,
+  setShowMyItems,
+}: PetStoreModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-                  <DialogContent className="max-w-md max-h-[80vh] flex flex-col p-6 mt-[400px]">
+      <DialogContent className="max-w-md max-h-[80vh] flex flex-col p-6 mt-[400px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2" data-testid="text-pet-store-title">
             <ShoppingBag className="w-5 h-5" />
@@ -549,6 +408,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [showEatingAnimation, setShowEatingAnimation] = useState(false);
   const [showLeashAnimation, setShowLeashAnimation] = useState(false);
   const [showPetStore, setShowPetStore] = useState(false);
+  const [showBeachBallAnimation, setShowBeachBallAnimation] = useState(false);
 
   const hasAdopted = !!user?.selectedPetId;
 
@@ -627,6 +487,38 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     }
   };
 
+  const purchaseItemMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      await apiRequest("POST", "/api/pet/store/purchase-item", { itemId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pet/store"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/points"] });
+      toast({ title: "Purchased!", description: "Item added to your pet's inventory." });
+    },
+    onError: (error: any) => {
+      const message = error?.message?.includes("Not enough points") ? "You don't have enough points for this item." : "Purchase failed. Please try again.";
+      toast({ variant: "destructive", title: "Purchase Failed", description: message });
+    },
+  });
+
+  const purchaseAccessoryMutation = useMutation({
+    mutationFn: async (accessoryId: string) => {
+      await apiRequest("POST", "/api/pet/store/purchase-accessory", { accessoryId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pet/store"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/points"] });
+      toast({ title: "Purchased!", description: "Accessory added to your collection." });
+    },
+    onError: (error: any) => {
+      const message = error?.message?.includes("Not enough points") ? "You don't have enough points for this item." : error?.message?.includes("Already owned") ? "You already own this item." : "Purchase failed. Please try again.";
+      toast({ variant: "destructive", title: "Purchase Failed", description: message });
+    },
+  });
+
   const handleApplyItem = async (itemId: string, itemName: string, itemType: string) => {
     try {
       setApplyingItem(itemId);
@@ -639,6 +531,9 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
       } else if (itemType === 'Food') {
         setShowEatingAnimation(true);
         setTimeout(() => setShowEatingAnimation(false), 5000);
+      } else if (itemName.toLowerCase().includes('beach ball')) {
+        setShowBeachBallAnimation(true);
+        setTimeout(() => setShowBeachBallAnimation(false), 5000);
       }
 
       setShowInventory(false);
@@ -672,6 +567,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   };
 
   const [isWalking, setIsWalking] = useState(false);
+  const [showMyItems, setShowMyItems] = useState(false);
 
   const handleWalk = async () => {
     try {
@@ -699,6 +595,156 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
       setIsWalking(false);
     }
   };
+
+  const pinItemMutation = useMutation({
+    mutationFn: async ({ id, type, isPinned }: { id: string; type: 'item' | 'accessory' | 'action'; isPinned: boolean }) => {
+      await apiRequest("POST", "/api/pet/pin-item", { id, type, isPinned });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+    },
+  });
+
+  const { data: storeData, isLoading: isStoreLoading } = useQuery<StoreData>({
+    queryKey: ["/api/pet/store"],
+    enabled: open,
+  });
+
+  const ownedItemMap = new Map(storeData?.ownedItems.map(i => [i.itemId, i.quantity]) || []);
+  const ownedAccessorySet = new Set(storeData?.ownedAccessories || []);
+
+  const foodItems = storeData?.items.filter(i => i.itemType === 'Food') || [];
+  const spaItems = storeData?.items.filter(i => i.itemType === 'Washing') || [];
+  const playAccessories = storeData?.accessories.filter(a => a.accessoryType === 'toy') || [];
+  const styleAccessories = storeData?.accessories.filter(a => a.accessoryType !== 'toy') || [];
+
+  const getFilteredFoodItems = () => showMyItems ? foodItems.filter(i => ownedItemMap.has(i.id)) : foodItems;
+  const getFilteredSpaItems = () => showMyItems ? spaItems.filter(i => ownedItemMap.has(i.id)) : spaItems;
+  const getFilteredPlayAccessories = () => showMyItems ? playAccessories.filter(a => ownedAccessorySet.has(a.id)) : playAccessories;
+  const getFilteredStyleAccessories = () => showMyItems ? styleAccessories.filter(a => ownedAccessorySet.has(a.id)) : styleAccessories;
+
+  const renderItemCard = (item: StoreItem) => {
+    const ownedQty = ownedItemMap.get(item.id) || 0;
+    return (
+      <div key={item.id} className="flex items-center gap-3 bg-muted/50 rounded-md p-3" data-testid={`store-item-${item.id}`}>
+        <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
+          {item.imageUrl ? (
+            <img src={item.imageUrl} alt={item.name} className="w-10 h-10 object-contain" />
+          ) : item.itemType === 'Food' ? (
+            <Utensils className="w-6 h-6 text-orange-500" />
+          ) : (
+            <Bath className="w-6 h-6 text-blue-500" />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium truncate">{item.name}</p>
+          <p className="text-xs text-muted-foreground truncate">{item.description}</p>
+          {ownedQty > 0 && (
+            <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1 mt-0.5">
+              <Check className="w-3 h-3" /> Owned: {ownedQty}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold flex items-center gap-1">
+              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {item.cost}
+            </span>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6"
+              onClick={() => pinItemMutation.mutate({ id: item.id, type: 'item', isPinned: !pinnedItems.includes(item.id) })}
+            >
+              <Star className={`w-3 h-3 ${pinnedItems.includes(item.id) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+            </Button>
+          </div>
+          <div className="flex items-center gap-1">
+            {ownedQty > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleApplyItem(item.id, item.name, item.itemType)}
+                disabled={applyingItem === item.id}
+              >
+                Use
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant={ownedQty > 0 ? "outline" : "default"}
+              onClick={() => purchaseItemMutation.mutate(item.id)}
+              disabled={purchaseItemMutation.isPending || (storeData?.points || 0) < item.cost}
+              data-testid={`button-buy-item-${item.id}`}
+            >
+              {purchaseItemMutation.isPending ? "..." : "Buy"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderAccessoryCard = (accessory: StoreAccessory) => {
+    const owned = ownedAccessorySet.has(accessory.id);
+    return (
+      <div key={accessory.id} className="flex items-center gap-3 bg-muted/50 rounded-md p-3" data-testid={`store-accessory-${accessory.id}`}>
+        <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
+          {accessory.imageUrl ? (
+            <img src={accessory.imageUrl} alt={accessory.name} className="w-10 h-10 object-contain" />
+          ) : (
+            <Sparkles className="w-6 h-6 text-purple-500" />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium truncate">{accessory.name}</p>
+          <p className="text-xs text-muted-foreground truncate">{accessory.description}</p>
+          {owned && (
+            <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1 mt-0.5">
+              <Check className="w-3 h-3" /> Purchased
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold flex items-center gap-1">
+              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {accessory.cost}
+            </span>
+            {accessory.accessoryType === 'toy' && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-6 w-6"
+                onClick={() => pinItemMutation.mutate({ id: accessory.id, type: 'accessory', isPinned: !pinnedItems.includes(accessory.id) })}
+              >
+                <Star className={`w-3 h-3 ${pinnedItems.includes(accessory.id) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+              </Button>
+            )}
+          </div>
+          {owned ? (
+            <Button size="sm" variant="outline" disabled data-testid={`button-owned-${accessory.id}`}>
+              Owned
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              onClick={() => purchaseAccessoryMutation.mutate(accessory.id)}
+              disabled={purchaseAccessoryMutation.isPending || (storeData?.points || 0) < accessory.cost}
+              data-testid={`button-buy-accessory-${accessory.id}`}
+            >
+              {purchaseAccessoryMutation.isPending ? "..." : "Buy"}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderEmptyState = (label: string) => (
+    <p className="text-xs text-muted-foreground text-center py-4">
+      {showMyItems ? `No ${label} items owned yet.` : `No ${label} items available.`}
+    </p>
+  );
 
   return (
     <>
@@ -916,6 +962,121 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 />
               </div>
             )}
+            {showBeachBallAnimation && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                <img 
+                  src="/beach_ball.gif" 
+                  alt="Beach Ball Animation" 
+                  className="w-48 h-48 object-contain"
+                />
+              </div>
+            )}
+            {showPetStore && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-50 rounded-xl">
+                <Dialog open={showPetStore} onOpenChange={setShowPetStore}>
+                  <DialogContent className="max-w-md max-h-[80vh] flex flex-col p-6 mt-[200px] z-[100]">
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2" data-testid="text-pet-store-title">
+                        <ShoppingBag className="w-5 h-5" />
+                        Pet Store
+                      </DialogTitle>
+                      <DialogDescription className="sr-only">Purchase items and accessories for your pet</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2 text-sm font-medium">
+                        <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                        <span data-testid="text-store-points">{(storeData as any)?.points ?? 0} points</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label htmlFor="my-items-toggle" className="text-xs font-medium text-muted-foreground">My Items</label>
+                        <Switch
+                          id="my-items-toggle"
+                          checked={showMyItems}
+                          onCheckedChange={setShowMyItems}
+                          data-testid="switch-my-items"
+                        />
+                      </div>
+                    </div>
+
+                    {isLoading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                      </div>
+                    ) : (
+                      <Tabs defaultValue="food" className="flex-1 flex flex-col min-h-0">
+                        <TabsList className="w-full" data-testid="tabs-pet-store">
+                          <TabsTrigger value="food" className="flex-1 gap-1" data-testid="tab-food">
+                            <Utensils className="w-3 h-3" /> Food
+                          </TabsTrigger>
+                          <TabsTrigger value="spa" className="flex-1 gap-1" data-testid="tab-spa">
+                            <Bath className="w-3 h-3" /> Spa
+                          </TabsTrigger>
+                          <TabsTrigger value="play" className="flex-1 gap-1" data-testid="tab-play">
+                            <Gamepad2 className="w-3 h-3" /> Play
+                          </TabsTrigger>
+                          <TabsTrigger value="style" className="flex-1 gap-1" data-testid="tab-style">
+                            <Paintbrush className="w-3 h-3" /> Style
+                          </TabsTrigger>
+                        </TabsList>
+
+                        <div className="flex-1 overflow-y-auto mt-2">
+                          <TabsContent value="food" className="mt-0">
+                            <div className="space-y-2">
+                              {getFilteredFoodItems().length > 0 ? getFilteredFoodItems().map(renderItemCard) : renderEmptyState("food")}
+                            </div>
+                          </TabsContent>
+
+                          <TabsContent value="spa" className="mt-0">
+                            <div className="space-y-2">
+                              {getFilteredSpaItems().length > 0 ? getFilteredSpaItems().map(renderItemCard) : renderEmptyState("spa")}
+                            </div>
+                          </TabsContent>
+
+                          <TabsContent value="play" className="mt-0">
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-3 bg-muted/50 rounded-md p-3">
+                                <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
+                                  <Footprints className="w-6 h-6 text-green-500" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">Take Walk</p>
+                                  <p className="text-xs text-muted-foreground truncate">Go for a walk to increase happiness</p>
+                                </div>
+                                <div className="flex flex-col items-end gap-1 shrink-0">
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-6 w-6"
+                                    onClick={() => pinItemMutation.mutate({ id: 'walk', type: 'action', isPinned: !pinnedItems.includes('walk') })}
+                                  >
+                                    <Star className={`w-3 h-3 ${pinnedItems.includes('walk') ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    onClick={handleWalk}
+                                    disabled={isWalking}
+                                  >
+                                    Go
+                                  </Button>
+                                </div>
+                              </div>
+                              {getFilteredPlayAccessories().length > 0 ? getFilteredPlayAccessories().map(renderAccessoryCard) : renderEmptyState("play")}
+                            </div>
+                          </TabsContent>
+
+                          <TabsContent value="style" className="mt-0">
+                            <div className="space-y-2">
+                              {getFilteredStyleAccessories().length > 0 ? getFilteredStyleAccessories().map(renderAccessoryCard) : renderEmptyState("style")}
+                            </div>
+                          </TabsContent>
+                        </div>
+                      </Tabs>
+                    )}
+                  </DialogContent>
+                </Dialog>
+              </div>
+            )}
           </div>
 
           {!hasAdopted && (
@@ -1030,7 +1191,28 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
         </div>
       </DialogContent>
     </Dialog>
-    <PetStoreModal open={showPetStore} onOpenChange={setShowPetStore} />
+      <PetStoreModal 
+        open={showPetStore} 
+        onOpenChange={setShowPetStore}
+        petData={petData}
+        handleApplyItem={handleApplyItem}
+        applyingItem={applyingItem}
+        handleWalk={handleWalk}
+        isWalking={isWalking}
+        storeData={storeData}
+        isLoading={isStoreLoading}
+        getFilteredFoodItems={getFilteredFoodItems}
+        getFilteredSpaItems={getFilteredSpaItems}
+        getFilteredPlayAccessories={getFilteredPlayAccessories}
+        getFilteredStyleAccessories={getFilteredStyleAccessories}
+        renderItemCard={renderItemCard}
+        renderAccessoryCard={renderAccessoryCard}
+        renderEmptyState={renderEmptyState}
+        pinnedItems={pinnedItems}
+        pinItemMutation={pinItemMutation}
+        showMyItems={showMyItems}
+        setShowMyItems={setShowMyItems}
+      />
     </>
   );
 }
