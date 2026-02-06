@@ -48,6 +48,7 @@ interface PetData {
     lastFedAt: string | null;
     lastWashedAt: string | null;
     lastWalkedAt: string | null;
+    pinnedItems?: string[];
   };
   inventory: InventoryItem[];
   skills: any[];
@@ -969,112 +970,6 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                   alt="Beach Ball Animation" 
                   className="w-48 h-48 object-contain"
                 />
-              </div>
-            )}
-            {showPetStore && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-50 rounded-xl">
-                <Dialog open={showPetStore} onOpenChange={setShowPetStore}>
-                  <DialogContent className="max-w-md max-h-[80vh] flex flex-col p-6 mt-[200px] z-[100]">
-                    <DialogHeader>
-                      <DialogTitle className="flex items-center gap-2" data-testid="text-pet-store-title">
-                        <ShoppingBag className="w-5 h-5" />
-                        Pet Store
-                      </DialogTitle>
-                      <DialogDescription className="sr-only">Purchase items and accessories for your pet</DialogDescription>
-                    </DialogHeader>
-
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2 text-sm font-medium">
-                        <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                        <span data-testid="text-store-points">{(storeData as any)?.points ?? 0} points</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <label htmlFor="my-items-toggle" className="text-xs font-medium text-muted-foreground">My Items</label>
-                        <Switch
-                          id="my-items-toggle"
-                          checked={showMyItems}
-                          onCheckedChange={setShowMyItems}
-                          data-testid="switch-my-items"
-                        />
-                      </div>
-                    </div>
-
-                    {isLoading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                      </div>
-                    ) : (
-                      <Tabs defaultValue="food" className="flex-1 flex flex-col min-h-0">
-                        <TabsList className="w-full" data-testid="tabs-pet-store">
-                          <TabsTrigger value="food" className="flex-1 gap-1" data-testid="tab-food">
-                            <Utensils className="w-3 h-3" /> Food
-                          </TabsTrigger>
-                          <TabsTrigger value="spa" className="flex-1 gap-1" data-testid="tab-spa">
-                            <Bath className="w-3 h-3" /> Spa
-                          </TabsTrigger>
-                          <TabsTrigger value="play" className="flex-1 gap-1" data-testid="tab-play">
-                            <Gamepad2 className="w-3 h-3" /> Play
-                          </TabsTrigger>
-                          <TabsTrigger value="style" className="flex-1 gap-1" data-testid="tab-style">
-                            <Paintbrush className="w-3 h-3" /> Style
-                          </TabsTrigger>
-                        </TabsList>
-
-                        <div className="flex-1 overflow-y-auto mt-2">
-                          <TabsContent value="food" className="mt-0">
-                            <div className="space-y-2">
-                              {getFilteredFoodItems().length > 0 ? getFilteredFoodItems().map(renderItemCard) : renderEmptyState("food")}
-                            </div>
-                          </TabsContent>
-
-                          <TabsContent value="spa" className="mt-0">
-                            <div className="space-y-2">
-                              {getFilteredSpaItems().length > 0 ? getFilteredSpaItems().map(renderItemCard) : renderEmptyState("spa")}
-                            </div>
-                          </TabsContent>
-
-                          <TabsContent value="play" className="mt-0">
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-3 bg-muted/50 rounded-md p-3">
-                                <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
-                                  <Footprints className="w-6 h-6 text-green-500" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium truncate">Take Walk</p>
-                                  <p className="text-xs text-muted-foreground truncate">Go for a walk to increase happiness</p>
-                                </div>
-                                <div className="flex flex-col items-end gap-1 shrink-0">
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="h-6 w-6"
-                                    onClick={() => pinItemMutation.mutate({ id: 'walk', type: 'action', isPinned: !pinnedItems.includes('walk') })}
-                                  >
-                                    <Star className={`w-3 h-3 ${pinnedItems.includes('walk') ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    onClick={handleWalk}
-                                    disabled={isWalking}
-                                  >
-                                    Go
-                                  </Button>
-                                </div>
-                              </div>
-                              {getFilteredPlayAccessories().length > 0 ? getFilteredPlayAccessories().map(renderAccessoryCard) : renderEmptyState("play")}
-                            </div>
-                          </TabsContent>
-
-                          <TabsContent value="style" className="mt-0">
-                            <div className="space-y-2">
-                              {getFilteredStyleAccessories().length > 0 ? getFilteredStyleAccessories().map(renderAccessoryCard) : renderEmptyState("style")}
-                            </div>
-                          </TabsContent>
-                        </div>
-                      </Tabs>
-                    )}
-                  </DialogContent>
-                </Dialog>
               </div>
             )}
           </div>
