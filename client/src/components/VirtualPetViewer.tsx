@@ -91,6 +91,15 @@ function PetStoreModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     enabled: open,
   });
 
+  const pinItemMutation = useMutation({
+    mutationFn: async ({ id, type, isPinned }: { id: string; type: 'item' | 'accessory' | 'action'; isPinned: boolean }) => {
+      await apiRequest("POST", "/api/pet/pin-item", { id, type, isPinned });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+    },
+  });
+
   const purchaseItemMutation = useMutation({
     mutationFn: async (itemId: string) => {
       await apiRequest("POST", "/api/pet/store/purchase-item", { itemId });
@@ -159,18 +168,40 @@ function PetStoreModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           )}
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
-          <span className="text-xs font-bold flex items-center gap-1">
-            <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {item.cost}
-          </span>
-          <Button
-            size="sm"
-            variant={ownedQty > 0 ? "outline" : "default"}
-            onClick={() => purchaseItemMutation.mutate(item.id)}
-            disabled={purchaseItemMutation.isPending || (storeData?.points || 0) < item.cost}
-            data-testid={`button-buy-item-${item.id}`}
-          >
-            {purchaseItemMutation.isPending ? "..." : "Buy"}
-          </Button>
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold flex items-center gap-1">
+              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {item.cost}
+            </span>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6"
+              onClick={() => pinItemMutation.mutate({ id: item.id, type: 'item', isPinned: !pinnedItems.includes(item.id) })}
+            >
+              <Star className={`w-3 h-3 ${pinnedItems.includes(item.id) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+            </Button>
+          </div>
+          <div className="flex items-center gap-1">
+            {ownedQty > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleApplyItem(item.id, item.name, item.itemType)}
+                disabled={applyingItem === item.id}
+              >
+                Use
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant={ownedQty > 0 ? "outline" : "default"}
+              onClick={() => purchaseItemMutation.mutate(item.id)}
+              disabled={purchaseItemMutation.isPending || (storeData?.points || 0) < item.cost}
+              data-testid={`button-buy-item-${item.id}`}
+            >
+              {purchaseItemMutation.isPending ? "..." : "Buy"}
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -197,9 +228,21 @@ function PetStoreModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           )}
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
-          <span className="text-xs font-bold flex items-center gap-1">
-            <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {accessory.cost}
-          </span>
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold flex items-center gap-1">
+              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" /> {accessory.cost}
+            </span>
+            {accessory.accessoryType === 'toy' && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-6 w-6"
+                onClick={() => pinItemMutation.mutate({ id: accessory.id, type: 'accessory', isPinned: !pinnedItems.includes(accessory.id) })}
+              >
+                <Star className={`w-3 h-3 ${pinnedItems.includes(accessory.id) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+              </Button>
+            )}
+          </div>
           {owned ? (
             <Button size="sm" variant="outline" disabled data-testid={`button-owned-${accessory.id}`}>
               Owned
@@ -227,7 +270,7 @@ function PetStoreModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[80vh] flex flex-col p-6">
+                  <DialogContent className="max-w-md max-h-[80vh] flex flex-col p-6 mt-[400px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2" data-testid="text-pet-store-title">
             <ShoppingBag className="w-5 h-5" />
@@ -288,6 +331,32 @@ function PetStoreModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 
               <TabsContent value="play" className="mt-0">
                 <div className="space-y-2">
+                  <div className="flex items-center gap-3 bg-muted/50 rounded-md p-3">
+                    <div className="flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 shrink-0">
+                      <Footprints className="w-6 h-6 text-green-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">Take Walk</p>
+                      <p className="text-xs text-muted-foreground truncate">Go for a walk to increase happiness</p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-6 w-6"
+                        onClick={() => pinItemMutation.mutate({ id: 'walk', type: 'action', isPinned: !pinnedItems.includes('walk') })}
+                      >
+                        <Star className={`w-3 h-3 ${pinnedItems.includes('walk') ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={handleWalk}
+                        disabled={isWalking}
+                      >
+                        Go
+                      </Button>
+                    </div>
+                  </div>
                   {getFilteredPlayAccessories().length > 0 ? getFilteredPlayAccessories().map(renderAccessoryCard) : renderEmptyState("play")}
                 </div>
               </TabsContent>
@@ -488,6 +557,8 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
     queryKey: ["/api/pet/data"],
     enabled: open && hasAdopted,
   });
+
+  const pinnedItems = petData?.pet?.pinnedItems || [];
   
   // Refetch pet data and auth when modal opens to ensure up-to-date state
   useEffect(() => {
@@ -734,19 +805,53 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Settings2 className="h-4 w-4" />
+                    <Button variant="outline" size="sm" className="gap-2" data-testid="button-pet-care">
+                      <Heart className="w-4 h-4 text-red-500" />
+                      Pet Care
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setIsRenaming(true)}>
-                      Rename Pet
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setShowPetStore(true)} data-testid="button-pet-store">
-                      <ShoppingBag className="w-4 h-4 mr-2" />
-                      Pet Store
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
+          <DropdownMenuContent align="end" className="w-48">
+            {pinnedItems.map((id: string) => {
+              if (id === 'walk') {
+                return (
+                  <DropdownMenuItem key={id} onClick={handleWalk} disabled={isWalking}>
+                    <Footprints className="w-4 h-4 mr-2" />
+                    Take Walk
+                  </DropdownMenuItem>
+                );
+              }
+              const item = storeData?.items.find(i => i.id === id);
+              if (item) {
+                const owned = ownedItemMap.get(item.id) || 0;
+                return (
+                  <DropdownMenuItem key={id} onClick={() => handleApplyItem(item.id, item.name, item.itemType)} disabled={owned === 0 || applyingItem === item.id}>
+                    {item.itemType === 'Food' ? <Utensils className="w-4 h-4 mr-2" /> : <Bath className="w-4 h-4 mr-2" />}
+                    {item.name} ({owned})
+                  </DropdownMenuItem>
+                );
+              }
+              const acc = storeData?.accessories.find(a => a.id === id);
+              if (acc) {
+                const owned = ownedAccessorySet.has(acc.id);
+                return (
+                  <DropdownMenuItem key={id} disabled={!owned}>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {acc.name}
+                  </DropdownMenuItem>
+                );
+              }
+              return null;
+            })}
+            <DropdownMenuItem onClick={() => setShowPetStore(true)}>
+              <ShoppingBag className="w-4 h-4 mr-2" />
+              Actions
+              <Button size="sm" variant="ghost" className="ml-auto h-6 px-2 no-default-hover-elevate">Select</Button>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setIsRenaming(true)}>
+              <Settings2 className="w-4 h-4 mr-2" />
+              Rename Pet
+            </DropdownMenuItem>
+          </DropdownMenuContent>
                 </DropdownMenu>
               </div>
             )}

@@ -866,6 +866,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pin item endpoint
+  app.post("/api/pet/pin-item", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { id, type, isPinned } = req.body;
+
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found" });
+      }
+
+      const pet = petData[0];
+      let pinnedItems = (pet.pinnedItems as string[]) || [];
+
+      if (isPinned) {
+        if (pinnedItems.length >= 5) {
+          return res.status(400).json({ error: "You can only pin up to 5 items" });
+        }
+        if (!pinnedItems.includes(id)) {
+          pinnedItems.push(id);
+        }
+      } else {
+        pinnedItems = pinnedItems.filter(item => item !== id);
+      }
+
+      await getDb().update(petManagement)
+        .set({ 
+          pinnedItems,
+          updatedAt: new Date() 
+        })
+        .where(eq(petManagement.id, pet.id));
+
+      res.json({ success: true, pinnedItems });
+    } catch (error) {
+      console.error("Failed to pin item:", error);
+      res.status(500).json({ error: "Failed to pin item" });
+    }
+  });
+
   // Test route to adjust pet stats
   app.patch("/api/pet/stats", requireAuth as any, async (req: AuthRequest, res) => {
     try {

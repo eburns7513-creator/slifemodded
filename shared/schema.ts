@@ -843,7 +843,7 @@ export const petManagement = pgTable("pet_management", {
   entertainment: integer("entertainment").notNull().default(50), // 0-50 scale (50 = fully entertained)
   health: integer("health").notNull().default(100), // 0-100 scale (combined hunger + happiness)
   age: integer("age").notNull().default(0), // Age in days
-  lastFedAt: timestamp("last_fed_at"), // Last time pet was fed
+  pinnedItems: jsonb("pinned_items").$type<string[]>().default(sql`'[]'::jsonb`), lastFedAt: timestamp("last_fed_at"), // Last time pet was fed
   lastWashedAt: timestamp("last_washed_at"), // Last time pet was washed
   lastWalkedAt: timestamp("last_walked_at"), // Last time pet was walked
   createdAt: timestamp("created_at").notNull().defaultNow(),
