@@ -5,6 +5,9 @@ import passport from "./passport";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
+import { getDb } from "../db";
+import { petAccessories } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 const app = express();
 app.use(express.json({ limit: '50mb' }));
@@ -64,6 +67,55 @@ app.use((req, res, next) => {
 (async () => {
   // Initialize storage with default characters
   await storage.initDefaults();
+  
+  // Seed default pet accessories
+  const flowerShirt = await getDb().select()
+    .from(petAccessories)
+    .where(eq(petAccessories.name, "Pretty Flower Shirt"))
+    .limit(1);
+  
+  if (flowerShirt.length === 0) {
+    await getDb().insert(petAccessories).values({
+      name: "Pretty Flower Shirt",
+      description: "A colorful flower-patterned shirt for your pet",
+      imageUrl: "/monkeyflowshirt.png",
+      accessoryType: "style",
+      cost: 25,
+    });
+    log("✓ Seeded Pretty Flower Shirt accessory");
+  }
+
+  const sparklyTiara = await getDb().select()
+    .from(petAccessories)
+    .where(eq(petAccessories.name, "Sparkly Tiara"))
+    .limit(1);
+  
+  if (sparklyTiara.length === 0) {
+    await getDb().insert(petAccessories).values({
+      name: "Sparkly Tiara",
+      description: "A shimmering tiara accessory for your pet",
+      imageUrl: "/monkey-tiara.png",
+      accessoryType: "style",
+      cost: 25,
+    });
+    log("✓ Seeded Sparkly Tiara accessory");
+  }
+
+  const rainbowHat = await getDb().select()
+    .from(petAccessories)
+    .where(eq(petAccessories.name, "Rainbow Hat"))
+    .limit(1);
+  
+  if (rainbowHat.length === 0) {
+    await getDb().insert(petAccessories).values({
+      name: "Rainbow Hat",
+      description: "A colorful rainbow hat for your pet",
+      imageUrl: "/rainbowhat.png",
+      accessoryType: "style",
+      cost: 25,
+    });
+    log("✓ Seeded Rainbow Hat accessory");
+  }
   
   const server = await registerRoutes(app);
 

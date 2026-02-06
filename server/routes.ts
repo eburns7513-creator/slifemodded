@@ -51,6 +51,7 @@ import {
   petAppliedItems,
   petAccessoryAssociation,
   childPoints,
+  insertPetAccessorySchema,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -686,6 +687,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .limit(1);
 
       if (petData.length === 0) {
+        console.log(`No pet found for user ${userId}`);
         return res.status(404).json({ error: "No pet found" });
       }
 
@@ -711,6 +713,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .from(childPoints)
         .where(eq(childPoints.childUserId, userId))
         .limit(1);
+
+      console.log(`Pet store - items: ${items.length}, accessories: ${accessories.length}, owned items: ${ownedItems.length}, points: ${points[0]?.totalPoints || 0}`);
 
       res.json({
         items,
@@ -1227,6 +1231,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to add item:", error);
       res.status(500).json({ error: "Failed to add item" });
+    }
+  });
+
+  // Admin endpoint to manage pet accessories
+  app.post("/api/admin/pet-accessories", requireAuth as any, requireAdmin as any, async (req: AuthRequest, res) => {
+    try {
+      const { name, description, imageUrl, accessoryType, cost } = req.body;
+
+      // Validate input
+      if (!name || !accessoryType || typeof cost !== 'number') {
+        return res.status(400).json({ error: "Missing required fields: name, accessoryType, cost" });
+      }
+
+      // Check if accessory already exists
+      const existing = await getDb().select()
+        .from(petAccessories)
+        .where(eq(petAccessories.name, name))
+        .limit(1);
+
+      if (existing.length > 0) {
+        // Update existing
+        await getDb().update(petAccessories)
+          .set({
+            description: description || existing[0].description,
+            imageUrl: imageUrl || existing[0].imageUrl,
+            accessoryType,
+            cost,
+          })
+          .where(eq(petAccessories.id, existing[0].id));
+        return res.json({ success: true, id: existing[0].id, message: "Accessory updated" });
+      }
+
+      // Insert new accessory
+      const result = await getDb().insert(petAccessories).values({
+        name,
+        description: description || null,
+        imageUrl: imageUrl || null,
+        accessoryType,
+        cost,
+      }).returning();
+
+      res.json({ success: true, id: result[0].id, message: "Accessory created" });
+    } catch (error) {
+      console.error("Failed to manage accessory:", error);
+      res.status(500).json({ error: "Failed to manage accessory" });
     }
   });
 
