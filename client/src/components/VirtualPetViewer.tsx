@@ -225,6 +225,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const [applyingItem, setApplyingItem] = useState<string | null>(null);
   const [showShowerAnimation, setShowShowerAnimation] = useState(false);
   const [showEatingAnimation, setShowEatingAnimation] = useState(false);
+  const [showLeashAnimation, setShowLeashAnimation] = useState(false);
 
   const hasAdopted = !!user?.selectedPetId;
 
@@ -344,6 +345,12 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
       setIsWalking(true);
       await apiRequest("POST", "/api/pet/walk", {});
       await queryClient.invalidateQueries({ queryKey: ["/api/pet/data"] });
+      
+      if (currentPet.id === 'momo') {
+        setShowLeashAnimation(true);
+        setTimeout(() => setShowLeashAnimation(false), 5000);
+      }
+      
       setShowInventory(false);
       toast({
         title: "Walk Complete!",
@@ -516,6 +523,15 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                   src="/eating.gif" 
                   alt="Eating" 
                   className="w-40 h-40 object-contain mt-20"
+                />
+              </div>
+            )}
+            {showLeashAnimation && currentPet.id === 'momo' && (
+              <div className="absolute bottom-[40px] left-[30px] pointer-events-none z-30">
+                <img 
+                  src="/leash.png" 
+                  alt="Leash" 
+                  className="w-24 h-24 object-contain"
                 />
               </div>
             )}
