@@ -41,6 +41,8 @@ The application features a custom theme system differentiating between a child-f
   - `pet_skill_association`: Links pets to their learned skills
   - `pet_activity_association`: Links pets to their available activities
   - `pet_applied_items`: Tracks currently equipped accessories on pets
+  - `pet_accessory_association`: Links pets to their owned accessories (for Pet Store purchases)
+- **Pet Store System**: Point-based purchasing system integrated with existing reward points. Store has tabs for Food, Spa, Play, and Style categories. Food/Spa items are consumable (pet_items table), Play/Style items are one-time purchases (pet_accessories table). Includes "My Items" toggle to filter owned items.
 
 ## External Dependencies
 

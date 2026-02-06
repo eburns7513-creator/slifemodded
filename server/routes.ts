@@ -49,6 +49,8 @@ import {
   petSkillAssociation,
   petActivityAssociation,
   petAppliedItems,
+  petAccessoryAssociation,
+  childPoints,
 } from "@shared/schema";
 
 // Configure multer for file uploads
@@ -661,6 +663,197 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to fetch pet items:", error);
       res.status(500).json({ error: "Failed to fetch pet items" });
+    }
+  });
+
+  // Get pet store items (all items + accessories for store display)
+  app.get("/api/pet/store", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found" });
+      }
+
+      const pet = petData[0];
+
+      const items = await getDb().select().from(petItems);
+      const accessories = await getDb().select().from(petAccessories);
+
+      const ownedItems = await getDb().select({
+        itemId: petItemAssociation.itemId,
+        quantity: petItemAssociation.quantity,
+      })
+        .from(petItemAssociation)
+        .where(eq(petItemAssociation.petId, pet.id));
+
+      const ownedAccessories = await getDb().select({
+        accessoryId: petAccessoryAssociation.accessoryId,
+      })
+        .from(petAccessoryAssociation)
+        .where(eq(petAccessoryAssociation.petId, pet.id));
+
+      const points = await getDb().select()
+        .from(childPoints)
+        .where(eq(childPoints.childUserId, userId))
+        .limit(1);
+
+      res.json({
+        items,
+        accessories,
+        ownedItems: ownedItems.map(i => ({ itemId: i.itemId, quantity: i.quantity })),
+        ownedAccessories: ownedAccessories.map(a => a.accessoryId),
+        points: points[0]?.totalPoints || 0,
+      });
+    } catch (error) {
+      console.error("Failed to fetch pet store:", error);
+      res.status(500).json({ error: "Failed to fetch pet store" });
+    }
+  });
+
+  // Purchase a pet item (Food/Spa - consumable)
+  app.post("/api/pet/store/purchase-item", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { itemId } = req.body;
+
+      if (!itemId) {
+        return res.status(400).json({ error: "Item ID is required" });
+      }
+
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found" });
+      }
+
+      const pet = petData[0];
+
+      const item = await getDb().select()
+        .from(petItems)
+        .where(eq(petItems.id, itemId))
+        .limit(1);
+
+      if (item.length === 0) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+
+      const cost = item[0].cost;
+
+      const points = await getDb().select()
+        .from(childPoints)
+        .where(eq(childPoints.childUserId, userId))
+        .limit(1);
+
+      const currentPoints = points[0]?.totalPoints || 0;
+
+      if (currentPoints < cost) {
+        return res.status(400).json({ error: "Not enough points" });
+      }
+
+      await storage.updateChildPoints(userId, -cost);
+
+      const existing = await getDb().select()
+        .from(petItemAssociation)
+        .where(and(
+          eq(petItemAssociation.petId, pet.id),
+          eq(petItemAssociation.itemId, itemId)
+        ))
+        .limit(1);
+
+      if (existing.length > 0) {
+        await getDb().update(petItemAssociation)
+          .set({ quantity: existing[0].quantity + 1 })
+          .where(eq(petItemAssociation.id, existing[0].id));
+      } else {
+        await getDb().insert(petItemAssociation).values({
+          petId: pet.id,
+          itemId: itemId,
+          quantity: 1,
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to purchase item:", error);
+      res.status(500).json({ error: "Failed to purchase item" });
+    }
+  });
+
+  // Purchase a pet accessory (Play/Style - one-time purchase)
+  app.post("/api/pet/store/purchase-accessory", requireAuth as any, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { accessoryId } = req.body;
+
+      if (!accessoryId) {
+        return res.status(400).json({ error: "Accessory ID is required" });
+      }
+
+      const petData = await getDb().select()
+        .from(petManagement)
+        .where(eq(petManagement.childUserId, userId))
+        .limit(1);
+
+      if (petData.length === 0) {
+        return res.status(404).json({ error: "No pet found" });
+      }
+
+      const pet = petData[0];
+
+      const accessory = await getDb().select()
+        .from(petAccessories)
+        .where(eq(petAccessories.id, accessoryId))
+        .limit(1);
+
+      if (accessory.length === 0) {
+        return res.status(404).json({ error: "Accessory not found" });
+      }
+
+      const alreadyOwned = await getDb().select()
+        .from(petAccessoryAssociation)
+        .where(and(
+          eq(petAccessoryAssociation.petId, pet.id),
+          eq(petAccessoryAssociation.accessoryId, accessoryId)
+        ))
+        .limit(1);
+
+      if (alreadyOwned.length > 0) {
+        return res.status(400).json({ error: "Already owned" });
+      }
+
+      const cost = accessory[0].cost;
+
+      const points = await getDb().select()
+        .from(childPoints)
+        .where(eq(childPoints.childUserId, userId))
+        .limit(1);
+
+      const currentPoints = points[0]?.totalPoints || 0;
+
+      if (currentPoints < cost) {
+        return res.status(400).json({ error: "Not enough points" });
+      }
+
+      await storage.updateChildPoints(userId, -cost);
+
+      await getDb().insert(petAccessoryAssociation).values({
+        petId: pet.id,
+        accessoryId: accessoryId,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to purchase accessory:", error);
+      res.status(500).json({ error: "Failed to purchase accessory" });
     }
   });
 

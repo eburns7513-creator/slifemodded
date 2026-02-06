@@ -908,7 +908,8 @@ export const petAccessories = pgTable("pet_accessories", {
   name: text("name").notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
-  accessoryType: text("accessory_type"), // hat | collar | outfit | etc
+  accessoryType: text("accessory_type"), // hat | collar | outfit | toy | etc
+  cost: integer("cost").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -972,3 +973,17 @@ export const petAppliedItems = pgTable("pet_applied_items", {
 export const insertPetAppliedItemSchema = createInsertSchema(petAppliedItems).omit({ id: true, dateApplied: true });
 export type InsertPetAppliedItem = z.infer<typeof insertPetAppliedItemSchema>;
 export type PetAppliedItem = typeof petAppliedItems.$inferSelect;
+
+// Pet Accessory Association table - links pets to their owned accessories
+export const petAccessoryAssociation = pgTable("pet_accessory_association", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  petId: varchar("pet_id").notNull().references(() => petManagement.id, { onDelete: 'cascade' }),
+  accessoryId: varchar("accessory_id").notNull().references(() => petAccessories.id, { onDelete: 'cascade' }),
+  acquiredAt: timestamp("acquired_at").notNull().defaultNow(),
+}, (table) => ({
+  petAccessoryUnique: unique().on(table.petId, table.accessoryId),
+}));
+
+export const insertPetAccessoryAssociationSchema = createInsertSchema(petAccessoryAssociation).omit({ id: true, acquiredAt: true });
+export type InsertPetAccessoryAssociation = z.infer<typeof insertPetAccessoryAssociationSchema>;
+export type PetAccessoryAssociation = typeof petAccessoryAssociation.$inferSelect;
