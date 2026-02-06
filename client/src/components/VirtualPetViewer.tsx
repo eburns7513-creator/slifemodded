@@ -531,7 +531,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 <img 
                   src="/leash.png" 
                   alt="Leash" 
-                  className="w-24 h-24 object-contain"
+                  className="w-[110px] h-[110px] object-contain"
                 />
               </div>
             )}
