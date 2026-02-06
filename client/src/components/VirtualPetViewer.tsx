@@ -535,7 +535,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
               </div>
             )}
             {showLeashAnimation && currentPet.id === 'momo' && (
-              <div className="absolute bottom-[40px] left-[30px] pointer-events-none z-30">
+              <div className="absolute bottom-[38px] left-[30px] pointer-events-none z-0">
                 <img 
                   src="/leash.png" 
                   alt="Leash" 
