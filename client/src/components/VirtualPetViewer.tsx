@@ -230,19 +230,27 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
   const hasAdopted = !!user?.selectedPetId;
 
   // Fetch pet data when modal is open and pet is adopted
-  const { data: petData } = useQuery<PetData>({
+  const { data: petData, refetch: refetchPetData } = useQuery<PetData>({
     queryKey: ["/api/pet/data"],
     enabled: open && hasAdopted,
   });
   
-  // Set initial pet and name based on user's selection
+  // Refetch pet data and auth when modal opens to ensure up-to-date state
   useEffect(() => {
     if (open) {
-      if (user?.selectedPetId) {
-        const index = PETS.findIndex(p => p.id === user.selectedPetId);
-        if (index !== -1) {
-          setCurrentIndex(index);
-        }
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      if (hasAdopted) {
+        refetchPetData();
+      }
+    }
+  }, [open, hasAdopted, refetchPetData]);
+
+  // Set initial pet and name based on user's selection
+  useEffect(() => {
+    if (open && user?.selectedPetId) {
+      const index = PETS.findIndex(p => p.id === user.selectedPetId);
+      if (index !== -1) {
+        setCurrentIndex(index);
       }
       setPetName(user?.selectedPetName || "");
       setIsRenaming(false);
