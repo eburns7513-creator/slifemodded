@@ -515,7 +515,7 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 <img 
                   src="/thinking_entertainment.png" 
                   alt="Wants to play" 
-                  className="w-40 h-40"
+                  className="w-40 h-40 scale-x-[-1]"
                 />
               </div>
             )}
