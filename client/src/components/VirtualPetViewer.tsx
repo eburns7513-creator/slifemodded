@@ -510,6 +510,15 @@ export function VirtualPetViewer({ open, onOpenChange }: VirtualPetViewerProps) 
                 />
               </div>
             )}
+            {currentPet.id === 'momo' && entertainment < 50 && (
+              <div className="absolute top-[-27px] left-[24px] pointer-events-none z-0">
+                <img 
+                  src="/thinking_entertainment.png" 
+                  alt="Wants to play" 
+                  className="w-40 h-40"
+                />
+              </div>
+            )}
             <img 
               key={currentPet.id}
               src={hasAdopted && happiness < 50 ? (currentPet as any).dirtyImage : currentPet.image} 
